@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v189';
+const VERSION = 'v190';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -47,6 +47,7 @@ const FILES = [
   'js/shop.js',
   'js/konbini.js',
   'js/netshop.js',
+  'js/shrine.js',
   'js/grammar.js',
   'js/stats.js',
   'js/cloud.js',
