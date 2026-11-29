@@ -29,8 +29,10 @@ fs.readFileSync(map, 'utf8').split('\n').forEach((line, i) => {
 // ---------- ตัวเลขเกมที่ FEATURE_MAP เขียนไว้ต้องตรงกับโค้ด: KB KBI FOOD FMAX (js/koban.js) · KBN_BAG (js/konbini.js) ----------
 const vm = require('vm');
 const ctx = vm.createContext({ window: {} });
-for (const f of ['js/koban.js', 'js/konbini.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-const { KB, KBI, FOOD, FMAX, KBN_BAG } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG })', ctx);
+for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI })', ctx);
+const PLACES = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8') + '\n;PLACES', {});
+const unlockN = id => PLACES.find(p => p.id === id).unlock.n;
 const lines = fs.readFileSync(map, 'utf8').split('\n'), base = path.basename(map);
 const fixRe = `ถ้าเปลี่ยนถ้อยคำใน FEATURE_MAP ให้แก้ NUMS ใน tests/check-feature-map.js ตาม`;
 let nums = 0;
@@ -41,7 +43,8 @@ const each = (desc, re, fn) => {
   for (const [at, m] of hits) { nums++; fn(at, m); }
 };
 const coat = id => KBI.find(x => x.id === id);
-const prices = t => [...new Set(KBI.filter(x => x.t === t && x.p && !x.r && !x.goal).map(x => x.p))];
+// ราคาของในร้าน (ไม่นับของที่รับที่ศาลเจ้า src:'shrine' ซึ่งตรวจแยกด้านล่าง)
+const prices = t => [...new Set(KBI.filter(x => x.t === t && x.p && !x.r && !x.goal && !x.src).map(x => x.p))];
 const range = t => { const p = KBI.filter(x => x.t === t && x.p).map(x => x.p); return `${Math.min(...p)}–${Math.max(...p)}`; };
 const NUMS = [
   // [ชื่อค่าในโค้ด, ค่าในโค้ด, ประโยคใน FEATURE_MAP (กลุ่มที่ 1 = ตัวเลข)]
@@ -61,6 +64,24 @@ const NUMS = [
   ['KBI ลายขนทั่วไป (coat ที่ไม่หายาก) p', prices('coat').join('/'), /\*\*ราคา\*\*: ลายขน (\d+)/],
   ['KBI เครื่องประดับ (acc) p', prices('acc').join('/'), /เครื่องประดับ (\d+)/],
   ['KBI ของแต่งห้อง (room) p', range('room'), /ของแต่งห้อง (\d+–\d+)/],
+  // ร้านออนไลน์ (js/netshop.js): เวลาส่ง ค่าส่งด่วน ราคาของเล่น และอาหารต่างประเทศ (เจ้าของตอบ 2026-11-24)
+  ['NS_SHIP.std.h', NS_SHIP.std.h, /ส่งปกติ (\d+) ชม\./],
+  ['NS_SHIP.exp.h', NS_SHIP.exp.h, /ส่งด่วน (\d+) ชม\./],
+  ['NS_SHIP.exp.en', NS_SHIP.exp.en, /\+(\d+) Energy ถ้ามีอาหาร/],
+  ['NS_SHIP.exp.kb', NS_SHIP.exp.kb, /\+(\d+) โคบัง ถ้ามีของอื่น/],
+  ...KBI.filter(x => x.t === 'toy').map(x => [`KBI ${x.id} p`, x.p, new RegExp(x.n + ' (\\d+) โคบัง')]),
+  ...FOOD.filter(f => f.src === 'net').map(f => [`FOOD ${f.k} e`, f.e, new RegExp(f.n + ' (\\d+) Energy')]),
+  // ศาลเจ้า (js/shrine.js · เจ้าของตอบ 2026-11-29): เซียมซีวันนี้ โคบังที่ได้และโอกาสของแต่ละดวง · เซียมซีลายขน · ราคาเครื่องราง (吉 ต้องไม่นับใน 大吉/小吉)
+  // จำนวนคำที่ต้องจำได้แม่นเพื่อปลดล็อกสถานที่ (js/data/places.js unlock.n)
+  ['PLACES station unlock.n', unlockN('station'), /สถานีล็อกจนจำคำหมวดสถานที่ได้ (\d+) คำ/],
+  ['PLACES konbini unlock.n', unlockN('konbini'), /ปลดล็อกด้วยคำหมวดของใช้ (\d+) คำ/],
+  ['PLACES shrine unlock.n', unlockN('shrine'), /ปลดล็อกด้วยคำหมวดทักทายและมารยาท (\d+) คำ/],
+  ['SHR_KUJI', SHR_KUJI, /เซียมซีลายขน (\d+) โคบัง/],
+  ['KBI ลายขนทั่วไป (เอมะ)', prices('coat').join('/'), /ราคาเต็ม \(ลายขน (\d+)/],
+  ['KBI coat:siamese p (เอมะ)', coat('coat:siamese').p, /ราคาเต็ม \(ลายขน \d+ · วิเชียรมาศ (\d+)/],
+  ...SHR_LUCK.map(l => [`SHR_LUCK ${l.jp} kb`, l.kb, new RegExp('(?<![大小])' + l.jp + ' \\+(\\d+) โคบัง')]),
+  ...SHR_LUCK.map(l => [`SHR_LUCK ${l.jp} w`, l.w, new RegExp('(?<![大小])' + l.jp + ' (\\d+)%')]),
+  ['KBI เครื่องราง (src shrine) p', [...new Set(KBI.filter(x => x.src === 'shrine').map(x => x.p))].join('/'), /เครื่องราง 4 แบบ ชิ้นละ (\d+)/],
 ];
 for (const [name, val, re] of NUMS) each(name, re, (at, m) => { if (m[1] !== String(val)) bad.push(`${at} "${m[0]}" ไม่ตรงโค้ด: ${name} = ${val}`); });
 // อาหารในร้านค้าแอป (FOOD ที่ไม่มี src) ตามลำดับ: "<ชื่อ> <Energy> (สนิท +<ความสนิท> หิว −<ความหิวที่ลด>)"

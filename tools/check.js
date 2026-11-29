@@ -35,4 +35,9 @@ for (const [n, ok, s, code] of rows) console.log(`| ${n} | ${ok ? '✅ ผ่า
 const bad = rows.filter(r => !r[1]).map(r => r[0]);
 console.log(bad.length ? `\nไม่ผ่าน ${bad.length}/${rows.length} ขั้น: ${bad.join(' ')}` : `\nผ่านทั้งหมด ${rows.length} ขั้น`);
 if (fp) writeJSON(process.cwd(), STAMP, { ...fp, at: new Date().toISOString(), passed: !bad.length, failed: bad });
+// session ที่เปิดที่โฟลเดอร์แม่ของหลาย repo โหลด hook จากไฟล์ที่ tools/hooks/install-parent.js เขียนเท่านั้น · ยังไม่มี = Stop/ขอบเขตงาน/git-guard ไม่ทำงานเลย จึงเตือนทุกครั้ง (ไม่ทำให้ไม่ผ่าน)
+{ const fs = require('fs'), path = require('path'), parent = process.env.CHECK_PARENT || path.dirname(process.cwd());
+  const others = (() => { try { return fs.readdirSync(parent).filter(d => path.join(parent, d) !== process.cwd() && fs.existsSync(path.join(parent, d, '.git'))) } catch { return [] } })();
+  if (others.length) { const r = spawnSync('node', [path.join(__dirname, 'hooks', 'install-parent.js'), '--check', '--parent', parent], { encoding: 'utf8' });
+    if (r.status !== 0) console.log(`\n⚠️ hook ยังไม่ทำงานใน session ที่เปิดที่ ${parent} (มี repo อื่น: ${others.join(' ')}) · ${(r.stdout + r.stderr).trim().split('\n')[0]}\n   แก้: node ${path.relative(parent, path.join(__dirname, 'hooks', 'install-parent.js'))} (รันจาก ${parent}) แล้วเริ่ม session ใหม่`); } }
 process.exit(bad.length ? 1 : 0);

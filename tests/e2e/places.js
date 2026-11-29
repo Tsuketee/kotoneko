@@ -1,5 +1,5 @@
 // e2e: สถานที่ แผนที่เมือง ฉากตามฤดูและกลางคืน · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, test, fresh, travel, home } = require('./harness');
+const { assert, fs, path, ROOT, test, fresh, travel, home, FAKE_PACK, snap } = require('./harness');
 
 test('สถานที่: เริ่มที่ห้อง ไปสวน/คาเฟ่ได้ทันที สถานีล็อกจนจำคำหมวดสถานที่ได้แม่น 10 คำ แล้วทบทวนคำหมวดของที่นั้นก่อน', async (b, base) => {
   const p = await fresh(b, base);
@@ -206,5 +206,57 @@ test('ฉากกลางคืน: พระจันทร์เฟสแล
     T.setNow(null); T.setTod(null); M.place = { at: 'room', got: [] }; render(); return out });
   for (const pl of ['room', 'garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine']) assert.deepStrictEqual(draw[pl], [true, true, true], 'พระจันทร์ในฉาก ' + pl);
   assert(draw.day, 'กลางวันไม่มีพระจันทร์');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// แพ็ก N4 ปลอมที่มีคำหมวด "ซื้อของและเงิน" 10 คำ (ชื่อหมวดเดียวกับแพ็ก N4 จริง) ไว้ทดสอบการปลดล็อกข้ามระดับ
+const PACK_SHOP = { ...FAKE_PACK, vocabW: Array.from({ length: 10 }, (_, i) => `買${i}|かい${i}|ซื้อ${i}|ซื้อของและเงิน`).join('\n') + '\n試す|ためす|ลอง|หมวดทดสอบ' };
+async function asN4(b, base, progress) {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
+  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  await p.addInitScript(([pack, progress]) => {
+    if (localStorage.getItem('kn_level')) return;
+    localStorage.setItem('kn_meta', JSON.stringify({ goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } }));
+    localStorage.setItem('kn_level', 'n4'); localStorage.setItem('kn_pack_n4', JSON.stringify(pack));
+    for (const k in progress) localStorage.setItem(k, JSON.stringify(progress[k]));
+  }, [PACK_SHOP, progress]);
+  await p.goto(base);
+  return p;
+}
+const mastered = keys => Object.fromEntries(keys.map(k => [k, { b: 4, w: 0, d: Date.now() + 864e6 }]));
+
+test('แผนที่เมือง: ปลดล็อกนับคำที่จำได้แม่นข้ามระดับ · เปิด N4 อยู่ คำ N5 ที่จำได้แม่นยังนับ · คำ N4 หมวดที่ใกล้เคียง (ซื้อของและเงิน) นับให้ร้านสะดวกซื้อด้วย', async (b, base) => {
+  // จำคำ N5 หมวดของใช้ได้แม่น 10 คำ แล้วเปิดระดับ N4: ร้านสะดวกซื้อต้องปลดล็อก
+  const n5 = await (await fresh(b, base)).evaluate(() => { const L = [...W, ...V].filter(x => x.c === 'ของใช้').slice(0, 10); return { kw1: L.filter(x => W.includes(x)).map(x => x.k), kv1: L.filter(x => V.includes(x)).map(x => x.k) }; });
+  const p = await asN4(b, base, { kw1: mastered(n5.kw1), kv1: mastered(n5.kv1) });
+  assert.strictEqual(await p.evaluate(() => LV), 'n4', 'เปิดระดับ N4 อยู่');
+  await home(p);
+  assert((await p.evaluate(() => plState().got)).includes('konbini'), 'คำ N5 ที่จำได้แม่นนับแม้เปิด N4');
+  await p.waitForSelector('.toast:has-text("ร้านสะดวกซื้อ")');
+  // จำคำ N4 หมวดซื้อของและเงินได้แม่น 10 คำ (ไม่มีคำ N5 เลย): ร้านสะดวกซื้อก็ปลดล็อก
+  const q = await asN4(b, base, { kw4: mastered(Array.from({ length: 10 }, (_, i) => '買' + i)) });
+  await home(q);
+  assert((await q.evaluate(() => plState().got)).includes('konbini'), 'คำ N4 หมวดซื้อของและเงินนับให้ร้านสะดวกซื้อ');
+  // ศาลเจ้า: หมวด N4 "คำสุภาพ" อยู่ในเงื่อนไขด้วย · ร้านสะดวกซื้อมีหมวด N4 ที่ใกล้เคียง
+  assert.deepStrictEqual(await q.evaluate(() => ['konbini', 'shrine'].map(id => PLACES.find(x => x.id === id).unlock.cats)), [['ของใช้', 'ซื้อของและเงิน', 'บ้านและชีวิตประจำวัน'], ['ทักทายและมารยาท', 'คำสุภาพ']]);
+  assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
+
+test('แผนที่เมือง: ที่ที่ยังล็อกบอกว่า "จำได้แม่น" คืออะไร และมีปุ่มเรียนแยกตามหมวด (จำได้แม่นกี่คำจากทั้งหมด) · แตะแล้วไปหน้าเรียนหมวดนั้นทันที · หมวดที่ไม่มีคำในระดับนี้ไม่ขึ้นปุ่ม', async (b, base) => {
+  const p = await fresh(b, base);
+  await home(p);
+  await p.locator('.scgo').click(); await p.locator('.tmp[data-p="station"]').click();
+  const t = await p.locator('.tmi').innerText();
+  assert(/จำได้แม่น\s*=?\s*ตอบถูก/.test(t) || t.includes('ทบทวนถูกต่อเนื่อง'), 'อธิบายว่าจำได้แม่นคืออะไร: ' + t);
+  const chips = await p.locator('.tmi [data-testid^="tm-study-"]').allInnerTexts();
+  assert.strictEqual(chips.length, 2, 'สถานีใน N5 มี 2 หมวดที่มีคำ (สถานที่ ทิศทางและขนาด) · ' + chips.join(' | '));
+  assert(chips.some(c => /สถานที่[\s\S]*0\/23/.test(c)) && chips.some(c => /ทิศทางและขนาด[\s\S]*0\/21/.test(c)), chips.join(' | '));
+  await snap(p, 'locked-study');
+  await p.locator('[data-testid="tm-study-สถานที่"]').click();
+  await p.waitForSelector('.cov', { state: 'detached' });
+  assert.deepStrictEqual(await p.evaluate(() => [tab, view, cat, K.every(x => x === K[0] || true)]), ['learn', 's', 'สถานที่', true]);
+  assert.strictEqual(await p.evaluate(() => document.querySelector('select[aria-label="หมวด"]').value), 'สถานที่', 'หน้าเรียนเลือกหมวดนั้นไว้แล้ว');
+  assert(await p.evaluate(() => cur && cur.c === 'สถานที่'), 'ข้อแรกเป็นคำในหมวดนั้น');
+  await snap(p, 'study-cat');
   assert.deepStrictEqual(p.errors, []);
 });

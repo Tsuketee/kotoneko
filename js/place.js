@@ -18,11 +18,22 @@ function plVisit() {
   return st.fam[st.at][0];
 }
 const placeCats = () => { if (!M.pet || !M.pet.name) return null; const c = placeOf(plState().at).cats; return c.length ? c : null };
-// จำนวนคำในหมวดที่ระบุที่จำได้แม่น (คำคันจิ + คำศัพท์คะนะ ของระดับที่เปิดอยู่)
-function plCount(cats) {
-  let n = 0;
-  ['w', 'v'].forEach(k => { const s = readJSON(DS[k].key, {}) || {}; DS[k].d.forEach(x => { if (cats.includes(x.c) && s[x.k] && s[x.k].b >= MASTERY) n++ }) });
-  return n;
+// คำที่นับตอนปลดล็อก: คำ N5 (คำคันจิ + คำศัพท์คะนะ) เสมอ + คำของระดับที่เปิดอยู่ถ้าไม่ใช่ N5 · แพ็กระดับอื่นที่ไม่ได้เปิดอยู่ไม่นับ
+const plSrc = () => [[N5WV.w, LKEY.n5.w], [N5WV.v, LKEY.n5.v], ...(LV === 'n5' ? [] : [[W, LKEY[LV].w], [V, LKEY[LV].v]])];
+// หมวดเดียว: n = จำได้แม่น (ขั้น MASTERY ขึ้นไป) · t = จำนวนคำทั้งหมดที่นับ
+function plCatStat(c) {
+  let n = 0, t = 0;
+  for (const [d, key] of plSrc()) { const s = readJSON(key, {}) || {}; d.forEach(x => { if (x.c !== c) return; t++; if (s[x.k] && s[x.k].b >= MASTERY) n++ }) }
+  return { n, t };
+}
+const plCount = cats => cats.reduce((a, c) => a + plCatStat(c).n, 0);
+// ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก: เฉพาะหมวดที่มีคำในระดับที่เปิดอยู่ (เรียนได้ทันที)
+const plStudyCats = p => p.unlock.cats.filter(c => DS.w.d.some(x => x.c === c) || DS.v.d.some(x => x.c === c)).map(c => ({ c, ...plCatStat(c) }));
+// เปิดหน้าเรียนหมวดนั้น: เลือกชุดคำ (คันจิ/คะนะ) ที่มีคำของหมวดนี้ที่ยังไม่จำได้แม่นมากกว่า
+function plStudy(c) {
+  const left = k => { const s = readJSON(DS[k].key, {}) || {}; return DS[k].d.filter(x => x.c === c && !(s[x.k] && s[x.k].b >= MASTERY)).length };
+  const has = k => DS[k].d.some(x => x.c === c), k = has('w') && (!has('v') || left('w') >= left('v')) ? 'w' : 'v';
+  openDs(k); cat = c; prac = 0; wi = 0; go();
 }
 // ปลดล็อกที่ใหม่เมื่อถึงเกณฑ์ (เรียกตอนวาดหน้าแรก) · ปลดล็อกแล้วเก็บถาวร เปลี่ยนระดับก็ไม่หาย
 function plCheck() {
@@ -63,13 +74,13 @@ function placeHero(say, pet, size, px) {
 <div class="pzb scb ${p.bub === 'r' && !px ? 'r' : ''}">${say}</div>
 ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}
 ${px ? '' : tk}</div>
-<div class="st scl${px ? ' px' : ''}"><span><span class="scj">${rb(p.jp)}</span> ${p.n}${p.cats.length ? ' · ทบทวนคำหมวด' + p.note + 'ก่อน' : ' · ' + p.note}</span>${p.id === 'konbini' ? `<button class="scgo scin" data-testid="place-shop" onclick="kbnOpen()">${icx('shop', 18)}<span>เข้าร้าน</span></button>` : ''}${px ? tk : ''}</div>`;
+<div class="st scl${px ? ' px' : ''}"><span><span class="scj">${rb(p.jp)}</span> ${p.n}${p.cats.length ? ' · ทบทวนคำหมวด' + p.note + 'ก่อน' : ' · ' + p.note}</span>${p.id === 'konbini' ? `<button class="scgo scin" data-testid="place-shop" onclick="kbnOpen()">${icx('shop', 18)}<span>เข้าร้าน</span></button>` : p.id === 'shrine' ? `<button class="scgo scin" data-testid="place-shrine" onclick="shrOpen()">${icx('sparkle', 18)}<span>เข้าศาลเจ้า</span></button>` : ''}${px ? tk : ''}</div>`;
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
 function placeAsk() {
   const st = plState(), sp = (M.pet && M.pet.sp) || 0;
-  TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), rb, icon: icx,
+  TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc } : null, emoji: SPC[sp][0],
     season: () => window.PixelCat ? PixelCat.season() : ['spring', 'summer', 'autumn', 'winter'][((new Date().getMonth() + 10) % 12) / 3 | 0], tod: plTod, date: () => new Date(),
     go: (id, close) => { st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว

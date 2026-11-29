@@ -288,10 +288,53 @@ test('FEATURE_MAP: ราคาของในร้านโคบังไม�
   fmBad('ของแต่งห้อง 80–150', 'ของแต่งห้อง 80–200', /ของแต่งห้อง.*80–150/);
   fmBad('ถุงโชคดีราคา 150', 'ถุงโชคดีราคา 120', /KB\.bag = 150/);
 });
+test('FEATURE_MAP: เวลาส่ง ค่าส่งด่วน ราคาของเล่น และอาหารต่างประเทศของร้านออนไลน์ไม่ตรง NS_SHIP / KBI / FOOD → ไม่ผ่าน', () => {
+  fmBad('ส่งปกติ 4 ชม.', 'ส่งปกติ 3 ชม.', /NS_SHIP\.std\.h = 4/);
+  fmBad('ส่งด่วน 1 ชม.', 'ส่งด่วน 2 ชม.', /NS_SHIP\.exp\.h = 1/);
+  fmBad('+10 Energy ถ้ามีอาหาร', '+15 Energy ถ้ามีอาหาร', /NS_SHIP\.exp\.en = 10/);
+  fmBad('+20 โคบัง ถ้ามีของอื่น', '+25 โคบัง ถ้ามีของอื่น', /NS_SHIP\.exp\.kb = 20/);
+  fmBad('คอนโดแมวไม้ 220 โคบัง', 'คอนโดแมวไม้ 250 โคบัง', /toy:tower p = 220/);
+  fmBad('แซลมอนนึ่ง 60 Energy', 'แซลมอนนึ่ง 65 Energy', /FOOD salmon e = 60/);
+});
+test('FEATURE_MAP: เซียมซีวันนี้ (โคบังและโอกาส) เซียมซีลายขน และราคาเครื่องรางของศาลเจ้าไม่ตรง SHR_LUCK / SHR_KUJI / KBI → ไม่ผ่าน · 吉 ไม่ถูกนับใน 大吉', () => {
+  fmBad('大吉 +10 โคบัง', '大吉 +12 โคบัง', /SHR_LUCK 大吉 kb = 10/);
+  fmBad('· 吉 +5 โคบัง', '· 吉 +6 โคบัง', /SHR_LUCK 吉 kb = 5/);
+  fmBad('凶 15%', '凶 20%', /SHR_LUCK 凶 w = 15/);
+  fmBad('เซียมซีลายขน 150 โคบัง', 'เซียมซีลายขน 120 โคบัง', /SHR_KUJI = 150/);
+  fmBad('เครื่องราง 4 แบบ ชิ้นละ 100', 'เครื่องราง 4 แบบ ชิ้นละ 80', /เครื่องราง.*100/);
+});
+test('FEATURE_MAP: จำนวนคำที่ต้องจำได้แม่นเพื่อปลดล็อกสถานี ร้านสะดวกซื้อ ศาลเจ้า ไม่ตรง unlock.n ใน js/data/places.js → ไม่ผ่าน', () => {
+  fmBad('สถานีล็อกจนจำคำหมวดสถานที่ได้ 10 คำ', 'สถานีล็อกจนจำคำหมวดสถานที่ได้ 12 คำ', /station unlock\.n = 10/);
+  fmBad('ปลดล็อกด้วยคำหมวดของใช้ 10 คำ', 'ปลดล็อกด้วยคำหมวดของใช้ 8 คำ', /konbini unlock\.n = 10/);
+  fmBad('ปลดล็อกด้วยคำหมวดทักทายและมารยาท 10 คำ', 'ปลดล็อกด้วยคำหมวดทักทายและมารยาท 5 คำ', /shrine unlock\.n = 10/);
+});
 test('FEATURE_MAP: ตู้กับข้าวชนิดละ / ค่าถุงคอนบินิไม่ตรง FMAX / KBN_BAG → ไม่ผ่าน · ประโยคที่มีตัวเลขหายไป → ไม่ผ่านและบอกให้แก้ตัวตรวจ', () => {
   fmBad('(ชนิดละไม่เกิน 9)', '(ชนิดละไม่เกิน 10)', /FMAX = 9/);
   fmBad('(ถุง 1 Energy)', '(ถุง 2 Energy)', /KBN_BAG = 1/);
   fmBad('สตรีค 7 วัน +30', 'สตรีคเจ็ดวันได้สามสิบ', /หาไม่เจอ.*tests\/check-feature-map\.js/);
 });
+// ---------- npm run check เตือนเมื่อ session หลาย repo ยังไม่มี hook ระดับโฟลเดอร์แม่ (tools/check.js · B2 2026-11-29) ----------
+test('check: โฟลเดอร์แม่มี repo อื่นอยู่ด้วยแต่ยังไม่มี hook ของโฟลเดอร์แม่ → พิมพ์คำเตือนพร้อมคำสั่งแก้ (ไม่ทำให้ไม่ผ่าน) · ไม่มี repo อื่น → ไม่เตือน', () => {
+  const par = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-par-'));
+  const run = () => spawnSync('node', [path.join(ROOT, 'tools/check.js'), 'schema'], { cwd: ROOT, env: { ...process.env, CHECK_PARENT: par }, encoding: 'utf8' });
+  let r = run(); assert.strictEqual(r.status, 0, r.stderr); assert(!/hook ยังไม่ทำงาน/.test(r.stdout), 'ไม่มี repo อื่นไม่ต้องเตือน');
+  fs.mkdirSync(path.join(par, 'other/.git'), { recursive: true });
+  r = run(); assert.strictEqual(r.status, 0, 'คำเตือนไม่ทำให้ check ไม่ผ่าน'); assert.match(r.stdout, /hook ยังไม่ทำงาน[\s\S]*install-parent\.js/);
+  fs.rmSync(par, { recursive: true, force: true });
+});
+
+// ---------- ESLint กฎ kotoneko/class-prefix (tools/eslint-class-prefix.js): class ในโมดูลต้องมีคำนำหน้าของตัวเอง ----------
+test('lint class-prefix: โมดูลใช้ class ที่ไม่มีคำนำหน้าของตัวเองและไม่อยู่ในรายการส่วนกลาง (เช่น .big ที่ชนกับปุ่มใหญ่เดิม) → ไม่ผ่าน · คำนำหน้าของตัวเอง / ส่วนกลาง / shic big → ผ่าน', () => {
+  const { Linter } = require('eslint'), rule = require('../tools/eslint-class-prefix.js');
+  const lint = code => new Linter({ configType: 'flat' }).verify(code, [{ files: ['**/*.js'], plugins: { kotoneko: { rules: { 'class-prefix': rule } } }, rules: { 'kotoneko/class-prefix': ['error', { prefixes: ['ns'] }] } }], 'js/netshop.js');
+  const bad = lint('const a = `<div class="nspr big">x</div>`;');
+  assert.strictEqual(bad.length, 1, JSON.stringify(bad)); assert.match(bad[0].message, /big/); assert.match(bad[0].message, /ns/);
+  assert.strictEqual(lint('const a = `<b class="nsrow st">${1}</b><span class="shic big">x</span>`; const b = \'<i class="btns">\';').length, 0, 'คำนำหน้าตัวเอง ส่วนกลาง และ shic big ใช้ได้');
+  assert.strictEqual(lint('const a = `<b class="nsrow${on ? \' on\' : \'\'}">x</b>`;').length, 0, 'ส่วนที่เป็นนิพจน์ไม่ตรวจ');
+  assert.strictEqual(lint('const a = \'<div class="kbtag">\';').length, 1, 'คำนำหน้าของโมดูลอื่นไม่ผ่าน');
+  const cfg = fs.readFileSync(path.join(ROOT, 'eslint.config.mjs'), 'utf8');
+  assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
+});
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);

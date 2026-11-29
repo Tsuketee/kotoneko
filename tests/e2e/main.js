@@ -369,10 +369,10 @@ test('แท็บโปรไฟล์ = บัตรสัตว์เลี�
   await p.locator('.ida[aria-label="แก้ชื่อ"]').click();
   await p.fill('#pfnm', 'โม<b>จิ'); await p.locator('.cov button:text-is("บันทึก")').click();
   assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, JSON.parse(localStorage.getItem('kn_meta')).pet.name, document.querySelector('.idnm b').textContent]), ['โมbจิ', 'โมbจิ', 'โมbจิ']);
-  // คลังสะสม: ลายครีมแต้มส้มใส่อยู่ ที่เหลือ 8 ลาย + เครื่องประดับ 2 ชิ้นล็อก · ภาพแมววาดแล้ว (ไม่ใช่ผืนผ้าใบว่าง)
+  // คลังสะสม: ลายครีมแต้มส้มใส่อยู่ ที่เหลือ 8 ลาย + เครื่องประดับ 2 ชิ้น + เครื่องรางจากศาลเจ้า 4 ชิ้นล็อก · ภาพแมววาดแล้ว (ไม่ใช่ผืนผ้าใบว่าง)
   const k = await p.evaluate(() => ({ on: [...document.querySelectorAll('.pfi.on b')].map(e => e.textContent), lock: document.querySelectorAll('.pfi.pfo .pfth').length,
     medal: document.querySelectorAll('.pfi.pfo>.ic2').length, drawn: [...document.querySelectorAll('#pfcv,.pfth')].every(c => c.getContext('2d').getImageData(0, 0, 48, 48).data.some(v => v)) }));
-  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม'], lock: 10, medal: 3, drawn: true });
+  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม'], lock: 14, medal: 3, drawn: true });
   // ไม่มีเลื่อนแนวนอนบนจอแคบ · ชื่อไม่ทับปุ่ม · ปุ่มกลับไปหน้าแรก
   await p.setViewportSize({ width: 320, height: 640 }); await p.evaluate(() => { M.pet.name = 'เจ้าเหมียวน้อยจ๋า'; render() });
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'หน้าโปรไฟล์ล้นจอแนวนอน');
@@ -456,10 +456,10 @@ test('แถบล่าง 5 หมวด: หน้าแรก เรีย�
   assert((await p.locator('#app').innerText()).includes('ผิดตั้งแต่ 2 ครั้ง'));
   await p.locator('.pgs button:text-is("ภาพรวม")').click();
   assert.strictEqual(await p.evaluate(() => tab), 'stats');
-  // ร้านค้า (โคบัง): ยอดโคบัง ถุงโชคดี ตู้สะสมทุกหมวด ไม่มีราคาเงินจริง (รายละเอียดใน tests/e2e/shop.js)
+  // ร้านค้า (ร้านออนไลน์): ยอดโคบัง ถุงโชคดี หมวดของ ไม่มีราคาเงินจริง (รายละเอียดใน tests/e2e/shop.js)
   await p.locator('#nav button:has-text("ร้านค้า")').click();
   t = await p.locator('#app').innerText();
-  assert(t.includes('โคบัง') && t.includes('ถุงโชคดี') && t.includes('ลายขน') && t.includes('อาหาร') && t.includes('ไม่ใช้เงินจริง') && !/฿|บาท|THB/.test(t), t);
+  assert(t.includes('โคบัง') && t.includes('ถุงโชคดี') && t.includes('ของเดิม') && t.includes('อาหารต่างประเทศ') && t.includes('ไม่ใช้เงินจริง') && !/฿|บาท|THB/.test(t), t);
   // โปรไฟล์ (v123 เจ้าของขอสลับ): แท็บเปิดมาเป็นเมนู → ดูโปรไฟล์ = บัตรสัตว์เลี้ยง → กลับเมนู → หน้าย่อย (สำรองข้อมูล เครดิต) → กลับเมนู · แตะแท็บซ้ำกลับเมนู
   await p.locator('#nav button:has-text("โปรไฟล์")').click();
   assert.deepStrictEqual(await p.evaluate(() => [meView, document.querySelectorAll('.idc').length, document.querySelector('.mehd h1').textContent]), ['menu', 0, 'โปรไฟล์'], 'แท็บโปรไฟล์เปิดมาเป็นเมนู');
