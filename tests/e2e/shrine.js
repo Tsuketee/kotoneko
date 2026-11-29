@@ -177,20 +177,24 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   // เซียมซีลายขน ได้วิเชียรมาศ (หายาก): ลายที่ยังไม่มีครบ 7 ลาย Math.random 0.95 → ลายสุดท้าย
   const p = await open(b, base, { meta: rich(1000), rand: 0.95 });
   await enter(p); await p.getByTestId('shr-kuji').click();
-  const t0 = Date.now();
+  // หยุดนาฬิกาของหน้าแล้วเดินทีละช่วง: ถ่ายภาพได้ตรงช็อต และวัดความยาวด้วยเวลาของหน้า
+  await p.clock.pauseAt(new Date('2026-11-29T10:05:00').getTime());
   await p.getByTestId('shr-kuji-go').click();
   const a = p.getByTestId('shr-anim');
   await a.waitFor();
   assert.strictEqual(await a.getAttribute('data-rare'), '1', 'ได้ลายหายากต้องมีลาง');
   assert.deepStrictEqual(await p.getByTestId('shr-cut').evaluate(c => [c.width, c.height, getComputedStyle(c).imageRendering]), [192, 256, 'pixelated']);
-  for (const s of ['1', '2', '3', '4']) {
-    await p.locator(`[data-testid="shr-anim"][data-shot="${s}"]`).waitFor({ timeout: 4000 });
+  let ms = 0;
+  for (const [s, at] of [['1', 450], ['2', 1400], ['3', 2300], ['4', 2850]]) {
+    await p.clock.runFor(at - ms); ms = at;
+    assert.strictEqual(await a.getAttribute('data-shot'), s, 'ช็อตที่ ' + at + ' ms');
     if (s === '3') assert.match(await p.getByTestId('shr-cut-cap').innerText(), /ไม้เลข [一二三四五六七八九十]/);
     await snap(p, 'cut-rare-' + s, { animations: true });
   }
-  await p.getByTestId('shr-reveal').waitFor();
-  const dt = (Date.now() - t0) / 1000;
-  assert(dt >= 2.8 && dt < 6, 'ยาวราว 3 วินาที: ' + dt);
+  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 0, 'ยังไม่ครบ 3 วินาทีต้องยังไม่ขึ้นผล');
+  await p.clock.runFor(3600 - ms);
+  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 1, 'ยาวราว 3 วินาที แล้วขึ้นผล');
+  await p.clock.resume();
   assert.strictEqual((await p.getByTestId('shr-reveal-name').innerText()).trim(), 'วิเชียรมาศ');
   // ลางไม่หลอก: ภาพก่อนช็อต 3 ของผลธรรมดากับผลหายากเหมือนกันทุกพิกเซล · ช็อต 3–4 ต่างกัน
   const same = await p.evaluate(() => {

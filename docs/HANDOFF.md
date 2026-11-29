@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-11-29 (main = v190 · branch `claude/quirky-newton-get96x` = v191 รอเปิด PR)
+# ส่งต่องาน · ถึง 2026-11-29 (main = v191 · branch `claude/wizardly-cannon-htbx7c` = v192 คัตซีนเซียมซี)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -12,13 +12,15 @@
 |---|---|---|
 | v189 | ร้านออนไลน์แบบ ค คอมพิวเตอร์ในห้อง (FEATURE_MAP 15) · หน้าเทียบ https://claude.ai/artifact/VSacbYufXmsaBRnhJGAqLN | [#37](https://github.com/Tsuketee/kotoneko/pull/37) merged |
 | v190 | ศาลเจ้า ねこまち神社 (FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5 | [#38](https://github.com/Tsuketee/kotoneko/pull/38) merged |
-| v191 | ปลดล็อกแผนที่นับคำ N5 แม้เปิด N4/N3 + หมวด N4/N3 ใกล้เคียง · ที่ที่ล็อกมีปุ่มเรียนตามหมวด (FEATURE_MAP 5) | ยังไม่เปิด |
-| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-11-29): corrections-log A1–A5 · ESLint `kotoneko/class-prefix` (B1) · `npm run check` เตือนเมื่อ hook ไม่ทำงาน (B2) · ตัวตรวจ FEATURE_MAP นับ `unlock.n` (B3) · SKILL verify-app C1–C3 · skill `prototype-compare` + `tools/proto-shots.js` (C4) | ยังไม่เปิด (branch เดียวกับ v191) |
+| v191 | ปลดล็อกแผนที่นับคำ N5 แม้เปิด N4/N3 + หมวด N4/N3 ใกล้เคียง · ที่ที่ล็อกมีปุ่มเรียนตามหมวด (FEATURE_MAP 5) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
+| v192 | คัตซีนเซียมซีแบบ ค พิกเซล 192×256 (`js/shrcut.js` · FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri | branch `claude/wizardly-cannon-htbx7c` ยังไม่เปิด PR |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-11-29): corrections-log A1–A5 · ESLint `kotoneko/class-prefix` (B1) · `npm run check` เตือนเมื่อ hook ไม่ทำงาน (B2) · ตัวตรวจ FEATURE_MAP นับ `unlock.n` (B3) · SKILL verify-app C1–C3 · skill `prototype-compare` + `tools/proto-shots.js` (C4) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
 
 - branch ต้นแบบ `claude/quirky-newton-get96x-online-a/b/c` และ `-shrine-a/b/c` อยู่แค่ในเครื่องเดิม ไม่ได้ push (ภาพอยู่ในหน้าเทียบ 2 หน้าด้านบน) · ไฟล์ต้นแบบเก่าประกาศชื่อซ้ำกับของจริงแล้ว เอามาใช้ต่อไม่ได้
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
-1. **คัตซีนสุ่มแบบกาชา** ของเซียมซีวันนี้และเซียมซีลายขน: มุมกล้อง ท่าแมวตอนเขย่ากล่อง ลายหายากมีเอฟเฟกต์ แตะข้ามได้ ปิดอนิเมชันในระบบ = ข้าม · ทำ storyboard 2–3 แบบให้เลือกก่อน (skill prototype-compare) · ตอนนี้เป็นกล่องเขย่า `shrAnim` 1.5 วินาที
+1. ~~คัตซีนสุ่มแบบกาชา~~ ทำแล้ว v192 (เจ้าของเลือกแบบ ค + ลางด้วย · พิกเซลละเอียดกว่าฉากแมว)
+0. **PR [#36](https://github.com/Tsuketee/kotoneko/pull/36) ค้างตั้งแต่ 2026-11-24** (โหมดทดสอบของผู้ดูแล ปุ่มปลดล็อกทุกสถานที่ · VERSION v189 ชนกับ main ที่ไปถึง v191 แล้ว) · ถามเจ้าของว่าจะเอาต่อไหม ถ้าเอาต้องตามให้ทัน main และเพิ่ม VERSION ใหม่
 2. วาดของเล่น 4 ชิ้นและของแต่งบ้าน 4 ชิ้นลงฉากห้อง + ท่าแมวเล่นเอง (ตอนนี้ "เร็วๆ นี้" ในร้านออนไลน์)
 3. วาดลานศาลเจ้าให้ละเอียด (ตอนนี้เป็นภาพเรียบ)
 4. สถานที่ต่อไปตามลำดับเจ้าของ: สถานี (ตั๋วโตเกียว/โอซาก้า ข้าวกล่อง ตราประทับ) → ออนเซ็น → ตลาดเช้า · อาหารญี่ปุ่น 8 เมนูย้ายจากร้านออนไลน์ไปแมพเมื่อมีที่ขาย

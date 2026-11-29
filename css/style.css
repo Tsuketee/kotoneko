@@ -453,9 +453,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .shr-car{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}.shr-car>*{flex:none;display:grid;justify-items:center;gap:1px;border:2px solid var(--bd);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;padding:6px;min-width:74px}.shr-car b{font-size:12px}.shr-car button.on{border-color:var(--ac)}.shr-car .pfth{width:48px;height:48px}
 .shr-boxi{width:56px;margin:0 auto}
 .shr-oma{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}.shr-oma button{display:grid;justify-items:center;gap:2px;border:2px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);font:inherit;padding:8px 4px;min-height:44px}.shr-oma button:disabled{opacity:.6}.shr-oma b{font-size:15px}
-.shr-anim{display:grid;place-items:center}.shr-shake{width:90px;animation:shrshake .25s ease-in-out infinite alternate}.shr-shake svg{display:block}
-@keyframes shrshake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@media (prefers-reduced-motion:reduce){.shr-shake{animation:none}}
+.shr-cut{display:grid;place-items:center;align-content:center;gap:10px;background:rgba(20,14,10,.92);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.shr-cutc{display:block;width:min(86vw,480px,calc((100vh - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.shr-cutcap{margin:0;min-height:1.5em;color:#f4ece3;font-size:17px;font-weight:600;text-align:center}.shr-cutsk{color:#f4ece3;opacity:.8;font-size:14px;border:1.5px solid currentColor;border-radius:999px;padding:3px 12px}
 @media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}.shr-yard{height:400px}}
 
 /* แผนที่เมือง: ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก (js/town.js) */

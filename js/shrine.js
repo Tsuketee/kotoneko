@@ -1,7 +1,7 @@
 // ศาลเจ้า ねこまち神社 (ศาลเจ้าสมมติ · ไม่วาดเทพเป็นตัวละคร · ใช้คำว่า "รับ" ไม่ใช่ "ซื้อ") · ปุ่ม "เข้าศาลเจ้า" ใต้ฉากศาลเจ้า (js/place.js)
 // แบบที่เจ้าของเลือก 2026-11-29 (หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5): ลานศาลเจ้า ก · เซียมซีวันนี้ ก · เอมะ ค · เซียมซีลายขน ค · เครื่องราง ก
 // เซียมซีวันนี้ฟรีวันละครั้ง (M.omi = {d: วันที่, k: ดวง}) ดวงดีได้โคบัง คีย์สมุด omi:<วันที่> · เอมะเลือกลายราคาเต็ม คีย์ buy:<ลาย> · เซียมซีลายขน SHR_KUJI คีย์ kuji:<ลาย>
-// เครื่องราง (KBI src:'shrine') คีย์ buy:<รหัส> · ตอนสุ่มเล่นอนิเมชันสั้น shrAnim (ปิดอนิเมชันในระบบ = ข้าม) · คัตซีนแบบกาชาเป็นงานถัดไป
+// เครื่องราง (KBI src:'shrine') คีย์ buy:<รหัส> · ตอนสุ่มเล่นคัตซีนพิกเซล shrCut (js/shrcut.js · แตะ = ข้าม · ปิดอนิเมชันในระบบ = ข้าม)
 // w = น้ำหนักโอกาส (รวม 100) · kb = โคบังที่ได้ · line = ประโยคบนใบเซียมซี (คันจิ N5 · {คันจิ|อ่าน})
 const SHR_LUCK=[{k:'daikichi',jp:'大吉',rd:'だいきち',n:'โชคดีมาก',w:15,kb:10,line:'{今日|きょう}は いい{日|ひ}です。',th:'วันนี้เป็นวันที่ดี'},
  {k:'kichi',jp:'吉',rd:'きち',n:'โชคดี',w:35,kb:5,line:'{友|とも}だちに あいましょう。',th:'ไปพบเพื่อนกันเถอะ'},
@@ -30,16 +30,12 @@ function shrYard(){const L=shrLuck(),o=(id,x,y,svg,lbl,sub,w)=>`<button class="s
 ${o('luck',20,30,SHR_NEKO,'เซียมซีวันนี้','招き猫みくじ · '+(L?'วันนี้ได้'+L.jp:'ฟรีวันละครั้ง'),84)}${o('ema',80,30,SHR_EMA,'แผงเอมะ 絵馬','เลือกลายขนเอง',96)}${o('kuji',28,66,SHR_BOX,'เซียมซีลายขน','สุ่ม '+SHR_KUJI+' โคบัง',36)}${o('oma',74,66,shrOmaSvg(shrOmas()[0],34),'เครื่องราง お守り','แต่งตัวให้แมว',40)}</div>`}
 function shrOpen(){shOpen(`<h2>ねこまち神社 <span class="st">ศาลเจ้าเนโกะมาจิ</span></h2><p class="st">แตะสิ่งที่อยากทำในลานศาลเจ้า · มี ${icx('koban',14,'kb-i')} ${kbBal()} โคบัง</p>${shrYard()}<div class="btns"><button class="sec" data-x="1">ออกจากศาลเจ้า</button><button class="sec" data-testid="shr-go-col" onclick="shClose();goCol()">คลังสะสม</button></div>`,{tid:'shrine'}).querySelector('.cdl').classList.add('shr-w')}
 const shrView=h=>shOpen(h,{tid:'shrine'}).querySelector('.cdl').classList.add('shr-w');
-// อนิเมชันสุ่มสั้นๆ (กล่องเซียมซีเขย่า) แล้วเรียก done · ปิดอนิเมชันในระบบ = เรียก done ทันที
-function shrAnim(done){if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
- const a=document.createElement('div');a.className='cov shov shr-anim';a.dataset.testid='shr-anim';a.setAttribute('aria-label','กำลังเขย่ากล่องเซียมซี');a.innerHTML=`<div class="shr-shake">${SHR_BOX}</div><span class="shr-stick" aria-hidden="true"></span>`;
- document.body.appendChild(a);setTimeout(()=>{a.remove();done()},1500)}
 // ---------- เซียมซีวันนี้ (แบบ ก: ใบกระดาษตัวตั้ง) ----------
 function shrLuckSlip(L,again){shrView(`<h2>เซียมซีแมวกวัก 招き猫みくじ</h2><p class="st">ฟรีวันละครั้ง</p>
 <div data-testid="shr-slip"><div class="shr-slip"><span class="shr-big" data-testid="shr-slip-luck">${L.jp}</span><span class="shr-v" lang="ja">${shrRb(L.line)}</span></div>
 <p class="shr-cap"><b>${L.rd} · ${L.n}</b><br>${L.th}${L.kb?`<br>${icx('koban',14,'kb-i')} ${again?'ได้ไปแล้ว':'ได้'} +${L.kb} โคบัง`:'<br>ผูกใบเซียมซีไว้ที่ราว ให้โชคร้ายอยู่ที่ศาลเจ้า ไม่เสียอะไร'}${again?'<br><b>วันนี้เสี่ยงแล้ว พรุ่งนี้มาเสี่ยงใหม่นะ</b>':''}</p></div>
 <div class="btns"><button class="g" data-testid="shr-luck-ok" onclick="shrOpen()">${L.kb?'เก็บใบเซียมซี':'ผูกไว้ที่ราว'}</button></div>`)}
-function shrLuckDraw(){const had=shrLuck();if(had)return shrLuckSlip(had,true);const L=shrRoll(),d=shrToday();M.omi={d,k:L.k};if(L.kb)kbAdd('omi:'+d,L.kb,'เซียมซีวันนี้ได้'+L.jp,1);saveM();shClose();shrAnim(()=>shrLuckSlip(L,false))}
+function shrLuckDraw(){const had=shrLuck();if(had)return shrLuckSlip(had,true);const L=shrRoll(),d=shrToday();M.omi={d,k:L.k};if(L.kb)kbAdd('omi:'+d,L.kb,'เซียมซีวันนี้ได้'+L.jp,1);saveM();shClose();shrCut('luck',{rare:L.k==='daikichi',no:SHR_LUCK.indexOf(L),luck:L},()=>shrLuckSlip(L,false))}
 // ---------- เอมะ (แบบ ค: แผ่นเอมะใหญ่ + ประโยคขอพร + เลื่อนเลือกลาย) ----------
 function shrEmaView(){const all=shrCoats(),it=kbItem(shrEma)||all.find(x=>!kbOwns(x.id))||all[0];shrEma=it.id;const own=kbOwns(it.id),bal=kbBal(),short=it.p-bal;
  shrView(`<h2>เขียนเอมะ 絵馬 ขอลายขน</h2><p class="st">เลือกลายที่อยากได้ แตะเพื่อดูบนแผ่นเอมะ · ราคาเต็ม</p>
@@ -55,7 +51,7 @@ function shrKujiView(){const pool=shrPool(),bal=kbBal(),n=pool.length;
 ${n?`<p class="st" style="text-align:center" data-testid="shr-kuji-odds">สุ่ม 1 จาก ${n} ลายที่ยังไม่มี · ลายละ 1/${n} (${(100/n).toFixed(1)}%) · ไม่ซ้ำ · รวมลายหายาก</p><div class="shr-car">${pool.map(c=>`<span>${shCv(c,'pfth')}<b>${kbName(c)}</b>${c.r?'<span class="st">หายาก</span>':''}</span>`).join('')}</div>`:'<p class="shnote" data-testid="shr-kuji-odds">ได้ครบทุกลายแล้ว</p>'}
 ${n&&bal<SHR_KUJI?`<p class="shnote">มี ${bal} โคบัง · ขาดอีก ${SHR_KUJI-bal} โคบัง</p>`:''}<div class="btns"><button class="g" data-testid="shr-kuji-go" ${n&&bal>=SHR_KUJI?'':'disabled'} onclick="shrKujiGo()">เขย่ากล่อง</button></div>${shrFoot()}`)}
 function shrKujiGo(){const pool=shrPool();if(!pool.length||kbBal()<SHR_KUJI)return;const it=pool[Math.floor(Math.random()*pool.length)];if(!kbSpend(it.id,SHR_KUJI,'kuji','เซียมซีลายขนได้'))return;shClose();
- shrAnim(()=>shOpen(`<div class="shrev">${shCv(it,'shcv shpop')}<h2>ได้ลาย<span data-testid="shr-reveal-name">${kbName(it)}</span>!</h2><div class="st">${it.r?'ลายหายาก · ':''}ใส่ได้ที่คลังสะสม</div></div><div class="btns"><button class="sec" data-testid="shr-reveal-close" onclick="shrOpen()">กลับลานศาลเจ้า</button><button class="g" onclick="shClose();goCol()">ไปใส่ที่คลังสะสม</button></div>`,{tid:'shr-reveal'}))}
+ shrCut('kuji',{rare:!!it.r,no:shrCoats().findIndex(c=>c.id===it.id),coat:it.k,name:kbName(it)},()=>shOpen(`<div class="shrev">${shCv(it,'shcv shpop')}<h2>ได้ลาย<span data-testid="shr-reveal-name">${kbName(it)}</span>!</h2><div class="st">${it.r?'ลายหายาก · ':''}ใส่ได้ที่คลังสะสม</div></div><div class="btns"><button class="sec" data-testid="shr-reveal-close" onclick="shrOpen()">กลับลานศาลเจ้า</button><button class="g" onclick="shClose();goCol()">ไปใส่ที่คลังสะสม</button></div>`,{tid:'shr-reveal'}))}
 // ---------- เครื่องราง (แบบ ก: ตาราง 4 ช่อง) ----------
 function shrOmaView(){const bal=kbBal();
  shrView(`<h2>เครื่องราง お守り</h2><p class="st">ให้${esc(M.pet.name)}ห้อยคอ · แต่งตัวอย่างเดียว ไม่มีผลต่อการเรียน · ใส่แทนเครื่องประดับ (ทีละอย่าง)</p>
