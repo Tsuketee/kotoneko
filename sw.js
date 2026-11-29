@@ -47,6 +47,7 @@ const FILES = [
   'js/shop.js',
   'js/konbini.js',
   'js/netshop.js',
+  'js/shrcut.js',
   'js/shrine.js',
   'js/grammar.js',
   'js/stats.js',
