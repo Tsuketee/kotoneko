@@ -229,3 +229,22 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   }
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
+
+test('ศาลเจ้า: คัตซีนเซียมซี ฉากและแมวกวักชุดมิโกะ · ช็อต 1 ลานศาลเจ้าครบ (โทริอิ ซันโด โคมหิน โคมะอินุ หอไหว้ กระดิ่ง ตู้ไซเซ็น แผงเอมะ ราวผูกเซียมซี ต้นไม้ศักดิ์สิทธิ์ ชิเมนาวะ ธงโนโบริ) · แมวใส่เสื้อขาว ฮากามะแดง ชิฮายะ ทาเคนากะ ถือกระดิ่งคางุระ', async (b, base) => {
+  const p = await open(b, base);
+  const got = await p.evaluate(() => {
+    const kuji = { rare: false, no: 2, coat: 'tuxedo', name: 'ขาวดำ' };
+    const parts = t => shrCutParts('kuji', t, kuji);
+    // พิกเซลสีฮากามะ (--shred) ช่วงล่างของตัวแมวในช็อต 1 (แมวยืนกลางซันโด)
+    const K = getComputedStyle(document.documentElement).getPropertyValue('--shred').trim().toLowerCase();
+    const d = shrCutFrame('kuji', 0.45, kuji).getContext('2d').getImageData(80, 200, 48, 36).data;
+    let red = 0; for (let i = 0; i < d.length; i += 4) if ('#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('') === K) red++;
+    return { s1: parts(0.45), s2: parts(1.4), s4: parts(2.8), red };
+  });
+  const need1 = ['torii', 'sando', 'toro', 'komainu', 'haiden', 'suzu', 'saisen', 'ema', 'omikuji-kake', 'goshinboku', 'shimenawa', 'nobori', 'miko:hakui', 'miko:hibakama', 'miko:chihaya', 'miko:takenaga', 'kagura-suzu'];
+  assert.deepStrictEqual(need1.filter(x => !got.s1.includes(x)), [], 'ช็อต 1 ขาด: ' + JSON.stringify(got.s1));
+  assert.deepStrictEqual(['miko:hakui', 'miko:chihaya', 'miko:takenaga', 'box'].filter(x => !got.s2.includes(x)), [], 'ช็อต 2 ขาด: ' + JSON.stringify(got.s2));
+  assert.deepStrictEqual(['haiden', 'miko:hakui', 'miko:hibakama'].filter(x => !got.s4.includes(x)), [], 'ช็อต 4 ขาด: ' + JSON.stringify(got.s4));
+  assert(got.red >= 40, 'ฮากามะแดงต้องเห็นที่ตัวแมวในช็อต 1: ' + got.red);
+  assert.deepStrictEqual(p.errors, []);
+});
