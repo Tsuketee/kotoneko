@@ -29,10 +29,15 @@ const sentImage = file => {
 };
 
 // JavaScript error ของหน้าใน log ของ test ครั้งล่าสุด
-const pageErrors = () => { const out = [], dir = path.join(ROOT, 'test-results'); let sets = []; try { sets = fs.readdirSync(dir); } catch { return out; }
-  for (const d of sets) { let files = []; try { files = fs.readdirSync(path.join(dir, d)).filter(f => f.endsWith('.console.log')); } catch { continue; }
-    for (const f of files) { try { if (/\[p\d+ pageerror\]/.test(fs.readFileSync(path.join(dir, d, f), 'utf8'))) out.push(`test-results/${d}/${f}`); } catch { /* ไฟล์หายระหว่างอ่าน */ } } }
-  return out; };
+const ls = d => { try { return fs.readdirSync(d); } catch { return []; } };
+const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const pageErrors = () => {
+  const out = [], dir = path.join(ROOT, 'test-results');
+  for (const d of ls(dir)) for (const f of ls(path.join(dir, d)).filter(f => f.endsWith('.console.log'))) {
+    if (/\[p\d+ pageerror\]/.test(read(path.join(dir, d, f)))) out.push(`test-results/${d}/${f}`);
+  }
+  return out;
+};
 const now = fingerprint(ROOT).hash;
 const stamp = readJSON(ROOT, STAMP), base = readJSON(ROOT, BASE), turn = readJSON(ROOT, TURN);
 const problems = [];
