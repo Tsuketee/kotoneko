@@ -113,7 +113,7 @@ test('ก่อนจบ turn: js/data/ เปลี่ยนโดยไม่�
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=2;\n'); check(true);
   assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ' }).reason, /js\/data/);
   fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=1;\n'); turnStart('อนุมัติ แก้ข้อมูลได้'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=3;\n'); check(true);
-  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ' }), null);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
 });
 test('ก่อนจบ turn: โค้ดเปลี่ยนแต่ข้อความสุดท้ายไม่มีผล test → บล็อก · มีบรรทัดสรุปหรือตารางขั้น → จบได้ · ไม่ส่งข้อความมา = ไม่ตรวจ', () => {
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 11;\n'); check(true);

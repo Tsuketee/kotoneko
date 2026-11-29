@@ -4,11 +4,14 @@
 //  3. js/data/ เปลี่ยนใน turn นี้ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล
 //  4. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้าย (last_assistant_message) ไม่มีผล test (gate-rules.js EVIDENCE)
 //  5. ไฟล์หน้าจอ (js/ นอก js/data/ และ css/) เปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่อ้างภาพใน test-results/ (gate-rules.js SHOT) และไม่ได้ส่งภาพให้เจ้าของ (SendUserFile ใน transcript หลังข้อความล่าสุดของเจ้าของ)
+//  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
+//  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
+//  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path');
-const { fingerprint, readJSON, STAMP, BASE, TURN } = require('../fingerprint.js');
-const { noEdit, dataAllowed, isUi, EVIDENCE, SHOT } = require('./gate-rules.js');
+const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
+const { noEdit, dataAllowed, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -25,6 +28,11 @@ const sentImage = file => {
   return false;
 };
 
+// JavaScript error ของหน้าใน log ของ test ครั้งล่าสุด
+const pageErrors = () => { const out = [], dir = path.join(ROOT, 'test-results'); let sets = []; try { sets = fs.readdirSync(dir); } catch { return out; }
+  for (const d of sets) { let files = []; try { files = fs.readdirSync(path.join(dir, d)).filter(f => f.endsWith('.console.log')); } catch { continue; }
+    for (const f of files) { try { if (/\[p\d+ pageerror\]/.test(fs.readFileSync(path.join(dir, d, f), 'utf8'))) out.push(`test-results/${d}/${f}`); } catch { /* ไฟล์หายระหว่างอ่าน */ } } }
+  return out; };
 const now = fingerprint(ROOT).hash;
 const stamp = readJSON(ROOT, STAMP), base = readJSON(ROOT, BASE), turn = readJSON(ROOT, TURN);
 const problems = [];
@@ -42,7 +50,15 @@ if (!((stamp && stamp.hash === now) || (base && base.hash === now))) {
     problems.push('โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่มีผล test · แนบบรรทัดสรุปจริง (เช่น `ผ่านทั้งหมด 60 ข้อ` หรือตารางขั้นของ npm run check) ตาม Definition of Done');
   else if (turn.ui && turn.ui !== fingerprint(ROOT, isUi).hash && typeof input.last_assistant_message === 'string' && !SHOT.test(input.last_assistant_message) && !sentImage(input.transcript_path))
     problems.push('แก้หน้าจอ (js/ หรือ css/) ใน turn นี้ แต่ข้อความสุดท้ายไม่มีภาพหน้าจอ · เปิดภาพใน test-results/ ด้วย Read แล้วอ้างชื่อไฟล์ (เช่น `test-results/e2e/09-shop-end-p1.png`) หรือส่งภาพให้เจ้าของด้วย SendUserFile ตาม Definition of Done');
+  else if (pageErrors().length)
+    problems.push('log ของ test มี JavaScript error ของหน้า: ' + pageErrors().join(' ') + ' · ต้องเป็น 0 ทุกครั้ง แก้ต้นเหตุแล้วรัน npm run check ใหม่ (skill verify-app ขั้น 4)');
+  else if (changed && typeof input.last_assistant_message === 'string' && !UNTESTED.test(input.last_assistant_message))
+    problems.push('โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ · เพิ่มหัวข้อ "ยังไม่ได้ทดสอบ" (เช่น iPad Safari จริง) ตาม Definition of Done ใน CLAUDE.md');
 }
+if (base && base.notes) {
+  const n = noteHashes(ROOT);
+  if (n['docs/HANDOFF.md'] !== base.notes['docs/HANDOFF.md'] && n['docs/corrections-log.md'] === base.notes['docs/corrections-log.md'])
+    problems.push('แก้ docs/HANDOFF.md (ส่งต่องานท้าย session) แต่ยังไม่ได้เพิ่มเรื่องที่ต้องบอกซ้ำใน session นี้ลง docs/corrections-log.md · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md → รออนุมัติ)');}
 
 if (!problems.length) process.exit(0);
 if (input.stop_hook_active) {
