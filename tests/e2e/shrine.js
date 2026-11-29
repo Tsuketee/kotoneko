@@ -11,7 +11,7 @@ async function open(b, base, { pet = {}, meta = {}, at = 'shrine', got = ['shrin
   p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
   await p.clock.install({ time: new Date(clock).getTime() });
   await p.addInitScript(([seed, pet, meta, at, got, rand]) => {
-    if (rand != null) { const r = [].concat(rand); let i = 0; Math.random = () => r[Math.min(i++, r.length - 1)]; }
+    if (rand != null) Math.random = () => rand;
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, ...meta, place: { at, got }, pet: { ...seed.pet, ...pet } }));
   }, [SEED, pet, meta, at, got, rand]);
@@ -51,15 +51,16 @@ test('ศาลเจ้า: เซียมซีวันนี้ฟรีว
     assert.deepStrictEqual(p.errors, []);
   }
   // วันเดียวกันเสี่ยงซ้ำไม่ได้ (เห็นใบเดิม ไม่ได้โคบังเพิ่ม) · ข้ามเที่ยงคืนเสี่ยงได้อีก
-  const p = await open(b, base, { rand: [0.05, 0.3], reduce: true, clock: '2026-11-29T23:00:00' });
-  await enter(p); await p.getByTestId('shr-luck').click(); await p.getByTestId('shr-luck-ok').click();
+  const p = await open(b, base, { reduce: true, clock: '2026-11-29T23:00:00' });
+  const roll = r => p.evaluate(v => { Math.random = () => v; }, r);
+  await roll(0.05); await enter(p); await p.getByTestId('shr-luck').click(); await p.getByTestId('shr-luck-ok').click();
   await p.getByTestId('shr-luck').click();
   assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), '大吉');
   assert((await p.getByTestId('shr-slip').innerText()).includes('พรุ่งนี้'));
   assert.strictEqual(await bal(p), 10);
   await p.getByTestId('shr-luck-ok').click();
   await p.clock.fastForward('02:00:00');
-  await p.getByTestId('shr-luck').click();
+  await roll(0.3); await p.getByTestId('shr-luck').click();
   assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), '吉');
   assert.strictEqual(await bal(p), 15, 'วันใหม่ได้อีก +5');
   assert.deepStrictEqual(p.errors, []);

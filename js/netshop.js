@@ -18,9 +18,9 @@ const nsLeft=ms=>{const m=Math.max(0,Math.ceil((ms-Date.now())/6e4));return m>=6
 function nsItems(c){const cat=kbCat();
  if(c==='toy')return KBI.filter(x=>x.t==='toy');
  if(c==='home')return KBI.filter(x=>x.t==='room');
- if(c==='acc')return cat?KBI.filter(x=>x.t==='acc'):[];
+ if(c==='acc')return cat?KBI.filter(x=>x.t==='acc'&&!x.src):[];
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
- return [...(cat?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src)]}
+ return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src)]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)
 function nsSum(sh=nsShip){let kb=0,en=0;for(const[id,n]of Object.entries(nsCart)){if(nsIsFood(id))en+=nsFood(id).e*n;else kb+=kbItem(id).p*n}
  const s=NS_SHIP[sh];return{kb:kb?kb+s.kb:0,en:en?en+s.en:0}}
@@ -86,7 +86,7 @@ function nsTrackHtml(){const os=nsOrd();
  return `<div class="nsmain" data-testid="ns-track"><div class="nsh"><span>ติดตามพัสดุ</span></div>${os.length?os.map(o=>{const pr=Math.min(1,(Date.now()-o.at)/(o.eta-o.at)),due=nsDue(o);
   return `<div class="nsord" data-testid="ns-order-${o.id}"><div class="nsh2"><b>${o.id}</b><span>${NS_SHIP[o.sh].n}</span></div><div class="nsmap" aria-hidden="true"><span class="nswh">คลังสินค้า</span><span class="nshm">บ้าน${esc(M.pet.name)}</span><span class="nsrd"></span><span class="nstr" style="left:calc(4px + ${Math.round(pr*78)}%)">${NS_TRUCK}</span></div><p>${due?'<b>ถึงแล้ว</b> · เปิดกล่องที่หน้าแรก':`<b>ถึงประมาณ ${hhmm(o.eta)}</b> (อีก ${nsLeft(o.eta)})`}</p><div class="nsboxes">${nsList(o)}</div></div>`}).join(''):'<p class="st">ยังไม่มีพัสดุ</p>'}</div>`}
 function shopHtml(){const p=M.pet,L=kbL(),body=nsView==='cart'?nsCartHtml():nsView==='track'?nsTrackHtml():(()=>{const c=NS_CATS.find(x=>x[0]===nsCat&&(x[0]!=='acc'||kbCat()))||NS_CATS[3];nsCat=c[0];const items=nsItems(nsCat);
-  return `<div class="nsmain"><div class="nsh"><span>${c[1]}</span><span class="st">${nsCat==='old'?'ลายขนจะย้ายไปศาลเจ้า อาหารญี่ปุ่นจะย้ายไปแมพ':nsCat==='ffood'?'ไม่ปรุงรส แมวกินได้ปลอดภัย · ราคารวมค่าส่ง':nsCat==='acc'?'ใส่ได้ที่คลังสะสม':'ยังไม่ได้วาดลงในห้อง เร็วๆ นี้'}</span></div>${items.map(nsRow).join('')}</div>`})();
+  return `<div class="nsmain"><div class="nsh"><span>${c[1]}</span><span class="st">${nsCat==='old'?(kbShrine()?'ลายขนย้ายไปขอพรที่ศาลเจ้าแล้ว · อาหารญี่ปุ่นจะย้ายไปแมพ':'ลายขนจะย้ายไปศาลเจ้า (ปลดล็อกด้วยคำหมวดทักทายและมารยาท) · อาหารญี่ปุ่นจะย้ายไปแมพ'):nsCat==='ffood'?'ไม่ปรุงรส แมวกินได้ปลอดภัย · ราคารวมค่าส่ง':nsCat==='acc'?'ใส่ได้ที่คลังสะสม':'ยังไม่ได้วาดลงในห้อง เร็วๆ นี้'}</span></div>${items.map(nsRow).join('')}</div>`})();
  let h=`<div class="shtop"><h1>ร้านออนไลน์</h1><span class="shchip" title="โคบัง">${icx('koban',20,'kb-i')}<b data-testid="shop-koban">${kbBal()}</b></span><span class="shchip" title="Energy">${icx('bolt',18,'hl-i')}<b>${p.energy}</b></span><button class="shchip shlogb" data-testid="shop-log-toggle" aria-expanded="${shLog}" aria-label="ประวัติโคบัง" onclick="shLog=!shLog;render()">${icx('doc',18)}</button></div>
 <div class="st shsub">${esc(p.name)}ช่วยกดสั่งของจากคอมพิวเตอร์ในห้อง · ส่งปกติ 4 ชม. ส่งด่วน 1 ชม. · โคบังจากการเรียน Energy จากภารกิจ ไม่ใช้เงินจริง</div>`;
  if(shLog)h+=`<div class="card shwal"><div class="st">จำได้แม่น +${KB.mast}/ข้อ · รับภารกิจ +${KB.claim} · ครบ 3 อย่าง +${KB.all3} · ติดกัน 7/30 วัน +${KB.s7}/+${KB.s30}</div><ol class="shlog" data-testid="shop-log">${L.slice(-10).reverse().map(r=>`<li><span>${esc(r[3])}</span><b class="${r[1]<0?'neg':''}">${r[1]>0?'+':''}${r[1]}</b></li>`).join('')||'<li><span>ยังไม่มีรายการ เรียนให้จำได้แม่นหรือรับภารกิจเพื่อรับโคบัง</span></li>'}</ol></div>`;

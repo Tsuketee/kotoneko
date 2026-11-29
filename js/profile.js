@@ -2,7 +2,7 @@
 // v76 ตามตัวอย่างที่เจ้าของส่งมา 2026-11-19 · meView: card | menu | acct | backup | credits · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
 // อายุนับจาก M.pet.rv (สัตว์เลี้ยงรุ่นเก่าที่ไม่มี rv ใช้วันแรกที่มีใน M.days) · ความสนิทและร่าง · นิสัย · การ์ดสตรีค · คลังสะสม (เหรียญ ลายขน เครื่องประดับ)
 // ลายขนและเครื่องประดับ: สั่งที่ร้านออนไลน์ (js/netshop.js) ได้ของตอนเปิดกล่องพัสดุ แล้วมาใส่ที่นี่ (colWear) · ของที่มีคำนวณจากสมุดโคบัง (js/koban.js kbOwns)
-const PACC=[['scarf','ผ้าพันคอ'],['bow','โบว์']];
+const PACC=[['scarf','ผ้าพันคอ'],['bow','โบว์'],['oma-gaku','เครื่องราง 学業'],['oma-ken','เครื่องราง 健康'],['oma-kotsu','เครื่องราง 交通安全'],['oma-en','เครื่องราง 縁結び']];
 let meView='menu';
 function goMe(v){tab='me';meView=v||'menu';render();window.scrollTo(0,0)}
 // ธีมของแอป (v123 เจ้าของถามหาปุ่มสลับ): auto ตามเครื่อง | light | dark · เก็บใน localStorage kn_theme (ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์)
@@ -50,7 +50,7 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
   const tile=(id,nm,coat,acc,on,lbl)=>{const own=kbOwns(id)&&!nsTransit(id),ship=kbOwns(id)&&!own;return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colWear('${id}')"`:''} aria-label="${lbl} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังล็อกอยู่'}"><span class="pft3"><canvas class="pfth" data-coat="${coat}" data-acc="${acc}" width="48" height="48" aria-hidden="true"></canvas>${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?(id.startsWith('acc:')?'ใส่อยู่ แตะเพื่อถอด':'ใส่อยู่'):own?'แตะเพื่อใส่':ship?'กำลังส่ง':how(id)}</span></${own?'button':'div'}>`};
   h+='<div class="pfk">ลายขน</div><div class="pfg">'+Object.keys(co).map(k=>tile('coat:'+k,co[k].name,k,'none',k===on,'ลาย'+co[k].name)).join('')+'</div>';
   h+='<div class="pfk">เครื่องประดับ</div><div class="pfg">'+PACC.map(([k,nm])=>tile('acc:'+k,nm,on,k,p.acc===k,nm)).join('')+'</div>';
-  h+='<div class="st" style="margin:10px 0 16px">สั่งลายขนและเครื่องประดับได้ที่ร้านออนไลน์ด้วยโคบังจากการเรียน ไม่ต้องใช้เงินจริง</div>'}
+  h+='<div class="st" style="margin:10px 0 16px">ลายขนขอพรได้ที่ศาลเจ้า (ก่อนปลดล็อกศาลเจ้าสั่งได้ที่ร้านออนไลน์) · เครื่องประดับสั่งที่ร้านออนไลน์ · เครื่องรางรับที่ศาลเจ้า · ใช้โคบังจากการเรียน ไม่ต้องใช้เงินจริง</div>'}
  else h+=`<div class="st" style="margin:10px 0 16px">ลายขนและเครื่องประดับมีให้แมวก่อน ${sp[1]}จะตามมาทีหลังนะ</div>`;
  return h}
 // วาดภาพแมวท่านั่ง (ไม่ขยับ) ลงผืนผ้าใบในหน้าโปรไฟล์ · ชุดสีตามโหมดมืด/สว่างของแอป เพราะพื้นการ์ดเปลี่ยนตามโหมด

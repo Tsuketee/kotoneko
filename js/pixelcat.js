@@ -136,6 +136,7 @@ const POSES={
   const t=f%4;zz(a,25+t,15-t,false);if(t>=2)zz(a,31,8,true);
   const parts=[body,haunch,foot,paws,head,tl];
   if(ACC==='scarf')parts.push({z:1.9,R:2.3,ground:false,sdf:(x,y)=>sdCap(x,y,23.2,hy-2.4,25.2,hy+6.6,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]}); // ผ้าพันคอโผล่ที่คอหลังหัว
+  if(OMAC[ACC])parts.push(...omaP(23.2,hy-2.4,25.2,hy+6.6,ACC));
   if(ACC==='bow')parts.push(bowPart(20.5+et*.3,hy-4.6,.57,3,.9));
   return{parts,decals:a,shadow:[26,43.4,21,3],ground:42}},
  // หมอบแบบขนมปัง (ปรับ 2026-11-14): หัวทรงเดียวกับท่านั่ง วางต่ำบนตัวทรงขนมปังที่กว้างกว่าหัว เห็นสะโพกกลมสองข้างและอกสีอ่อน
@@ -153,6 +154,7 @@ const POSES={
   if(f===2){eyeClosed(a,16.8,hyF+1.4);eyeClosed(a,27.6,hyF+1.4)}else{eyeSleepy(a,16.8,hyF+1.2);eyeSleepy(a,27.6,hyF+1.2)}
   mouth(a,22,hyF+4.6);blush(a,13,hyF+3.4);blush(a,32,hyF+3.4);if(f===1||f===2)zz(a,39,6-f,false); // Zz ห่างจากปลายหู
   const parts=[body,hips,chest,paws,head,tl],sy=hy+10.4;
+  if(OMAC[ACC])parts.push(...omaP(hx-8.6,sy-.4,hx+8.6,sy-.4,ACC));
   if(ACC==='scarf')parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,hx-8.6,sy-.4,hx+8.6,sy-.4,2.5,2.5),ramp:'scarf',contour:RAMP.scarf[4]},
    {z:1.95,R:2,ground:false,skipUp:true,sdf:(x,y)=>sdCap(x,y,hx+5.6,sy+.8,hx+7,sy+4.4,1.9,1.5),ramp:'scarf',contour:RAMP.scarf[4]});
   if(ACC==='bow')parts.push(bowPart(hx+7.4,hy-5.6,Math.atan2(5,7.8)));
@@ -172,6 +174,7 @@ const POSES={
   loveFace(a,H.A);const t=f%4;heart(a,31+(t%2),18-t);
   const parts=[tl,legF,body,hip,legN,pads,H.head,fp(24.2,41.4,2.2,1),fp(19.6,41.4-(k>0?k:0),2.3,0)];
   if(ACC==='scarf')parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,20.6,31.6,21.6,40.4,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]});
+  if(OMAC[ACC])parts.push(...omaP(20.6,31.6,21.6,40.4,ACC));
   if(ACC==='bow')parts.push(H.bow());
   return{parts,decals:a,shadow:[28,44,19,2.2],ground:43}},
 
@@ -199,6 +202,7 @@ function sitCat(o={}){
   mat:(x,y)=>{const[u,v]=R(x,y);return headMat(u,v,hx,hy,{lo:EL.o,ro:ER.o,li:EL.i,ri:ER.i},[hx+5.6,hy-7.6,5.6,3.6])}};
  const parts=[body,hips,chest,head];
  const acc=o.acc||ACC;
+ if(OMAC[acc]){const sy=hy+10.4;parts.push(...omaP(hx-8.6,sy-.4,hx+8.6,sy-.4,acc))}
  if(acc==='scarf'){const sy=hy+10.4;parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,hx-8.6,sy-.4,hx+8.6,sy-.4,2.5,2.5),ramp:'scarf',contour:RAMP.scarf[4]});if(o.legs!=='cover')parts.push({z:1.95,R:2,ground:false,skipUp:true,sdf:(x,y)=>sdCap(x,y,hx+5.6,sy+.8,hx+7.6,sy+6.4,1.9,1.5),ramp:'scarf',contour:RAMP.scarf[4]})}
  if(acc==='bow'){const cx=hx+7.4,cy=hy-5.6,ang=Math.atan2(5,7.8),ca=Math.cos(ang),sa=Math.sin(ang); // ตามแนวฐานหูขวา
   const wing=(u,v,o)=>{const X=u-cx-o*ca,Y=v-cy-o*sa;return sdEll(X*ca+Y*sa,-X*sa+Y*ca,0,0,2.5,1.8)};
@@ -322,6 +326,7 @@ POSES.bask=f=>{const br=[0,.4,.7,.4][f],a=[],fl=IDLE==='flick'?1:0;
  {const[nx,ny]=A(-.2,3.6);a.push([nx,ny,NOSE])}put(a,...A(-1,4.8),[[0,0],[1,0]],EYE);blush(a,...A(-11.6,3.2));blush(a,...A(8.6,3.2));
  const parts=[leg(30.6,40.4,39.4,42.2,-.4,1),body,hip,hpaw,leg(28.6,41,35.8,42.6,1.6,0),H.head,tl];
  if(ACC==='scarf')parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,27.2,34.8,36,36.2,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]});
+ if(OMAC[ACC])parts.push(...omaP(27.2,34.8,36,36.2,ACC));
  if(ACC==='bow')parts.push(H.bow());
  return{parts,decals:a,shadow:[24,44,18,2.2],ground:43}};
 // ---------- ท่ามุมข้าง: เดิน / ยืน (ร่าง 10) ----------
@@ -343,6 +348,10 @@ function sideLeg(sx,dx,lift,bend,z,dim,by=0,cy=by,ps=1,rp=0){ // ps = ขนา�
 // โบว์ตามแนวฐานหู (ใช้กับท่าที่หัวไม่หมุน): cx,cy กึ่งกลางฐานหู, ang มุมของฐานหู
 const bowPart=(cx,cy,ang,z=3,k=1)=>{const ca=Math.cos(ang),sa=Math.sin(ang),wing=(u,v,o)=>{const X=u-cx-o*ca,Y=v-cy-o*sa;return sdEll(X*ca+Y*sa,-X*sa+Y*ca,0,0,2.5*k,1.8*k)};
  return{z,R:2.2,ground:false,ramp:'bow',contour:RAMP.bow[4],sdf:(x,y)=>Math.min(wing(x,y,-2.4*k),wing(x,y,2.4*k),sdEll(x,y,cx,cy,1.3*k,1.3*k))}};
+// เครื่องราง お守り จากศาลเจ้า (js/shrine.js): เชือกเส้นเล็กตามแนวผ้าพันคอ + ถุงเครื่องรางห้อยกลางเส้น · สีตามแบบ · ใส่ช่องเดียวกับเครื่องประดับ (ทีละอย่าง)
+const OMAC={'oma-gaku':['#e98a80','#d65f55','#c0392b','#a32e22','#7d2118'],'oma-ken':['#7fc4a0','#4fa47b','#2e7d5b','#23654a','#184a36'],'oma-kotsu':['#8fb2ea','#5f8fda','#2a5db0','#224c91','#183870'],'oma-en':['#fbc6d6','#f4a3bb','#e488a6','#c96a8a','#a24f6c']};
+for(const k in OMAC)RAMP[k]=OMAC[k];RAMP.omacord=['#f3d27a','#e9bd4f','#d9a032','#b8821f','#8f6214'];
+const omaP=(ax,ay,bx,by,k)=>{const mx=(ax+bx)/2,my=(ay+by)/2+3;return[{z:1.9,R:1.2,ground:false,sdf:(x,y)=>sdCap(x,y,ax,ay,bx,by,.8,.8),ramp:'omacord',contour:RAMP.omacord[4]},{z:1.96,R:1.4,ground:false,skipUp:true,sdf:(x,y)=>sdBox(x,y,mx,my,1.9,2.5,.9),ramp:k,contour:OMAC[k][4]}]};
 let SIDE_EAR='front'; // หูฝั่งไกลในท่าหันข้าง: front โผล่ด้านหน้า (ค่าเริ่มต้น) / back โผล่ด้านหลัง
 // เดินแบบแมวจริง (4 จังหวะ ไม่ใช่ขาทแยงพร้อมกันแบบวิ่งเหยาะ): หลังใกล้ → หน้าใกล้ → หลังไกล → หน้าไกล ห่างกันหนึ่งในสี่รอบ
 // แต่ละขาแตะพื้น 5 จาก 8 เฟรม เท้าที่แตะพื้นถอยหลังเฟรมละ WALK_STEP พิกเซล = ระยะที่ตัวเดินไป เท้าจึงไม่ไถล · ตอนยกเท้าพับข้อเท้าเห็นอุ้งเท้าชมพู
@@ -401,6 +410,7 @@ function sideCat(o){
   tl=tail([[tb,31.6+ty],[tb-4,29.4+ty],[tb-6.4+w(.2,0),24.6+ty],[tb-5.8+w(.6,.1),19.6+ty+w(.2,.15)],[tb-3.4+w(1.2,.22)+fl*2.4,16.6+ty+w(.5,.3)-fl*1.4]],2.1,1.15,-.5,{tip:.8})}
  const parts=[body,haunch,head,farEar,...legs,tl];
  const acc=o.acc||ACC;
+ if(OMAC[acc]){const sy=hy-sn*5.4-hs*.6;parts.push(...omaP(hx-6.4-sn*1.4,sy+6.6,hx+.4-sn*2,sy+8.8,acc))}
  if(acc==='scarf'){const fw=run?.6+[0,.4,.8,1.2,.8,.3][f]:walk?.5+.5*Math.sin(2*Math.PI*ph):0,fu=run?1:0; // ชายผ้าปลิวไปด้านหลังตอนวิ่ง
   const sy=hy-sn*5.4-hs*.6; // ดม: ผ้าพันคออยู่ที่คอระหว่างอกกับหัว ไม่ห้อยลงใต้พื้น
   parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,hx-6.4-sn*1.4,sy+6.6,hx+.4-sn*2,sy+8.8,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]},
@@ -440,6 +450,7 @@ function turnCat(o){
  const parts=[body,haunch,head,sideLeg(27.2,0,0,0,1.5,0),sideLeg(31.8,0,0,0,-1,1),sideLeg(14.6,0,0,0,1.45,0),sideLeg(18.8,0,0,0,-1,1),
   tail([[10.8,33.6],[6.8,31.2],[5+w(.2,0),26.2],[5.8+w(.6,.1),21.2+w(.2,.15)],[8.2+w(1.2,.22)+fl*2.4,18.4+w(.5,.3)-fl*1.4]],2.1,1.15,-.5,{tip:.8})];
  const acc=o.acc||ACC;
+ if(OMAC[acc]){const sy=hy+10;parts.push(...omaP(hx-8.4,sy-.6,hx+7.4,sy+.2,acc))}
  if(acc==='scarf'){const sy=hy+10;parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,hx-8.4,sy-.6,hx+7.4,sy+.2,2.5,2.5),ramp:'scarf',contour:RAMP.scarf[4]},
   {z:1.95,R:2,ground:false,skipUp:true,sdf:(x,y)=>sdCap(x,y,hx-5.6,sy+.8,hx-7,sy+6,1.9,1.5),ramp:'scarf',contour:RAMP.scarf[4]})}
  if(acc==='bow')parts.push(N==='R'?bowPart(hx-6.6,hy-6.6,-.52):bowPart(hx+7.4,hy-5.8,.86,3,.9)); // หูซ้ายของแมวเสมอ
