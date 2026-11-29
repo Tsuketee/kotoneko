@@ -1,5 +1,5 @@
 // คัตซีนเสี่ยงเซียมซี (แบบ ค มุมกว้างหลายช็อต · เจ้าของเลือก 2026-11-29 · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri)
-// พิกเซล 192×256 ละเอียดกว่าฉากแมว (160×90) · ยาว SHC_T วินาที 4 ช็อต: 1 มุมกว้างจากซันโด แมวกวักชุดมิโกะเขย่ากระดิ่งคางุระหน้าหอไหว้ → 2 มุมต่ำ ชูกล่องเขย่ากลางฟ้า → 3 ไม้พุ่งขึ้นฟ้า บอกเลขไม้ → 4 ผลลงมาในกรอบไม้ กลีบซากุระ
+// พิกเซล 192×256 ละเอียดกว่าฉากแมว (160×90) · ยาว SHC_T วินาที 4 ช็อต: 1 มุมกว้างจากซันโด แมวกวักชุดมิโกะเขย่ากระดิ่งคางุระหน้าหอไหว้ → 2 ครึ่งตัว ถือกล่องหน้าอกเขย่ากลางฟ้า → 3 ไม้พุ่งขึ้นฟ้า บอกเลขไม้ → 4 ผลลงมาในกรอบไม้ กลีบซากุระ
 // ลาง (res.rare = ลายหายาก หรือ 大吉) ขึ้นตั้งแต่ช็อต 3 เท่านั้น: ฟ้ายามเย็นมีดาว ไม้และหางแสงสีทอง · ช็อต 4 แสงพุ่งรอบกรอบ · ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล (e2e "คัตซีนเซียมซี")
 // shrCut(kind, res, done): kind 'kuji' เซียมซีลายขน (res.coat res.name) · 'luck' เซียมซีวันนี้ (res.luck = แถวใน SHR_LUCK) · res.no = เลขไม้ 0–9 · แตะ/กดปุ่ม = ข้าม · ปิดอนิเมชันในระบบ = เรียก done ทันที
 // shrCutFrame(kind, t, res) วาดเฟรมที่เวลา t ลง canvas ใหม่ (ฟังก์ชันเดียวกับตอนเล่น · ไม่สุ่ม) · shrCutParts(kind, t, res) รายชื่อส่วนที่วาดในเฟรมนั้น
@@ -56,70 +56,60 @@ const shcSpr = (c, v, x, y, a) => { c.save(); c.translate(Math.round(x), Math.ro
 // ส่วนที่วาดในเฟรม (shrCutParts ใช้ตรวจว่าฉากและชุดมิโกะครบ) · ฉากที่เก็บไว้ในแคชจำส่วนของตัวเองไว้ด้วย
 let SHC_REC = null;
 const shcMark = (...n) => { if (SHC_REC) n.forEach(x => SHC_REC.add(x)); };
-// แมวกวักประจำศาลเจ้าในชุดมิโกะ (จุดอ้างอิง = กลางเท้า · สูงราว 125 หน่วย × s · นั่ง)
-// ชุด: 白衣 เสื้อขาวแขนกว้าง ปกไขว้ซ้ายทับขวา มีขอบปกแดง (掛衿) · 緋袴 ฮากามะแดงผูกสูง มีโบว์เชือกด้านหน้า · 千早 เสื้อคลุมขาวลายน้ำเงิน (青摺) ผูกเชือกแดงที่อก
-// ผม: 丈長 กระดาษขาว + 水引 เชือกแดงขาว ผูกหลังหูขวา (แมวไม่มีผมยาว) · 花簪 ดอกไม้ที่โคนหูซ้าย · มือขาว = ถุงเท้าทาบิ
-// pose 'dance' ชูกระดิ่งคางุระ (神楽鈴 3 ชั้น 3-5-7 ลูก ห้อยผ้า 5 สี) · 'box' ชูสองมือถือกล่อง (ไม่วาดลำตัวล่าง) · 'bow' ประสานมือโค้ง
+// แมวกวักประจำศาลเจ้าในชุดมิโกะ แบบตัวกลมหัวโต แขนสั้น (เจ้าของขอให้น่ารักเป็นมิตร สมส่วน 2026-11-29) · จุดอ้างอิง = กลางเท้า · สูงราว 112 หน่วย × s · นั่ง
+// ชุด: 白衣 ปกไขว้ซ้ายทับขวา ขอบปกแดง · 緋袴 ทรงกระโปรงบาน โบว์เชือกหน้า · 千早 ลายน้ำเงิน (青摺) เชือกแดงที่อก · 丈長+水引 หลังหูขวา · 花簪 ที่หูซ้าย · มือขาว = ทาบิ
+// pose 'dance' มือซ้ายวางที่อก มือขวาชูกระดิ่งคางุระ (神楽鈴 3-5-7 ลูก ผ้า 5 สี) · 'box' สองมือจับข้างกล่องหน้าอก (ผู้เรียกวาดกล่องทับ) · 'bow' ประสานมือโค้ง · eyes 'open' ตาโตมีประกาย / 'happy' ตายิ้ม ^ ^
 const SHC_GOSHIKI = ['#3a6fc4', '#d9503c', '#f2c14e', '#ffffff', '#5aa06a'];
-function shcSleeve(c, K, P, X, Y, motif) {
-  const L = K.line, Wc = K.white, S = shcMix(K.white, L, .14);
-  shcPo(c, P.map(([u, v]) => [X(u), Y(v)]), Wc, L);
-  const ys = P.map(p => p[1]), xs = P.map(p => p[0]), y1 = Math.max(...ys);
-  shcP(c, P.map(([u, v]) => [X(u), Y(v + (y1 - v) * .55)]), S);
-  if (motif) for (let i = 0; i < 6; i++) { const u = Math.min(...xs) + 4 + (i * 7) % Math.max(4, Math.max(...xs) - Math.min(...xs) - 6), v = Math.min(...ys) + 6 + (i * 11) % Math.max(4, y1 - Math.min(...ys) - 8); shcR(c, X(u), Y(v), 2, 1, K.aozuri); shcR(c, X(u) + 1, Y(v) - 1, 1, 1, K.aozuri); }
+// แขนเสื้อกว้างแบบก้อนกลมห้อย (มีลายชิฮายะ)
+function shcSleeveBlob(c, K, cx, cy, rx, ry) {
+  const L = K.line; shcEo(c, cx, cy, rx, ry, K.white, L); shcE(c, cx, cy + ry * .35, rx * .8, ry * .55, shcMix(K.white, L, .1));
+  for (const [du, dv] of [[-.4, -.3], [.3, -.1], [-.1, .35]]) { const x = cx + du * rx, y = cy + dv * ry; shcR(c, x, y, 3, 1, K.aozuri); shcR(c, x + 1, y - 1, 1, 3, K.aozuri); }
 }
 function shcMiko(c, K, x, y, s, o = {}) {
-  const pose = o.pose || 'dance', bow = o.bow || 0, X = u => x + u * s, Y = u => y + u * s, Yh = u => y + (u + bow) * s, L = K.line, W = K.white, R = K.red, Rd = shcMix(K.red, L, .32), Sh = shcMix(W, L, .14);
+  const pose = o.pose || 'dance', bow = o.bow || 0, X = u => x + u * s, Y = u => y + u * s, Yh = u => y + (u + bow) * s, L = K.line, W = K.white, R = K.red, Rd = shcMix(K.red, L, .3), Sh = shcMix(W, L, .12), px1 = Math.max(1, s * 1.6);
   shcMark('miko:hakui', 'miko:chihaya', 'miko:takenaga');
-  if (pose !== 'box') {
-    shcMark('miko:hibakama');
-    for (let i = 0; i < 3; i++) { const a = [[26, -10], [38, -14], [44, -28], [40, -40]]; shcLine(c, X(a[i][0]), Y(a[i][1]), X(a[i + 1][0]), Y(a[i + 1][1]), 7 * s + 2, L); }
-    for (let i = 0; i < 3; i++) { const a = [[26, -10], [38, -14], [44, -28], [40, -40]]; shcLine(c, X(a[i][0]), Y(a[i][1]), X(a[i + 1][0]), Y(a[i + 1][1]), 7 * s, W); }
-    // 緋袴: นั่งแล้วชายบานออก · จีบเป็นเส้นแดงเข้ม · ชายล่างเงา
-    shcPo(c, [[X(-25), Y(-47)], [X(25), Y(-47)], [X(38), Y(-3)], [X(-38), Y(-3)]], R, L);
-    for (const u of [-20, -10, 0, 10, 20]) shcLine(c, X(u * .9), Y(-40), X(u * 1.35), Y(-5), Math.max(1, s), Rd);
-    shcR(c, X(-37), Y(-7), 74 * s, Math.max(1, 3 * s), Rd);
-    shcEo(c, X(-15), Y(-2), 9 * s, 4.5 * s, W, L); shcEo(c, X(15), Y(-2), 9 * s, 4.5 * s, W, L);
-    // ลำตัว 白衣 + 千早
-    shcPo(c, [[X(-24), Y(-66)], [X(24), Y(-66)], [X(27), Y(-46)], [X(-27), Y(-46)]], W, L);
-    shcR(c, X(-26), Y(-50), 52 * s, Math.max(1, 3 * s), Sh);
-    for (let i = 0; i < 5; i++) { const u = -20 + i * 10, v = -60 + (i % 2) * 6; if (Math.abs(u) > 6) { shcR(c, X(u), Y(v), Math.max(1, 2 * s), Math.max(1, s), K.aozuri); shcR(c, X(u) + 1, Y(v) - 1, 1, 1, K.aozuri); } }
-    // ขอบ 袴 ผูกสูงเหนือเอว + โบว์เชือก (紐) ด้านหน้า
-    shcR(c, X(-26), Y(-49), 52 * s, Math.max(2, 4 * s), R); shcR(c, X(-26), Y(-49), 52 * s, 1, L);
-    shcP(c, [[X(-9), Y(-51)], [X(0), Y(-47)], [X(-9), Y(-42)]], Rd); shcP(c, [[X(9), Y(-51)], [X(0), Y(-47)], [X(9), Y(-42)]], Rd); shcR(c, X(-2), Y(-49), 4 * s, 4 * s, R);
-    shcLine(c, X(-2), Y(-45), X(-6), Y(-30), Math.max(1, 1.6 * s), Rd); shcLine(c, X(2), Y(-45), X(6), Y(-31), Math.max(1, 1.6 * s), Rd);
+  // หาง (ม้วนขึ้นด้านขวา)
+  for (const [w, col] of [[7 * s + 2, L], [7 * s, W]]) { const a = [[22, -8], [34, -10], [40, -22], [36, -32]]; for (let i = 0; i < 3; i++) shcLine(c, X(a[i][0]), Y(a[i][1]), X(a[i + 1][0]), Y(a[i + 1][1]), w, col); }
+  // 緋袴 ทรงกระโปรงบานมนๆ + จีบ + โบว์เชือก
+  shcMark('miko:hibakama');
+  shcPo(c, [[X(-20), Y(-36)], [X(20), Y(-36)], [X(30), Y(-8)], [X(28), Y(-2)], [X(-28), Y(-2)], [X(-30), Y(-8)]], R, L);
+  for (const u of [-12, 0, 12]) shcLine(c, X(u * .85), Y(-30), X(u * 1.25), Y(-5), Math.max(1, s), Rd);
+  shcR(c, X(-28), Y(-6), 56 * s, Math.max(1, 2.5 * s), Rd);
+  shcEo(c, X(-11), Y(-1), 7 * s, 3.5 * s, W, L); shcEo(c, X(11), Y(-1), 7 * s, 3.5 * s, W, L);
+  // ลำตัว 白衣 + 千早 (สั้น กลม)
+  shcPo(c, [[X(-16), Y(-54)], [X(16), Y(-54)], [X(21), Y(-36)], [X(-21), Y(-36)]], W, L);
+  shcR(c, X(-20), Y(-40), 40 * s, Math.max(1, 2 * s), Sh);
+  shcR(c, X(-21), Y(-38), 42 * s, Math.max(2, 3 * s), R); shcR(c, X(-21), Y(-38), 42 * s, 1, L);
+  shcP(c, [[X(-7), Y(-40)], [X(0), Y(-37)], [X(-7), Y(-33)]], Rd); shcP(c, [[X(7), Y(-40)], [X(0), Y(-37)], [X(7), Y(-33)]], Rd); shcE(c, X(0), Y(-37), 2 * s, 2 * s, R);
+  shcLine(c, X(-9), Y(-55), X(2), Y(-42), px1, L); shcLine(c, X(9), Y(-55), X(-1), Y(-45), px1, L);
+  shcLine(c, X(-6), Y(-55), X(2), Y(-45), Math.max(1, 1.2 * s), R); shcLine(c, X(6), Y(-55), X(0), Y(-47), Math.max(1, 1.2 * s), R);
+  shcR(c, X(-10), Y(-49), 5 * s, Math.max(1, 1.4 * s), K.red2); shcR(c, X(5), Y(-49), 5 * s, Math.max(1, 1.4 * s), K.red2); shcE(c, X(0), Y(-49), 2 * s, 1.8 * s, K.red2);
+  // แขนสั้น + แขนเสื้อก้อนกลม
+  if (pose === 'dance') { shcSleeveBlob(c, K, X(-22), Y(-40), 9 * s, 12 * s); shcEo(c, X(-10), Y(-44), 5.5 * s, 4.5 * s, W, L); }
+  if (pose === 'bow') { for (const sd of [-1, 1]) shcSleeveBlob(c, K, X(22 * sd), Y(-40), 9 * s, 12 * s); shcEo(c, X(-4), Y(-41), 5.5 * s, 4.5 * s, W, L); shcEo(c, X(4), Y(-41), 5.5 * s, 4.5 * s, W, L); }
+  if (pose === 'box') for (const sd of [-1, 1]) shcSleeveBlob(c, K, X(24 * sd), Y(-38), 9 * s, 13 * s);
+  // หัวกลมโต หูมน · ลายสามสีเล็กๆ
+  for (const sd of [-1, 1]) { shcPo(c, [[X(27 * sd), Yh(-92)], [X(24 * sd), Yh(-114)], [X(9 * sd), Yh(-104)]], W, L); shcP(c, [[X(23 * sd), Yh(-97)], [X(22 * sd), Yh(-109)], [X(14 * sd), Yh(-103)]], K.pink); }
+  shcR(c, X(19), Yh(-102), 9 * s, 4 * s, L); shcR(c, X(20), Yh(-101), 7 * s, 2.4 * s, '#ffffff');
+  for (let i = 0; i < 2; i++) shcLine(c, X(25 + i * 3), Yh(-99), X(30 + i * 3), Yh(-84 + i * 2), Math.max(1, 1.3 * s), i ? '#ffffff' : K.red, i ? K.red : null);
+  shcEo(c, X(0), Yh(-78), 32 * s, 28 * s, W, L);
+  shcE(c, X(-17), Yh(-96), 9 * s, 6 * s, '#f2a541'); shcE(c, X(20), Yh(-97), 6 * s, 5 * s, '#3a3434');
+  // หน้า: ตาโตมีประกาย หรือ ตายิ้ม ^ ^ · แก้มชมพู · ปาก ω
+  for (const sd of [-1, 1]) {
+    const ex = X(12 * sd), ey = Yh(-78);
+    if (o.eyes === 'happy') { shcLine(c, ex - 4 * s, ey + 1.5 * s, ex, ey - 2.5 * s, px1, L); shcLine(c, ex, ey - 2.5 * s, ex + 4 * s, ey + 1.5 * s, px1, L); }
+    else { shcE(c, ex, ey, 3.8 * s, 4.6 * s, L); shcR(c, ex - 1.6 * s, ey - 2.6 * s, Math.max(1, 1.8 * s), Math.max(1, 1.8 * s), '#ffffff'); shcR(c, ex + .8 * s, ey + 1.2 * s, Math.max(1, s), Math.max(1, s), '#ffffff'); }
+    shcE(c, X(20 * sd), Yh(-69), 5.5 * s, 3.2 * s, K.pink);
   }
-  // แขนเสื้อ: ซ้ายห้อยลงข้างตัว · ขวาตามท่า
-  if (pose === 'dance' || pose === 'bow') {
-    shcSleeve(c, K, [[-22, -66], [-34, -62], [-42, -26], [-26, -28]], X, Y, true);
-    if (pose === 'bow') { shcSleeve(c, K, [[22, -66], [34, -62], [42, -26], [26, -28]], X, Y, true); shcEo(c, X(0), Y(-40), 7 * s, 5 * s, W, L); shcEo(c, X(-6), Y(-41), 5 * s, 4 * s, W, L); }
-  }
-  // คอเสื้อไขว้ซ้ายทับขวา + ขอบปกแดง + เชือกชิฮายะแดงที่อก
-  if (pose !== 'box') {
-    shcLine(c, X(-11), Y(-67), X(3), Y(-51), Math.max(1, 2 * s), L); shcLine(c, X(11), Y(-67), X(-1), Y(-55), Math.max(1, 2 * s), L);
-    shcLine(c, X(-8), Y(-67), X(3), Y(-54), Math.max(1, 1.5 * s), R); shcLine(c, X(8), Y(-67), X(0), Y(-57), Math.max(1, 1.5 * s), R);
-    shcR(c, X(-12), Y(-58), 6 * s, Math.max(1, 1.5 * s), K.red2); shcR(c, X(6), Y(-58), 6 * s, Math.max(1, 1.5 * s), K.red2); shcE(c, X(0), Y(-58), 2.4 * s, 2 * s, K.red2);
-  }
-  // หัวแมวกวัก (ลายสามสี) · ตาหลับยิ้ม
-  for (const sd of [-1, 1]) { shcPo(c, [[X(25 * sd), Yh(-96)], [X(22 * sd), Yh(-122)], [X(5 * sd), Yh(-107)]], W, L); shcP(c, [[X(21 * sd), Yh(-101)], [X(19.5 * sd), Yh(-115)], [X(10 * sd), Yh(-106)]], K.pink); }
-  // 丈長 + 水引 หลังหูขวา (วาดก่อนหัว ส่วนที่ห้อยโผล่ข้างแก้ม)
-  shcR(c, X(18), Yh(-104), 10 * s, 5 * s, L); shcR(c, X(19), Yh(-103), 8 * s, 3 * s, '#ffffff');
-  for (let i = 0; i < 2; i++) shcLine(c, X(24 + i * 3), Yh(-100), X(30 + i * 4), Yh(-78 + i * 3), Math.max(1, 1.4 * s), i ? '#ffffff' : K.red, i ? K.red : null);
-  shcLine(c, X(30), Yh(-100), X(36), Yh(-84), Math.max(1, 2.4 * s), L); shcLine(c, X(30), Yh(-100), X(36), Yh(-84), Math.max(1, 1.6 * s), '#ffffff');
-  shcEo(c, X(0), Yh(-82), 29 * s, 28 * s, W, L);
-  shcE(c, X(-14), Yh(-74), 16 * s, 3 * s, Sh);
-  shcE(c, X(-16), Yh(-98), 10 * s, 7 * s, '#f2a541'); shcE(c, X(18), Yh(-101), 7 * s, 6 * s, '#3a3434');
-  for (const sd of [-1, 1]) { const ex = X(10 * sd), ey = Yh(-85); if (o.blink) shcR(c, ex - 4 * s, ey, 8 * s, Math.max(1, 1.6 * s), L); else { shcR(c, ex - 4 * s, ey, Math.max(1, 2 * s), Math.max(1, 2 * s), L); shcR(c, ex - 2 * s, ey - 2 * s, 4 * s, Math.max(1, 2 * s), L); shcR(c, ex + 2 * s, ey, Math.max(1, 2 * s), Math.max(1, 2 * s), L); } shcE(c, X(17 * sd), Yh(-74), 5 * s, 3 * s, K.pink); shcR(c, X(22 * sd) - (sd < 0 ? 8 * s : 0), Yh(-78), 8 * s, Math.max(1, .8 * s), shcMix(W, L, .35)); }
-  shcR(c, X(-2), Yh(-78), Math.max(1, 4 * s), Math.max(1, 3 * s), K.pink); shcLine(c, X(-4), Yh(-72), X(0), Yh(-70), Math.max(1, s), L); shcLine(c, X(0), Yh(-70), X(4), Yh(-72), Math.max(1, s), L);
-  // 花簪 ดอกไม้ที่โคนหูซ้าย + พู่ห้อย
-  for (const [du, dv] of [[0, -4], [4, 0], [0, 4], [-4, 0]]) shcE(c, X(-20 + du), Yh(-104 + dv), 3 * s, 3 * s, K.pink);
-  shcE(c, X(-20), Yh(-104), 2 * s, 2 * s, K.gold); shcLine(c, X(-24), Yh(-100), X(-28), Yh(-88), Math.max(1, s), K.gold);
+  shcR(c, X(-1.5), Yh(-72), Math.max(1, 3 * s), Math.max(1, 2 * s), K.pink);
+  shcLine(c, X(-4), Yh(-68), X(-2), Yh(-66), Math.max(1, s), L); shcLine(c, X(-2), Yh(-66), X(0), Yh(-68), Math.max(1, s), L); shcLine(c, X(0), Yh(-68), X(2), Yh(-66), Math.max(1, s), L); shcLine(c, X(2), Yh(-66), X(4), Yh(-68), Math.max(1, s), L);
+  for (const [du, dv] of [[0, -4], [4, 0], [0, 4], [-4, 0]]) shcE(c, X(-22 + du), Yh(-100 + dv), 3 * s, 3 * s, K.pink);
+  shcE(c, X(-22), Yh(-100), 1.8 * s, 1.8 * s, K.gold); shcLine(c, X(-25), Yh(-97), X(-28), Yh(-88), Math.max(1, s), K.gold);
   if (pose === 'dance') {
-    // แขนขวาชูกระดิ่งคางุระ เขย่าตาม o.shake
-    const sk = o.shake || 0, Sx = 22, Sy = -64, Px = 36 + 4 * Math.sin(sk * Math.PI * 2), Py = -112 + 3 * Math.cos(sk * Math.PI * 4);
-    shcSleeve(c, K, [[Sx, Sy], [Px - 4, Py + 10], [Px + 10, Py + 34], [Sx + 14, Sy + 22]], X, Y, true);
-    shcLine(c, X(Sx), Y(Sy), X(Px), Y(Py + 6), 11 * s + 2, L); shcLine(c, X(Sx), Y(Sy), X(Px), Y(Py + 6), 11 * s, W);
-    shcSuzu(c, K, X(Px), Y(Py), s, sk); shcEo(c, X(Px), Y(Py + 4), 7 * s, 7 * s, W, L);
+    // แขนขวาสั้นชูกระดิ่งคางุระข้างหัว เขย่าตาม o.shake
+    const sk = o.shake || 0, Px = 30 + 3 * Math.sin(sk * Math.PI * 2), Py = -64 + 2 * Math.cos(sk * Math.PI * 4);
+    shcSleeveBlob(c, K, X(24), Y(-44), 9 * s, 12 * s);
+    shcSuzu(c, K, X(Px), Y(Py - 4), s * .9, sk); shcEo(c, X(Px), Y(Py), 5.5 * s, 5 * s, W, L);
   }
 }
 // 神楽鈴: ด้ามสั้น กระดิ่ง 3 ชั้น (ล่าง 7 กลาง 5 บน 3) ผ้า 5 สีห้อยจากโคนด้าม
@@ -282,37 +272,20 @@ function shcBars(c) { shcR(c, 0, 0, SHC_W, 18, '#0d0a08'); shcR(c, 0, SHC_H - 18
 function shcCut1(c, K, p) {
   shcHallDraw(c, K);
   shcMiko(c, K, 92, 238, .62, { pose: 'dance', shake: p * 3, bow: p > .78 ? 10 * shcSeg(p, .78, 1) : 0 });
-  if (p < .78) shcTextO(c, 'しゃんしゃん', 112, 204, 9, K.ink, K.paper);
+  if (p < .78) shcTextO(c, 'しゃんしゃん', 124, 206, 9, K.ink, K.paper);
 }
-// ช็อต 2: มุมต่ำ แมวมิโกะชูกล่องเซียมซีเขย่ากลางฟ้า · คานโทริอิเฉียงมุมบน กิ่งต้นไม้มีชิเดะ
+// ช็อต 2: มุมต่ำเล็กน้อย ครึ่งตัว แมวมิโกะถือกล่องเซียมซีหน้าอกด้วยแขนสั้นๆ เขย่า ตายิ้ม · คานโทริอิเฉียงมุมบน กิ่งต้นไม้มีชิเดะ
 function shcCut2(c, K, p) {
-  shcGrad(c, 0, SHC_H, K.sky, K.hor); shcCloud(c, K, -30 + 230 * p, 70, 1.2); shcCloud(c, K, 220 - 160 * p, 130, .9);
+  shcGrad(c, 0, SHC_H, K.sky, K.hor); shcCloud(c, K, -30 + 230 * p, 64, 1.2); shcCloud(c, K, 220 - 160 * p, 112, .9);
   shcMark('torii'); shcP(c, [[-10, 30], [120, -10], [130, 8], [-10, 52]], K.torK); shcP(c, [[-10, 50], [126, 8], [128, 16], [-10, 60]], K.tor);
   for (const [dx, dy, r] of [[176, 40, 26], [150, 26, 18], [190, 70, 18]]) { shcE(c, dx, dy, r, r * .7, K.tree2); shcE(c, dx - 3, dy - 3, r * .7, r * .45, K.tree); }
   for (const sx of [150, 168]) for (let i = 0; i < 4; i++) shcR(c, sx + (i % 2 ? 2 : 0) + Math.round(2 * Math.sin(p * 9 + sx)), 56 + i * 3, 3, 3, '#ffffff');
-  const a = 30 * Math.sin(p * Math.PI * 6), by = 74 + 6 * Math.abs(Math.sin(p * Math.PI * 6)), r = a * Math.PI / 180, s = 1.25;
-  // ลำตัวชิฮายะทับเสื้อขาว ปกแดง (เห็นข้างหัว) แล้วหัวแมว
-  shcPo(c, [[20, 256], [44, 224], [148, 224], [172, 256]], K.white, K.line); shcP(c, [[30, 256], [48, 236], [144, 236], [162, 256]], shcMix(K.white, K.line, .1));
-  for (let i = 0; i < 8; i++) { const x = 30 + i * 18, y = 238 + (i % 2) * 8; shcR(c, x, y, 3, 1, K.aozuri); shcR(c, x + 1, y - 1, 1, 3, K.aozuri); }
-  shcLine(c, 70, 226, 96, 256, 4, K.red); shcLine(c, 122, 226, 96, 256, 4, K.red);
-  // แขนชูขึ้น แขนเสื้อกว้างไหลลงคลุมแขนถึงไหล่ (วาดก่อนหัว) · เหลือแค่ข้อมือโผล่ใต้กล่อง
-  for (const sd of [-1, 1]) {
-    const px = 96 + Math.cos(r) * sd * 24 * s - Math.sin(r) * 6 * s, py = by + Math.sin(r) * sd * 24 * s + Math.cos(r) * 6 * s, sx = 96 + sd * 46, sy = 226, wx = px + (sx - px) * .22, wy = py + (sy - py) * .22;
-    shcLine(c, sx, sy, px, py, 15, K.line); shcLine(c, sx, sy, px, py, 12, K.white);
-    shcSleeveG(c, K, [[wx - sd * 6, wy], [wx + sd * 8, wy - 2], [sx + sd * 34, sy - 16], [sx + sd * 26, sy + 22], [sx - sd * 10, sy + 6]]);
-    shcR(c, wx - 6, wy - 1, 12, 2, K.red);
-  }
-  shcMiko(c, K, 96, 334, 1.35, { pose: 'box', blink: true });
-  shcMark('box'); shcSpr(c, shcBox(K, s), 96, by, a);
-  for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const q = i / 8 - .5; shcR(c, 96 + sd * (60 + 8 * Math.cos(q * 2.4)), 62 + q * 50, 2, 2, K.line); }
-  shcText(c, 'からから', 112, 24, 11, K.ink);
-}
-// แขนเสื้อในพิกัดจอ (ช็อต 2 ขยายใหญ่ ลายน้ำเงินของชิฮายะ)
-function shcSleeveG(c, K, P) {
-  const L = K.line; shcPo(c, P, K.white, L);
-  const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;
-  shcP(c, P.map(([x, y]) => [cx + (x - cx) * .55, cy + (y - cy) * .55 + 8]), shcMix(K.white, L, .12));
-  for (let i = 0; i < 7; i++) { const x = cx - 10 + (i * 9) % 22, y = cy - 12 + (i * 13) % 26; shcR(c, x, y, 3, 1, K.aozuri); shcR(c, x + 1, y - 1, 1, 3, K.aozuri); }
+  shcP(c, [[0, 214], [SHC_W, 200], [SHC_W, SHC_H], [0, SHC_H]], K.grass);
+  const w = Math.sin(p * Math.PI * 6), a = 18 * w, sway = 3 * w, ms = 1.45, mx = 96 + sway, my = 262, bx = mx + 2 * w, by = my - 38 * ms + 2 * Math.abs(w);
+  shcMiko(c, K, mx, my, ms, { pose: 'box', eyes: 'happy' });
+  shcMark('box'); shcSpr(c, shcBox(K, .8), bx, by, a);
+  for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) { const q = i / 6 - .5; shcR(c, 96 + sd * (66 + 6 * Math.cos(q * 2.4)), 190 + q * 40, 2, 2, K.line); }
+  shcTextO(c, 'からから', 100, 60, 11, K.ink, K.paper);
 }
 // ช็อต 3: ไม้พุ่งขึ้นฟ้า · ล่างเป็นเงาหลังคาหอและคานโทริอิ · ลาง = ยามเย็นมีดาว ไม้ทอง
 function shcCut3(c, K, p, res) {
