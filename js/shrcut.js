@@ -1,8 +1,9 @@
 // คัตซีนเสี่ยงเซียมซี (แบบ ค มุมกว้างหลายช็อต · เจ้าของเลือก 2026-11-29 · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri)
-// พิกเซล 192×256 ละเอียดกว่าฉากแมว (160×90) · ยาว SHC_T วินาที 4 ช็อต: 1 แมวกวักสั่นกระดิ่งหน้าหอ → 2 มุมต่ำ ชูกล่องเขย่ากลางฟ้า → 3 ไม้พุ่งขึ้นฟ้า บอกเลขไม้ → 4 ผลลงมาในกรอบไม้ กลีบซากุระ
+// พิกเซล 192×256 ละเอียดกว่าฉากแมว (160×90) · ยาว SHC_T วินาที 4 ช็อต: 1 มุมกว้างจากซันโด แมวกวักชุดมิโกะเขย่ากระดิ่งคางุระหน้าหอไหว้ → 2 มุมต่ำ ชูกล่องเขย่ากลางฟ้า → 3 ไม้พุ่งขึ้นฟ้า บอกเลขไม้ → 4 ผลลงมาในกรอบไม้ กลีบซากุระ
 // ลาง (res.rare = ลายหายาก หรือ 大吉) ขึ้นตั้งแต่ช็อต 3 เท่านั้น: ฟ้ายามเย็นมีดาว ไม้และหางแสงสีทอง · ช็อต 4 แสงพุ่งรอบกรอบ · ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล (e2e "คัตซีนเซียมซี")
 // shrCut(kind, res, done): kind 'kuji' เซียมซีลายขน (res.coat res.name) · 'luck' เซียมซีวันนี้ (res.luck = แถวใน SHR_LUCK) · res.no = เลขไม้ 0–9 · แตะ/กดปุ่ม = ข้าม · ปิดอนิเมชันในระบบ = เรียก done ทันที
-// shrCutFrame(kind, t, res) วาดเฟรมที่เวลา t ลง canvas ใหม่ (ฟังก์ชันเดียวกับตอนเล่น · ไม่สุ่ม)
+// shrCutFrame(kind, t, res) วาดเฟรมที่เวลา t ลง canvas ใหม่ (ฟังก์ชันเดียวกับตอนเล่น · ไม่สุ่ม) · shrCutParts(kind, t, res) รายชื่อส่วนที่วาดในเฟรมนั้น
+// รายละเอียดศาลเจ้าและชุดมิโกะอ้างอิงจากรายงานค้นคว้า 2026-11-29 (docs/PET_PIXEL.md หัวข้อคัตซีนเซียมซี) · ป้ายใช้คะนะเพราะคันจิเกิน N5
 const SHC_W = 192, SHC_H = 256, SHC_T = 3, SHC_CUT = [0, .9, 1.9, 2.5, 3];
 const SHC_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'], SHC_NUMR = ['いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう'];
 const SHC_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -14,8 +15,8 @@ const shcMix = (a, b, t) => { const x = shcHex(a), y = shcHex(b); return '#' + x
 function shcPal() {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue('--sh' + n).trim() || '#888888', dk = typeof pdark === 'function' && pdark();
   const p = { sky: v('sky'), red: v('red'), red2: v('red2'), wood: v('wood'), wood2: v('wood2'), paper: v('paper'), ink: v('ink'), gold: v('gold'), white: v('white'), line: v('line'), pink: v('pink'), gravel: v('gravel'), dk };
-  return Object.assign(p, dk ? { roof: '#353c44', roof2: '#262b31', tree: '#2f4a3c', tree2: '#24382e', grass: '#2c3a2a', stone: '#625d57', stone2: '#4c4843', rope: '#8f7f5a', rope2: '#6e6146', cloud: '#3a4a62', hor: '#3a4a62' }
-    : { roof: '#5f6a70', roof2: '#4a5358', tree: '#5f9e6a', tree2: '#4b8457', grass: '#8fbf7a', stone: '#c9c3b8', stone2: '#aaa294', rope: '#d9c08a', rope2: '#b39a62', cloud: '#ffffff', hor: shcMix(p.sky, '#ffffff', .5) });
+  return Object.assign(p, dk ? { roof: '#353c44', roof2: '#262b31', tree: '#2f4a3c', tree2: '#24382e', grass: '#2c3a2a', stone: '#625d57', stone2: '#4c4843', rope: '#8f7f5a', rope2: '#6e6146', cloud: '#3a4a62', hor: '#3a4a62', aozuri: '#7a9ad6', tor: '#a8402e', torK: '#1f1c1c', roofG: '#2f5a52', roofG2: '#24463f', bark: '#5a4232', hallIn: '#4a3a2a' }
+    : { roof: '#5f6a70', roof2: '#4a5358', tree: '#5f9e6a', tree2: '#4b8457', grass: '#8fbf7a', stone: '#c9c3b8', stone2: '#aaa294', rope: '#d9c08a', rope2: '#b39a62', cloud: '#ffffff', hor: shcMix(p.sky, '#ffffff', .5), aozuri: '#4a6fb4', tor: '#d9503c', torK: '#3a3434', roofG: '#6fa898', roofG2: '#4f8a7a', bark: '#7a5a40', hallIn: '#e9dcc0' });
 }
 // ---------- ตัวช่วยวาดพิกเซล (พิกัดปัดลงเป็นจุด) ----------
 const shcR = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -33,6 +34,9 @@ const shcStar = (c, x, y, z, col) => { x = Math.round(x); y = Math.round(y); shc
 const shcCv = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; const g = v.getContext('2d'); g.imageSmoothingEnabled = false; return [v, g]; };
 const SHC_MEMO = new Map();
 const shcMemo = (key, mk) => { if (!SHC_MEMO.has(key)) { if (SHC_MEMO.size > 60) SHC_MEMO.clear(); SHC_MEMO.set(key, mk()); } return SHC_MEMO.get(key); };
+// แคชภาพพร้อมรายชื่อส่วนที่วาดในภาพนั้น (shrCutParts เห็นส่วนของฉากที่แคชไว้ด้วย)
+function shcMemoP(key, mk) { return shcMemo(key, () => { const keep = SHC_REC; SHC_REC = new Set(); try { return { v: mk(), parts: [...SHC_REC] }; } finally { SHC_REC = keep; } }); }
+const shcHallDraw = (c, K) => { const h = shcHall(K); c.drawImage(h.v, 0, 0); shcMark(...h.parts); };
 // ตัวหนังสือญี่ปุ่นแบบพิกเซล: วาดด้วยฟอนต์แล้วตัดขอบเป็นจุดทึบ
 function shcTxt(str, size, col) {
   return shcMemo(`t|${str}|${size}|${col}`, () => {
@@ -45,25 +49,86 @@ function shcTxt(str, size, col) {
   });
 }
 const shcText = (c, str, x, y, size, col, center) => { const v = shcTxt(str, size, col); c.drawImage(v, Math.round(center ? x - v.width / 2 : x), Math.round(y)); };
+const shcTextO = (c, str, x, y, size, col, ol) => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) shcText(c, str, x + dx, y + dy, size, ol); shcText(c, str, x, y, size, col); };
 const shcSpr = (c, v, x, y, a) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(a * Math.PI / 180); c.drawImage(v, -Math.round(v.width / 2), -Math.round(v.height / 2)); c.restore(); };
 
 // ---------- ตัวละครและของ ----------
-// แมวกวัก (จุดอ้างอิง = กลางเท้า · สูงราว 125 หน่วย × s) · paw = มุมแขนที่กวัก · hold = ชูสองมือถือกล่อง (ไม่วาดแขนกวัก) · bow = ก้มหัว (หน่วย)
-function shcNeko(c, K, x, y, s, o = {}) {
-  const X = u => x + u * s, Y = u => y + (u + (o.bow || 0) * (u < -60 ? 1 : 0)) * s, L = K.line, W = K.white;
-  const tail = [[22, -14], [34, -16], [40, -26], [38, -36]]; for (let i = 0; i < 3; i++) shcLine(c, X(tail[i][0]), Y(tail[i][1]), X(tail[i + 1][0]), Y(tail[i + 1][1]), 7 * s + 2, L);
-  for (let i = 0; i < 3; i++) shcLine(c, X(tail[i][0]), Y(tail[i][1]), X(tail[i + 1][0]), Y(tail[i + 1][1]), 7 * s, W);
-  shcEo(c, X(0), Y(-36), 33 * s, 35 * s, W, L);
-  shcEo(c, X(-14), Y(-3), 10 * s, 5 * s, W, L); shcEo(c, X(14), Y(-3), 10 * s, 5 * s, W, L);
-  shcEo(c, X(0), Y(-22), 11 * s, 9 * s, K.gold, L); shcR(c, X(-4), Y(-23), 8 * s, Math.max(1, s * 1.5), shcMix(K.gold, L, .5));
-  for (const sd of [-1, 1]) { shcPo(c, [[X(25 * sd), Y(-96)], [X(22 * sd), Y(-122)], [X(5 * sd), Y(-107)]], W, L); shcP(c, [[X(21 * sd), Y(-101)], [X(19.5 * sd), Y(-115)], [X(10 * sd), Y(-106)]], K.pink); }
-  shcEo(c, X(0), Y(-82), 29 * s, 28 * s, W, L);
-  shcE(c, X(-16), Y(-98), 10 * s, 7 * s, '#f2a541'); shcE(c, X(19), Y(-101), 7 * s, 6 * s, '#3a3434');
-  for (const sd of [-1, 1]) { const ex = X(10 * sd), ey = Y(-85); if (o.blink) shcR(c, ex - 4 * s, ey, 8 * s, Math.max(1, 1.6 * s), L); else { shcR(c, ex - 4 * s, ey - 1 * s, Math.max(1, 2 * s), Math.max(1, 2 * s), L); shcR(c, ex - 2 * s, ey + 1 * s, 4 * s, Math.max(1, 2 * s), L); shcR(c, ex + 2 * s, ey - 1 * s, Math.max(1, 2 * s), Math.max(1, 2 * s), L); } shcE(c, X(17 * sd), Y(-74), 5 * s, 3 * s, K.pink); }
-  shcR(c, X(-2), Y(-78), Math.max(1, 4 * s), Math.max(1, 3 * s), K.pink);
-  shcR(c, X(-25), Y(-61), 50 * s, 8 * s, L); shcR(c, X(-24), Y(-60), 48 * s, 6 * s, K.red);
-  shcEo(c, X(0), Y(-50), 6.5 * s, 6.5 * s, K.gold, L); shcR(c, X(-4), Y(-50), 8 * s, Math.max(1, s), L);
-  if (!o.hold) { const a = ((o.paw || 0) - 20) * Math.PI / 180, ax = X(-24), ay = Y(-54), hx = ax + Math.sin(a) * 30 * s, hy = ay - Math.cos(a) * 30 * s; shcLine(c, ax, ay, hx, hy, 12 * s + 2, L); shcLine(c, ax, ay, hx, hy, 12 * s, W); shcEo(c, hx, hy, 8 * s, 8 * s, W, L); }
+// ส่วนที่วาดในเฟรม (shrCutParts ใช้ตรวจว่าฉากและชุดมิโกะครบ) · ฉากที่เก็บไว้ในแคชจำส่วนของตัวเองไว้ด้วย
+let SHC_REC = null;
+const shcMark = (...n) => { if (SHC_REC) n.forEach(x => SHC_REC.add(x)); };
+// แมวกวักประจำศาลเจ้าในชุดมิโกะ (จุดอ้างอิง = กลางเท้า · สูงราว 125 หน่วย × s · นั่ง)
+// ชุด: 白衣 เสื้อขาวแขนกว้าง ปกไขว้ซ้ายทับขวา มีขอบปกแดง (掛衿) · 緋袴 ฮากามะแดงผูกสูง มีโบว์เชือกด้านหน้า · 千早 เสื้อคลุมขาวลายน้ำเงิน (青摺) ผูกเชือกแดงที่อก
+// ผม: 丈長 กระดาษขาว + 水引 เชือกแดงขาว ผูกหลังหูขวา (แมวไม่มีผมยาว) · 花簪 ดอกไม้ที่โคนหูซ้าย · มือขาว = ถุงเท้าทาบิ
+// pose 'dance' ชูกระดิ่งคางุระ (神楽鈴 3 ชั้น 3-5-7 ลูก ห้อยผ้า 5 สี) · 'box' ชูสองมือถือกล่อง (ไม่วาดลำตัวล่าง) · 'bow' ประสานมือโค้ง
+const SHC_GOSHIKI = ['#3a6fc4', '#d9503c', '#f2c14e', '#ffffff', '#5aa06a'];
+function shcSleeve(c, K, P, X, Y, motif) {
+  const L = K.line, Wc = K.white, S = shcMix(K.white, L, .14);
+  shcPo(c, P.map(([u, v]) => [X(u), Y(v)]), Wc, L);
+  const ys = P.map(p => p[1]), xs = P.map(p => p[0]), y1 = Math.max(...ys);
+  shcP(c, P.map(([u, v]) => [X(u), Y(v + (y1 - v) * .55)]), S);
+  if (motif) for (let i = 0; i < 6; i++) { const u = Math.min(...xs) + 4 + (i * 7) % Math.max(4, Math.max(...xs) - Math.min(...xs) - 6), v = Math.min(...ys) + 6 + (i * 11) % Math.max(4, y1 - Math.min(...ys) - 8); shcR(c, X(u), Y(v), 2, 1, K.aozuri); shcR(c, X(u) + 1, Y(v) - 1, 1, 1, K.aozuri); }
+}
+function shcMiko(c, K, x, y, s, o = {}) {
+  const pose = o.pose || 'dance', bow = o.bow || 0, X = u => x + u * s, Y = u => y + u * s, Yh = u => y + (u + bow) * s, L = K.line, W = K.white, R = K.red, Rd = shcMix(K.red, L, .32), Sh = shcMix(W, L, .14);
+  shcMark('miko:hakui', 'miko:chihaya', 'miko:takenaga');
+  if (pose !== 'box') {
+    shcMark('miko:hibakama');
+    for (let i = 0; i < 3; i++) { const a = [[26, -10], [38, -14], [44, -28], [40, -40]]; shcLine(c, X(a[i][0]), Y(a[i][1]), X(a[i + 1][0]), Y(a[i + 1][1]), 7 * s + 2, L); }
+    for (let i = 0; i < 3; i++) { const a = [[26, -10], [38, -14], [44, -28], [40, -40]]; shcLine(c, X(a[i][0]), Y(a[i][1]), X(a[i + 1][0]), Y(a[i + 1][1]), 7 * s, W); }
+    // 緋袴: นั่งแล้วชายบานออก · จีบเป็นเส้นแดงเข้ม · ชายล่างเงา
+    shcPo(c, [[X(-25), Y(-47)], [X(25), Y(-47)], [X(38), Y(-3)], [X(-38), Y(-3)]], R, L);
+    for (const u of [-20, -10, 0, 10, 20]) shcLine(c, X(u * .9), Y(-40), X(u * 1.35), Y(-5), Math.max(1, s), Rd);
+    shcR(c, X(-37), Y(-7), 74 * s, Math.max(1, 3 * s), Rd);
+    shcEo(c, X(-15), Y(-2), 9 * s, 4.5 * s, W, L); shcEo(c, X(15), Y(-2), 9 * s, 4.5 * s, W, L);
+    // ลำตัว 白衣 + 千早
+    shcPo(c, [[X(-24), Y(-66)], [X(24), Y(-66)], [X(27), Y(-46)], [X(-27), Y(-46)]], W, L);
+    shcR(c, X(-26), Y(-50), 52 * s, Math.max(1, 3 * s), Sh);
+    for (let i = 0; i < 5; i++) { const u = -20 + i * 10, v = -60 + (i % 2) * 6; if (Math.abs(u) > 6) { shcR(c, X(u), Y(v), Math.max(1, 2 * s), Math.max(1, s), K.aozuri); shcR(c, X(u) + 1, Y(v) - 1, 1, 1, K.aozuri); } }
+    // ขอบ 袴 ผูกสูงเหนือเอว + โบว์เชือก (紐) ด้านหน้า
+    shcR(c, X(-26), Y(-49), 52 * s, Math.max(2, 4 * s), R); shcR(c, X(-26), Y(-49), 52 * s, 1, L);
+    shcP(c, [[X(-9), Y(-51)], [X(0), Y(-47)], [X(-9), Y(-42)]], Rd); shcP(c, [[X(9), Y(-51)], [X(0), Y(-47)], [X(9), Y(-42)]], Rd); shcR(c, X(-2), Y(-49), 4 * s, 4 * s, R);
+    shcLine(c, X(-2), Y(-45), X(-6), Y(-30), Math.max(1, 1.6 * s), Rd); shcLine(c, X(2), Y(-45), X(6), Y(-31), Math.max(1, 1.6 * s), Rd);
+  }
+  // แขนเสื้อ: ซ้ายห้อยลงข้างตัว · ขวาตามท่า
+  if (pose === 'dance' || pose === 'bow') {
+    shcSleeve(c, K, [[-22, -66], [-34, -62], [-42, -26], [-26, -28]], X, Y, true);
+    if (pose === 'bow') { shcSleeve(c, K, [[22, -66], [34, -62], [42, -26], [26, -28]], X, Y, true); shcEo(c, X(0), Y(-40), 7 * s, 5 * s, W, L); shcEo(c, X(-6), Y(-41), 5 * s, 4 * s, W, L); }
+  }
+  // คอเสื้อไขว้ซ้ายทับขวา + ขอบปกแดง + เชือกชิฮายะแดงที่อก
+  if (pose !== 'box') {
+    shcLine(c, X(-11), Y(-67), X(3), Y(-51), Math.max(1, 2 * s), L); shcLine(c, X(11), Y(-67), X(-1), Y(-55), Math.max(1, 2 * s), L);
+    shcLine(c, X(-8), Y(-67), X(3), Y(-54), Math.max(1, 1.5 * s), R); shcLine(c, X(8), Y(-67), X(0), Y(-57), Math.max(1, 1.5 * s), R);
+    shcR(c, X(-12), Y(-58), 6 * s, Math.max(1, 1.5 * s), K.red2); shcR(c, X(6), Y(-58), 6 * s, Math.max(1, 1.5 * s), K.red2); shcE(c, X(0), Y(-58), 2.4 * s, 2 * s, K.red2);
+  }
+  // หัวแมวกวัก (ลายสามสี) · ตาหลับยิ้ม
+  for (const sd of [-1, 1]) { shcPo(c, [[X(25 * sd), Yh(-96)], [X(22 * sd), Yh(-122)], [X(5 * sd), Yh(-107)]], W, L); shcP(c, [[X(21 * sd), Yh(-101)], [X(19.5 * sd), Yh(-115)], [X(10 * sd), Yh(-106)]], K.pink); }
+  // 丈長 + 水引 หลังหูขวา (วาดก่อนหัว ส่วนที่ห้อยโผล่ข้างแก้ม)
+  shcR(c, X(18), Yh(-104), 10 * s, 5 * s, L); shcR(c, X(19), Yh(-103), 8 * s, 3 * s, '#ffffff');
+  for (let i = 0; i < 2; i++) shcLine(c, X(24 + i * 3), Yh(-100), X(30 + i * 4), Yh(-78 + i * 3), Math.max(1, 1.4 * s), i ? '#ffffff' : K.red, i ? K.red : null);
+  shcLine(c, X(30), Yh(-100), X(36), Yh(-84), Math.max(1, 2.4 * s), L); shcLine(c, X(30), Yh(-100), X(36), Yh(-84), Math.max(1, 1.6 * s), '#ffffff');
+  shcEo(c, X(0), Yh(-82), 29 * s, 28 * s, W, L);
+  shcE(c, X(-14), Yh(-74), 16 * s, 3 * s, Sh);
+  shcE(c, X(-16), Yh(-98), 10 * s, 7 * s, '#f2a541'); shcE(c, X(18), Yh(-101), 7 * s, 6 * s, '#3a3434');
+  for (const sd of [-1, 1]) { const ex = X(10 * sd), ey = Yh(-85); if (o.blink) shcR(c, ex - 4 * s, ey, 8 * s, Math.max(1, 1.6 * s), L); else { shcR(c, ex - 4 * s, ey, Math.max(1, 2 * s), Math.max(1, 2 * s), L); shcR(c, ex - 2 * s, ey - 2 * s, 4 * s, Math.max(1, 2 * s), L); shcR(c, ex + 2 * s, ey, Math.max(1, 2 * s), Math.max(1, 2 * s), L); } shcE(c, X(17 * sd), Yh(-74), 5 * s, 3 * s, K.pink); shcR(c, X(22 * sd) - (sd < 0 ? 8 * s : 0), Yh(-78), 8 * s, Math.max(1, .8 * s), shcMix(W, L, .35)); }
+  shcR(c, X(-2), Yh(-78), Math.max(1, 4 * s), Math.max(1, 3 * s), K.pink); shcLine(c, X(-4), Yh(-72), X(0), Yh(-70), Math.max(1, s), L); shcLine(c, X(0), Yh(-70), X(4), Yh(-72), Math.max(1, s), L);
+  // 花簪 ดอกไม้ที่โคนหูซ้าย + พู่ห้อย
+  for (const [du, dv] of [[0, -4], [4, 0], [0, 4], [-4, 0]]) shcE(c, X(-20 + du), Yh(-104 + dv), 3 * s, 3 * s, K.pink);
+  shcE(c, X(-20), Yh(-104), 2 * s, 2 * s, K.gold); shcLine(c, X(-24), Yh(-100), X(-28), Yh(-88), Math.max(1, s), K.gold);
+  if (pose === 'dance') {
+    // แขนขวาชูกระดิ่งคางุระ เขย่าตาม o.shake
+    const sk = o.shake || 0, Sx = 22, Sy = -64, Px = 36 + 4 * Math.sin(sk * Math.PI * 2), Py = -112 + 3 * Math.cos(sk * Math.PI * 4);
+    shcSleeve(c, K, [[Sx, Sy], [Px - 4, Py + 10], [Px + 10, Py + 34], [Sx + 14, Sy + 22]], X, Y, true);
+    shcLine(c, X(Sx), Y(Sy), X(Px), Y(Py + 6), 11 * s + 2, L); shcLine(c, X(Sx), Y(Sy), X(Px), Y(Py + 6), 11 * s, W);
+    shcSuzu(c, K, X(Px), Y(Py), s, sk); shcEo(c, X(Px), Y(Py + 4), 7 * s, 7 * s, W, L);
+  }
+}
+// 神楽鈴: ด้ามสั้น กระดิ่ง 3 ชั้น (ล่าง 7 กลาง 5 บน 3) ผ้า 5 สีห้อยจากโคนด้าม
+function shcSuzu(c, K, x, y, s, sk) {
+  shcMark('kagura-suzu');
+  const L = K.line, G = K.gold, Gd = shcMix(K.gold, L, .35);
+  for (let i = 0; i < 5; i++) { const sw = 6 * Math.sin(sk * Math.PI * 4 + i * .7); shcLine(c, x + (i - 2) * 1.6 * s, y + 8 * s, x + (i - 2) * 3 * s + sw * s, y + 34 * s, Math.max(1, 1.6 * s), SHC_GOSHIKI[i]); }
+  shcR(c, x - s, y - 26 * s, Math.max(1, 2 * s), 30 * s, K.wood);
+  [[7, -10, 7], [5, -18, 5.2], [3, -25, 3.4]].forEach(([n, dy, w]) => { for (let i = 0; i < n; i++) { const bx = x + (i - (n - 1) / 2) * w * 2 * s / (n - 1 || 1), by = y + dy * s + Math.abs(i - (n - 1) / 2) * s; shcE(c, bx, by, 2.2 * s + .6, 2.2 * s + .6, L); shcE(c, bx, by, 2.2 * s, 2.2 * s, G); shcR(c, bx, by + 1, 1, 1, Gd); } });
 }
 // กล่องเซียมซีหกเหลี่ยม (สไปรต์ · รูอยู่ด้านบน) · s = ขนาด (1 = กว้าง 44 สูง 66)
 function shcBox(K, s) {
@@ -102,59 +167,172 @@ function shcCoat(c, K, coat, cx, cy) {
 }
 // ---------- ฉาก ----------
 function shcCloud(c, K, x, y, s) { for (const [dx, dy, r] of [[0, 0, 12], [11, -5, 9], [-10, -2, 7], [20, 1, 6]]) shcE(c, x + dx * s, y + dy * s, r * s * 1.3, r * s * .8, K.cloud); }
+// ชิเมนาวะ (เชือกเกลียว) ตามเส้นโค้ง + ชิเดะกระดาษขาวพับซิกแซก
+function shcRope(c, K, x0, x1, y, sag, w, shide) {
+  shcMark('shimenawa');
+  for (let x = x0; x <= x1; x++) { const yy = y + sag * Math.sin(Math.PI * (x - x0) / (x1 - x0)); shcE(c, x, yy, w / 2 + .6, w / 2 + .6, K.rope2); shcE(c, x, yy, w / 2, w / 2, ((x >> 1) + (yy | 0)) % 3 ? K.rope : K.rope2); }
+  for (const sx of shide) { const yy = y + sag * Math.sin(Math.PI * (sx - x0) / (x1 - x0)) + w / 2; for (let i = 0; i < 4; i++) { shcR(c, sx + (i % 2 ? 2 : 0) - 1, yy + i * 3 - 1, 5, 4, shcMix('#ffffff', K.line, .25)); shcR(c, sx + (i % 2 ? 2 : 0), yy + i * 3, 3, 3, '#ffffff'); } }
+}
+// โคมหิน 灯籠: 宝珠 笠 火袋(หน้าต่างมีไฟ) 中台 竿 基礎
+function shcToro(c, K, x, y) {
+  shcMark('toro');
+  const S = K.stone, D = K.stone2, L = shcMix(K.stone2, K.line, .4);
+  shcR(c, x - 9, y - 4, 18, 4, L); shcR(c, x - 8, y - 4, 16, 3, D);
+  shcR(c, x - 3, y - 22, 6, 18, L); shcR(c, x - 2, y - 22, 4, 18, S); shcR(c, x - 2, y - 22, 1, 18, shcMix(S, '#ffffff', .3));
+  shcR(c, x - 7, y - 26, 14, 4, L); shcR(c, x - 6, y - 25, 12, 2, S);
+  shcR(c, x - 6, y - 36, 12, 10, L); shcR(c, x - 5, y - 35, 10, 8, S); shcR(c, x - 2, y - 33, 4, 4, K.dk ? '#f6d27a' : '#fff1c4');
+  shcPo(c, [[x - 12, y - 36], [x - 4, y - 42], [x + 4, y - 42], [x + 12, y - 36], [x + 12, y - 38], [x - 12, y - 38]], S, L);
+  shcR(c, x - 13, y - 38, 2, 2, L); shcR(c, x + 11, y - 38, 2, 2, L);
+  shcEo(c, x, y - 45, 2.5, 3, S, L);
+}
+// โคมะอินุ 狛犬 คู่บนแท่น · หันเข้าหากลาง · open = ตัวอ้าปาก (阿) อยู่ขวาเมื่อมองจากหน้า
+function shcKoma(c, K, x, y, dir, open) {
+  shcMark('komainu');
+  const S = K.stone, D = K.stone2, L = shcMix(K.stone2, K.line, .45);
+  shcR(c, x - 10, y - 12, 20, 12, L); shcR(c, x - 9, y - 11, 18, 11, D); shcR(c, x - 11, y - 14, 22, 3, L); shcR(c, x - 10, y - 13, 20, 2, S);
+  const X = u => x + u * dir;
+  shcEo(c, X(-1), y - 21, 7, 6, S, L); shcEo(c, X(4), y - 19, 3, 5, S, L);
+  shcEo(c, X(3), y - 30, 6, 6, S, L);
+  for (const [u, v] of [[-2, -35], [-3, -30], [-2, -25], [0, -37]]) shcR(c, X(u), y + v, 2, 2, D);
+  shcR(c, X(6), y - 32, 1, 1, K.line); shcR(c, X(7) - (dir < 0 ? 1 : 0), y - 28, 2, open ? 2 : 1, open ? '#5a3a30' : L);
+  shcLine(c, X(-7), y - 22, X(-11), y - 30, 2, L);
+}
+// ธงโนโบริ ほうのう (奉納 ไม่อยู่ใน N5 จึงเขียนคะนะ · เสารูป L กลับหัว)
+function shcNobori(c, K, x, y0, y1, red) {
+  shcMark('nobori');
+  shcR(c, x - 1, y0, 2, y1 - y0, K.wood); shcR(c, x - 1, y0, 11, 2, K.wood);
+  const bg = red ? K.red : '#ffffff', fg = red ? '#ffffff' : K.red;
+  shcR(c, x + 1, y0 + 2, 9, 48, K.line); shcR(c, x + 2, y0 + 2, 7, 47, bg); shcR(c, x + 2, y0 + 2, 7, 3, red ? '#ffffff' : K.red);
+  [...'ほうのう'].forEach((ch, i) => shcText(c, ch, x + 5.5, y0 + 8 + i * 8, 7, fg, true));
+}
+// แผงแขวนเอมะ 絵馬掛け
+function shcEmaRack(c, K, x, y, w) {
+  shcMark('ema');
+  shcPo(c, [[x - 2, y - 26], [x + w / 2, y - 32], [x + w + 2, y - 26]], K.wood, K.line);
+  shcR(c, x, y - 26, 2, 26, K.wood); shcR(c, x + w - 2, y - 26, 2, 26, K.wood);
+  for (const by of [y - 21, y - 11]) { shcR(c, x, by, w, 1, K.wood); for (let i = 0; i < Math.floor((w - 4) / 5); i++) { const ex = x + 2 + i * 5, ey = by + 1 + (i % 2); shcP(c, [[ex, ey + 1], [ex + 2, ey], [ex + 4, ey + 1], [ex + 4, ey + 6], [ex, ey + 6]], K.wood2); shcR(c, ex + 1, ey + 3, 2, 1, i % 3 ? K.red : K.line); } }
+}
+// ราวผูกเซียมซี おみくじ掛け (เชือกขึงหลายเส้น กระดาษขาวผูกแน่น)
+function shcKujiRack(c, K, x, y, w) {
+  shcMark('omikuji-kake');
+  shcR(c, x, y - 18, 2, 18, K.wood); shcR(c, x + w - 2, y - 18, 2, 18, K.wood); shcR(c, x - 1, y - 19, w + 2, 2, K.wood);
+  for (const ly of [y - 14, y - 8]) { shcR(c, x + 2, ly, w - 4, 1, K.rope2); for (let i = 0; i < (w - 6) / 3; i++) if ((i * 7 + ly) % 5) { shcR(c, x + 3 + i * 3, ly - 1, 2, 3, '#ffffff'); shcR(c, x + 3 + i * 3, ly + 2, 2, 1, shcMix('#ffffff', K.line, .25)); } }
+}
+// ต้นไม้ศักดิ์สิทธิ์ 御神木 + ชิเมนาวะพันรอบลำต้น
+function shcTree(c, K, x, y) {
+  shcMark('goshinboku');
+  const B = K.bark, Bd = shcMix(K.bark, K.line, .45);
+  shcP(c, [[x - 10, y], [x - 6, y - 8], [x - 6, y - 96], [x + 7, y - 96], [x + 7, y - 8], [x + 12, y]], Bd);
+  shcR(c, x - 5, y - 96, 11, 92, B); for (let i = 0; i < 9; i++) shcR(c, x - 3 + (i % 3) * 3, y - 90 + i * 10, 1, 6, Bd);
+  for (const [dx, dy, r] of [[-4, -118, 30], [22, -106, 22], [-24, -100, 18], [8, -136, 20]]) { shcE(c, x + dx, y + dy, r, r * .8, K.tree2); shcE(c, x + dx - 3, y + dy - 4, r * .75, r * .55, K.tree); }
+  shcRope(c, K, x - 8, x + 9, y - 50, 2, 4, [x - 2, x + 5]);
+}
 function shcHall(K) {
-  return shcMemo(`hall|${K.sky}|${K.red}`, () => {
+  return shcMemoP(`hall|${K.sky}|${K.red}`, () => {
     const [v, c] = shcCv(SHC_W, SHC_H), L = K.line;
-    shcGrad(c, 0, 128, K.sky, K.hor); shcCloud(c, K, 36, 44, 1); shcCloud(c, K, 150, 58, .8);
-    for (let i = 0; i < 14; i++) shcE(c, i * 15 + 2, 116 + (i % 3) * 3, 12, 15, i % 2 ? K.tree : K.tree2);
-    shcR(c, 0, 120, SHC_W, 70, K.tree2);
-    shcR(c, 0, 186, SHC_W, 70, K.gravel); shcR(c, 74, 186, 44, 70, shcMix(K.gravel, L, .08));
-    for (let i = 0; i < 70; i++) shcR(c, (i * 53) % SHC_W, 190 + (i * 29) % 46, 1, 1, shcMix(K.gravel, L, .25));
-    for (const lx of [16, 176]) { shcR(c, lx - 7, 176, 14, 4, K.stone2); shcR(c, lx - 3, 152, 6, 24, K.stone); shcR(c, lx - 7, 140, 14, 12, K.stone); shcR(c, lx - 3, 143, 6, 6, K.dk ? '#f6d27a' : '#fff3c4'); shcP(c, [[lx - 10, 140], [lx, 132], [lx + 10, 140]], K.stone2); }
-    shcR(c, 30, 96, 132, 84, L); shcR(c, 34, 98, 8, 80, K.red); shcR(c, 150, 98, 8, 80, K.red); shcR(c, 42, 98, 108, 80, K.red2);
-    shcR(c, 48, 106, 96, 62, K.paper); for (let x = 48; x <= 144; x += 8) shcR(c, x, 106, 1, 62, K.wood2); for (let y = 106; y <= 168; y += 8) shcR(c, 48, y, 96, 1, K.wood2);
-    shcPo(c, [[6, 96], [22, 82], [58, 72], [96, 68], [134, 72], [170, 82], [186, 96], [152, 92], [96, 88], [40, 92]], K.roof, L);
-    shcR(c, 62, 64, 68, 5, K.roof2); shcR(c, 24, 92, 144, 6, K.wood); shcR(c, 24, 98, 144, 1, L);
-    for (let x = 36; x <= 156; x += 2) { const y = 104 + 5 * Math.sin(Math.PI * (x - 36) / 120); shcE(c, x, y, 2.6, 2.6, (x >> 2) % 2 ? K.rope : K.rope2); }
-    for (const sx of [56, 78, 114, 136]) { const y = 108 + 5 * Math.sin(Math.PI * (sx - 36) / 120); for (let i = 0; i < 4; i++) shcR(c, sx + (i % 2 ? 2 : 0), y + i * 3, 3, 3, '#ffffff'); }
-    shcR(c, 68, 172, 56, 16, L); shcR(c, 69, 173, 54, 14, K.wood); for (let x = 72; x < 122; x += 5) shcR(c, x, 175, 2, 9, K.wood2);
+    shcGrad(c, 0, 120, K.sky, K.hor); shcCloud(c, K, 120, 44, 1); shcCloud(c, K, 170, 64, .7);
+    for (let i = 0; i < 16; i++) shcE(c, i * 13 + 2, 108 + (i % 3) * 4, 11, 16, i % 2 ? K.tree : K.tree2);
+    shcR(c, 0, 112, SHC_W, 70, K.tree2);
+    // ลานกรวด + ซันโดปูหิน (เดินริมทาง กลางทางเป็นทางของเทพ)
+    shcMark('sando');
+    shcR(c, 0, 176, SHC_W, 80, K.gravel); for (let i = 0; i < 110; i++) shcR(c, (i * 53 + (i >> 3)) % SHC_W, 178 + (i * 29) % 60, 1, 1, shcMix(K.gravel, L, .22));
+    shcP(c, [[84, 178], [108, 178], [134, 240], [58, 240]], K.stone); shcP(c, [[84, 178], [86, 178], [61, 240], [58, 240]], K.stone2); shcP(c, [[106, 178], [108, 178], [134, 240], [131, 240]], K.stone2);
+    for (let j = 0, yy = 182; yy < 240; j++, yy += 4 + j * 1.5) { const f = (yy - 178) / 62; shcR(c, 84 - 26 * f, yy, 24 + 52 * f, 1, K.stone2); }
+    shcR(c, 95, 178, 2, 62, shcMix(K.stone, K.stone2, .5));
+    // หอไหว้ 拝殿 หลังคาทองแดงเขียว
+    shcMark('haiden');
+    shcR(c, 48, 104, 96, 66, L); shcR(c, 50, 104, 8, 66, K.red); shcR(c, 134, 104, 8, 66, K.red); shcR(c, 58, 104, 76, 66, K.red2);
+    shcR(c, 62, 112, 68, 52, shcMix(K.hallIn, L, .2)); shcR(c, 64, 114, 64, 50, K.hallIn);
+    for (let xx = 64; xx < 128; xx += 8) shcR(c, xx, 114, 1, 50, shcMix(K.hallIn, L, .35));
+    shcR(c, 82, 122, 28, 30, shcMix(K.hallIn, '#000000', .35)); shcR(c, 88, 128, 16, 14, K.dk ? '#f6d27a' : '#e8c070');
+    shcPo(c, [[30, 108], [44, 94], [72, 84], [96, 80], [120, 84], [148, 94], [162, 108], [140, 104], [96, 98], [52, 104]], K.roofG, L);
+    for (let xx = 46; xx < 148; xx += 4) shcLine(c, xx, 96 + Math.abs(xx - 96) * .08, xx + (xx - 96) * .05, 104 - Math.abs(xx - 96) * .02, 1, shcMix(K.roofG, L, .25));
+    shcR(c, 62, 76, 68, 6, L); shcR(c, 63, 77, 66, 4, K.roofG2); for (const kx of [72, 86, 100, 114]) { shcR(c, kx, 72, 6, 4, L); shcR(c, kx + 1, 73, 4, 2, K.wood); shcR(c, kx + 4, 73, 1, 2, K.gold); }
+    for (const sd of [-1, 1]) { shcLine(c, 96 + sd * 34, 82, 96 + sd * 42, 68, 2, L); shcLine(c, 96 + sd * 38, 82, 96 + sd * 30, 68, 2, L); }
+    shcR(c, 44, 104, 104, 5, K.wood); shcR(c, 44, 109, 104, 1, L);
+    shcRope(c, K, 52, 140, 112, 5, 5, [62, 80, 112, 130]);
+    // 鈴 + 鈴緒 (เชือกแดงขาวบิด) · 賽銭箱 ตราอุ้งเท้าแมว (ตราสมมติ)
+    shcMark('suzu');
+    shcEo(c, 96, 124, 8, 7, K.gold, L); shcR(c, 91, 126, 10, 1, L); shcR(c, 93, 120, 3, 2, shcMix(K.gold, '#ffffff', .5));
+    for (let yy = 131; yy < 168; yy++) { shcR(c, 94, yy, 4, 1, ((yy >> 1) % 2) ? K.red : '#ffffff'); shcR(c, 93, yy, 1, 1, L); shcR(c, 98, yy, 1, 1, L); }
+    shcR(c, 92, 164, 8, 4, K.red);
+    shcR(c, 66, 170, 60, 10, L); shcR(c, 64, 176, 64, 6, shcMix(K.stone, L, .2)); shcR(c, 60, 180, 72, 2, L);
+    shcMark('saisen');
+    shcR(c, 70, 158, 52, 16, L); shcR(c, 71, 159, 50, 14, K.wood); for (let xx = 73; xx < 120; xx += 4) shcR(c, xx, 159, 2, 5, K.wood2);
+    shcE(c, 96, 167, 4, 4, K.gold); for (const [dx, dy] of [[-4, -5], [-1, -6], [2, -6], [5, -5]]) shcR(c, 96 + dx - 1, 167 + dy, 2, 2, K.gold);
+    // ซ้าย: ต้นไม้ศักดิ์สิทธิ์ ราวผูกเซียมซี โคมะอินุ (吽) · ขวา: ธงโนโบริ แผงเอมะ โคมะอินุ (阿)
+    shcTree(c, K, 16, 190);
+    shcKujiRack(c, K, 26, 172, 22);
+    shcNobori(c, K, 150, 84, 170, true); shcNobori(c, K, 162, 90, 170, false);
+    shcEmaRack(c, K, 160, 168, 28);
+    shcKoma(c, K, 44, 194, 1, false); shcKoma(c, K, 148, 194, -1, true);
+    shcToro(c, K, 22, 232); shcToro(c, K, 170, 232);
+    // โทริอิแบบเมียวจิน (สีชาด ปลายคานงอน คานบนดำ) กรอบหน้าภาพ + ป้ายชื่อสมมติ
+    shcMark('torii');
+    shcR(c, 2, 24, 11, 220, L); shcR(c, 3, 24, 9, 220, K.tor); shcR(c, 3, 24, 2, 220, shcMix(K.tor, '#ffffff', .25)); shcR(c, 179, 24, 11, 220, L); shcR(c, 180, 24, 9, 220, K.tor);
+    shcR(c, 0, 64, SHC_W, 7, L); shcR(c, 0, 65, SHC_W, 5, K.tor);
+    shcR(c, 0, 29, SHC_W, 6, L); shcR(c, 0, 30, SHC_W, 4, K.tor);
+    shcP(c, [[-6, 16], [20, 22], [96, 24], [172, 22], [198, 16], [198, 26], [172, 30], [96, 30], [20, 30], [-6, 26]], K.torK);
+    shcR(c, 86, 33, 20, 34, L); shcR(c, 88, 35, 16, 30, K.torK); shcR(c, 89, 36, 14, 28, shcMix(K.torK, K.gold, .12)); [...'ねこまち'].forEach((ch, i) => shcText(c, ch, 96, 36 + i * 7, 8, K.gold, true));
     return v;
   });
 }
 function shcBars(c) { shcR(c, 0, 0, SHC_W, 18, '#0d0a08'); shcR(c, 0, SHC_H - 18, SHC_W, 18, '#0d0a08'); }
+// ช็อต 1: มุมกว้างจากซันโด แมวมิโกะร่ายรำเขย่ากระดิ่งคางุระหน้าหอไหว้
 function shcCut1(c, K, p) {
-  c.drawImage(shcHall(K), 0, 0);
-  const sw = 16 * Math.sin(p * Math.PI * 5) * (1 - p) * Math.PI / 180, bx = 96 + Math.sin(sw) * 6;
-  shcEo(c, bx, 112, 8, 7, K.gold, K.line); shcR(c, bx - 5, 114, 10, 1, K.line);
-  shcLine(c, bx, 119, 96 + Math.sin(sw) * 72, 119 + Math.cos(sw) * 72, 4, K.red, '#ffffff');
-  shcNeko(c, K, 104, 236, .46, { paw: -10 + 24 * Math.sin(p * Math.PI * 5), bow: p > .7 ? 14 * shcSeg(p, .7, 1) : 0 });
-  if (p < .75) shcText(c, 'がらんがらん', 8, 24, 11, K.ink);
+  shcHallDraw(c, K);
+  shcMiko(c, K, 92, 238, .62, { pose: 'dance', shake: p * 3, bow: p > .78 ? 10 * shcSeg(p, .78, 1) : 0 });
+  if (p < .78) shcTextO(c, 'しゃんしゃん', 112, 204, 9, K.ink, K.paper);
 }
+// ช็อต 2: มุมต่ำ แมวมิโกะชูกล่องเซียมซีเขย่ากลางฟ้า · คานโทริอิเฉียงมุมบน กิ่งต้นไม้มีชิเดะ
 function shcCut2(c, K, p) {
-  shcGrad(c, 0, SHC_H, K.sky, K.hor); shcCloud(c, K, -30 + 230 * p, 54, 1.2); shcCloud(c, K, 220 - 160 * p, 120, .9);
-  shcP(c, [[0, 214], [SHC_W, 196], [SHC_W, SHC_H], [0, SHC_H]], K.grass);
+  shcGrad(c, 0, SHC_H, K.sky, K.hor); shcCloud(c, K, -30 + 230 * p, 70, 1.2); shcCloud(c, K, 220 - 160 * p, 130, .9);
+  shcMark('torii'); shcP(c, [[-10, 30], [120, -10], [130, 8], [-10, 52]], K.torK); shcP(c, [[-10, 50], [126, 8], [128, 16], [-10, 60]], K.tor);
+  for (const [dx, dy, r] of [[176, 40, 26], [150, 26, 18], [190, 70, 18]]) { shcE(c, dx, dy, r, r * .7, K.tree2); shcE(c, dx - 3, dy - 3, r * .7, r * .45, K.tree); }
+  for (const sx of [150, 168]) for (let i = 0; i < 4; i++) shcR(c, sx + (i % 2 ? 2 : 0) + Math.round(2 * Math.sin(p * 9 + sx)), 56 + i * 3, 3, 3, '#ffffff');
   const a = 30 * Math.sin(p * Math.PI * 6), by = 74 + 6 * Math.abs(Math.sin(p * Math.PI * 6)), r = a * Math.PI / 180, s = 1.25;
-  shcNeko(c, K, 96, 336, 1.55, { hold: true, blink: true });
-  for (const sd of [-1, 1]) { const px = 96 + Math.cos(r) * sd * 24 * s - Math.sin(r) * 6 * s, py = by + Math.sin(r) * sd * 24 * s + Math.cos(r) * 6 * s, sx = 96 + sd * 34, sy = 228; shcLine(c, sx, sy, px, py, 20, K.line); shcLine(c, sx, sy, px, py, 17, K.white); }
-  shcSpr(c, shcBox(K, s), 96, by, a);
-  for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const q = i / 8 - .5; shcR(c, 96 + sd * (58 + 8 * Math.cos(q * 2.4)), 60 + q * 50, 2, 2, K.line); }
+  // ลำตัวชิฮายะทับเสื้อขาว ปกแดง (เห็นข้างหัว) แล้วหัวแมว
+  shcPo(c, [[20, 256], [44, 224], [148, 224], [172, 256]], K.white, K.line); shcP(c, [[30, 256], [48, 236], [144, 236], [162, 256]], shcMix(K.white, K.line, .1));
+  for (let i = 0; i < 8; i++) { const x = 30 + i * 18, y = 238 + (i % 2) * 8; shcR(c, x, y, 3, 1, K.aozuri); shcR(c, x + 1, y - 1, 1, 3, K.aozuri); }
+  shcLine(c, 70, 226, 96, 256, 4, K.red); shcLine(c, 122, 226, 96, 256, 4, K.red);
+  // แขนชูขึ้น แขนเสื้อกว้างไหลลงคลุมแขนถึงไหล่ (วาดก่อนหัว) · เหลือแค่ข้อมือโผล่ใต้กล่อง
+  for (const sd of [-1, 1]) {
+    const px = 96 + Math.cos(r) * sd * 24 * s - Math.sin(r) * 6 * s, py = by + Math.sin(r) * sd * 24 * s + Math.cos(r) * 6 * s, sx = 96 + sd * 46, sy = 226, wx = px + (sx - px) * .22, wy = py + (sy - py) * .22;
+    shcLine(c, sx, sy, px, py, 15, K.line); shcLine(c, sx, sy, px, py, 12, K.white);
+    shcSleeveG(c, K, [[wx - sd * 6, wy], [wx + sd * 8, wy - 2], [sx + sd * 34, sy - 16], [sx + sd * 26, sy + 22], [sx - sd * 10, sy + 6]]);
+    shcR(c, wx - 6, wy - 1, 12, 2, K.red);
+  }
+  shcMiko(c, K, 96, 334, 1.35, { pose: 'box', blink: true });
+  shcMark('box'); shcSpr(c, shcBox(K, s), 96, by, a);
+  for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const q = i / 8 - .5; shcR(c, 96 + sd * (60 + 8 * Math.cos(q * 2.4)), 62 + q * 50, 2, 2, K.line); }
   shcText(c, 'からから', 112, 24, 11, K.ink);
 }
+// แขนเสื้อในพิกัดจอ (ช็อต 2 ขยายใหญ่ ลายน้ำเงินของชิฮายะ)
+function shcSleeveG(c, K, P) {
+  const L = K.line; shcPo(c, P, K.white, L);
+  const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;
+  shcP(c, P.map(([x, y]) => [cx + (x - cx) * .55, cy + (y - cy) * .55 + 8]), shcMix(K.white, L, .12));
+  for (let i = 0; i < 7; i++) { const x = cx - 10 + (i * 9) % 22, y = cy - 12 + (i * 13) % 26; shcR(c, x, y, 3, 1, K.aozuri); shcR(c, x + 1, y - 1, 1, 3, K.aozuri); }
+}
+// ช็อต 3: ไม้พุ่งขึ้นฟ้า · ล่างเป็นเงาหลังคาหอและคานโทริอิ · ลาง = ยามเย็นมีดาว ไม้ทอง
 function shcCut3(c, K, p, res) {
-  const rare = res.rare, up = shcOut(p), y = 280 - 160 * up, spin = 720 * (1 - up);
-  if (rare) { shcGrad(c, 0, SHC_H, '#2a2f5a', '#b36a7a'); [[22, 40], [60, 84], [150, 46], [128, 104], [84, 30], [172, 132], [18, 150], [40, 200], [166, 190]].forEach(([x, yy], i) => shcStar(c, x, yy, (i + Math.floor(p * 8)) % 3 ? 0 : 1, '#fff6d0')); }
+  const rare = res.rare, up = shcOut(p), y = 280 - 160 * up, spin = 720 * (1 - up), sil = rare ? '#2a2440' : shcMix(K.sky, K.line, .45);
+  if (rare) { shcGrad(c, 0, SHC_H, '#2a2f5a', '#b36a7a'); [[22, 40], [60, 84], [150, 46], [128, 104], [84, 30], [172, 132], [18, 150], [40, 170], [166, 160]].forEach(([x, yy], i) => shcStar(c, x, yy, (i + Math.floor(p * 8)) % 3 ? 0 : 1, '#fff6d0')); }
   else { shcGrad(c, 0, SHC_H, K.sky, K.hor); shcCloud(c, K, 48, 60, 1); shcCloud(c, K, 146, 112, .8); }
+  shcP(c, [[0, 214], [40, 200], [96, 192], [152, 200], [192, 214], [192, 240], [0, 240]], sil); shcR(c, 0, 222, SHC_W, 18, sil);
   shcLine(c, 96, SHC_H, 96, y + 30, rare ? 6 : 4, rare ? K.gold : K.cloud); if (rare) { shcLine(c, 96, SHC_H, 96, y + 30, 2, '#fff6d0'); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + p * 4; shcStar(c, 96 + Math.cos(a) * 26, y + Math.sin(a) * 26, 1 + (i % 2), '#fff6d0'); } }
   shcSpr(c, shcStick(K, res.no, rare, 1.6), 96, y, spin);
   if (p > .62) { shcR(c, 52, 26, 88, 30, K.line); shcR(c, 53, 27, 86, 28, K.paper); shcText(c, SHC_NUM[res.no], 76, 30, 20, K.ink, true); shcText(c, SHC_NUMR[res.no], 112, 36, 10, K.ink, true); }
 }
+// ช็อต 4: ผลลงมาในกรอบไม้หน้าหอ · แมวมิโกะโค้งให้ที่มุมขวาล่าง · ลาง = แสงพุ่งรอบกรอบ
 function shcCut4(c, K, p, res, t) {
-  const rare = res.rare, cy = 30 + 96 * shcBack(shcSeg(p, 0, .7));
-  c.drawImage(shcHall(K), 0, 0); c.globalAlpha = K.dk ? .45 : .4; shcR(c, 0, 0, SHC_W, SHC_H, K.dk ? '#0d0a08' : rare ? '#fff3c4' : '#ffffff'); c.globalAlpha = 1;
+  const rare = res.rare, cy = 30 + 94 * shcBack(shcSeg(p, 0, .7));
+  shcHallDraw(c, K); c.globalAlpha = K.dk ? .45 : .4; shcR(c, 0, 0, SHC_W, SHC_H, K.dk ? '#0d0a08' : rare ? '#fff3c4' : '#ffffff'); c.globalAlpha = 1;
   if (rare) { c.globalAlpha = .75; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * .6, b = a + .16; shcP(c, [[96, cy], [96 + Math.cos(a) * 170, cy + Math.sin(a) * 170], [96 + Math.cos(b) * 170, cy + Math.sin(b) * 170]], i % 2 ? '#ffd987' : '#ffe9b0'); } c.globalAlpha = 1; }
   shcEo(c, 96, cy, 55, 55, K.wood, K.line); shcE(c, 96, cy, 49, 49, rare ? K.gold : K.red); shcE(c, 96, cy, 46, 46, K.paper);
   if (res.coat) shcCoat(c, K, res.coat, 96, cy); else if (res.luck) shcSlip(c, K, res.luck, 96, cy);
   if (rare) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + t * 1.3; shcStar(c, 96 + Math.cos(a) * 66, cy + Math.sin(a) * 66, 1 + ((i + Math.floor(t * 9)) % 3 ? 0 : 1), K.gold); }
+  shcMiko(c, K, 158, 236, .36, { pose: 'bow', bow: 8 * shcSeg(p, .3, .7) });
   [[24, 0], [58, .3], [132, .15], [168, .5], [92, .7], [150, .85], [10, .6]].forEach(([x, o], i) => { const q = (p * .9 + o) % 1, px = x + 8 * Math.sin(q * 6 + i), py = 20 + 216 * q; shcR(c, px, py, 3, 2, K.pink); shcR(c, px + (i % 2 ? 1 : 0), py + 2, 2, 1, shcMix(K.pink, '#ffffff', .4)); });
 }
 const shcShot = t => t < SHC_CUT[1] ? 1 : t < SHC_CUT[2] ? 2 : t < SHC_CUT[3] ? 3 : 4;
@@ -166,8 +344,10 @@ function shcDraw(c, K, kind, t, res) {
   const fl = SHC_CUT.slice(1, 4).reduce((m, x) => Math.max(m, 1 - Math.min(1, Math.abs(t - x) / .06)), 0);
   if (fl > 0) { c.globalAlpha = fl * .85; shcR(c, 0, 0, SHC_W, SHC_H, '#ffffff'); c.globalAlpha = 1; }
 }
+// ส่วนที่วาดในเฟรมที่เวลา t (ใช้ใน test)
+function shrCutParts(kind, t, res) { SHC_REC = new Set(); try { shrCutFrame(kind, t, res); return [...SHC_REC]; } finally { SHC_REC = null; } }
 function shrCutFrame(kind, t, res) { const [v, g] = shcCv(SHC_W, SHC_H); shcDraw(g, shcPal(), kind, t, res); return v; }
-const shcCap = (s, res) => s === 1 ? 'แมวกวักสั่นกระดิ่งขอพร' : s === 2 ? 'เขย่ากล่องเซียมซี' : s === 3 ? `ไม้เลข ${SHC_NUM[res.no]} (${SHC_NUMR[res.no]})` : res.coat ? `ได้ลาย${res.name || res.coat}${res.rare ? ' · หายาก!' : ''}` : `${res.luck.jp} ${res.luck.n}`;
+const shcCap = (s, res) => s === 1 ? 'มิโกะแมวกวักร่ายรำกระดิ่งคางุระ' : s === 2 ? 'เขย่ากล่องเซียมซี' : s === 3 ? `ไม้เลข ${SHC_NUM[res.no]} (${SHC_NUMR[res.no]})` : res.coat ? `ได้ลาย${res.name || res.coat}${res.rare ? ' · หายาก!' : ''}` : `${res.luck.jp} ${res.luck.n}`;
 function shrCut(kind, res, done) {
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   const o = document.createElement('div'), K = shcPal();
