@@ -172,3 +172,56 @@ test('ศาลเจ้า: ปลดล็อกศาลเจ้าแล้
   await snap(q, 'shop-after-shrine');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
+
+test('ศาลเจ้า: คัตซีนเซียมซีแบบ ค พิกเซล 192×256 ยาวราว 3 วินาที 4 ช็อต · ลางเฉพาะตอนได้ลายหายาก/大吉 จริง (ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล) · แตะข้ามได้ · ใช้ทั้งเซียมซีวันนี้และเซียมซีลายขน', async (b, base) => {
+  // เซียมซีลายขน ได้วิเชียรมาศ (หายาก): ลายที่ยังไม่มีครบ 7 ลาย Math.random 0.95 → ลายสุดท้าย
+  const p = await open(b, base, { meta: rich(1000), rand: 0.95 });
+  await enter(p); await p.getByTestId('shr-kuji').click();
+  const t0 = Date.now();
+  await p.getByTestId('shr-kuji-go').click();
+  const a = p.getByTestId('shr-anim');
+  await a.waitFor();
+  assert.strictEqual(await a.getAttribute('data-rare'), '1', 'ได้ลายหายากต้องมีลาง');
+  assert.deepStrictEqual(await p.getByTestId('shr-cut').evaluate(c => [c.width, c.height, getComputedStyle(c).imageRendering]), [192, 256, 'pixelated']);
+  for (const s of ['1', '2', '3', '4']) {
+    await p.locator(`[data-testid="shr-anim"][data-shot="${s}"]`).waitFor({ timeout: 4000 });
+    if (s === '3') assert.match(await p.getByTestId('shr-cut-cap').innerText(), /ไม้เลข [一二三四五六七八九十]/);
+    await snap(p, 'cut-rare-' + s, { animations: true });
+  }
+  await p.getByTestId('shr-reveal').waitFor();
+  const dt = (Date.now() - t0) / 1000;
+  assert(dt >= 2.8 && dt < 6, 'ยาวราว 3 วินาที: ' + dt);
+  assert.strictEqual((await p.getByTestId('shr-reveal-name').innerText()).trim(), 'วิเชียรมาศ');
+  // ลางไม่หลอก: ภาพก่อนช็อต 3 ของผลธรรมดากับผลหายากเหมือนกันทุกพิกเซล · ช็อต 3–4 ต่างกัน
+  const same = await p.evaluate(() => {
+    const px = (k, t, r) => shrCutFrame(k, t, r).getContext('2d').getImageData(0, 0, 192, 256).data.join();
+    const pairs = [['kuji', { rare: false, no: 4, coat: 'tuxedo' }, { rare: true, no: 4, coat: 'siamese' }], ['luck', { rare: false, no: 1, luck: SHR_LUCK[1] }, { rare: true, no: 1, luck: SHR_LUCK[0] }]];
+    return pairs.map(([k, n, r]) => [[0.1, 0.5, 0.95, 1.4, 1.85].every(t => px(k, t, n) === px(k, t, r)), [2.2, 2.8].every(t => px(k, t, n) !== px(k, t, r))]);
+  });
+  assert.deepStrictEqual(same, [[true, true], [true, true]], 'ก่อนช็อต 3 เหมือนกัน หลังจากนั้นต่างกัน: ' + JSON.stringify(same));
+  // ลายธรรมดาไม่มีลาง · แตะคัตซีน = ข้ามไปผลทันที จ่ายครั้งเดียว
+  const q = await open(b, base, { meta: rich(1000), rand: 0 });
+  await enter(q); await q.getByTestId('shr-kuji').click(); await q.getByTestId('shr-kuji-go').click();
+  await q.getByTestId('shr-anim').waitFor();
+  assert.strictEqual(await q.getByTestId('shr-anim').getAttribute('data-rare'), '0', 'ลายธรรมดาไม่มีลาง');
+  const s0 = Date.now();
+  await q.getByTestId('shr-anim').click();
+  await q.getByTestId('shr-reveal').waitFor();
+  assert(Date.now() - s0 < 1500, 'แตะแล้วต้องข้ามทันที');
+  assert.strictEqual(await q.getByTestId('shr-anim').count(), 0);
+  assert.strictEqual((await q.getByTestId('shr-reveal-name').innerText()).trim(), 'ส้มลายเสือ');
+  assert.strictEqual(await bal(q), 850, 'จ่าย 150 ครั้งเดียว');
+  // เซียมซีวันนี้: 大吉 มีลาง · 吉 ไม่มี · แตะข้ามแล้วเห็นใบเซียมซี
+  for (const [r, jp, rare] of [[0.05, '大吉', '1'], [0.3, '吉', '0']]) {
+    const d = await open(b, base, { rand: r });
+    await enter(d); await d.getByTestId('shr-luck').click();
+    await d.getByTestId('shr-anim').waitFor();
+    assert.strictEqual(await d.getByTestId('shr-anim').getAttribute('data-rare'), rare, jp);
+    if (rare === '1') { await d.locator('[data-testid="shr-anim"][data-shot="3"]').waitFor({ timeout: 4000 }); await snap(d, 'cut-daikichi-3', { animations: true }); }
+    await d.getByTestId('shr-anim').click();
+    await d.getByTestId('shr-slip').waitFor();
+    assert.strictEqual(await d.getByTestId('shr-slip-luck').innerText(), jp);
+    assert.deepStrictEqual(d.errors, []);
+  }
+  assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
