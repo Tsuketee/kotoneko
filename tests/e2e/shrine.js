@@ -249,3 +249,26 @@ test('ศาลเจ้า: คัตซีนเซียมซี ฉาก�
   assert(got.red >= 40, 'ฮากามะแดงต้องเห็นที่ตัวแมวในช็อต 1: ' + got.red);
   assert.deepStrictEqual(p.errors, []);
 });
+
+test('ศาลเจ้า: คัตซีนเซียมซี ชุดมิโกะไม่ยื่นนอกทรงแมวพิกเซล (แขนเสื้อห้อยจากอุ้งเท้า ไม่เป็นก้อนข้างไหล่) · ยกเว้นแถบกระดาษที่หางและแขนที่ชูกระดิ่ง', async (b, base) => {
+  const p = await open(b, base);
+  const out = await p.evaluate(() => {
+    const T = PixelCat._t, K = shcPal(), res = {};
+    const alpha = cv => cv.getContext('2d').getImageData(0, 0, 48, 48).data;
+    for (const [pose, mode] of [['sit', 'dance'], ['happy', 'box'], ['happy', 'hands']]) {
+      const [bc, bg] = shcCv(48, 48); T.draw(bg, T.frame(pose, 0, 'light', 'calico', 'none'));
+      const A = alpha(bc), M = alpha(shcMikoSprite(K, pose, 0, mode).v), inBase = (x, y) => x >= 0 && y >= 0 && x < 48 && y < 48 && A[(y * 48 + x) * 4 + 3] > 40;
+      const allowed = (x, y) => (x >= 40 && y >= 33 && y <= 42) || (mode === 'dance' && x >= 30 && x <= 43 && y >= 16 && y <= 37);
+      let n = 0;
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+        if (M[(y * 48 + x) * 4 + 3] <= 40 || allowed(x, y)) continue;
+        let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (inBase(x + dx, y + dy)) { near = true; break; }
+        if (!near) n++;
+      }
+      res[pose + '/' + mode] = n;
+    }
+    return res;
+  });
+  for (const [k, n] of Object.entries(out)) assert(n <= 6, `ชุดมิโกะยื่นนอกทรงแมว ${n} จุด (${k}): ` + JSON.stringify(out));
+  assert.deepStrictEqual(p.errors, []);
+});
