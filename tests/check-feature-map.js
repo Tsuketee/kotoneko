@@ -31,6 +31,8 @@ const vm = require('vm');
 const ctx = vm.createContext({ window: {} });
 for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI })', ctx);
+const PLACES = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8') + '\n;PLACES', {});
+const unlockN = id => PLACES.find(p => p.id === id).unlock.n;
 const lines = fs.readFileSync(map, 'utf8').split('\n'), base = path.basename(map);
 const fixRe = `ถ้าเปลี่ยนถ้อยคำใน FEATURE_MAP ให้แก้ NUMS ใน tests/check-feature-map.js ตาม`;
 let nums = 0;
@@ -70,6 +72,10 @@ const NUMS = [
   ...KBI.filter(x => x.t === 'toy').map(x => [`KBI ${x.id} p`, x.p, new RegExp(x.n + ' (\\d+) โคบัง')]),
   ...FOOD.filter(f => f.src === 'net').map(f => [`FOOD ${f.k} e`, f.e, new RegExp(f.n + ' (\\d+) Energy')]),
   // ศาลเจ้า (js/shrine.js · เจ้าของตอบ 2026-11-29): เซียมซีวันนี้ โคบังที่ได้และโอกาสของแต่ละดวง · เซียมซีลายขน · ราคาเครื่องราง (吉 ต้องไม่นับใน 大吉/小吉)
+  // จำนวนคำที่ต้องจำได้แม่นเพื่อปลดล็อกสถานที่ (js/data/places.js unlock.n)
+  ['PLACES station unlock.n', unlockN('station'), /สถานีล็อกจนจำคำหมวดสถานที่ได้ (\d+) คำ/],
+  ['PLACES konbini unlock.n', unlockN('konbini'), /ปลดล็อกด้วยคำหมวดของใช้ (\d+) คำ/],
+  ['PLACES shrine unlock.n', unlockN('shrine'), /ปลดล็อกด้วยคำหมวดทักทายและมารยาท (\d+) คำ/],
   ['SHR_KUJI', SHR_KUJI, /เซียมซีลายขน (\d+) โคบัง/],
   ['KBI ลายขนทั่วไป (เอมะ)', prices('coat').join('/'), /ราคาเต็ม \(ลายขน (\d+)/],
   ['KBI coat:siamese p (เอมะ)', coat('coat:siamese').p, /ราคาเต็ม \(ลายขน \d+ · วิเชียรมาศ (\d+)/],
