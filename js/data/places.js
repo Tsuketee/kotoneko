@@ -62,7 +62,7 @@ const PLACES = [
 <rect y="330" width="820" height="90" class="f-t-plat"/><rect y="330" width="820" height="10" class="f-t-edge"/><path d="M0 372 H820" class="s-t-platline"/>
 <g transform="translate(190 0)"><rect x="0" y="322" width="150" height="10" rx="3" class="f-t-bench"/><rect x="0" y="350" width="150" height="10" rx="3" class="f-t-bench"/><rect x="12" y="360" width="8" height="30" class="f-t-pillar"/><rect x="130" y="360" width="8" height="30" class="f-t-pillar"/><rect x="12" y="332" width="6" height="18" class="f-t-pillar"/><rect x="132" y="332" width="6" height="18" class="f-t-pillar"/></g>`},
  {id:'konbini', n:'ร้านสะดวกซื้อ', jp:'コンビニ', cats:['ของใช้','อาหารและของกิน','ตัวเลขและเวลา'], pet:[38,93], bub:'r', note:'ของใช้ ของกิน และตัวเลข', map:{at:[135,224], lb:[140,232], cat:[150,222]},
-  unlock:{cats:['ของใช้'], n:10, t:'จำคำหมวดของใช้ได้แม่น'},
+  unlock:{cats:['ของใช้','ซื้อของและเงิน','บ้านและชีวิตประจำวัน'], n:10, t:'จำคำหมวดของใช้ได้แม่น'},
   svg:`<rect width="820" height="420" class="f-c-wall"/><rect width="820" height="26" class="f-c-band"/><rect y="26" width="820" height="6" class="f-c-band2"/><rect y="32" width="820" height="8" class="f-c-band"/>
 <g transform="translate(16 62)"><rect width="196" height="232" rx="4" class="f-c-frame"/><rect x="10" y="10" width="176" height="212" class="f-c-sky"/>
 <g class="day"><ellipse cx="58" cy="46" rx="28" ry="9" class="f-c-cloud"/><ellipse cx="140" cy="70" rx="20" ry="7" class="f-c-cloud"/></g>
@@ -101,7 +101,7 @@ const PLACES = [
 <rect y="350" width="820" height="70" class="f-e-floor"/><path d="M0 372 H820 M0 396 H820" class="s-e-floorline"/>
 <g transform="translate(660 300)"><rect width="150" height="16" class="f-e-desk2"/><path d="M10 16 V120 M140 16 V120" class="s-e-leg"/><rect x="10" y="16" width="130" height="24" class="f-e-desk"/></g>`},
  {id:'shrine', n:'ศาลเจ้า', jp:'じんじゃ', cats:['ทักทายและมารยาท','วันและเวลา','คนและครอบครัว'], pet:[50,92], bub:'l', note:'คำทักทาย มารยาท วันและเวลา', map:{at:[29,95], lb:[16,100], cat:[48,98]},
-  unlock:{cats:['ทักทายและมารยาท'], n:10, t:'จำคำหมวดทักทายและมารยาทได้แม่น'},
+  unlock:{cats:['ทักทายและมารยาท','คำสุภาพ'], n:10, t:'จำคำหมวดทักทายและมารยาทได้แม่น'},
   svg:`<rect width="820" height="420" class="f-j-sky"/><rect y="150" width="820" height="110" class="f-j-sky2"/><circle class="day f-j-sun" cx="360" cy="70" r="24"/>
 <g class="night"><circle cx="360" cy="64" r="20" class="f-j-moon"/><circle cx="370" cy="57" r="17" class="f-j-sky"/><g class="f-j-moon"><circle cx="120" cy="40" r="1.8"/><circle cx="260" cy="80" r="1.4"/><circle cx="470" cy="30" r="1.6"/><circle cx="560" cy="70" r="1.4"/></g></g>
 <g class="f-j-forest"><circle cx="40" cy="190" r="70"/><circle cx="160" cy="170" r="66"/><circle cx="290" cy="200" r="60"/><circle cx="420" cy="180" r="70"/><circle cx="560" cy="170" r="72"/><circle cx="700" cy="180" r="70"/><circle cx="800" cy="190" r="60"/></g><rect y="200" width="820" height="80" class="f-j-forest"/>

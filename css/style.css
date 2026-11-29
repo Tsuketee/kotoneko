@@ -457,3 +457,6 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 @keyframes shrshake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @media (prefers-reduced-motion:reduce){.shr-shake{animation:none}}
 @media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}.shr-yard{height:400px}}
+
+/* แผนที่เมือง: ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก (js/town.js) */
+.tmcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tmc{min-height:44px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}.tmc b{color:var(--ac);font-variant-numeric:tabular-nums}

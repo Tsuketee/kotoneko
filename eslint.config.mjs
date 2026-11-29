@@ -9,6 +9,9 @@ import * as espree from 'espree';
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import classPrefix from './tools/eslint-class-prefix.js';
+// class ของโมดูลต้องมีคำนำหน้าของตัวเอง (tools/eslint-class-prefix.js) · โมดูลใหม่ที่สร้าง HTML ให้เพิ่มที่นี่
+const CLASS_PREFIX = { 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'] };
 
 const STORAGE_LAYER = ['js/level.js'];
 const API_LAYER = ['js/cloud.js'];
@@ -37,6 +40,7 @@ export default tseslint.config(
   // ปิดกฎในโค้ดไม่ได้: comment แบบ eslint-disable / eslint <กฎ>: off / global ไม่มีผล ต้องแก้ที่ต้นเหตุ หรือแก้ไฟล์นี้ให้เห็นใน diff
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
 
+  ...Object.entries(CLASS_PREFIX).map(([f, prefixes]) => ({ files: [f], plugins: { kotoneko: { rules: { 'class-prefix': classPrefix } } }, rules: { 'kotoneko/class-prefix': ['error', { prefixes }] } })),
   // ---------- แอป (ship ให้ผู้ใช้) ----------
   ...APP.map(f => ({
     files: [f],
