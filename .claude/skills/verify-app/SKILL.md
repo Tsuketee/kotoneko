@@ -7,7 +7,8 @@ description: ตรวจแอป Kotoneko เหมือนผู้ใช้
 
 ทำทุกขั้นตามลำดับ ห้ามข้าม ห้ามสรุปว่าผ่านจากความจำหรือจากการอ่านโค้ด ต้องมาจากผลที่รันในรอบนี้เท่านั้น
 
-## 1. เปิด dev server
+## 1. เปิด dev server (เฉพาะเมื่อจะรัน flows ผ่าน `BASE_URL` ในขั้น 2.3)
+- `tests/e2e.js` `tests/flows.js` และ `npm run check` เปิด server ของตัวเองอยู่แล้ว ถ้าจะข้ามขั้น 2.3 ไปใช้ผลของ `npm run check` ในขั้น 5 ไม่ต้องเปิด server นี้ (และไม่ต้องทำขั้น 6)
 - รันแบบเบื้องหลัง (Bash `run_in_background: true`) จากรากของ repo:
   `python3 -m http.server 8000`
 - รอจนพร้อม: `until curl -sf http://localhost:8000/ >/dev/null; do sleep 0.5; done` (ใส่ timeout 30 วินาที)
@@ -43,6 +44,8 @@ console error ใน log ต่อท้ายด้วย ` @ <URL>` ที่�
    `grep -n "\[p[0-9]* error\]" test-results/*/*.console.log | grep -v " @ https://sb.test/"`
 - ข้อที่ไม่ผ่าน: อ่าน `test-results/<ชุด>/<ข้อ>.console.log` ทั้งไฟล์ (บรรทัดบนสุดคือข้อผิดพลาดของ test)
 - `warning` ที่เป็น "Service Worker registration blocked by Playwright" เกิดจากการตั้งค่าของ test เอง ไม่ใช่ปัญหาของแอป
+- `warning` "Canvas2D: Multiple readback operations using getImageData … willReadFrequently" มาจาก test ที่อ่านพิกเซลของ canvas (ข้อแมวพิกเซล ฉาก ฝึกเขียน) มีบน main อยู่แล้ว ไม่ใช่ปัญหา (ตรวจ 2026-11-29)
+- คำเตือนที่ไม่แน่ใจว่าใหม่หรือเดิม ให้เทียบกับ main โดยรันข้อเดียวกันบน worktree: `git worktree add -q <scratchpad>/base origin/main && ln -s $PWD/node_modules <scratchpad>/base/node_modules && (cd <scratchpad>/base && node tests/e2e.js "<คำ>")` แล้ว `grep` log ของ `<scratchpad>/base/test-results/` · เสร็จแล้ว `git worktree remove --force <scratchpad>/base`
 - `warning` ที่แอปตั้งใจพิมพ์ด้วย `console.warn` พร้อมบริบทภาษาไทย (เช่น "อ่านราคา n3 ไม่ได้ ถือว่ายังไม่เปิดขาย") ไม่ใช่ปัญหา · ให้ดูเฉพาะคำเตือน**ใหม่**ที่ไม่เคยมี: `grep -h "\[p[0-9]* warning\]" test-results/*/*.console.log | sed 's/ @ .*//' | sort | uniq -c`
 
 ## 5. สรุป
@@ -59,6 +62,7 @@ console error ใน log ต่อท้ายด้วย ` @ <URL>` ที่�
 - อะไรที่ยังไม่ได้ตรวจ (เช่น iPad Safari จริง, Apple Pencil จริง)
 - ข้อที่ไม่ผ่าน: บอกตรงๆ ว่าไม่ผ่าน ห้ามบอกว่าเสร็จ ห้ามแก้ test ให้ผ่านโดยไม่แก้ต้นเหตุ
 - หลัง push: ดูผล CI ของ commit นั้น (GitHub Actions ของ PR และของการ push) ถ้าล้ม ให้รายงานเจ้าของพร้อม output ทันที ก่อนเจ้าของ merge · ถ้ายังรันไม่เสร็จ ให้บอกว่ายังรออยู่ ห้ามบอกว่าผ่าน
+- ตอนรายงานว่าเปิด PR แล้ว ต้องบอกสถานะ CI ของ commit ล่าสุดในประโยคเดียวกันเสมอ (✅ ผ่าน · ❌ ไม่ผ่าน + output · ⏳ ยังรัน) ดูด้วย `mcp__github__actions_list` method `list_workflow_runs` กรอง branch
 
 ## 6. ปิด dev server
 หยุด server ที่เปิดในขั้นที่ 1: `pkill -f "http.server 8000"` (เปลี่ยนเลขพอร์ตถ้าใช้พอร์ตอื่น)

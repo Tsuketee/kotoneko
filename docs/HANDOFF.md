@@ -1,6 +1,31 @@
-# ส่งต่องาน · ถึง 2026-11-24 (main = v187 · branch `claude/approval-corrections-list-dl8hr0` = v188 รอ merge)
+# ส่งต่องาน · ถึง 2026-11-29 (main = v190 · branch `claude/quirky-newton-get96x` = v191 รอเปิด PR)
 
-อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md` · งานแมวพิกเซล/แผนที่อยู่ใน `docs/PET_PIXEL.md`
+อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
+
+## เริ่ม session ใหม่ 2026-11-29 → ตรวจก่อนทำอย่างอื่น
+1. **hook ทำงานหรือยัง** (session 2026-11-25 ถึง 29 hook ไม่ทำงานเลย เพราะเครื่องสร้างก่อน `install-parent.js` อยู่บน main): จาก `/home/user` รัน `node kotoneko/tools/hooks/install-parent.js --check` ต้องผ่าน · `npm run check` ต้องไม่มีบรรทัด "⚠️ hook ยังไม่ทำงาน" ท้ายผล · ลองแก้ไฟล์ `js/` แล้วจบ turn โดยไม่มีภาพ ต้องถูกบล็อก → ถ้าผ่านครบ เสนอเจ้าของลบบรรทัด DoD ใน CLAUDE.md (corrections-log D1)
+2. `git fetch origin main` แล้วดูว่า branch `claude/quirky-newton-get96x` (v191) merge แล้วหรือยัง · ยังไม่มี PR: ถามเจ้าของก่อนเปิด
+3. skill ใหม่ `prototype-compare` (`.claude/skills/prototype-compare/SKILL.md`) + `tools/proto-shots.js` ใช้ทำต้นแบบให้เลือก
+
+## ทำแล้ว 2026-11-24 ถึง 2026-11-29
+| เวอร์ชัน | งาน | PR |
+|---|---|---|
+| v189 | ร้านออนไลน์แบบ ค คอมพิวเตอร์ในห้อง (FEATURE_MAP 15) · หน้าเทียบ https://claude.ai/artifact/VSacbYufXmsaBRnhJGAqLN | [#37](https://github.com/Tsuketee/kotoneko/pull/37) merged |
+| v190 | ศาลเจ้า ねこまち神社 (FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5 | [#38](https://github.com/Tsuketee/kotoneko/pull/38) merged |
+| v191 | ปลดล็อกแผนที่นับคำ N5 แม้เปิด N4/N3 + หมวด N4/N3 ใกล้เคียง · ที่ที่ล็อกมีปุ่มเรียนตามหมวด (FEATURE_MAP 5) | ยังไม่เปิด |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-11-29): corrections-log A1–A5 · ESLint `kotoneko/class-prefix` (B1) · `npm run check` เตือนเมื่อ hook ไม่ทำงาน (B2) · ตัวตรวจ FEATURE_MAP นับ `unlock.n` (B3) · SKILL verify-app C1–C3 · skill `prototype-compare` + `tools/proto-shots.js` (C4) | ยังไม่เปิด (branch เดียวกับ v191) |
+
+- branch ต้นแบบ `claude/quirky-newton-get96x-online-a/b/c` และ `-shrine-a/b/c` อยู่แค่ในเครื่องเดิม ไม่ได้ push (ภาพอยู่ในหน้าเทียบ 2 หน้าด้านบน) · ไฟล์ต้นแบบเก่าประกาศชื่อซ้ำกับของจริงแล้ว เอามาใช้ต่อไม่ได้
+
+## งานถัดไป (เรียงตามที่เจ้าของบอก)
+1. **คัตซีนสุ่มแบบกาชา** ของเซียมซีวันนี้และเซียมซีลายขน: มุมกล้อง ท่าแมวตอนเขย่ากล่อง ลายหายากมีเอฟเฟกต์ แตะข้ามได้ ปิดอนิเมชันในระบบ = ข้าม · ทำ storyboard 2–3 แบบให้เลือกก่อน (skill prototype-compare) · ตอนนี้เป็นกล่องเขย่า `shrAnim` 1.5 วินาที
+2. วาดของเล่น 4 ชิ้นและของแต่งบ้าน 4 ชิ้นลงฉากห้อง + ท่าแมวเล่นเอง (ตอนนี้ "เร็วๆ นี้" ในร้านออนไลน์)
+3. วาดลานศาลเจ้าให้ละเอียด (ตอนนี้เป็นภาพเรียบ)
+4. สถานที่ต่อไปตามลำดับเจ้าของ: สถานี (ตั๋วโตเกียว/โอซาก้า ข้าวกล่อง ตราประทับ) → ออนเซ็น → ตลาดเช้า · อาหารญี่ปุ่น 8 เมนูย้ายจากร้านออนไลน์ไปแมพเมื่อมีที่ขาย
+
+
+## ประวัติก่อนหน้า (ถึง 2026-11-24)
+ · งานแมวพิกเซล/แผนที่อยู่ใน `docs/PET_PIXEL.md`
 
 ## สถานะ (ตรวจ 2026-11-23 หลัง merge ทั้งหมด)
 - **main = v185** (`8a0d27f`) · PR [#28](https://github.com/Tsuketee/kotoneko/pull/28) (v137–v167) · [#29](https://github.com/Tsuketee/kotoneko/pull/29) (v168–v169 + hook) · #30 #31 (แผนถอนวัชพืช v170–v185 จาก session `claude/check-pr-29-ci-x8a185`) **merge ครบแล้ว** · ไม่มี PR ค้าง
