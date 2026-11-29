@@ -45,6 +45,8 @@ function packApply(x) {
   for (const k in DT) delete DT[k];
   Object.assign(DT, x.DT);
 }
+// คำ N5 ก่อนแพ็กมาแทนที่ (packApply แก้ W/V ในที่) · การปลดล็อกสถานที่นับคำ N5 ที่จำได้แม่นเสมอแม้เปิดระดับอื่นอยู่ (js/place.js plSrc)
+const N5WV = { w: [...W], v: [...V] };
 try {
   const lv = readStr(LVK);
   if (lv && lv !== 'n5') { packApply(packParse(readJSON(PACKK(lv), null))); LV = lv }
