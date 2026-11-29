@@ -13,14 +13,15 @@
 | v189 | ร้านออนไลน์แบบ ค คอมพิวเตอร์ในห้อง (FEATURE_MAP 15) · หน้าเทียบ https://claude.ai/artifact/VSacbYufXmsaBRnhJGAqLN | [#37](https://github.com/Tsuketee/kotoneko/pull/37) merged |
 | v190 | ศาลเจ้า ねこまち神社 (FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5 | [#38](https://github.com/Tsuketee/kotoneko/pull/38) merged |
 | v191 | ปลดล็อกแผนที่นับคำ N5 แม้เปิด N4/N3 + หมวด N4/N3 ใกล้เคียง · ที่ที่ล็อกมีปุ่มเรียนตามหมวด (FEATURE_MAP 5) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
-| v192 | คัตซีนเซียมซีแบบ ค พิกเซล 192×256 (`js/shrcut.js` · FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri | branch `claude/wizardly-cannon-htbx7c` ยังไม่เปิด PR |
+| v192 | คัตซีนเซียมซีแบบ ค พิกเซล 192×256 (`js/shrcut.js` · FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri | [#40](https://github.com/Tsuketee/kotoneko/pull/40) รอ merge |
+| v193 | โหมดทดสอบของผู้ดูแล (FEATURE_MAP 19) | [#36](https://github.com/Tsuketee/kotoneko/pull/36) รอ merge หลัง #40 |
 | — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-11-29): corrections-log A1–A5 · ESLint `kotoneko/class-prefix` (B1) · `npm run check` เตือนเมื่อ hook ไม่ทำงาน (B2) · ตัวตรวจ FEATURE_MAP นับ `unlock.n` (B3) · SKILL verify-app C1–C3 · skill `prototype-compare` + `tools/proto-shots.js` (C4) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
 
 - branch ต้นแบบ `claude/quirky-newton-get96x-online-a/b/c` และ `-shrine-a/b/c` อยู่แค่ในเครื่องเดิม ไม่ได้ push (ภาพอยู่ในหน้าเทียบ 2 หน้าด้านบน) · ไฟล์ต้นแบบเก่าประกาศชื่อซ้ำกับของจริงแล้ว เอามาใช้ต่อไม่ได้
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
 1. ~~คัตซีนสุ่มแบบกาชา~~ ทำแล้ว v192 (เจ้าของเลือกแบบ ค + ลางด้วย · พิกเซลละเอียดกว่าฉากแมว)
-0. **PR [#36](https://github.com/Tsuketee/kotoneko/pull/36) ค้างตั้งแต่ 2026-11-24** (โหมดทดสอบของผู้ดูแล ปุ่มปลดล็อกทุกสถานที่ · VERSION v189 ชนกับ main ที่ไปถึง v191 แล้ว) · ถามเจ้าของว่าจะเอาต่อไหม ถ้าเอาต้องตามให้ทัน main และเพิ่ม VERSION ใหม่
+0. **PR [#36](https://github.com/Tsuketee/kotoneko/pull/36)** (โหมดทดสอบของผู้ดูแล ปุ่มปลดล็อกทุกสถานที่) เจ้าของสั่งเอาต่อ 2026-11-29 · merge main เข้าแล้ว VERSION v193 (5338dd5) · **merge #40 (v192) ก่อน แล้วค่อย #36** ถ้าสลับลำดับ #40 ต้องเพิ่ม VERSION ใหม่
 2. วาดของเล่น 4 ชิ้นและของแต่งบ้าน 4 ชิ้นลงฉากห้อง + ท่าแมวเล่นเอง (ตอนนี้ "เร็วๆ นี้" ในร้านออนไลน์)
 3. วาดลานศาลเจ้าให้ละเอียด (ตอนนี้เป็นภาพเรียบ)
 4. สถานที่ต่อไปตามลำดับเจ้าของ: สถานี (ตั๋วโตเกียว/โอซาก้า ข้าวกล่อง ตราประทับ) → ออนเซ็น → ตลาดเช้า · อาหารญี่ปุ่น 8 เมนูย้ายจากร้านออนไลน์ไปแมพเมื่อมีที่ขาย
