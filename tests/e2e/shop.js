@@ -427,7 +427,7 @@ test('ร้านออนไลน์: ของแต่งบ้านสั
 
 // เจ้าของขอ 2026-11-30 (ส่งภาพแอปช้อปปิ้งเป็นตัวอย่าง · ยืนยัน "ขวาบน"): ไอคอนตะกร้าอยู่มุมขวาบนของจอร้าน (ปลายแถบที่อยู่) มีเลขจำนวนชิ้นติดบนตะกร้า แตะแล้วไปหน้าคำสั่งซื้อ
 test('ร้านออนไลน์: ไอคอนตะกร้ามุมขวาบนแบบแอปช้อปปิ้ง · เลขจำนวนชิ้นติดบนตะกร้า · แตะแล้วไปหน้าคำสั่งซื้อ · แถบซ้ายไม่มีตะกร้าแล้ว (v198)', async (b, base) => {
-  const p = await open(b, base, { meta: rich(400), clock: T0 });
+  const p = await open(b, base, { meta: rich(400), pet: { energy: 200 }, clock: T0 });
   await shop(p);
   const box = id => p.getByTestId(id).boundingBox();
   const [ic, pc, tab] = [await box('ns-cart-open'), await box('ns-pc'), await box('shop-tab-toy')];
