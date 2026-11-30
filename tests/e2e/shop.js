@@ -132,13 +132,13 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert((await p.getByTestId('ns-cart').innerText()).includes('ขาดอีก 200 โคบัง'));
   await p.getByTestId('ns-dec-coat:white').click();
   assert(!(await p.getByTestId('ns-pay').isDisabled()), 'เอาออกแล้วพอจ่าย');
-  // สามสีได้จากเป้าการเรียน · ของแต่งบ้านและของเล่นยังไม่ได้วาด = เร็วๆ นี้ สั่งไม่ได้
+  // สามสีได้จากเป้าการเรียน · ของแต่งบ้านยังไม่ได้วาด = เร็วๆ นี้ สั่งไม่ได้
   await shop(p); await cat(p, 'old');
   await p.getByTestId('shop-item-coat:calico').click();
   assert((await p.getByTestId('shop-sheet').innerText()).includes('จำได้แม่นครบ 250 ข้อ'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 0);
   await p.getByTestId('shop-sheet-close').click();
-  for (const [c, id] of [['home', 'room:daruma'], ['toy', 'toy:ball']]) {
+  for (const [c, id] of [['home', 'room:daruma']]) {
     await cat(p, c); await p.getByTestId('shop-item-' + id).click();
     assert((await p.getByTestId('shop-sheet').innerText()).includes('เร็วๆ นี้'), id);
     assert.strictEqual(await p.getByTestId('shop-add').count(), 0, id);
@@ -173,9 +173,9 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   const dlg = p.getByTestId('shop-bag-dialog');
   await dlg.waitFor();
   const txt = await dlg.innerText();
-  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์'];
+  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์', 'ลูกบอลกระดิ่ง', 'ไม้ตกแมวขนนก', 'คอนโดแมวไม้']; // ของเล่นวาดในห้องแล้ว (v195) จึงอยู่ในถุง
   assert(names.every(n => txt.includes(n)) && !txt.includes('สามสี') && !txt.includes('ดารุมะ'), 'รายชื่อเฉพาะของที่สุ่มได้: ' + txt);
-  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/9'));
+  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/12'));
   assert.strictEqual(await p.getByTestId('shop-bag-price').innerText(), '150');
   await snap(p, 'bag-ask');
   await p.getByTestId('shop-bag-confirm').click();
@@ -189,13 +189,13 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   await p.getByTestId('bag-reveal-close').click();
   assert.strictEqual(await koban(p), 850);
   const gotId = (await kmeta(p)).kbl.find(r => r[0].startsWith('bag:'))[0].slice(4);
-  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : 'shop-tab-acc').click();
+  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : gotId.startsWith('toy:') ? 'shop-tab-toy' : 'shop-tab-acc').click();
   assert((await p.getByTestId('shop-item-' + gotId).innerText()).includes('มีแล้ว'));
-  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 9 ชิ้นไม่ซ้ำ แล้วถุงปิด
+  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 12 ชิ้นไม่ซ้ำ แล้วถุงปิด
   const q = await open(b, base, { meta: rich(5000), reduce: true });
   await shop(q);
   const seen = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < names.length; i++) {
     await q.getByTestId('shop-bag-open').click(); await q.getByTestId('shop-bag-confirm').click();
     assert.strictEqual(await q.getByTestId('bag-anim').count(), 0, 'ปิดอนิเมชันในระบบต้องไม่เล่น');
     seen.push((await q.getByTestId('bag-reveal-name').innerText()).trim());
@@ -205,7 +205,7 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   assert((await q.getByTestId('shop-bag-open').innerText()).includes('สะสมครบ'));
   assert(await q.getByTestId('shop-bag-open').isDisabled());
   // เหลือแต่ของ 120 สองชิ้น: ค่าเฉลี่ย 120 ลบ 10% = 108
-  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
+  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
   const r = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...own] } });
   await shop(r); await r.getByTestId('shop-bag-open').click();
   assert.strictEqual(await r.getByTestId('shop-bag-price').innerText(), '108');
@@ -357,10 +357,14 @@ test('ร้านค้า: จอคอมพิวเตอร์ในห้
   assert.strictEqual(await p.evaluate(() => document.body.dataset.tab), 'shop', 'พื้นหลังห้องแมวผูกกับแท็บร้านค้า');
   await snap(p, 'pc-ffood');
   await cat(p, 'toy');
-  for (const [id, n, pr] of [['toy:ball', 'ลูกบอลกระดิ่ง', 60], ['toy:wand', 'ไม้ตกแมวขนนก', 80], ['toy:tunnel', 'อุโมงค์ผ้า', 140], ['toy:tower', 'คอนโดแมวไม้', 220]]) {
+  // ของเล่น 3 ชิ้นวาดลงห้องแล้ว (v195) สั่งได้ · อุโมงค์ผ้าลบออกจากร้าน (เจ้าของ 2026-11-30)
+  for (const [id, n, pr] of [['toy:ball', 'ลูกบอลกระดิ่ง', 60], ['toy:wand', 'ไม้ตกแมวขนนก', 80], ['toy:tower', 'คอนโดแมวไม้', 220]]) {
     const tx = await p.getByTestId('shop-item-' + id).innerText();
-    assert(tx.includes(n) && tx.includes(String(pr)) && tx.includes('เร็วๆ นี้'), tx);
+    assert(tx.includes(n) && tx.includes(String(pr)) && !tx.includes('เร็วๆ นี้'), tx);
+    assert.strictEqual(await p.getByTestId('ns-add-' + id).count(), 1, 'ปุ่ม + ตะกร้า ' + id);
   }
+  assert.strictEqual(await p.locator('[data-testid^="shop-item-toy:"]').count(), 3, 'ของเล่น 3 ชิ้น ไม่มีอุโมงค์');
+  assert.strictEqual(await p.getByTestId('shop-item-toy:tunnel').count(), 0);
   await cat(p, 'home');
   for (const id of ['room:daruma', 'room:poster', 'room:plant', 'room:rug']) assert((await p.getByTestId('shop-item-' + id).innerText()).includes('เร็วๆ นี้'), id);
   await cat(p, 'acc');
@@ -375,5 +379,25 @@ test('ร้านค้า: จอคอมพิวเตอร์ในห้
   await snap(p, 'pc-old');
   await p.getByTestId('nav-home').click();
   assert.strictEqual(await p.evaluate(() => document.body.dataset.tab), 'home', 'ออกจากร้านแล้วพื้นหลังกลับเป็นปกติ');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ร้านออนไลน์: ของเล่นสั่งได้ · ระหว่างส่งยังไม่อยู่ในห้อง · เปิดกล่องแล้ววางในห้องแมวเอง (v195)', async (b, base) => {
+  const p = await open(b, base, { meta: rich(400), clock: T0 });
+  const toys = () => p.evaluate(() => PixelCat._t.toys().slice().sort());
+  await shop(p); await add(p, 'toy', 'toy:ball'); await add(p, 'toy', 'toy:tower'); await pay(p);
+  assert.strictEqual(await koban(p), 400 - 60 - 220, 'จ่ายตอนสั่ง');
+  await p.getByTestId('nav-home').click();
+  assert.deepStrictEqual(await toys(), [], 'ระหว่างส่งยังไม่มีของเล่นในห้อง');
+  await arrive(p, 4 * 3600e3);
+  assert.deepStrictEqual(await toys(), [], 'กล่องถึงแล้วแต่ยังไม่เปิด');
+  await p.getByTestId('parcel-take').click();
+  await p.getByTestId('parcel-open').waitFor({ state: 'detached' });
+  assert.deepStrictEqual(await toys(), ['ball', 'tower'], 'เปิดกล่องแล้ววางในห้องเลย ไม่ต้องไปใส่ที่คลังสะสม');
+  await p.reload(); await p.waitForTimeout(300);
+  assert.deepStrictEqual(await toys(), ['ball', 'tower'], 'เปิดแอปใหม่ของเล่นยังอยู่');
+  await shop(p); await cat(p, 'toy');
+  assert((await p.getByTestId('shop-item-toy:tower').innerText()).includes('มีแล้ว'));
+  await p.getByTestId('nav-home').click(); await snap(p, 'toys-in-room');
   assert.deepStrictEqual(p.errors, []);
 });
