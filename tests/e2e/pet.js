@@ -1,5 +1,5 @@
 // e2e: สัตว์เลี้ยง ภารกิจ และแมวพิกเซล · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, tplRe, test, fresh } = require('./harness');
+const { assert, tplRe, test, fresh, snap } = require('./harness');
 
 test('สัตว์เลี้ยง: บทพูดตามช่วงเวลาและฤดูคงที่ในชั่วโมงเดียว, เหตุการณ์ต่างๆ, ข้อความเด้งต่อคิว', async (b, base) => {
   const p = await fresh(b, base);
@@ -585,16 +585,17 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
     // คอนโด: มองวัดระยะ → ย่อตัว → ถีบ → ลอยเป็นเส้นโค้ง (ท่ากระโดดขึ้นที่สูง) → ลงชั้นบนแล้วนั่ง
     PixelCat.toys(['tower']); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 70, dir: 1, then: null, on: null, ey: 0 });
     T.toyGo('tower'); const LT = sim(30000, () => cat.on === 'tower' && cat.mode === 'sit'); const TO = T.TOY.tower, top = TO.b - TO.top;
-    const AT = air(LT, /^leapUp/), up = AT.map(e => e.ey), pk = up.indexOf(Math.max(...up));
-    out.tower = { air: dur(AT), want: T.airT(85, top, top - 5), frames: [...new Set(AT.map(e => e.f))].join(''), start: up[0], peak: Math.max(...up), land: cat.ey, rise: up.slice(0, pk + 1).every((v, i) => !i || v >= up[i - 1]), fall: up.slice(pk).every((v, i, a) => !i || v <= a[i - 1]), on: cat.on, body: cat.x + 24, cx: TO.cx, lift: TO.b - top };
+    const AT = air(LT, /^leapUp/).filter(e => e.f > 0), up = AT.map(e => e.ey), pk = up.indexOf(Math.max(...up));
+    out.tower = { air: dur(AT), want: T.airT(85, top, top - 5), frames: [...new Set(AT.map(e => e.f))].join(''), start: up[0], peak: Math.max(...up), land: cat.ey, rise: up.slice(0, pk + 1).every((v, i) => !i || v >= up[i - 1]), fall: up.slice(pk).every((v, i, a) => !i || v <= a[i - 1]), on: cat.on, body: cat.x + 24, cx: TO.cx, lift: 85 - top };
     // อยู่บนคอนโดแล้วแตะหัวได้
     const h = T.headAt(); out.tapZone = T.zoneAt(h.x, h.y + 5);
     // จะไปที่อื่น (เช่น เดินมาหา) ต้องกระโดดลงก่อน ไม่เดินกลางอากาศ
     T.goTo(120, 'sit'); const LD = sim(30000, () => cat.mode === 'walk' || (cat.mode === 'sit' && !cat.on)); const AD = LD.filter(e => e.m === 'play' && /^pounce/.test(e.k) && e.f === 1);
     out.down = { walkAir: LD.some(e => (e.m === 'walk' || e.m === 'run') && e.ey > 0), air: dur(AD), want: T.airT(top, 85, top - 3), ey: cat.ey, on: cat.on };
-    // ท่าใหม่: ตัวเอียงขึ้น (ภาพสูงกว่าท่ากระโจน) 3 เฟรม ทั้งสองทิศ
-    const bb = (k, f) => { const g = T.frame(k, f, 'light', 'cream', 'none'); let t = 48, bo = -1; g.forEach((row, y) => row.forEach(v => { if (v) { t = Math.min(t, y); bo = Math.max(bo, y) } })); return bo - t };
-    out.pose = { keys: ['leapUpR', 'leapUpL'].every(k => T.KEYS.includes(k)), n: T.DUR.leapUpR.length, tall: bb('leapUpR', 1) - bb('pounceR', 1), tallL: bb('leapUpL', 1) - bb('pounceL', 1) };
+    // ท่าใหม่: ตัวเอียงขึ้น 3 เฟรม ทั้งสองทิศ · มุมแกนหลักของพิกเซลทั้งตัว (องศา บวก = หัวสูงกว่าก้นเมื่อหันไปทางนั้น) เทียบกับท่ากระโจนเดิม
+    const ang = (k, f, d) => { const g = T.frame(k, f, 'light', 'cream', 'none'), P = []; g.forEach((row, y) => row.forEach((v, x) => { if (v) P.push([x, y]) })); const mx = P.reduce((a, q) => a + q[0], 0) / P.length, my = P.reduce((a, q) => a + q[1], 0) / P.length;
+      let sxx = 0, syy = 0, sxy = 0; P.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my) }); return -d * .5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI };
+    out.pose = { keys: ['leapUpR', 'leapUpL'].every(k => T.KEYS.includes(k)), n: T.DUR.leapUpR.length, tilt: [1, 2].map(f => Math.round(ang('leapUpR', f, 1) - ang('pounceR', 1, 1))), tiltL: Math.round(ang('leapUpL', 1, -1) - ang('pounceL', 1, -1)) };
     PixelCat.toys([]); T.setPart(null); T.setBox(null); T.setNow(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null, on: null, ey: 0 }); return out });
   const near = (a, b, tol, m) => assert(Math.abs(a - b) <= tol, m + ' ' + a + ' vs ' + b);
   assert.deepStrictEqual(r.bgTower, [true, true], 'คอนโดในฉากหลังทั้งสองโหมด'); assert(r.bgBall, 'ลูกบอล/ไม้ตกแมวไม่อยู่ในภาพฉากหลัง');
@@ -605,20 +606,23 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
   assert(r.ball.atHit === 90 && r.ball.end > 105 && r.ball.v === 0 && r.ball.ey === 0, 'ลูกบอลกลิ้งหลังโดนตะปบแล้วหยุดเอง ' + JSON.stringify(r.ball));
   near(r.wand.air, r.wand.want, .03, 'ไม้ตกแมว: เวลาลอย'); assert(r.wand.pulled && r.wand.amp > 0, 'ตะปบขนนกลงแล้วแกว่ง ' + JSON.stringify(r.wand));
   near(r.tower.air, r.tower.want, .04, 'คอนโด: เวลาลอยตามความสูงที่ขึ้น'); assert(r.tower.want > .3 && r.tower.want < .45, 'ราว 0.37 วิ ' + r.tower.want);
-  assert(r.tower.rise && r.tower.fall && r.tower.start <= 2 && r.tower.peak >= r.tower.lift + 4, 'ลอยขึ้นเลยขอบแล้วลงเป็นเส้นโค้งเดียว ' + JSON.stringify(r.tower));
+  assert(r.tower.rise && r.tower.fall && r.tower.start <= 4 && r.tower.peak >= r.tower.lift + 4, 'ลอยขึ้นเลยขอบแล้วลงเป็นเส้นโค้งเดียว ' + JSON.stringify(r.tower));
   assert(/1/.test(r.tower.frames) && /2/.test(r.tower.frames), 'ใช้ท่าลอยเอื้อม (เฟรม 1) และขาหน้าแตะขอบ (เฟรม 2) ' + r.tower.frames);
   assert(r.tower.on === 'tower' && r.tower.land === r.tower.lift && Math.abs(r.tower.body - r.tower.cx) <= 5, 'นั่งบนชั้นบน ' + JSON.stringify(r.tower));
   assert.strictEqual(r.tapZone, 'head', 'แตะหัวแมวบนคอนโดได้');
   assert(!r.down.walkAir && r.down.ey === 0 && !r.down.on, 'กระโดดลงก่อนเดิน ' + JSON.stringify(r.down)); near(r.down.air, r.down.want, .04, 'กระโดดลง: เวลาลอย');
-  assert(r.pose.keys && r.pose.n === 3 && r.pose.tall >= 6 && r.pose.tallL >= 6, 'ท่ากระโดดขึ้นที่สูง ' + JSON.stringify(r.pose));
+  assert(r.pose.keys && r.pose.n === 3 && r.pose.tilt[0] >= 15 && r.pose.tilt[1] > 0 && r.pose.tiltL >= 15, 'ท่ากระโดดขึ้นที่สูง: ตัวเอียงขึ้น ' + JSON.stringify(r.pose));
   // ภาพจริงบนผืนผ้าใบ: แมวบนคอนโดอยู่สูงจากพื้น (เห็นตัวแมวแถว y 5–40 ตรงคอนโด)
-  const px = await p.evaluate(async () => { const T = PixelCat._t, { cat } = T, c2 = document.getElementById('petcv'), TO = T.TOY.tower; T.setBox(false); T.setTod('day'); PixelCat.toys(['tower']);
+  const px = await p.evaluate(async () => { const T = PixelCat._t, { cat } = T, TO = T.TOY.tower; T.setBox(false); T.setTod('day'); render(); PixelCat.toys(['tower']); const c2 = document.getElementById('petcv');
     const grab = async st => { Object.assign(cat, st); await new Promise(r => setTimeout(r, 250)); return [...c2.getContext('2d').getImageData(0, 0, 160, 90).data] };
-    const onTop = await grab({ mode: 'sit', t: 0, dur: 1e9, x: TO.cx - 27, on: 'tower', ey: TO.top, then: null }), floor = await grab({ mode: 'sit', t: 0, dur: 1e9, x: 110, on: null, ey: 0, then: null });
+    const onTop = await grab({ mode: 'sit', t: 0, dur: 1e9, x: TO.cx - 27, on: 'tower', ey: 85 - (TO.b - TO.top), then: null }), floor = await grab({ mode: 'sit', t: 0, dur: 1e9, x: 110, on: null, ey: 0, then: null });
     let d = 0; for (let y = 5; y < 40; y++) for (let x = 0; x < 40; x++) { const i = (y * 160 + x) * 4; if (onTop.slice(i, i + 3).join() !== floor.slice(i, i + 3).join()) d++ }
     PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render(); return d });
   assert(px > 300, 'เห็นแมวบนคอนโด ' + px);
-  await snap(p, 'toys-room');
+  // หลักฐาน: ห้องที่มีของเล่นครบ แมวนั่งบนคอนโด (ภาพหน้าจอจริง)
+  await p.evaluate(() => { const T = PixelCat._t, TO = T.TOY.tower; T.setBox(false); T.setTod('day'); render(); PixelCat.toys(['ball', 'wand', 'tower']); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: TO.cx - 27, on: 'tower', ey: 85 - (TO.b - TO.top), then: null }) });
+  await p.waitForTimeout(300); await snap(p, 'toys-room-on-tower');
+  await p.evaluate(() => { const T = PixelCat._t; PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render() });
   assert.deepStrictEqual(p.errors, []);
 });
 

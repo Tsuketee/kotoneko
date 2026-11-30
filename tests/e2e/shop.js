@@ -173,9 +173,9 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   const dlg = p.getByTestId('shop-bag-dialog');
   await dlg.waitFor();
   const txt = await dlg.innerText();
-  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์'];
+  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์', 'ลูกบอลกระดิ่ง', 'ไม้ตกแมวขนนก', 'คอนโดแมวไม้']; // ของเล่นวาดในห้องแล้ว (v195) จึงอยู่ในถุง
   assert(names.every(n => txt.includes(n)) && !txt.includes('สามสี') && !txt.includes('ดารุมะ'), 'รายชื่อเฉพาะของที่สุ่มได้: ' + txt);
-  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/9'));
+  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/12'));
   assert.strictEqual(await p.getByTestId('shop-bag-price').innerText(), '150');
   await snap(p, 'bag-ask');
   await p.getByTestId('shop-bag-confirm').click();
@@ -189,13 +189,13 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   await p.getByTestId('bag-reveal-close').click();
   assert.strictEqual(await koban(p), 850);
   const gotId = (await kmeta(p)).kbl.find(r => r[0].startsWith('bag:'))[0].slice(4);
-  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : 'shop-tab-acc').click();
+  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : gotId.startsWith('toy:') ? 'shop-tab-toy' : 'shop-tab-acc').click();
   assert((await p.getByTestId('shop-item-' + gotId).innerText()).includes('มีแล้ว'));
-  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 9 ชิ้นไม่ซ้ำ แล้วถุงปิด
+  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 12 ชิ้นไม่ซ้ำ แล้วถุงปิด
   const q = await open(b, base, { meta: rich(5000), reduce: true });
   await shop(q);
   const seen = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < names.length; i++) {
     await q.getByTestId('shop-bag-open').click(); await q.getByTestId('shop-bag-confirm').click();
     assert.strictEqual(await q.getByTestId('bag-anim').count(), 0, 'ปิดอนิเมชันในระบบต้องไม่เล่น');
     seen.push((await q.getByTestId('bag-reveal-name').innerText()).trim());
@@ -205,7 +205,7 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   assert((await q.getByTestId('shop-bag-open').innerText()).includes('สะสมครบ'));
   assert(await q.getByTestId('shop-bag-open').isDisabled());
   // เหลือแต่ของ 120 สองชิ้น: ค่าเฉลี่ย 120 ลบ 10% = 108
-  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
+  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
   const r = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...own] } });
   await shop(r); await r.getByTestId('shop-bag-open').click();
   assert.strictEqual(await r.getByTestId('shop-bag-price').innerText(), '108');

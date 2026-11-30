@@ -2,7 +2,7 @@
 // js/pixelcat.js เรียก PixelScenes(kit) ตอนโหลด (ไฟล์นี้ต้องโหลดก่อน) · kit = ตัวช่วยวาดและสถานะของ pixelcat.js · คืนฟังก์ชัน/สีของทุกฉากให้ SCENES ในไฟล์นั้น
 // กติกาการวาดฉาก: docs/PET_PIXEL.md หัวข้อ "กติกาการออกแบบที่ test ตรวจไม่ได้"
 const PixelScenes = k => {
-const { dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, rng, ring, fall, cloudKey, monLeaf, snowDay } = k;
+const { dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, rng, ring, fall, cloudKey, monLeaf, snowDay } = k;
 // ===== ห้องอ่านหนังสือ (部屋): วอลเปเปอร์ลายจุด บอร์ดก๊อกโน้ต หน้าต่างมีม่านและวิวหลังคาบ้าน ชั้นหนังสือ โคมอันด้ง เบาะ · ฉากหน้า: กระถางต้นไม้
 // ขยับ: นาฬิกาลูกตุ้ม แดดจากหน้าต่างบนพื้นเลื่อนตามชั่วโมง (กลางคืนเป็นแสงจันทร์จางๆ) นกกระจอกมาเกาะขอบหน้าต่างเป็นพักๆ
 // ฟูจิลูกเล็กหลังเนินในบานล่างขวา (แผนที่เมือง: บ้านอยู่ใต้เมือง ฟูจิอยู่ไกลทางเหนือ) · ยอดตัดแบน หิมะยอดตามฤดู · จุด (100,30) ยังเป็นฟ้าเสมอ
@@ -49,8 +49,31 @@ function roomBg(c,k){
  blob(c,125.5,44.4,2.6,2.4,k.mk);blob(c,125.5,40.8,2.3,2,k.mk);rect(c,123,38,1,2,k.mk);rect(c,127,38,1,2,k.mk);rect(c,128,38,1,3,k.mk);              // แมวกวัก
  dot(c,124,40,k.hand);dot(c,126,40,k.hand);rect(c,124,42,4,1,k.b1);dot(c,125,43,k.bob);dot(c,123,39,k.b1);dot(c,127,39,k.b1);
  roomLamp(c,k);
+ if(toyOn('tower'))roomTower(c,k); // คอนโดอยู่หลังเบาะ
  blob(c,38,84.4,24,4.6,k.cush2);blob(c,38,83.4,23.4,4,k.cush);blob(c,33,81.8,12,1.3,k.cush3);[[14,83],[61,83]].forEach(([x,y])=>rect(c,x,y,1,2,k.cush2)); // เบาะนอน (ซาบุตง) กว้างพอให้ท่าขดนอนอยู่บนเบาะ
  blob(c,111,71.6,24,1.2,k.shade);blob(c,147,88.6,10,1.6,k.shade);if(boxOn())boxBack(c,k)}
+// ของเล่นในห้อง (v195 · เจ้าของเลือกแบบ ก ชิดผนัง 2026-11-30 · ตำแหน่งใน TOY ของ js/pixelcat.js)
+// คอนโดแมวไม้สีอ่อน (ไม่ใช้สีไม้เข้มของเฟอร์นิเจอร์ จะกลืนกับชั้นหนังสือ): ฐาน กล่องมีรูกลม เสาพันเชือก ชั้นกลาง ชั้นบนมีเบาะ · กว้าง 30 สูง 36
+function roomTower(c,k){const{x:x0,b}=TOY.tower,post=(x,y0,y1)=>{for(let y=y0;y<y1;y++){rect(c,x,y,4,1,y%2?k.rope:k.rope2);rect(c,x+3,y,1,1,k.rope2)}};
+ blob(c,x0+15,b,17,1.4,k.shade);rect(c,x0,b-3,30,3,k.tw2);rect(c,x0,b-3,30,1,k.tw);
+ rect(c,x0+2,b-16,14,13,k.felt);rect(c,x0+2,b-16,14,1,k.felt2);rect(c,x0+15,b-15,1,12,k.felt2);rect(c,x0+2,b-4,14,1,k.felt2);blob(c,x0+9,b-8.5,3.6,4.2,k.hole);
+ post(x0+20,b-31,b-3);post(x0+7,b-23,b-16);
+ rect(c,x0+1,b-25,17,3,k.tw);rect(c,x0+1,b-23,17,1,k.tw2);blob(c,x0+9.5,b-25.5,6,1.3,k.felt);
+ rect(c,x0+11,b-34,19,3,k.tw);rect(c,x0+11,b-32,19,1,k.tw2);blob(c,x0+20.5,b-34.5,8,1.8,k.felt2);blob(c,x0+20.5,b-35,7,1.2,k.felt)}
+const qpt=(a,m,d,n=14)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[(1-t)**2*a[0]+2*(1-t)*t*m[0]+t*t*d[0],(1-t)**2*a[1]+2*(1-t)*t*m[1]+t*t*d[1]]}),
+ seg=(c,P,col)=>{for(let i=0;i<P.length-1;i++){const[x0,y0]=P[i],[x1,y1]=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*2));for(let s=0;s<=n;s++)dot(c,x0+(x1-x0)*s/n,y0+(y1-y0)*s/n,col)}};
+// ไม้ตกแมวตั้งพื้น (แมวเล่นเองได้): ฐานถ่วง สปริง ก้านโค้ง เชือก ขนนก 3 สี กระดิ่ง · W = {x, b, dir, sw แกว่ง, pull ถูกตะปบลง 0–1}
+function roomWand(c,k,W){const{x,b,dir,sw,pull}=W;blob(c,x,b-.6,5.5,1.5,k.shade);blob(c,x,b-1.2,5,1.6,k.felt2);blob(c,x,b-1.8,4.5,1.1,k.felt);
+ for(let i=0;i<4;i++)rect(c,x-1,b-3-i,2,1,i%2?k.spring:k.felt2);
+ const tip=[x+dir*(9-pull*2)+sw*3,b-30+pull*10],end=[tip[0]+sw*1.5,tip[1]+6-pull*2],P=qpt([x,b-6],[x-dir,b-24+pull*4],tip);
+ seg(c,P,k.stick);seg(c,P.map(([px,py])=>[px+1,py]),k.stick2);seg(c,[tip,end],k.rope2);
+ [[-3,6,k.fea1],[0,8,k.fea2],[3,6,k.fea3]].forEach(([dx,dy,col])=>{const f=[end[0]+dx+sw,end[1]+dy];for(const o of[0,1])seg(c,[[end[0]+o,end[1]+1],[f[0]+o,f[1]]],col);seg(c,[[end[0]+.5,end[1]+2],[f[0]+.5,f[1]-2]],k.feaH)});
+ rect(c,Math.floor(end[0]),Math.floor(end[1]),2,2,k.bell)}
+// ลูกบอลกระดิ่ง: บอลตาข่าย กระดิ่งทองข้างใน · roll = ลายตาข่ายเลื่อนตอนกลิ้ง
+function roomBall(c,k,B){const cx=Math.round(B.x),b=B.b,cy=b-3.4,o=B.roll%2;blob(c,cx,b,4,1.1,k.shade);
+ c.fillStyle=k.toyB;for(let y=Math.floor(cy-3.4);y<=cy+3.4;y++)for(let x=cx-4;x<=cx+4;x++){const u=(x+.5-cx)/3.4,v=(y+.5-cy)/3.4;if(u*u+v*v<=1){c.fillStyle=u+v>.75?k.toyB2:k.toyB;c.fillRect(x,y,1,1)}}
+ [[-1,-1],[1,1],[1,-2],[-2,1],[2,-1+o],[-1,2-o]].forEach(([x,y])=>dot(c,cx+x+o,cy+y,k.toyB2));rect(c,cx-1+o,Math.floor(cy),2,2,k.bell);dot(c,cx+o,cy+1,k.bell2);dot(c,cx-2,cy-2,k.toyBH);dot(c,cx-1,cy-3,k.toyBH)}
+function roomToys(c,k,A){const T=A.toy;if(!T)return;if(T.wand)roomWand(c,k,T.wand);if(T.ball)roomBall(c,k,T.ball)}
 // โคมกระดาษตั้งพื้น (อันด้ง) ข้างเบาะ (เจ้าของขอ 2026-11-19 · ของตกแต่งชิ้นแรก) ไฟติดตอนรุ่งเช้า พลบค่ำ และกลางคืน (k.lit)
 // แสงบนผนัง/พื้นวาดในฉากหลัง ส่วนแสงที่ตกบนตัวแมววาดทับทีหลังใน roomLight()
 function roomLamp(c,k){const L=k.lit;if(L){blob(c,72,62,30,22,'rgba(255,200,120,.10)');blob(c,72,62,19,14,'rgba(255,205,130,.12)');blob(c,72,79,26,4,'rgba(255,200,120,.16)')}
@@ -106,8 +129,9 @@ function roomBird(c,k,A){const o=birdAt(A);if(o==null)return;const B=birdPose(o)
  if(B.fly){const wy=B.up?cy-3:cy+1;[-1,1].forEach(s=>{rect(c,s<0?cx-6:cx+5,wy,2,2,k.bird4);dot(c,s<0?cx-5:cx+5,wy+(B.up?2:-1),k.bird6)})}
  else{const sd=td>0?1:-1;rect(c,cx+sd*4,cy+1,1,2,k.bird4);dot(c,cx+sd*3,cy+2,k.bird6);dot(c,cx+sd*3,cy+3,k.bird6);dot(c,cx-1,cy+Math.ceil(ry)+.3,k.bird4);dot(c,cx+1,cy+Math.ceil(ry)+.3,k.bird4)} // ปีกดำกับขนชมพูด้านหลัง ขาเกาะ
  const fx=cx+(B.tilt||0);dot(c,fx-2,cy-1,k.eye);dot(c,fx+2,cy-1,k.eye);dot(c,fx,cy,k.eye);c.restore()}                                            // ตาเม็ดเล็กห่างกัน ปากจิ๋วตรงกลาง
-const roomLive=(c,k,A)=>{const se=season(A.ms);if(se==='winter'||se==='spring')fallIn(c,k,A,se,[95,8,34,30],se==='winter'?13:4);roomSun(c,k,A);roomBird(c,k,A);roomClock(c,k,A.d,A.P?Math.round(Math.sin(A.t/1000*Math.PI)*3)/3:0)};
-const roomTick=A=>{const o=birdAt(A),se=season(A.ms);return(A.P&&(se==='winter'||se==='spring')&&falling(se,A.ms)?(A.ms/120|0)+'|':'')+A.d.getHours()*60+A.d.getMinutes()+'|'+(A.P?Math.round(Math.sin(A.t/1000*Math.PI)*3)/3:0)+'|'+(o==null?'':(B=>B.fly?'f'+(o/35|0):B.x+'|'+B.tilt+'|'+B.puff)(birdPose(o)))};
+const roomLive=(c,k,A)=>{const se=season(A.ms);if(se==='winter'||se==='spring')fallIn(c,k,A,se,[95,8,34,30],se==='winter'?13:4);roomSun(c,k,A);roomBird(c,k,A);roomToys(c,k,A);roomClock(c,k,A.d,A.P?Math.round(Math.sin(A.t/1000*Math.PI)*3)/3:0)};
+const toyKey=A=>{const T=A.toy;return T?(T.ball?Math.round(T.ball.x)+'.'+T.ball.roll:'')+'|'+(T.wand?Math.round(T.wand.sw*6)+'.'+Math.round(T.wand.pull*8):''):''};
+const roomTick=A=>toyKey(A)+'|'+roomTick0(A),roomTick0=A=>{const o=birdAt(A),se=season(A.ms);return(A.P&&(se==='winter'||se==='spring')&&falling(se,A.ms)?(A.ms/120|0)+'|':'')+A.d.getHours()*60+A.d.getMinutes()+'|'+(A.P?Math.round(Math.sin(A.t/1000*Math.PI)*3)/3:0)+'|'+(o==null?'':(B=>B.fly?'f'+(o/35|0):B.x+'|'+B.tilt+'|'+B.puff)(birdPose(o)))};
 
 // ===== สวนญี่ปุ่น (庭): ภูเขาไกลยอดหิมะ แนวไม้หลังรั้ว เมเปิลแดง รั้วไม้ไผ่ผูกเชือก สนาม ทางกรวดคราด หินกลางวงคราด โคมหิน ต้นสน กระบอกไม้ไผ่ตอกหิน (ชิชิโอโดชิ) · ฉากหน้า: พุ่มอาซาเลีย
 // ขยับ: เมฆลอย กระบอกไม้ไผ่รับน้ำแล้วกระดกเทน้ำ ตีหินดังป๊อก ทุก 7 วินาที ผีเสื้อบินตอนกลางวัน หิ่งห้อยกะพริบตอนกลางคืน
