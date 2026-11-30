@@ -369,5 +369,31 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
 
+// ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
+{
+  const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
+  const rec = (name, shot) => { const spec = path.join(ad, name + '.js'), out = path.join(ad, name);
+    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, canvas: '#petcv', shots: [{ id: 'happy', label: 'ดีใจ', ...shot }] }));
+    return { out, r: spawnSync('node', [path.join(ROOT, 'tools/anim-record.js'), spec, out], { encoding: 'utf8', timeout: 90000 }) } };
+  test('anim-record: บันทึกเฟรมจากผืนผ้าใบของแอปจริง ได้แผ่นภาพ frames.json และหน้าเล่น (index.html) ที่มีปุ่มช้า ½ ¼ และดูทีละเฟรม', () => {
+    const { out, r } = rec('ok', { start: "PixelCat.act('happy', 700)", done: "PixelCat._t.cat.mode === 'sit'", max: 120 });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const m = JSON.parse(fs.readFileSync(path.join(out, 'frames.json'), 'utf8'));
+    assert(m.happy && m.happy.n >= 10 && m.happy.ts.length === m.happy.n && m.happy.ts.every((t, i) => !i || t > m.happy.ts[i - 1]), JSON.stringify(m.happy && m.happy.n));
+    assert(fs.statSync(path.join(out, 'happy.png')).size > 1000, 'แผ่นภาพเฟรม');
+    const h = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+    assert(/ดีใจ/.test(h) && /data-v="0\.25"/.test(h) && /id="prev"/.test(h) && /id="next"/.test(h), 'หน้าเล่นมีชื่อชุด ปุ่มช้า ¼ และปุ่มทีละเฟรม');
+  });
+  test('anim-record: หน้ามี JavaScript error → ไม่ผ่าน และบอกข้อความ error', () => {
+    const { r } = rec('err', { start: "setTimeout(() => { throw new Error('ทดสอบพัง') }, 30)", done: 'false', max: 30 });
+    assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ทดสอบพัง/);
+  });
+  test('anim-record: อนิเมชันไม่จบภายในจำนวนเฟรมที่กำหนด → ไม่ผ่าน (ไม่ส่งหน้าเล่นที่ตัดกลางท่า)', () => {
+    const { out, r } = rec('long', { start: "PixelCat.act('happy', 60000)", done: "PixelCat._t.cat.mode === 'sit'", max: 15 });
+    assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ไม่จบ/); assert(!fs.existsSync(path.join(out, 'index.html')), 'ไม่สร้างหน้าเล่น');
+  });
+  fs.rmSync(ad, { recursive: true, force: true });
+}
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
