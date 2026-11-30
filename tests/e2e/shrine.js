@@ -219,10 +219,12 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   // เซียมซีวันนี้: 大吉 มีลาง · 吉 ไม่มี · แตะข้ามแล้วเห็นใบเซียมซี
   for (const [r, jp, rare] of [[0.05, '大吉', '1'], [0.3, '吉', '0']]) {
     const d = await open(b, base, { rand: r });
-    await enter(d); await d.getByTestId('shr-luck').click();
+    await enter(d);
+    if (rare === '1') await d.clock.pauseAt(new Date('2026-11-29T10:05:00').getTime());
+    await d.getByTestId('shr-luck').click();
     await d.getByTestId('shr-anim').waitFor();
     assert.strictEqual(await d.getByTestId('shr-anim').getAttribute('data-rare'), rare, jp);
-    if (rare === '1') { await d.locator('[data-testid="shr-anim"][data-shot="3"]').waitFor({ timeout: 4000 }); await snap(d, 'cut-daikichi-3', { animations: true }); }
+    if (rare === '1') { await d.clock.runFor(4600); assert.strictEqual(await d.getByTestId('shr-anim').getAttribute('data-shot'), '3', '大吉: ช็อต 3 ที่ 4.6 วิ'); await snap(d, 'cut-daikichi-3', { animations: true }); await d.clock.resume(); }
     await d.getByTestId('shr-anim').click();
     await d.getByTestId('shr-slip').waitFor();
     assert.strictEqual(await d.getByTestId('shr-slip-luck').innerText(), jp);
