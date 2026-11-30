@@ -17,7 +17,7 @@ const KBI=[
  {id:'acc:oma-kotsu',t:'acc',k:'oma-kotsu',n:'เครื่องรางเดินทางปลอดภัย',jp:'交通安全',rd:'こうつうあんぜん',p:100,src:'shrine'},{id:'acc:oma-en',t:'acc',k:'oma-en',n:'เครื่องรางผูกมิตร',jp:'縁結び',rd:'えんむすび',p:100,src:'shrine'}];
 const KBT={coat:'ลายขน',acc:'เครื่องประดับ',room:'ของแต่งห้อง',toy:'ของเล่น'};
 // อาหาร: e = ราคา Energy · b = ความสนิทที่ได้ · h = ความหิวที่ลด · รูปพิกเซลอยู่ใน FOODART (js/shop.js)
-const FOOD=[{k:'milk',n:'นมอุ่นๆ',e:15,b:4,h:20},{k:'katsuo',n:'ข้าวโรยปลาโอแห้ง',e:20,b:6,h:25},{k:'dango',n:'ดังโงะ 3 สี',e:20,b:6,h:20},{k:'tamago',n:'ไข่ม้วนทามาโกะยากิ',e:25,b:8,h:30},{k:'onigiri',n:'ข้าวปั้นปลา',e:30,b:10,h:40},{k:'fish',n:'ปลาย่าง',e:45,b:16,h:60},{k:'udon',n:'อุด้งร้อน',e:55,b:20,h:80},{k:'sushi',n:'ซูชิมื้อพิเศษ',e:70,b:26,h:100},
+const FOOD=[{k:'milk',n:'นมอุ่นๆ',e:15,b:4,h:20},{k:'katsuo',n:'ข้าวโรยปลาโอแห้ง',e:20,b:6,h:25},{k:'dango',n:'ดังโงะ 3 สี',e:20,b:6,h:20},{k:'tamago',n:'ไข่ม้วนทามาโกะยากิ',e:25,b:8,h:30,map:'station',me:20,mjp:'たまごやき'},{k:'onigiri',n:'ข้าวปั้นปลา',e:30,b:10,h:40,map:'station',me:25,mjp:'おにぎり'},{k:'fish',n:'ปลาย่าง',e:45,b:16,h:60},{k:'udon',n:'อุด้งร้อน',e:55,b:20,h:80,map:'station',me:45,mjp:'うどん'},{k:'sushi',n:'ซูชิมื้อพิเศษ',e:70,b:26,h:100,map:'station',me:60,mjp:'すし'},
  // ร้านสะดวกซื้อในแมพ (js/konbini.js): src = ที่ขาย · c = หมวด · fresh = ของสด ลดราคาตอนดึกได้ · warm = ให้พนักงานอุ่นได้ · art = ใช้รูปของชนิดอื่น
  {k:'niboshi',jp:'にぼし',n:'ปลาตัวเล็กตากแห้ง',e:10,b:3,h:10,src:'konbini',c:'snack'},{k:'treat',jp:'ねこのおやつ',n:'ขนมแมวเลีย',e:10,b:4,h:8,src:'konbini',c:'snack'},
  {k:'dry',jp:'カリカリ',n:'อาหารแมวเม็ด',e:15,b:4,h:25,src:'konbini',c:'snack'},
@@ -62,6 +62,8 @@ function kbCompact(){const L=kbL();if(L.length<=KB.keep)return;const cut=Date.no
 function kbCheck(){const p=M.pet;if(!p||!p.name)return;kbCompact();kbMast();kbStreak();if(p.hg==null){p.hg=50;p.ht=Date.now();saveM()}}
 // ---------- ถุงโชคดี 福袋: สุ่มเฉพาะชิ้นที่ยังไม่มีและซื้อได้ ทุกชิ้นโอกาสเท่ากัน · ราคา 150 หรือค่าเฉลี่ยของที่เหลือลบ 10% แล้วแต่อันไหนต่ำกว่า ----------
 // ลายขนย้ายไปศาลเจ้าเมื่อปลดล็อกศาลเจ้าแล้ว (ร้านออนไลน์และถุงโชคดีไม่มีลายขน) · เครื่องรางรับที่ศาลเจ้าเท่านั้น
+// map = แมพที่ขาย (สถานี ออนเซ็น ตลาดเช้า) · me = ราคาในแมพ (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · mjp = ชื่อญี่ปุ่นบนตู้ · ปลดล็อกที่นั้นแล้วออกจากหมวดของเดิม (kbMapOpen)
+const kbMapOpen=at=>typeof plState==='function'&&plState().got.includes(at);
 const kbShrine=()=>typeof plState==='function'&&plState().got.includes('shrine');
 const kbPool=()=>KBI.filter(it=>it.p&&!it.soon&&!it.src&&kbFits(it)&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
 function kbBagPrice(){const pool=kbPool();if(!pool.length)return 0;return Math.min(KB.bag,Math.floor(pool.reduce((a,it)=>a+it.p,0)/pool.length*.9))}

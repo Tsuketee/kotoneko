@@ -25,10 +25,14 @@ const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T
 test('สถานี: แตะของในฉาก (แผงข้าวกล่อง ตู้ตั๋ว โต๊ะปั๊มตรา) เปิดได้เลย · มาครั้งแรกป้ายชื่อขึ้นเองแล้วหายใน 4 วินาที · ปุ่ม ? · ของวาดอยู่ในกรอบแตะ', async (b, base) => {
   const p = await open(b, base);
   assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-testid^="sta-lab-"]')].map(e => e.dataset.testid.slice(8) + ':' + e.textContent)),
-    ['ben:ข้าวกล่อง 駅弁', 'tix:ตู้ตั๋ว', 'stamp:ตราประทับ']);
+    ['ben:ข้าวกล่อง えきべん', 'tix:ตู้ตั๋ว', 'stamp:ตราประทับ']);
+  // ระหว่างป้ายขึ้น กล่องคำพูดแมวต้องไม่ทับป้าย
+  const vis = () => p.evaluate(() => { PixelCat.say([['にゃ', 3000]]); return getComputedStyle(document.querySelector('.scn .scb')).visibility; });
+  assert.strictEqual(await vis(), 'hidden', 'ป้ายขึ้นอยู่ กล่องคำพูดแมวซ่อน');
   await snap(p, 'scene-labels');
   await p.clock.runFor(4100);
   assert.strictEqual(await p.locator('[data-testid^="sta-lab-"]').count(), 0, 'ป้ายหายใน 4 วินาที');
+  assert.strictEqual(await vis(), 'visible', 'ป้ายหายแล้ว กล่องคำพูดกลับมา');
   await p.getByTestId('sta-hint').click();
   assert(await p.getByTestId('sta-lab-stamp').isVisible(), 'แตะ ? แล้วป้ายขึ้น');
   for (const [id, want] of [['ben', 'ตู้กดตั๋วอาหาร'], ['tix', 'ตู้ขายตั๋ว'], ['stamp', 'ตราประทับสถานี']]) {

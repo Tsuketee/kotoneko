@@ -425,7 +425,19 @@ function stationBg(c,k){rect(c,0,0,SW,6,k.roof);rect(c,0,6,SW,1,k.roof2);rect(c,
  // เก้าอี้พลาสติกขึ้นรูปสี่ที่นั่งบนโครงเหล็ก
  for(let i=0;i<4;i++){const x=96+i*8;rect(c,x,63,7,6,k.seat);dot(c,x,63,k.plat);dot(c,x+6,63,k.plat);rect(c,x+1,64,1,4,k.seat3);rect(c,x+6,64,1,5,k.seat2);rect(c,x,69,7,2,k.seat2);rect(c,x,69,7,1,k.seat3)}
  rect(c,95,71,36,1,k.pil2);rect(c,97,72,1,8,k.pil2);rect(c,128,72,1,8,k.pil2);rect(c,112,72,1,8,k.pil2);rect(c,96,79,3,1,k.pil2);rect(c,127,79,3,1,k.pil2);
- blob(c,112,80.4,17,1,k.shade);blob(c,12,80.4,11,1,k.shade);blob(c,27,80.4,6,.8,k.shade);blob(c,150,88.6,7,1.4,k.shade)}
+ blob(c,112,80.4,17,1,k.shade);blob(c,12,80.4,11,1,k.shade);blob(c,27,80.4,6,.8,k.shade);blob(c,150,88.6,7,1.4,k.shade);stationStalls(c,k)}
+// ของที่แตะได้ในฉากสถานี (เจ้าของตอบ 2026-11-30 · กรอบแตะ SPOTS.station ใน js/pixelcat.js · js/station.js)
+// แผงขายข้าวกล่อง: ผ้าโนเรนแดง เคาน์เตอร์ไม้ กล่องข้าวเรียงบนเคาน์เตอร์ · ตู้ขายตั๋ว: จอฟ้า ปุ่ม ช่องเหรียญ ช่องตั๋ว · โต๊ะปั๊มตรา: ป้ายวงกลมแดง ตรายางกับแท่นหมึก
+function stationStalls(c,k){const L=k.line;
+ rect(c,36,47,38,3,L);rect(c,37,48,36,1,k.roof);for(let i=0;i<6;i++){rect(c,37+i*6,50,5,6,k.sgn1);rect(c,37+i*6,55,5,1,k.vm2);rect(c,39+i*6,52,1,2,k.white)}
+ rect(c,38,56,2,24,L);rect(c,70,56,2,24,L);rect(c,40,56,30,7,k.wall2);
+ [k.sgn1,L,k.sgn2,k.vm2,L].forEach((col,i)=>{rect(c,41+i*6,59,5,4,col);rect(c,41+i*6,59,5,1,k.white);rect(c,42+i*6,61,3,1,k.sgn2)});
+ rect(c,37,63,36,2,L);rect(c,38,63,34,1,k.bench);rect(c,38,65,34,15,L);rect(c,39,66,32,13,k.bench);for(let x=42;x<70;x+=6)rect(c,x,66,1,13,k.bench2);
+ rect(c,78,52,15,28,L);rect(c,79,53,13,26,k.pil3);rect(c,80,55,11,7,k.signb);rect(c,81,56,9,1,k.white);rect(c,81,58,6,1,k.mat3);
+ [k.btn1,k.btn2,k.edge].forEach((col,i)=>rect(c,81+i*3,64,2,2,col));rect(c,81,68,4,1,L);rect(c,86,68,4,2,L);rect(c,82,72,7,1,L);rect(c,79,53,13,1,k.white);
+ rect(c,136,58,1,12,L);rect(c,131,58,11,7,L);rect(c,132,59,9,5,k.white);rect(c,135,60,3,3,k.sgn1);rect(c,136,61,1,1,k.white);
+ rect(c,130,70,15,2,L);rect(c,131,70,13,1,k.bench);rect(c,131,72,1,8,L);rect(c,143,72,1,8,L);
+ rect(c,132,67,5,3,L);rect(c,133,67,3,2,k.d6);rect(c,139,68,4,2,L);rect(c,140,68,2,1,k.sgn1)}
 function stationFg(c,k){rect(c,146,9,8,81,k.pil);rect(c,146,9,2,81,k.pil3);rect(c,152,9,2,81,k.pil2);rect(c,145,86,10,4,k.pil2);
  blob(c,150,30,5,5,k.ink);blob(c,150,30,4,4,k.clock); // หน้าปัดนาฬิกา (เข็มวาดใน stationFront ตามเวลาจริง)
  rect(c,146,38,8,8,k.ink);rect(c,147,39,6,6,k.sign);rect(c,150,40,1,4,k.ink);dot(c,149,41,k.ink);rect(c,149,44,3,1,k.ink);                                 // ป้ายชานชาลาเลข 1

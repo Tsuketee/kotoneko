@@ -22,17 +22,10 @@ const SHR_BOX=`<svg viewBox="0 0 60 90" aria-hidden="true"><path d="M14 20h32v62
 const SHR_EMA=`<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M10 30 L60 6 L110 30 V84 H10Z" class="she1"/><path d="M48 14q12-8 24 0" class="she2"/></svg>`;
 const shrOmaSvg=(it,s=56)=>`<svg width="${s}" height="${Math.round(s*1.3)}" viewBox="0 0 40 52" aria-hidden="true"><path d="M8 10q12-8 24 0v36q-12 4-24 0z" class="sho-${it.k}"/><path d="M14 4q6 6 12 0" class="sho-c"/><rect x="13" y="16" width="14" height="24" rx="2" class="sho-p"/><text x="20" y="31" font-size="7" text-anchor="middle" class="sho-t" writing-mode="tb">${it.jp.slice(0,2)}</text></svg>`;
 const shrFoot=()=>`<div class="btns"><button class="sec" data-testid="shr-close" data-x="1">ปิด</button><button class="sec" data-testid="shr-go-col" onclick="shClose();goCol()">คลังสะสม</button></div>`;
-// แตะของในฉาก (แบบ ค): ไม่มีอะไรทับภาพ · ปุ่ม ? มุมขวาบนแตะแล้วป้ายชื่อขึ้น 4 วินาที · มาศาลเจ้าครั้งแรกป้ายขึ้นเองหนึ่งครั้ง (M.shrTip)
+// แตะของในฉาก (แบบ ค): ปุ่ม ? และป้ายชื่อใช้ spotDeco ใน js/place.js
 const SHR_GO={luck:'shrLuckDraw',ema:'shrEmaView',kuji:'shrKujiView',oma:'shrOmaView'},SHR_LAB={luck:'เซียมซีวันนี้',ema:'แผงเอมะ',kuji:'เซียมซีลายขน',oma:'เครื่องราง'};
-let shrLabT=0;
 function shrSpot(id){if(SHR_GO[id])window[SHR_GO[id]]()}
-function shrLabels(scn){scn.querySelectorAll('.shr-lab').forEach(x=>x.remove());scn.classList.add('shr-show');const S=PixelCat._t.SPOTS.shrine;
- for(const id in SHR_LAB){const[x,y,w]=S[id],b=document.createElement('button');b.className='shr-lab';b.dataset.testid='shr-lab-'+id;b.textContent=SHR_LAB[id];b.style.left=(x+w/2)/1.6+'%';b.style.top=y/.9+'%';b.onclick=e=>{e.stopPropagation();shrSpot(id)};scn.appendChild(b)}
- clearTimeout(shrLabT);shrLabT=setTimeout(()=>{scn.querySelectorAll('.shr-lab').forEach(x=>x.remove());scn.classList.remove('shr-show')},4000)}
-function shrDeco(){const scn=document.querySelector('.scn.px[data-place="shrine"]');if(!scn||scn.querySelector('.shr-q'))return;
- scn.insertAdjacentHTML('beforeend','<button class="shr-q" data-testid="shr-hint" aria-label="ดูว่าแตะอะไรในลานศาลเจ้าได้บ้าง">?</button>');scn.querySelector('.shr-q').onclick=e=>{e.stopPropagation();shrLabels(scn)};
- scn.insertAdjacentHTML('afterend','<p class="shr-tip">แตะของในลานศาลเจ้าได้เลย · แตะ ? เพื่อดูชื่อ</p>');
- if(!M.shrTip){M.shrTip=1;saveM();shrLabels(scn)}}
+SPOT_UI.shrine={pre:'shr',lab:SHR_LAB,go:shrSpot,tip:'แตะของในลานศาลเจ้าได้เลย · แตะ ? เพื่อดูชื่อ',hint:'ดูว่าแตะอะไรในลานศาลเจ้าได้บ้าง'};
 const shrView=h=>shOpen(h,{tid:'shrine'}).querySelector('.cdl').classList.add('shr-w');
 // ---------- เซียมซีวันนี้ (แบบ ก: ใบกระดาษตัวตั้ง) ----------
 function shrLuckSlip(L,again){shrView(`<h2>เซียมซีแมวกวัก 招き猫みくじ</h2><p class="st">ฟรีวันละครั้ง</p>

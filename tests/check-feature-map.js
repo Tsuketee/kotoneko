@@ -28,7 +28,7 @@ fs.readFileSync(map, 'utf8').split('\n').forEach((line, i) => {
 
 // ---------- ตัวเลขเกมที่ FEATURE_MAP เขียนไว้ต้องตรงกับโค้ด: KB KBI FOOD FMAX (js/koban.js) · KBN_BAG (js/konbini.js) ----------
 const vm = require('vm');
-const ctx = vm.createContext({ window: {} });
+const ctx = vm.createContext({ window: {}, SPOT_UI: {} }); // SPOT_UI = ทะเบียนของที่แตะได้ในฉาก (js/place.js) ที่ js/shrine.js ลงทะเบียนตอนโหลด
 for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI })', ctx);
 const PLACES = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8') + '\n;PLACES', {});

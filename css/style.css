@@ -439,10 +439,10 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}}
 :root[data-theme="dark"]{--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}
 .cdl.shr-w{max-width:640px}
-.shr-q{position:absolute;right:max(8px,1.5%);top:max(8px,2.5%);width:34px;height:34px;border-radius:50%;border:2px solid var(--shwood);background:var(--card);color:var(--fg);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer;z-index:3}
-.shr-lab{position:absolute;transform:translate(-50%,-100%);font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;padding:3px 9px;border-radius:999px;border:1.5px solid var(--shwood);background:var(--card);color:var(--fg);box-shadow:0 1px 0 var(--shwood);white-space:nowrap;cursor:pointer;z-index:2}
-.scn.shr-show .scb{visibility:hidden}
-.shr-tip{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
+.scq{position:absolute;right:max(8px,1.5%);top:max(8px,2.5%);width:34px;height:34px;border-radius:50%;border:2px solid var(--shwood);background:var(--card);color:var(--fg);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer;z-index:3}
+.sclab{position:absolute;transform:translate(-50%,-100%);font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;padding:3px 9px;border-radius:999px;border:1.5px solid var(--shwood);background:var(--card);color:var(--fg);box-shadow:0 1px 0 var(--shwood);white-space:nowrap;cursor:pointer;z-index:2}
+.scn.px.sclabs .scb.pl{visibility:hidden;opacity:0}
+.sctip{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
 .shb1{fill:var(--shred);stroke:var(--shline);stroke-width:2}.shb2{fill:var(--shred2);stroke:var(--shline);stroke-width:2}.shb3{fill:var(--shwhite);stroke:var(--shline);stroke-width:1.5}.shb4{fill:#fff;font-family:"Noto Serif JP",serif}
 .she1{fill:var(--shwood2);stroke:var(--shwood);stroke-width:3}.she2{fill:none;stroke:var(--shred);stroke-width:3}
 .sho-c{fill:none;stroke:var(--shgold);stroke-width:2}.sho-p{fill:var(--shpaper)}.sho-t{fill:var(--shink);font-family:"Noto Serif JP",serif}
@@ -461,3 +461,28 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 
 /* แผนที่เมือง: ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก (js/town.js) */
 .tmcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tmc{min-height:44px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}.tmc b{color:var(--ac);font-variant-numeric:tabular-nums}
+/* ---------- สถานี: ตู้กดตั๋วอาหาร 食券機 (หน้าตาเหมือนตู้จริง · เจ้าของขอ 2026-11-30) · ตู้ตั๋ว · สมุดตราประทับ ---------- */
+:root{--stm:#c9cdd3;--stm2:#e6e9ed;--stmk:#3a3f48;--stkeyt:#2b2b2b;--stlit:#ffe58a;--stglow:rgba(255,214,90,.6);--stink:#2b2b2b;--stphoto:#fffaf0;--stphoto2:#f1d9b8;--stshine:rgba(255,255,255,.4);--stprice:#ffffff;--stled:#5fe07a;--stledoff:#59606a;--stwhy:#b23b30;--stlcd:#1e2a1e;--stlcdt:#8dff8a;--stpaper:#fffdf3;--stperf:#c9b28a;--stcap:#6b7280;--stsp:#d8607e;--stsu:#2f74b8;--stau:#c8552c;--stwi:#4f63a8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--stm:#4a4f58;--stm2:#5a606a;--stmk:#15171c;--stkeyt:#eceff3;--stlit:#e0c25a;--stglow:rgba(224,194,90,.45);--stink:#2b2b2b;--stphoto:#4a4336;--stphoto2:#2a251e;--stshine:rgba(255,255,255,.12);--stprice:#f3efe4;--stled:#4fd06a;--stledoff:#3a3f46;--stwhy:#ff8a80;--stlcd:#0f160f;--stlcdt:#7ef07b;--stpaper:#f3efe4;--stperf:#a8946e;--stcap:#a9b0bb;--stsp:#f08aa4;--stsu:#7fb0e6;--stau:#ef8a5e;--stwi:#9fb0ea}}
+:root[data-theme="dark"]{--stm:#4a4f58;--stm2:#5a606a;--stmk:#15171c;--stkeyt:#eceff3;--stlit:#e0c25a;--stglow:rgba(224,194,90,.45);--stink:#2b2b2b;--stphoto:#4a4336;--stphoto2:#2a251e;--stshine:rgba(255,255,255,.12);--stprice:#f3efe4;--stled:#4fd06a;--stledoff:#3a3f46;--stwhy:#ff8a80;--stlcd:#0f160f;--stlcdt:#7ef07b;--stpaper:#f3efe4;--stperf:#a8946e;--stcap:#a9b0bb;--stsp:#f08aa4;--stsu:#7fb0e6;--stau:#ef8a5e;--stwi:#9fb0ea}
+.sta-mach{display:grid;gap:10px;padding:10px;border-radius:14px;background:linear-gradient(var(--stm2),var(--stm));border:3px solid var(--stmk);box-shadow:inset 0 2px 0 var(--stshine)}
+.sta-sign{text-align:center;font-weight:700;letter-spacing:.35em;padding:5px;border-radius:6px;background:var(--stlit);color:var(--stink);box-shadow:0 0 12px var(--stglow)}
+.sta-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-radius:8px;background:var(--stmk)}
+.sta-key{display:grid;gap:4px;padding:6px;border:0;border-radius:6px;background:var(--stm2);color:var(--stkeyt);font:inherit;text-align:center;cursor:pointer}.sta-key:disabled{opacity:.62;cursor:not-allowed}
+.sta-photo{position:relative;display:grid;place-items:center;height:88px;border-radius:4px;overflow:hidden;border:2px solid var(--stmk);background:radial-gradient(circle at 50% 42%,var(--stphoto) 0,var(--stphoto2) 78%)}
+.sta-fimg{width:72px;height:72px;image-rendering:pixelated}.sta-shine{position:absolute;inset:0;background:linear-gradient(118deg,transparent 38%,var(--stshine) 48%,transparent 58%);pointer-events:none}
+.sta-plate{display:grid;line-height:1.25}.sta-plate b{font-size:13.5px}.sta-plate span{font-size:11.5px;opacity:.8}
+.sta-pbar{display:flex;align-items:center;justify-content:space-between;gap:6px}.sta-price{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:3px;background:var(--stprice);color:var(--stink);font-variant-numeric:tabular-nums;box-shadow:0 1px 0 var(--stmk)}
+.sta-led{width:12px;height:12px;border-radius:50%;background:var(--stledoff);border:1.5px solid var(--stmk)}.sta-led.on{background:var(--stled);box-shadow:0 0 6px var(--stled)}
+.sta-why{font-size:11.5px;color:var(--stwhy);font-weight:600}
+.sta-base{display:flex;align-items:center;justify-content:space-between;gap:10px}.sta-pay{display:flex;align-items:center;gap:8px}
+.sta-lcd{min-width:4.5ch;padding:2px 10px;border-radius:4px;background:var(--stlcd);color:var(--stlcdt);font:700 20px/1.2 ui-monospace,monospace;text-align:right;letter-spacing:.08em}
+.sta-coin{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--stkeyt)}.sta-coin i{width:30px;height:8px;border-radius:4px;background:var(--stmk)}
+.sta-slot{display:grid;place-items:center;min-height:74px;padding:8px;border-radius:6px;background:var(--stmk)}
+.sta-ticket{display:grid;justify-items:center;gap:1px;padding:8px 20px;border:0;border-left:4px dashed var(--stperf);border-right:4px dashed var(--stperf);background:var(--stpaper);color:var(--stink);font:inherit;cursor:pointer;animation:sta-out .45s ease-out}
+.sta-tkh{font-size:11px;letter-spacing:.3em}.sta-tkf{font-size:11px}.sta-cap{font-size:12px;color:var(--stcap)}.sta-ticket .sta-cap{color:var(--stink)}
+@keyframes sta-out{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.sta-ticket{animation:none}}
+.sta-tix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.sta-tix button{display:grid;gap:4px;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}.sta-tix b{font-size:20px}.sta-soon{font-size:12px;color:var(--mute)}
+.sta-book{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;margin:12px 0;max-height:320px;overflow:auto}.sta-book>span{display:grid;place-items:center;aspect-ratio:1;border:1.5px dashed var(--line);border-radius:10px;background:var(--card)}.sta-empty{color:var(--mute);font-size:13px}
+.sta-sea-spring{color:var(--stsp)}.sta-sea-summer{color:var(--stsu)}.sta-sea-autumn{color:var(--stau)}.sta-sea-winter{color:var(--stwi)}
+.sta-sto{fill:none;stroke:currentColor;stroke-width:3}.sta-sti{fill:none;stroke:currentColor;stroke-width:1.2}.sta-stf{fill:currentColor}.sta-stl{fill:none;stroke:currentColor;stroke-width:2}.sta-stt{fill:currentColor;font-weight:700}

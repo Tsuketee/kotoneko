@@ -63,6 +63,17 @@ function plSay(say, generic) {
   if (!L || !generic || new Date().getHours() % 2) return say;
   return rb(L[(new Date().getDate() + new Date().getHours()) % L.length]);
 }
+// แตะของในฉาก (ศาลเจ้า สถานี · เจ้าของเลือกแบบ ค 2026-11-30): โมดูลของแต่ละที่ลงทะเบียน SPOT_UI[ที่] = {pre คำนำหน้า data-testid, lab ชื่อป้าย, go(id), tip บรรทัดใต้ฉาก, hint ชื่อปุ่ม ?}
+// กรอบแตะอยู่ที่ SPOTS ใน js/pixelcat.js · ปุ่ม ? ป้ายชื่อขึ้น 4 วินาที (ซ่อนกล่องคำพูดแมวระหว่างนั้น) · มาที่นั้นครั้งแรกป้ายขึ้นเองครั้งเดียว (M.tips[ที่])
+const SPOT_UI = {}; let spotT = 0;
+function spotGo(id) { const u = SPOT_UI[plState().at]; if (u && u.lab[id]) u.go(id); }
+function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab').forEach(x => x.remove()); scn.classList.add('sclabs');
+  for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = y / .9 + '%'; b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
+  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.querySelector(`.scn.px[data-place="${at}"]`); if (!u || !scn || scn.querySelector('.scq')) return;
+  scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
+  scn.insertAdjacentHTML('afterend', `<p class="sctip">${u.tip}</p>`);
+  M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }
 // px = แมวพิกเซล: ใช้ฉากพิกเซล 160×90 ของสถานที่นั้น (SCENES ใน js/pixelcat.js) แทนภาพ SVG กับอิโมจิ ผืนผ้าใบ #petcv ถูกใส่แมวใน petMount()
 // กระต่าย/หมายังใช้ฉาก SVG กับอิโมจิ
 // กลางวัน/กลางคืนของฉากตามเวลาจริง (ใช้เกณฑ์เดียวกับแมวพิกเซล) สีของฉากอยู่ใน css หัวข้อ "ฉากสถานที่" (.scn[data-tod])

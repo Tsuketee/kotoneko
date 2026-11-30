@@ -20,7 +20,7 @@ function nsItems(c){const cat=kbCat();
  if(c==='home')return KBI.filter(x=>x.t==='room');
  if(c==='acc')return cat?KBI.filter(x=>x.t==='acc'&&!x.src):[];
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
- return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src)]}
+ return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src&&!(f.map&&kbMapOpen(f.map)))]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)
 function nsSum(sh=nsShip){let kb=0,en=0;for(const[id,n]of Object.entries(nsCart)){if(nsIsFood(id))en+=nsFood(id).e*n;else kb+=kbItem(id).p*n}
  const s=NS_SHIP[sh];return{kb:kb?kb+s.kb:0,en:en?en+s.en:0}}
