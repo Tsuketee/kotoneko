@@ -437,11 +437,10 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}}
 :root[data-theme="dark"]{--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}
 .cdl.shr-w{max-width:640px}
-.shr-yard{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(var(--shsky) 0 40%,var(--shgrass) 40% 62%,var(--shgravel) 62%);height:440px}
-.shr-hall{position:absolute;left:28%;top:6%;width:44%;height:50%}.shh1{fill:var(--shwood)}.shh2{fill:var(--shred)}.shh3{fill:var(--shpaper)}.shh4{fill:none;stroke:var(--shwood2);stroke-width:4}
-.shr-hot{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;border:0;background:none;font:inherit;color:var(--fg);cursor:pointer;min-width:44px}
-.shr-hot b{background:var(--card);border:2px solid var(--shwood);border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap;box-shadow:0 2px 0 var(--shwood)}.shr-hot .st{font-size:11.5px;background:color-mix(in srgb,var(--card) 80%,transparent);border-radius:6px;padding:0 4px;white-space:nowrap}
-.shn1{fill:var(--shwhite);stroke:var(--shline);stroke-width:2}.shn2{fill:none;stroke:var(--shline);stroke-width:1.6}.shn3{fill:var(--shred)}.shn4{fill:var(--shgold);stroke:var(--shline);stroke-width:1.5}
+.shr-q{position:absolute;right:max(8px,1.5%);top:max(8px,2.5%);width:34px;height:34px;border-radius:50%;border:2px solid var(--shwood);background:var(--card);color:var(--fg);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer;z-index:3}
+.shr-lab{position:absolute;transform:translate(-50%,-100%);font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;padding:3px 9px;border-radius:999px;border:1.5px solid var(--shwood);background:var(--card);color:var(--fg);box-shadow:0 1px 0 var(--shwood);white-space:nowrap;cursor:pointer;z-index:2}
+.scn.shr-show .scb{visibility:hidden}
+.shr-tip{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
 .shb1{fill:var(--shred);stroke:var(--shline);stroke-width:2}.shb2{fill:var(--shred2);stroke:var(--shline);stroke-width:2}.shb3{fill:var(--shwhite);stroke:var(--shline);stroke-width:1.5}.shb4{fill:#fff;font-family:"Noto Serif JP",serif}
 .she1{fill:var(--shwood2);stroke:var(--shwood);stroke-width:3}.she2{fill:none;stroke:var(--shred);stroke-width:3}
 .sho-c{fill:none;stroke:var(--shgold);stroke-width:2}.sho-p{fill:var(--shpaper)}.sho-t{fill:var(--shink);font-family:"Noto Serif JP",serif}
@@ -456,7 +455,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .shr-cut{display:grid;place-items:center;align-content:center;gap:10px;background:rgba(20,14,10,.92);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
 .shr-cutc{display:block;width:min(86vw,480px,calc((100vh - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 .shr-cutcap{margin:0;min-height:1.5em;color:#f4ece3;font-size:17px;font-weight:600;text-align:center}.shr-cutsk{color:#f4ece3;opacity:.8;font-size:14px;border:1.5px solid currentColor;border-radius:999px;padding:3px 12px}
-@media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}.shr-yard{height:400px}}
+@media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* แผนที่เมือง: ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก (js/town.js) */
 .tmcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tmc{min-height:44px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}.tmc b{color:var(--ac);font-variant-numeric:tabular-nums}

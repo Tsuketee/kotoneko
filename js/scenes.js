@@ -579,12 +579,12 @@ const clTick=A=>A.d.getHours()*60+A.d.getMinutes()+'|'+(A.P?(A.ms/120|0):'');
 // ===== ศาลเจ้า (じんじゃ · v120): ฟ้า เมฆลอย ป่าไม้ด้านหลังตามฤดู · โทริอิสีชาด · โคมหิน · แผงเอมะ · หอสักการะ (หลังคาโค้ง เชือกชิเมนาวะกับกระดาษชิเดะ กระดิ่ง กล่องรับเงินทำบุญ บันได)
 // ทางเดินหิน + กรวด · ฉากหน้า: สิงโตหิน (โคมะอินุ) บนแท่น แมวแอบได้ · ขยับ: เชือกกระดิ่งแกว่ง แผ่นเอมะไหว · กลีบ/ใบ/หิมะตกทั้งฉาก
 const JNCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',moon:null,for0:'#4f7f47',for1:'#64995a',for2:'#82b86c',for3:'#a9d48c',far:'#97bc9f',
-  tor:'#d9503c',tor2:'#a8382a',tor3:'#ef7a62',torK:'#3a3434',torK2:'#575050',roof:'#5f6a70',roof2:'#4a545a',roof3:'#7d898f',eave:'#3c4449',wood:'#c79b6b',wood2:'#a37a50',wood3:'#dcb688',dark:'#5e4630',wall:'#f3eee4',
+  tor:'#d9503c',tor2:'#a8382a',tor3:'#ef7a62',torK:'#3a3434',torK2:'#575050',roof:'#6fa898',roof2:'#4f8a7a',roof3:'#8fc2b2',eave:'#3d6b5f',wood:'#c79b6b',wood2:'#a37a50',wood3:'#dcb688',dark:'#5e4630',wall:'#f3eee4',
   rope:'#d9c08a',rope2:'#b89c62',shide:'#ffffff',shide2:'#dfe3e6',bell:'#d6b25e',bell2:'#a8873a',bellR:'#e05a5a',box:'#8a6040',box2:'#6e4a2e',box3:'#a87a50',
   stone:'#c9c3b8',stone2:'#aaa294',stone3:'#e2ddd4',moss:'#9cbf72',path:'#ddd6ca',path2:'#c9c1b2',gravel:'#efe8da',gravel2:'#dcd1bc',lwin:'#f6e7c0',glow:null,
   ema:'#e7cfa0',ema2:'#c9a774',emaR:'#d9503c',rack:'#8a6a4a',bark:'#7a5a40',bark2:'#9b7a5a',bark3:'#57402e',kom:'#c2bcb0',kom2:'#a19a8c',kom3:'#ddd8ce',line:'#5f5a50',shade:'rgba(70,70,60,.16)'},
  dark:{sky:'#1e2b47',sky2:'#273860',moon:'#f4e4a6',for0:'#1d2f22',for1:'#253b25',for2:'#34512f',for3:'#466c3e',far:'#24352f',
-  tor:'#8a3428',tor2:'#6a2a20',tor3:'#a8483a',torK:'#1f1c1c',torK2:'#332f2f',roof:'#353c44',roof2:'#2b3138',roof3:'#454d55',eave:'#22272c',wood:'#6e5640',wood2:'#594532',wood3:'#806650',dark:'#2e2219',wall:'#9c978c',
+  tor:'#8a3428',tor2:'#6a2a20',tor3:'#a8483a',torK:'#1f1c1c',torK2:'#332f2f',roof:'#2f5a52',roof2:'#24463f',roof3:'#3d6e64',eave:'#1c3530',wood:'#6e5640',wood2:'#594532',wood3:'#806650',dark:'#2e2219',wall:'#9c978c',
   rope:'#8f7f5a',rope2:'#74663f',shide:'#c9c6bc',shide2:'#a9a69c',bell:'#a8904a',bell2:'#7f6a33',bellR:'#a8403a',box:'#4f3d2e',box2:'#3e2f23',box3:'#62503b',
   stone:'#625d57',stone2:'#4c4843',stone3:'#736e67',moss:'#4f6a40',path:'#57524b',path2:'#4a4640',gravel:'#4c4741',gravel2:'#403b36',lwin:'#f6d27a',glow:'rgba(246,210,122,.18)',
   ema:'#9c8a68',ema2:'#7f6e50',emaR:'#8a3428',rack:'#4f3d2e',bark:'#4a3a2c',bark2:'#5e4a38',bark3:'#30251c',kom:'#6e6a62',kom2:'#57534c',kom3:'#837f76',line:'#b9b3a5',shade:'rgba(0,0,0,.3)'}};
@@ -623,7 +623,18 @@ function jnBg(c,k){const wi=k.season==='winter';
  if(k.glow)blob(c,72,48,9,8,k.glow);
  rect(c,66,69,12,3,k.stone2);rect(c,70,60,4,9,k.stone);rect(c,67,58,10,2,k.stone2);rect(c,68,52,8,6,k.stone);rect(c,70,54,4,3,k.lwin);poly(c,[[65,53],[72,48],[79,53]],k.stone2);rect(c,71,46,2,2,k.stone2);rect(c,68,52,1,6,k.stone3);
  if(wi){poly(c,[[66,52.6],[72,47.6],[78,52.6],[72,50]],k.sn);rect(c,67,57,10,1,k.sn)}
- blob(c,72,72.2,8,1,k.shade);blob(c,126,72.4,34,1.2,k.shade);blob(c,31,72.2,22,1,k.shade);blob(c,150,88.6,11,1.6,k.shade)}
+ blob(c,72,72.2,8,1,k.shade);blob(c,126,72.4,34,1.2,k.shade);blob(c,31,72.2,22,1,k.shade);blob(c,150,88.6,11,1.6,k.shade);jnStalls(c,k,wi)}
+// ของที่แตะได้ในฉากศาลเจ้า (เจ้าของเลือกแบบ ค 2026-11-30 · กรอบแตะ SPOTS.shrine ใน js/pixelcat.js · แผงเอมะคือแผงเดิมด้านบน)
+// แมวกวักเซียมซีบนแท่น + ราวผูกกระดาษระหว่างเสาโทริอิ · โต๊ะผ้าแดงกับกล่องเซียมซีหกเหลี่ยม · ซุ้มรับเครื่องราง おまもり หน้าหอ (เครื่องรางสีต่างๆ บนเคาน์เตอร์)
+function jnStalls(c,k,wi){const L=k.line;
+ rect(c,21,61,1,11,k.wood2);rect(c,41,61,1,11,k.wood2);rect(c,20,60,23,2,k.wood);for(const ly of[64,68]){rect(c,22,ly,19,1,k.rope2);for(let x=23;x<40;x+=2)if((x+ly)%3&&(x<27||x>34))rect(c,x,ly-1,1,2,k.shide)}
+ rect(c,26,68,9,4,L);rect(c,27,68,7,3,k.wood);blob(c,30.5,64,3.6,4,L);blob(c,30.5,64,2.8,3.2,k.wall);blob(c,30.5,58.6,3.4,3,L);blob(c,30.5,58.6,2.6,2.3,k.wall);
+ rect(c,28,55,1,2,L);rect(c,32,55,1,2,L);rect(c,28,56,2,1,k.bell2);rect(c,29,58,1,1,L);rect(c,32,58,1,1,L);rect(c,28,61,6,1,k.tor);rect(c,30,62,1,1,k.bell);rect(c,34,55,2,3,k.wall);rect(c,34,55,2,1,L);
+ rect(c,91,64,14,2,L);rect(c,92,64,12,1,k.wall);rect(c,92,65,12,4,k.tor);rect(c,93,69,1,3,L);rect(c,102,69,1,3,L);
+ rect(c,94,55,8,9,L);rect(c,95,56,6,8,k.tor);rect(c,95,56,6,1,k.tor3);rect(c,97,57,1,6,k.tor2);rect(c,99,57,1,6,k.tor2);rect(c,97,53,2,3,k.wood3);
+ rect(c,108,52,2,20,L);rect(c,126,52,2,20,L);rect(c,110,53,16,8,k.dark);for(let x=113;x<126;x+=4)rect(c,x,53,1,8,k.wood2);
+ rect(c,105,49,26,4,k.roof);rect(c,105,52,26,1,k.eave);rect(c,107,47,22,2,k.roof2);if(wi)rect(c,106,47,24,2,k.sn);rect(c,112,44,12,4,L);rect(c,113,45,10,2,k.wall);for(let i=0;i<4;i++)rect(c,114+Math.round(i*2.5),45,1,2,k.tor);
+ rect(c,106,62,24,10,L);rect(c,107,63,22,9,k.wall);rect(c,107,63,22,2,k.tor);[k.tor,k.ema,k.bellR,k.bell,k.roof].forEach((col,i)=>{rect(c,109+i*4,58,3,4,L);rect(c,109+i*4,58,2,3,col)})}
 // สิงโตหิน (โคมะอินุ) นั่งบนแท่นหิน หันซ้าย: หัวกลมแผงคอหยิก อกยื่น ขาหน้าตรง หางพุ่มขึ้น (ฉากหน้า)
 function jnFg(c,k){const wi=k.season==='winter';rect(c,140,74,20,12,k.stone2);rect(c,140,74,20,1,k.stone3);rect(c,138,84,24,2,k.stone2);for(let x=142;x<158;x+=5)rect(c,x,77,1,6,k.stone);
  blob(c,151,68,6.4,5.6,k.kom);blob(c,156.5,62,3.6,5,k.kom);blob(c,145.6,60,5,4.8,k.kom);blob(c,144.6,58.6,3.6,3,k.kom3);[[143,57],[146,56],[148,59],[145,62]].forEach(([x,y])=>dot(c,x,y,k.kom2));
