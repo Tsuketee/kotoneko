@@ -204,7 +204,7 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   assert((await q.getByTestId('shop-bag-open').innerText()).includes('สะสมครบ'));
   assert(await q.getByTestId('shop-bag-open').isDisabled());
   // เหลือแต่ของ 120 สองชิ้น: ค่าเฉลี่ย 120 ลบ 10% = 108
-  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
+  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower', 'room:daruma', 'room:poster', 'room:plant', 'room:rug'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
   const r = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...own] } });
   await shop(r); await r.getByTestId('shop-bag-open').click();
   assert.strictEqual(await r.getByTestId('shop-bag-price').innerText(), '108');

@@ -9,8 +9,8 @@ const KBI=[
  {id:'coat:black',t:'coat',k:'black',p:200},{id:'coat:tuxedo',t:'coat',k:'tuxedo',p:200},{id:'coat:korat',t:'coat',k:'korat',p:200},
  {id:'coat:siamese',t:'coat',k:'siamese',p:300,r:1},{id:'coat:calico',t:'coat',k:'calico',goal:250,r:1},
  {id:'acc:scarf',t:'acc',k:'scarf',n:'ผ้าพันคอ',p:120},{id:'acc:bow',t:'acc',k:'bow',n:'โบว์',p:120},
- {id:'room:daruma',t:'room',k:'daruma',n:'ตุ๊กตาดารุมะ',p:80,soon:1},{id:'room:poster',t:'room',k:'poster',n:'โปสเตอร์ภูเขา',p:100,soon:1},
- {id:'room:plant',t:'room',k:'plant',n:'ต้นไม้กระถางใหญ่',p:120,soon:1},{id:'room:rug',t:'room',k:'rug',n:'พรมลายคลื่น',p:150,soon:1},
+ {id:'room:daruma',t:'room',k:'daruma',n:'ตุ๊กตาดารุมะ',p:80},{id:'room:poster',t:'room',k:'poster',n:'โปสเตอร์ภูเขา',p:100},
+ {id:'room:plant',t:'room',k:'plant',n:'ต้นไม้กระถางใหญ่',p:120},{id:'room:rug',t:'room',k:'rug',n:'พรมลายคลื่น',p:150},
  {id:'toy:ball',t:'toy',k:'ball',n:'ลูกบอลกระดิ่ง',p:60},{id:'toy:wand',t:'toy',k:'wand',n:'ไม้ตกแมวขนนก',p:80},{id:'toy:tower',t:'toy',k:'tower',n:'คอนโดแมวไม้',p:220},
  // เครื่องราง お守り รับที่ศาลเจ้า (js/shrine.js · src:'shrine' ไม่อยู่ในร้านออนไลน์และถุงโชคดี) · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ (เจ้าของตอบ 2026-11-29)
  {id:'acc:oma-gaku',t:'acc',k:'oma-gaku',n:'เครื่องรางการเรียน',jp:'学業',rd:'がくぎょう',p:100,src:'shrine'},{id:'acc:oma-ken',t:'acc',k:'oma-ken',n:'เครื่องรางสุขภาพ',jp:'健康',rd:'けんこう',p:100,src:'shrine'},

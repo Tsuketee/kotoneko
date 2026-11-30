@@ -644,12 +644,12 @@ test('แมวพิกเซล: ของแต่งบ้าน · วา�
     out.rugAt = px(['rug'], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4) !== px([], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4);
     const cnt = list => { PixelCat.decor(list); const n = {}; for (let i = 0; i < 3000; i++) { Object.assign(cat, { mode: 'sit', t: 0, dur: 0, x: 60, then: null, str: 0, on: null, ey: 0 }); T.decide(); n[cat.then] = (n[cat.then] || 0) + 1 } return n };
     out.none = cnt(['rug', 'plant', 'poster']); out.dar = cnt(['daruma']);
-    // ท่าใหม่ batR/batL: เฟรม 0 ยกเท้าหน้าพ้นพื้น · เฟรม 1 เหยียดเท้าไปข้างหน้าไกลกว่าท่าหมอบ
+    // ท่าใหม่ batR/batL: เฟรม 0 ยกเท้าหน้าพ้นพื้น · เฟรม 1 เหยียดเท้าไปข้างหน้าไกลกว่าท่าหมอบ (วัดที่แถวเท้า y ≥ 36 เพราะจุดหน้าสุดของทั้งตัวคือหัว)
     const pix = (k, f) => { const g = T.frame(k, f, 'light', 'cream', 'none'), P = []; g.forEach((row, y) => row.forEach((v, x) => { if (v) P.push([x, y]) })); return P };
-    const front = P => Math.max(...P.map(q => q[0])), bottom = P => Math.max(...P.map(q => q[1])), onGround = (P, x0) => { const yb = bottom(P); return P.filter(([x, y]) => y >= yb - 1 && x >= x0).length };
+    const low = P => P.filter(q => q[1] >= 36), front = P => Math.max(...low(P).map(q => q[0])), bottom = P => Math.max(...P.map(q => q[1])), onGround = (P, x0) => { const yb = bottom(P); return P.filter(([x, y]) => y >= yb - 1 && x >= x0).length };
     out.pose = { keys: ['batR', 'batL'].every(k => T.KEYS.includes(k)) };
     if (out.pose.keys) { const c0 = pix('crouchR', 0), b0 = pix('batR', 0), b1 = pix('batR', 1), l1 = pix('batL', 1);
-      Object.assign(out.pose, { n: T.DUR.batR.length, reach: front(b1) - front(c0), lifted: onGround(b0, 34) < onGround(c0, 34), mirror: Math.min(...l1.map(q => q[0])) < Math.min(...pix('crouchL', 0).map(q => q[0])) }) }
+      Object.assign(out.pose, { n: T.DUR.batR.length, reach: front(b1) - front(c0), lifted: onGround(b0, 34) < onGround(c0, 34), mirror: Math.min(...low(l1).map(q => q[0])) < Math.min(...low(pix('crouchL', 0)).map(q => q[0])) }) }
     const sim = (ms, until) => { const L = []; for (let t = 0; t < ms; t += 10) { step(10); const [k, f] = T.catPose(); L.push({ t, m: cat.mode, k, f, x: cat.x, a: T.DARU.a }); if (until && until()) break } return L };
     // แตะดารุมะ: เดินไปหมอบเล็ง → ยกเท้า → แตะ (ดารุมะเริ่มโยกตอนเฟรมแตะ) → มองตาม → ดารุมะนิ่ง
     PixelCat.decor(['daruma']); T.DARU.a = 0; T.DARU.v = 0; Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 20, dir: 1, then: null, on: null, ey: 0 });

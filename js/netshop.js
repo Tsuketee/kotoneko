@@ -61,7 +61,7 @@ function nsPay(){const s=nsSum(),p=M.pet,ids=Object.keys(nsCart);if(!ids.length|
 // ตั้งเวลา render ตอนกล่องถัดไปถึง (เปิดแอปค้างไว้ก็เห็นกล่องโผล่)
 function nsArm(){clearTimeout(nsTimer);const next=nsOrd().filter(o=>!nsDue(o)).reduce((a,o)=>Math.min(a,o.eta),Infinity);if(next<Infinity)nsTimer=setTimeout(()=>{render();nsArm()},next-Date.now()+50)}
 // ฉากห้อง: มีกล่องที่ถึงแล้ว = กล่องพัสดุวางในห้อง (แมวเดินไปดม/นั่งในกล่องเหมือนกล่องกระดาษปกติ)
-function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);PixelCat.toys(KBI.filter(it=>it.t==='toy'&&kbOwns(it.id)&&!nsTransit(it.id)).map(it=>it.k))} // ของเล่นที่เปิดกล่องแล้ววางในห้องเอง
+function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);const got=t=>KBI.filter(it=>it.t===t&&kbOwns(it.id)&&!nsTransit(it.id)).map(it=>it.k);PixelCat.toys(got('toy'));PixelCat.decor(got('room'))} // ของเล่นและของแต่งบ้านที่เปิดกล่องแล้ววางในห้องเอง
 const nsParcelBtn=()=>{const a=nsArrived();return a.length?`<button class="nspop" data-testid="parcel-open" onclick="nsOpenBox()">${NS_BOX}<span>พัสดุ ${a[0].id} มาถึงแล้ว! แตะเพื่อเปิดกล่อง${a.length>1?` (อีก ${a.length-1} กล่อง)`:''}</span></button>`:''};
 const nsList=o=>Object.entries(o.it).map(([id,n])=>{const it=nsIsFood(id)?nsFood(id):kbItem(id);return `<span class="nsbx">${nsThumb(it)}<b>${it.t?kbName(it):it.n}</b><span>×${n}</span></span>`}).join('');
 function nsOpenBox(){const o=nsArrived()[0];if(!o)return;
