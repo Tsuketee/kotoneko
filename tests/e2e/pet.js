@@ -626,6 +626,66 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ของแต่งบ้าน (v196 · เจ้าของเลือกแบบ ข 2026-11-30 หน้าเทียบ https://claude.ai/artifact/HdvMjg44mF2u3xt1o63tYK): พรม ต้นไม้ โปสเตอร์อยู่ในภาพฉากหลัง · ดารุมะบนพื้นโยกได้
+// แมวหมอบเล็งแล้วยกเท้าแตะ (ท่าใหม่ bat) ดารุมะโยกกลับตั้งเองแบบตุ๊กตาล้มลุก: รอบละ 0.55 วิ แรงแกว่งลดลงจนนิ่งในราว 2 วิ · ลูกบอลกลิ้งไปชนก็โยก
+test('แมวพิกเซล: ของแต่งบ้าน · วาดเฉพาะชิ้นที่มี · แมวยกเท้าแตะดารุมะ ดารุมะโยกกลับตั้งเองตามหลักฟิสิกส์ (v196)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.waitForTimeout(200);
+  const r = await p.evaluate(() => { const T = PixelCat._t, { step, cat } = T, cv = document.createElement('canvas'), out = {};
+    T.setRand(11); T.setJit(false); T.setBox(false); T.setNow(new Date('2026-11-22T10:00:00').getTime()); T.setPart('tw'); M.place = { at: 'room', got: [] };
+    PixelCat.mount(cv, { place: 'room', coat: 'cream' }); PixelCat.toys([]);
+    out.api = typeof PixelCat.decor === 'function' && typeof T.decor === 'function';
+    if (!out.api) return out;
+    const img = (list, tm = 'light') => { PixelCat.decor(list); return T.sceneBg(tm).toDataURL() };
+    out.bg = ['rug', 'plant', 'poster'].map(k => ['light', 'dark'].every(tm => img([k], tm) !== img([], tm)));
+    out.bgDaruma = img(['daruma']) === img([]);
+    // พรมอยู่ใต้แดด: พิกเซลกลางพรมต่างจากพื้นไม้เดิม
+    const D = T.DEC, px = (list, x, y) => { PixelCat.decor(list); return [...T.sceneBg('light').getContext('2d').getImageData(x, y, 1, 1).data].join() };
+    out.rugAt = px(['rug'], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4) !== px([], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4);
+    const cnt = list => { PixelCat.decor(list); const n = {}; for (let i = 0; i < 3000; i++) { Object.assign(cat, { mode: 'sit', t: 0, dur: 0, x: 60, then: null, str: 0, on: null, ey: 0 }); T.decide(); n[cat.then] = (n[cat.then] || 0) + 1 } return n };
+    out.none = cnt(['rug', 'plant', 'poster']); out.dar = cnt(['daruma']);
+    // ท่าใหม่ batR/batL: เฟรม 0 ยกเท้าหน้าพ้นพื้น · เฟรม 1 เหยียดเท้าไปข้างหน้าไกลกว่าท่าหมอบ
+    const pix = (k, f) => { const g = T.frame(k, f, 'light', 'cream', 'none'), P = []; g.forEach((row, y) => row.forEach((v, x) => { if (v) P.push([x, y]) })); return P };
+    const front = P => Math.max(...P.map(q => q[0])), bottom = P => Math.max(...P.map(q => q[1])), onGround = (P, x0) => { const yb = bottom(P); return P.filter(([x, y]) => y >= yb - 1 && x >= x0).length };
+    out.pose = { keys: ['batR', 'batL'].every(k => T.KEYS.includes(k)) };
+    if (out.pose.keys) { const c0 = pix('crouchR', 0), b0 = pix('batR', 0), b1 = pix('batR', 1), l1 = pix('batL', 1);
+      Object.assign(out.pose, { n: T.DUR.batR.length, reach: front(b1) - front(c0), lifted: onGround(b0, 34) < onGround(c0, 34), mirror: Math.min(...l1.map(q => q[0])) < Math.min(...pix('crouchL', 0).map(q => q[0])) }) }
+    const sim = (ms, until) => { const L = []; for (let t = 0; t < ms; t += 10) { step(10); const [k, f] = T.catPose(); L.push({ t, m: cat.mode, k, f, x: cat.x, a: T.DARU.a }); if (until && until()) break } return L };
+    // แตะดารุมะ: เดินไปหมอบเล็ง → ยกเท้า → แตะ (ดารุมะเริ่มโยกตอนเฟรมแตะ) → มองตาม → ดารุมะนิ่ง
+    PixelCat.decor(['daruma']); T.DARU.a = 0; T.DARU.v = 0; Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 20, dir: 1, then: null, on: null, ey: 0 });
+    T.daruGo(); const L = sim(40000, () => cat.mode === 'sit' && Math.abs(T.DARU.a) < .002 && Math.abs(T.DARU.v) < .01);
+    const play = L.filter(e => e.m === 'play'), hit = L.findIndex(e => Math.abs(e.a) > .005);
+    out.seq = [...new Set(play.map(e => e.k.replace(/[RL]$/, '')))].join(' ');
+    out.hitPose = hit < 0 ? null : L[hit].k + L[hit].f;
+    if (hit >= 0) { const A = L.slice(hit), peak = Math.max(...A.map(e => Math.abs(e.a))), Z = [];
+      for (let i = 1; i < A.length; i++) if (Math.sign(A[i].a) !== Math.sign(A[i - 1].a) && A[i - 1].a !== 0) Z.push(A[i].t);
+      const settle = A.findIndex((e, i) => A.slice(i).every(q => Math.abs(q.a) < .01));
+      Object.assign(out, { peak, per: Z.length > 2 ? (Z[2] - Z[0]) / 1000 : 0, settle: settle < 0 ? 99 : (A[settle].t - A[0].t) / 1000, paw: cat.x + 47, dx: T.DEC.daruma.x }) }
+    out.end = { mode: cat.mode, a: T.DARU.a };
+    // ลูกบอลกลิ้งไปชนดารุมะ: เด้งกลับก่อนถึงตัวดารุมะ และดารุมะโยก
+    PixelCat.toys(['ball']); PixelCat.decor(['daruma']); T.DARU.a = 0; T.DARU.v = 0; T.BALL.x = 110; T.BALL.v = 34; let maxX = 0, maxA = 0;
+    Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 0, then: null }); for (let t = 0; t < 4000; t += 10) { step(10); maxX = Math.max(maxX, T.BALL.x); maxA = Math.max(maxA, Math.abs(T.DARU.a)) }
+    out.ball = { maxX, maxA, back: T.BALL.x < maxX, lim: T.DEC.daruma.x - 6 };
+    PixelCat.toys([]); PixelCat.decor([]); T.setPart(null); T.setBox(null); T.setNow(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null, on: null, ey: 0 }); return out });
+  assert(r.api, 'มี PixelCat.decor() และ PixelCat._t.decor()');
+  assert.deepStrictEqual(r.bg, [true, true, true], 'พรม ต้นไม้ โปสเตอร์ อยู่ในภาพฉากหลังทั้งสองโหมด'); assert(r.bgDaruma, 'ดารุมะขยับได้ ไม่อยู่ในภาพฉากหลัง'); assert(r.rugAt, 'พรมอยู่ตรงตำแหน่ง DEC.rug');
+  assert(!r.none.daruma, 'ไม่มีดารุมะไม่ไปแตะ ' + JSON.stringify(r.none)); assert(r.dar.daruma > 40, 'มีดารุมะแล้วไปแตะเองบางครั้ง ' + JSON.stringify(r.dar));
+  assert(r.pose.keys && r.pose.n === 2 && r.pose.reach >= 3 && r.pose.lifted && r.pose.mirror, 'ท่ายกเท้าแตะ: ยกเท้าพ้นพื้นแล้วเหยียดไปข้างหน้า ' + JSON.stringify(r.pose));
+  assert(/^crouch bat/.test(r.seq), 'ลำดับ: หมอบเล็งแล้วยกเท้าแตะ ' + r.seq); assert.strictEqual(r.hitPose, 'batR1', 'ดารุมะเริ่มโยกตอนเฟรมเท้าแตะ');
+  assert(Math.abs(r.paw - r.dx) <= 8, 'เท้าแตะถึงตัวดารุมะ ' + JSON.stringify(r));
+  assert(r.peak > .2 && r.peak < .5, 'เอียงสุดราว 11–29 องศา ' + r.peak);
+  assert(Math.abs(r.per - .55) <= .06, 'แกว่งรอบละ 0.55 วิ ' + r.per); assert(r.settle > 1.2 && r.settle < 2.8, 'นิ่งเองในราว 2 วิ ' + r.settle);
+  assert(r.end.mode === 'sit' && Math.abs(r.end.a) < .01, 'จบแล้วนั่ง ดารุมะตั้งตรง ' + JSON.stringify(r.end));
+  assert(r.ball.maxX <= r.ball.lim && r.ball.back && r.ball.maxA > .05, 'ลูกบอลชนดารุมะแล้วเด้งกลับ ดารุมะโยก ' + JSON.stringify(r.ball));
+  // หลักฐาน: ห้องที่มีของแต่งครบ ดารุมะเอียงตอนแมวแตะ (ภาพหน้าจอจริง กลางวันและกลางคืน)
+  for (const tod of ['day', 'night']) {
+    await p.evaluate(tod => { const T = PixelCat._t; T.setBox(false); T.setTod(tod); render(); PixelCat.decor(['daruma', 'poster', 'plant', 'rug']); T.DARU.a = .3; T.DARU.v = 0; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 92, dir: 1, on: null, ey: 0, then: null }) }, tod);
+    await p.waitForTimeout(300); await snap(p, 'decor-room-' + tod);
+  }
+  await p.evaluate(() => { const T = PixelCat._t; PixelCat.decor([]); T.DARU.a = 0; T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render() });
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('แมวพิกเซล: นาฬิกาชีวิตประจำตัว ตื่นเช้า/ปกติ/นอนดึก เลื่อนช่วงคึกและง่วง (v119)', async (b, base) => {
   const p = await fresh(b, base);
   await p.waitForTimeout(200);
