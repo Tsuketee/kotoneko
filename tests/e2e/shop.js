@@ -424,3 +424,34 @@ test('ร้านออนไลน์: ของแต่งบ้านสั
   await p.getByTestId('nav-home').click(); await snap(p, 'decor-in-room');
   assert.deepStrictEqual(p.errors, []);
 });
+
+// เจ้าของขอ 2026-11-30 (ส่งภาพแอปช้อปปิ้งเป็นตัวอย่าง · ยืนยัน "ขวาบน"): ไอคอนตะกร้าอยู่มุมขวาบนของจอร้าน (ปลายแถบที่อยู่) มีเลขจำนวนชิ้นติดบนตะกร้า แตะแล้วไปหน้าคำสั่งซื้อ
+test('ร้านออนไลน์: ไอคอนตะกร้ามุมขวาบนแบบแอปช้อปปิ้ง · เลขจำนวนชิ้นติดบนตะกร้า · แตะแล้วไปหน้าคำสั่งซื้อ · แถบซ้ายไม่มีตะกร้าแล้ว (v198)', async (b, base) => {
+  const p = await open(b, base, { meta: rich(400), clock: T0 });
+  await shop(p);
+  const box = id => p.getByTestId(id).boundingBox();
+  const [ic, pc, tab] = [await box('ns-cart-open'), await box('ns-pc'), await box('shop-tab-toy')];
+  assert(ic.x + ic.width >= pc.x + pc.width - 60 && ic.y + ic.height <= tab.y && ic.width >= 44 && ic.height >= 44, 'มุมขวาบน เหนือรายการ แตะง่าย ' + JSON.stringify({ ic, pc, tab }));
+  assert.strictEqual(await p.getByTestId('ns-cart-count').count(), 0, 'ตะกร้าว่างไม่มีเลข');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-label'), 'ตะกร้า ว่าง');
+  assert(!(await p.locator('.nsside').innerText()).includes('ตะกร้า'), 'แถบซ้ายไม่มีปุ่มตะกร้าแล้ว');
+  // ใส่ของ: เลขบนตะกร้าเพิ่มตามจำนวนชิ้น (ชิ้นเดียวกันสองครั้ง = 2)
+  await add(p, 'ffood', 'salmon');
+  assert.strictEqual(await p.getByTestId('ns-cart-count').innerText(), '1');
+  await add(p, 'ffood', 'salmon'); await add(p, 'toy', 'toy:ball');
+  assert.strictEqual(await p.getByTestId('ns-cart-count').innerText(), '3');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-label'), 'ตะกร้า 3 ชิ้น');
+  const bd = await p.getByTestId('ns-cart-count').boundingBox(), ic2 = await box('ns-cart-open');
+  assert(bd.y < ic2.y + ic2.height / 2 && bd.x + bd.width / 2 > ic2.x + ic2.width / 2, 'เลขติดมุมขวาบนของไอคอน ' + JSON.stringify({ bd, ic2 }));
+  await snap(p, 'cart-icon-3');
+  // แตะไอคอน → หน้าคำสั่งซื้อ (ตะกร้า) · ไอคอนยังอยู่ที่เดิม
+  await p.getByTestId('ns-cart-open').click();
+  assert(await p.getByTestId('ns-pay').isVisible(), 'ไปหน้าคำสั่งซื้อ');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-pressed'), 'true');
+  assert.match(await p.locator('.nsurl').innerText(), /cart/);
+  await snap(p, 'cart-icon-open');
+  // สั่งแล้วตะกร้าว่าง เลขหายไป
+  await p.getByTestId('ns-ship-std').click(); await p.getByTestId('ns-pay').click(); await p.getByTestId('ns-track').waitFor();
+  assert.strictEqual(await p.getByTestId('ns-cart-count').count(), 0, 'สั่งแล้วเลขหาย');
+  assert.deepStrictEqual(p.errors, []);
+});
