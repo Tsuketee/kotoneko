@@ -113,17 +113,17 @@ test('ก่อนจบ turn: js/data/ เปลี่ยนโดยไม่�
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=2;\n'); check(true);
   assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ' }).reason, /js\/data/);
   fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=1;\n'); turnStart('อนุมัติ แก้ข้อมูลได้'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=3;\n'); check(true);
-  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ' }), null);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
 });
 test('ก่อนจบ turn: โค้ดเปลี่ยนแต่ข้อความสุดท้ายไม่มีผล test → บล็อก · มีบรรทัดสรุปหรือตารางขั้น → จบได้ · ไม่ส่งข้อความมา = ไม่ตรวจ', () => {
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 11;\n'); check(true);
   assert.match(stop({ last_assistant_message: 'เสร็จแล้วค่ะ' }).reason, /ผล test/);
-  assert.strictEqual(stop({ last_assistant_message: '| e2e | ✅ ผ่าน |' }), null);
-  assert.strictEqual(stop({ last_assistant_message: 'e2e ไม่ผ่าน 1/60' }), null);
+  assert.strictEqual(stop({ last_assistant_message: '| e2e | ✅ ผ่าน | · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
+  assert.strictEqual(stop({ last_assistant_message: 'e2e ไม่ผ่าน 1/60 · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
   assert.strictEqual(stop({}), null);
   const r = stop({ last_assistant_message: 'เสร็จแล้วค่ะ', stop_hook_active: true }); assert.strictEqual(r.decision, undefined); assert.match(r.systemMessage, /ผล test/);
 });
-const EV = 'ผ่านทั้งหมด 3 ข้อ';
+const EV = 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง';
 const transcript = rows => { const f = path.join(os.tmpdir(), 'kn-tr-' + process.pid + '.jsonl'); fs.writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + '\n'); return f; };
 const prompt = text => ({ type: 'user', message: { role: 'user', content: text } });
 const sent = files => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'SendUserFile', input: { files } }] } });
@@ -153,6 +153,39 @@ test('ก่อนจบ turn: แก้ไฟล์ที่ไม่ใช่�
   turnStart('ทำต่อเลย'); const t = JSON.parse(fs.readFileSync(path.join(tmp, TURN), 'utf8')); delete t.ui; fs.writeFileSync(path.join(tmp, TURN), JSON.stringify(t));
   fs.writeFileSync(path.join(tmp, 'css/a.css'), 'b{}\n'); check(true);
   assert.strictEqual(stop({ last_assistant_message: EV }), null);
+});
+
+// ---------- ก่อนจบ session · บอกสิ่งที่ยังไม่ได้ทดสอบ · JavaScript error ใน log (corrections-log 2026-11-29 B1 D2) ----------
+const UNT = ' · ยังไม่ได้ทดสอบ: iPad จริง';
+test('ก่อนจบ turn: แก้โค้ดแต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ → บล็อก · มีหัวข้อ "ยังไม่ได้ทดสอบ" → จบได้', () => {
+  turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 21;\n'); check(true);
+  assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ' }).reason, /ยังไม่ได้ทดสอบ/);
+  assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
+  assert.strictEqual(stop({ last_assistant_message: EV + ' · ยังไม่ได้ทดสอบ (ไม่มี)' }), null);
+});
+test('ก่อนจบ turn: log ของ test มี JavaScript error ของหน้า ([pN pageerror]) → บล็อกและบอกไฟล์ · ไม่มี → จบได้', () => {
+  turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 22;\n'); check(true);
+  fs.mkdirSync(path.join(tmp, 'test-results/e2e'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'test-results/e2e/01-x.console.log'), '[p1 pageerror] TypeError: x is undefined\n');
+  const r = stop({ last_assistant_message: EV + UNT }); assert.strictEqual(r.decision, 'block'); assert.match(r.reason, /JavaScript error/); assert.match(r.reason, /01-x\.console\.log/);
+  fs.writeFileSync(path.join(tmp, 'test-results/e2e/01-x.console.log'), '[p1 warning] Service Worker registration blocked by Playwright\n');
+  assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
+});
+test('ก่อนจบ session: แก้ docs/HANDOFF.md แต่ไม่ได้แก้ docs/corrections-log.md → บล็อก บอกให้ใช้ /session-wrapup · แก้ทั้งคู่ → จบได้ · session-base รุ่นเก่าไม่มีค่าไฟล์บันทึก → ไม่ตรวจ', () => {
+  fs.mkdirSync(path.join(tmp, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
+  hook('session-base.js'); turnStart('จบ session'); check(true);
+  fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบใหม่\n');
+  const r = stop({ last_assistant_message: EV + UNT }); assert.strictEqual(r.decision, 'block'); assert.match(r.reason, /corrections-log/); assert.match(r.reason, /session-wrapup/);
+  fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว | 2 |\n');
+  assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
+  const b = JSON.parse(fs.readFileSync(path.join(tmp, BASE), 'utf8')); delete b.notes; fs.writeFileSync(path.join(tmp, BASE), JSON.stringify(b));
+  fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n'); fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบสาม\n');
+  assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
+});
+test('skill session-wrapup มีครบ 4 ขั้นที่เจ้าของสั่งท้าย session (corrections-log · กฎอัตโนมัติ · SKILL · CLAUDE.md) และรออนุมัติก่อนแก้', () => {
+  const sk = fs.readFileSync(path.join(ROOT, '.claude/skills/session-wrapup/SKILL.md'), 'utf8');
+  for (const w of ['corrections-log', '3 ครั้ง', 'SKILL.md', 'CLAUDE.md', 'อนุมัติ']) assert(sk.includes(w), 'SKILL.md ต้องมี ' + w);
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

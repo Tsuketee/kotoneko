@@ -173,7 +173,7 @@ test('ศาลเจ้า: ปลดล็อกศาลเจ้าแล้
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
 
-test('ศาลเจ้า: คัตซีนเซียมซีแบบ ค พิกเซล 192×256 ยาวราว 3 วินาที 4 ช็อต · ลางเฉพาะตอนได้ลายหายาก/大吉 จริง (ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล) · แตะข้ามได้ · ใช้ทั้งเซียมซีวันนี้และเซียมซีลายขน', async (b, base) => {
+test('ศาลเจ้า: คัตซีนเซียมซีแบบ ค พิกเซล 192×256 ยาวราว 7 วินาที 4 ช็อต · ลางเฉพาะตอนได้ลายหายาก/大吉 จริง (ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล) · แตะข้ามได้ · ใช้ทั้งเซียมซีวันนี้และเซียมซีลายขน', async (b, base) => {
   // เซียมซีลายขน ได้วิเชียรมาศ (หายาก): ลายที่ยังไม่มีครบ 7 ลาย Math.random 0.95 → ลายสุดท้าย
   const p = await open(b, base, { meta: rich(1000), rand: 0.95 });
   await enter(p); await p.getByTestId('shr-kuji').click();
@@ -185,22 +185,23 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   assert.strictEqual(await a.getAttribute('data-rare'), '1', 'ได้ลายหายากต้องมีลาง');
   assert.deepStrictEqual(await p.getByTestId('shr-cut').evaluate(c => [c.width, c.height, getComputedStyle(c).imageRendering]), [192, 256, 'pixelated']);
   let ms = 0;
-  for (const [s, at] of [['1', 450], ['2', 1400], ['3', 2300], ['4', 2850]]) {
+  for (const [s, at] of [['1', 1000], ['2', 2900], ['3', 4600], ['4', 6200]]) {
     await p.clock.runFor(at - ms); ms = at;
     assert.strictEqual(await a.getAttribute('data-shot'), s, 'ช็อตที่ ' + at + ' ms');
     if (s === '3') assert.match(await p.getByTestId('shr-cut-cap').innerText(), /ไม้เลข [一二三四五六七八九十]/);
     await snap(p, 'cut-rare-' + s, { animations: true });
   }
-  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 0, 'ยังไม่ครบ 3 วินาทีต้องยังไม่ขึ้นผล');
-  await p.clock.runFor(3600 - ms);
-  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 1, 'ยาวราว 3 วินาที แล้วขึ้นผล');
+  await p.clock.runFor(6900 - ms); ms = 6900;
+  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 0, 'ยังไม่ครบ 7 วินาทีต้องยังไม่ขึ้นผล');
+  await p.clock.runFor(7700 - ms);
+  assert.strictEqual(await p.getByTestId('shr-reveal').count(), 1, 'ยาวราว 7 วินาที แล้วขึ้นผล');
   await p.clock.resume();
   assert.strictEqual((await p.getByTestId('shr-reveal-name').innerText()).trim(), 'วิเชียรมาศ');
   // ลางไม่หลอก: ภาพก่อนช็อต 3 ของผลธรรมดากับผลหายากเหมือนกันทุกพิกเซล · ช็อต 3–4 ต่างกัน
   const same = await p.evaluate(() => {
     const px = (k, t, r) => shrCutFrame(k, t, r).getContext('2d').getImageData(0, 0, 192, 256).data.join();
     const pairs = [['kuji', { rare: false, no: 4, coat: 'tuxedo' }, { rare: true, no: 4, coat: 'siamese' }], ['luck', { rare: false, no: 1, luck: SHR_LUCK[1] }, { rare: true, no: 1, luck: SHR_LUCK[0] }]];
-    return pairs.map(([k, n, r]) => [[0.1, 0.5, 0.95, 1.4, 1.85].every(t => px(k, t, n) === px(k, t, r)), [2.2, 2.8].every(t => px(k, t, n) !== px(k, t, r))]);
+    return pairs.map(([k, n, r]) => [[0.2, 1, 1.9, 2.5, 3.6].every(t => px(k, t, n) === px(k, t, r)), [4.5, 6.5].every(t => px(k, t, n) !== px(k, t, r))]);
   });
   assert.deepStrictEqual(same, [[true, true], [true, true]], 'ก่อนช็อต 3 เหมือนกัน หลังจากนั้นต่างกัน: ' + JSON.stringify(same));
   // ลายธรรมดาไม่มีลาง · แตะคัตซีน = ข้ามไปผลทันที จ่ายครั้งเดียว
@@ -228,4 +229,46 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
     assert.deepStrictEqual(d.errors, []);
   }
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
+
+test('ศาลเจ้า: คัตซีนเซียมซี ฉากและแมวกวักชุดมิโกะ (ทรงแมวพิกเซลตัวจริงของแอป ลายสามสี) · ช็อต 1 ลานศาลเจ้าครบ (โทริอิ ซันโด โคมหิน โคมะอินุ หอไหว้ กระดิ่ง ตู้ไซเซ็น แผงเอมะ ราวผูกเซียมซี ต้นไม้ศักดิ์สิทธิ์ ชิเมนาวะ ธงโนโบริ) · แมวใส่เสื้อขาว ฮากามะแดง ชิฮายะ ทาเคนากะ ถือกระดิ่งคางุระ', async (b, base) => {
+  const p = await open(b, base);
+  const got = await p.evaluate(() => {
+    const kuji = { rare: false, no: 2, coat: 'tuxedo', name: 'ขาวดำ' };
+    const parts = t => shrCutParts('kuji', t, kuji);
+    // พิกเซลสีฮากามะ (--shred) ช่วงล่างของตัวแมวในช็อต 1 (แมวยืนกลางซันโด)
+    const K = getComputedStyle(document.documentElement).getPropertyValue('--shred').trim().toLowerCase();
+    const d = shrCutFrame('kuji', 1, kuji).getContext('2d').getImageData(80, 200, 48, 36).data;
+    let red = 0; for (let i = 0; i < d.length; i += 4) if ('#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('') === K) red++;
+    return { s1: parts(1), s2: parts(3), s4: parts(6), red };
+  });
+  const need1 = ['torii', 'sando', 'toro', 'komainu', 'haiden', 'suzu', 'saisen', 'ema', 'omikuji-kake', 'goshinboku', 'shimenawa', 'nobori', 'miko:hakui', 'miko:hibakama', 'miko:chihaya', 'miko:takenaga', 'kagura-suzu', 'miko:pixelcat'];
+  assert.deepStrictEqual(need1.filter(x => !got.s1.includes(x)), [], 'ช็อต 1 ขาด: ' + JSON.stringify(got.s1));
+  assert.deepStrictEqual(['miko:hakui', 'miko:chihaya', 'miko:takenaga', 'miko:pixelcat', 'box'].filter(x => !got.s2.includes(x)), [], 'ช็อต 2 ขาด: ' + JSON.stringify(got.s2));
+  assert.deepStrictEqual(['haiden', 'miko:hakui', 'miko:hibakama', 'miko:pixelcat'].filter(x => !got.s4.includes(x)), [], 'ช็อต 4 ขาด: ' + JSON.stringify(got.s4));
+  assert(got.red >= 40, 'ฮากามะแดงต้องเห็นที่ตัวแมวในช็อต 1: ' + got.red);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ศาลเจ้า: คัตซีนเซียมซี ชุดมิโกะไม่ยื่นนอกทรงแมวพิกเซล (แขนเสื้อห้อยจากอุ้งเท้า ไม่เป็นก้อนข้างไหล่) · ยกเว้นแถบกระดาษที่หางและแขนที่ชูกระดิ่ง', async (b, base) => {
+  const p = await open(b, base);
+  const out = await p.evaluate(() => {
+    const T = PixelCat._t, K = shcPal(), res = {};
+    const alpha = cv => cv.getContext('2d').getImageData(0, 0, 48, 48).data;
+    for (const [pose, mode] of [['sit', 'dance'], ['happy', 'box'], ['happy', 'hands']]) {
+      const [bc, bg] = shcCv(48, 48); T.draw(bg, T.frame(pose, 0, 'light', 'calico', 'none'));
+      const A = alpha(bc), M = alpha(shcMikoSprite(K, pose, 0, mode).v), inBase = (x, y) => x >= 0 && y >= 0 && x < 48 && y < 48 && A[(y * 48 + x) * 4 + 3] > 40;
+      const allowed = (x, y) => (x >= 40 && y >= 33 && y <= 42) || (mode === 'dance' && x >= 30 && x <= 43 && y >= 16 && y <= 37);
+      let n = 0;
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+        if (M[(y * 48 + x) * 4 + 3] <= 40 || allowed(x, y)) continue;
+        let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (inBase(x + dx, y + dy)) { near = true; break; }
+        if (!near) n++;
+      }
+      res[pose + '/' + mode] = n;
+    }
+    return res;
+  });
+  for (const [k, n] of Object.entries(out)) assert(n <= 6, `ชุดมิโกะยื่นนอกทรงแมว ${n} จุด (${k}): ` + JSON.stringify(out));
+  assert.deepStrictEqual(p.errors, []);
 });

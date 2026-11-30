@@ -31,4 +31,8 @@ function writeJSON(root, rel, data) {
   fs.writeFileSync(path.join(root, rel), JSON.stringify(data, null, 2) + '\n');
 }
 
-module.exports = { fingerprint, readJSON, writeJSON, STAMP, BASE, TURN };
+// ไฟล์บันทึกท้าย session (skill session-wrapup): แก้ HANDOFF แล้วต้องสรุป corrections-log ด้วย
+const NOTES = ['docs/HANDOFF.md', 'docs/corrections-log.md'];
+const noteHashes = root => Object.fromEntries(NOTES.map(f => { const p = path.join(root, f); return [f, fs.existsSync(p) ? crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex') : '']; }));
+
+module.exports = { fingerprint, readJSON, writeJSON, STAMP, BASE, TURN, NOTES, noteHashes };

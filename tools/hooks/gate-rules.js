@@ -9,6 +9,8 @@ const EVIDENCE = /ผ่านทั้งหมด \d+|ไม่ผ่าน \d
 // ไฟล์หน้าจอ: js/ (ไม่นับ js/data/ ซึ่งมีตัวตรวจข้อมูลและคำอนุมัติของตัวเอง) และ css/ · แก้แล้วข้อความสุดท้ายต้องอ้างภาพใน test-results/ (หรือส่งภาพให้เจ้าของ)
 const isUi = f => (f.startsWith('js/') && !f.startsWith('js/data/')) || f.startsWith('css/');
 const SHOT = /test-results\/[^\s`'")]+\.png\b/u;
+// ข้อความสุดท้ายต้องบอกว่าอะไรยังไม่ได้ทดสอบ (Definition of Done · corrections-log 2026-11-29 D2)
+const UNTESTED = /ยังไม่ได้ทดสอบ/u;
 const noEdit = prompt => NO_EDIT.test(prompt || '');
 const dataAllowed = prompt => !DATA_NO.test(prompt || '') && DATA_OK.test(prompt || '');
-module.exports = { noEdit, dataAllowed, isData, isUi, EVIDENCE, SHOT, NO_EDIT, DATA_NO, DATA_OK };
+module.exports = { noEdit, dataAllowed, isData, isUi, EVIDENCE, SHOT, UNTESTED, NO_EDIT, DATA_NO, DATA_OK };

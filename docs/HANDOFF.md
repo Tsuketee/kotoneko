@@ -1,31 +1,39 @@
-# ส่งต่องาน · ถึง 2026-11-29 (main = v191 · branch `claude/wizardly-cannon-htbx7c` = v192 คัตซีนเซียมซี)
+# ส่งต่องาน · ถึง 2026-11-29 (main = v193 · branch `claude/wizardly-cannon-htbx7c` = v194 คัตซีนเซียมซีชุดมิโกะ ยังไม่เปิด PR)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
-## เริ่ม session ใหม่ 2026-11-29 → ตรวจก่อนทำอย่างอื่น
-1. **hook ทำงานหรือยัง** (session 2026-11-25 ถึง 29 hook ไม่ทำงานเลย เพราะเครื่องสร้างก่อน `install-parent.js` อยู่บน main): จาก `/home/user` รัน `node kotoneko/tools/hooks/install-parent.js --check` ต้องผ่าน · `npm run check` ต้องไม่มีบรรทัด "⚠️ hook ยังไม่ทำงาน" ท้ายผล · ลองแก้ไฟล์ `js/` แล้วจบ turn โดยไม่มีภาพ ต้องถูกบล็อก → ถ้าผ่านครบ เสนอเจ้าของลบบรรทัด DoD ใน CLAUDE.md (corrections-log D1)
-2. `git fetch origin main` แล้วดูว่า branch `claude/quirky-newton-get96x` (v191) merge แล้วหรือยัง · ยังไม่มี PR: ถามเจ้าของก่อนเปิด
-3. skill ใหม่ `prototype-compare` (`.claude/skills/prototype-compare/SKILL.md`) + `tools/proto-shots.js` ใช้ทำต้นแบบให้เลือก
+## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
+1. `git fetch origin main` · branch `claude/wizardly-cannon-htbx7c` (v194) ยังไม่มี PR → ถามเจ้าของก่อนเปิด (เจ้าของยังไม่ได้ตอบใน session 2026-11-29)
+2. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · session 2026-11-29 (`wizardly-cannon`) ยืนยันแล้วว่า hook ทำงานจริงทุกจุด (lint หลังแก้ไฟล์ · Stop บล็อกเมื่อยังไม่รัน check · Stop บล็อกเมื่อไม่มีภาพ)
+3. **กฎ hook ใหม่ (2026-11-29 · `stop-check.js` ข้อ 6–8)**: แก้โค้ดแล้วข้อความสุดท้ายต้องมีหัวข้อ "ยังไม่ได้ทดสอบ" · log ของ test ต้องไม่มี `[pN pageerror]` · แก้ `docs/HANDOFF.md` แล้วต้องแก้ `docs/corrections-log.md` ด้วย → ถ้าทั้ง session ทำงานถูก เสนอเจ้าของลบ 2 บรรทัดแรกของ Definition of Done ใน CLAUDE.md (corrections-log D2)
+4. ท้าย session ใช้ skill `/session-wrapup` (ใหม่ 2026-11-29)
 
-## ทำแล้ว 2026-11-24 ถึง 2026-11-29
+## ทำแล้ว session 2026-11-29 (`wizardly-cannon`)
+| เวอร์ชัน | งาน | PR |
+|---|---|---|
+| v192 | คัตซีนเซียมซีแบบ ค พิกเซล (`js/shrcut.js`) | [#40](https://github.com/Tsuketee/kotoneko/pull/40) merged |
+| v193 | โหมดทดสอบของผู้ดูแล (ตามให้ทัน main 2 รอบ) | [#36](https://github.com/Tsuketee/kotoneko/pull/36) merged |
+| v194 | คัตซีนยกระดับ: ค้นรายละเอียดศาลเจ้า (รายงานอยู่ที่ `/home/user/reports/` ในเครื่องเดิม · ข้อสรุปอยู่ใน `docs/PET_PIXEL.md`) · ลานศาลเจ้าครบ 12 อย่าง · แมวกวักชุดมิโกะวาดจากแมวพิกเซลของแอป (ลายสามสี) · ยาว 7 วินาที · หน้าเล่นอนิเมชัน https://claude.ai/artifact/Bt2aiLQXP58nPYUFXjQufz | ยังไม่เปิด |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด): corrections-log A1–A4 · skill `session-wrapup` + hook จบ session (B1) · e2e ชุดมิโกะไม่ยื่นนอกทรงแมว (B2) · SKILL verify-app C1–C3 · prototype-compare C4–C5 · hook "ยังไม่ได้ทดสอบ" + pageerror (D2) · C6 ขอเปิด host ค้นคว้าในสภาพแวดล้อม | branch เดียวกับ v194 |
+
+- ยังไม่ได้ทดสอบ: iPad Safari จริง (คัตซีน 7 วินาที · ตัวคะนะบนป้ายใช้ฟอนต์ของเครื่อง) · ปุ่มโหมดทดสอบกับบัญชีผู้ดูแลจริงบน Supabase
+- เรื่องค้างให้เจ้าของตัดสิน: ใบเซียมซีใช้ 吉 凶 ซึ่งไม่อยู่ใน N5 (มีมาก่อนงานนี้) จะใส่คำอ่านกำกับหรือคงไว้
+
+## ทำแล้ว 2026-11-24 ถึง 2026-11-29 (ก่อนหน้า)
 | เวอร์ชัน | งาน | PR |
 |---|---|---|
 | v189 | ร้านออนไลน์แบบ ค คอมพิวเตอร์ในห้อง (FEATURE_MAP 15) · หน้าเทียบ https://claude.ai/artifact/VSacbYufXmsaBRnhJGAqLN | [#37](https://github.com/Tsuketee/kotoneko/pull/37) merged |
 | v190 | ศาลเจ้า ねこまち神社 (FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5 | [#38](https://github.com/Tsuketee/kotoneko/pull/38) merged |
 | v191 | ปลดล็อกแผนที่นับคำ N5 แม้เปิด N4/N3 + หมวด N4/N3 ใกล้เคียง · ที่ที่ล็อกมีปุ่มเรียนตามหมวด (FEATURE_MAP 5) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
-| v192 | คัตซีนเซียมซีแบบ ค พิกเซล 192×256 (`js/shrcut.js` · FEATURE_MAP 5.2) · หน้าเทียบ https://claude.ai/artifact/W6LCMTxNoUy4pPhyavBeri | [#40](https://github.com/Tsuketee/kotoneko/pull/40) รอ merge |
-| v193 | โหมดทดสอบของผู้ดูแล (FEATURE_MAP 19) | [#36](https://github.com/Tsuketee/kotoneko/pull/36) รอ merge หลัง #40 |
 | — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-11-29): corrections-log A1–A5 · ESLint `kotoneko/class-prefix` (B1) · `npm run check` เตือนเมื่อ hook ไม่ทำงาน (B2) · ตัวตรวจ FEATURE_MAP นับ `unlock.n` (B3) · SKILL verify-app C1–C3 · skill `prototype-compare` + `tools/proto-shots.js` (C4) | [#39](https://github.com/Tsuketee/kotoneko/pull/39) merged |
 
 - branch ต้นแบบ `claude/quirky-newton-get96x-online-a/b/c` และ `-shrine-a/b/c` อยู่แค่ในเครื่องเดิม ไม่ได้ push (ภาพอยู่ในหน้าเทียบ 2 หน้าด้านบน) · ไฟล์ต้นแบบเก่าประกาศชื่อซ้ำกับของจริงแล้ว เอามาใช้ต่อไม่ได้
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
-1. ~~คัตซีนสุ่มแบบกาชา~~ ทำแล้ว v192 (เจ้าของเลือกแบบ ค + ลางด้วย · พิกเซลละเอียดกว่าฉากแมว)
-0. **PR [#36](https://github.com/Tsuketee/kotoneko/pull/36)** (โหมดทดสอบของผู้ดูแล ปุ่มปลดล็อกทุกสถานที่) เจ้าของสั่งเอาต่อ 2026-11-29 · merge main เข้าแล้ว VERSION v193 (5338dd5) · **merge #40 (v192) ก่อน แล้วค่อย #36** ถ้าสลับลำดับ #40 ต้องเพิ่ม VERSION ใหม่
-2. วาดของเล่น 4 ชิ้นและของแต่งบ้าน 4 ชิ้นลงฉากห้อง + ท่าแมวเล่นเอง (ตอนนี้ "เร็วๆ นี้" ในร้านออนไลน์)
-3. วาดลานศาลเจ้าให้ละเอียด (ตอนนี้เป็นภาพเรียบ)
-4. สถานที่ต่อไปตามลำดับเจ้าของ: สถานี (ตั๋วโตเกียว/โอซาก้า ข้าวกล่อง ตราประทับ) → ออนเซ็น → ตลาดเช้า · อาหารญี่ปุ่น 8 เมนูย้ายจากร้านออนไลน์ไปแมพเมื่อมีที่ขาย
-
+0. เปิด PR ของ v194 เมื่อเจ้าของตอบ (คัตซีนยกระดับ + งานก่อนจบ session 2026-11-29)
+1. วาดของเล่น 4 ชิ้นและของแต่งบ้าน 4 ชิ้นลงฉากห้อง + ท่าแมวเล่นเอง (ตอนนี้ "เร็วๆ นี้" ในร้านออนไลน์)
+2. วาดลานศาลเจ้า (ฉากแมวที่ศาลเจ้าและหน้าลานศาลเจ้า) ให้ละเอียด · ใช้รายละเอียดที่ค้นแล้วใน `docs/PET_PIXEL.md` หัวข้อคัตซีนเซียมซี
+3. สถานที่ต่อไปตามลำดับเจ้าของ: สถานี (ตั๋วโตเกียว/โอซาก้า ข้าวกล่อง ตราประทับ) → ออนเซ็น → ตลาดเช้า · อาหารญี่ปุ่น 8 เมนูย้ายจากร้านออนไลน์ไปแมพเมื่อมีที่ขาย
 
 ## ประวัติก่อนหน้า (ถึง 2026-11-24)
  · งานแมวพิกเซล/แผนที่อยู่ใน `docs/PET_PIXEL.md`
