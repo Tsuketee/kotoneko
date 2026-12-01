@@ -400,8 +400,8 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
-  const rec = (name, shot) => { const spec = path.join(ad, name + '.js'), out = path.join(ad, name);
-    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, canvas: '#petcv', shots: [{ id: 'happy', label: 'ดีใจ', ...shot }] }));
+  const rec = (name, shot, canvas = '#petcv') => { const spec = path.join(ad, name + '.js'), out = path.join(ad, name);
+    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, canvas, shots: [{ id: 'happy', label: 'ดีใจ', ...shot }] }));
     return { out, r: spawnSync('node', [path.join(ROOT, 'tools/anim-record.js'), spec, out], { encoding: 'utf8', timeout: 90000 }) } };
   test('anim-record: บันทึกเฟรมจากผืนผ้าใบของแอปจริง ได้แผ่นภาพ frames.json และหน้าเล่น (index.html) ที่มีปุ่มช้า ½ ¼ และดูทีละเฟรม', () => {
     const { out, r } = rec('ok', { start: "PixelCat.act('happy', 700)", done: "PixelCat._t.cat.mode === 'sit'", max: 120 });
@@ -419,6 +419,14 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   test('anim-record: อนิเมชันไม่จบภายในจำนวนเฟรมที่กำหนด → ไม่ผ่าน (ไม่ส่งหน้าเล่นที่ตัดกลางท่า)', () => {
     const { out, r } = rec('long', { start: "PixelCat.act('happy', 60000)", done: "PixelCat._t.cat.mode === 'sit'", max: 15 });
     assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ไม่จบ/); assert(!fs.existsSync(path.join(out, 'index.html')), 'ไม่สร้างหน้าเล่น');
+  });
+  test('anim-record: ผืนผ้าใบที่สร้างใน before (เช่นหน้าต่างแปรงขนของออนเซ็น) บันทึกได้ · หาผืนผ้าใบหลังรัน before (C6 2026-12-01)', () => {
+    const before = "const c = document.createElement('canvas'); c.id = 'late'; c.width = 20; c.height = 10; document.body.appendChild(c); window.__k = 0;";
+    const start = "window.__iv = setInterval(() => { const g = document.getElementById('late').getContext('2d'); g.fillStyle = '#' + (100 + window.__k * 40).toString(16).padStart(3, '0'); g.fillRect(0, 0, 20, 10); window.__k++ }, 60)";
+    const { out, r } = rec('late', { before, start, done: 'window.__k >= 5', max: 60 }, '#late');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const m = JSON.parse(fs.readFileSync(path.join(out, 'frames.json'), 'utf8'));
+    assert(m.happy && m.happy.n >= 5 && m.happy.w === 20 && m.happy.h === 10, 'บันทึกจากผืนผ้าใบ #late ขนาด 20×10: ' + JSON.stringify(m.happy && [m.happy.n, m.happy.w, m.happy.h]));
   });
   fs.rmSync(ad, { recursive: true, force: true });
 }
