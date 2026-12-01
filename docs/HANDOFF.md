@@ -1,12 +1,24 @@
-# ส่งต่องาน · ถึง 2026-12-01 (PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) v200 รอ merge · branch `claude/handoff-hooks-check-lkz2sl-onsen` = v201 ออนเซ็น ต่อจาก #46 · main = v199 · PR [#44](https://github.com/Tsuketee/kotoneko/pull/44) merged · CI ของ main ผ่านทั้งหมดรวม deploy)
+# ส่งต่องาน · ถึง 2026-12-01 (main = v201 · PR #46 #47 merged · branch `claude/admiring-mendel-maqhb8` = v202 ตลาดเช้า · PR เปิดแล้ว ดูหัวข้อ session `admiring-mendel`)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · ดู PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) (v200) และ [#47](https://github.com/Tsuketee/kotoneko/pull/47) (v201 ออนเซ็น · แตกจาก #46) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls/<n> --jq '[.state,.merged,.mergeable_state]'`) · #46 merge แล้วแต่ #47 ยัง → `git merge origin/main` เข้า branch `claude/handoff-hooks-check-lkz2sl-onsen` แล้ว push รัน check · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง #47 merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
+1. `git fetch origin main` · ดู PR ของ branch `claude/admiring-mendel-maqhb8` (v202 ตลาดเช้า) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls?head=Tsuketee:claude/admiring-mendel-maqhb8 --jq '.[] | [.number,.state,.mergeable_state]'` · merged ดูที่ `pulls/<n> --jq .merged`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
-3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · session นี้ Stop hook บล็อกจริง 2 ครั้ง (ยังไม่รัน check หลังดึง main · ข้อความสุดท้ายไม่มีผล test)
-4. ท้าย session พิมพ์ `/session-wrapup` (corrections-log แถว "ก่อนจบ session" นับครั้งที่ 5 · รอบนี้พิมพ์ข้อความเองตอนท้าย)
+3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
+4. ท้าย session พิมพ์ `/session-wrapup`
+
+## ทำแล้ว session 2026-12-01 (`admiring-mendel`) · branch `claude/admiring-mendel-maqhb8`
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| — | ตรวจเริ่ม session: hook ผ่าน · ฟอนต์ Noto Serif CJK JP · PR #46 #47 CI ผ่าน → เจ้าของ merge ทั้งคู่ | main `e78db0d` |
+| — | ถามก่อนทำต้นแบบ: ข้าวโรยปลาโอแห้ง 16 · ปลาย่าง 36 · ของตามฤดูแสดงอย่างเดียว · ปลดล็อกอาหาร + ซื้อของและเงิน 10 คำ · ต้นแบบรอบแรก ก ข ค → เจ้าของ "ยังไม่แน่ใจ อยากได้แบบสวย สะอาดตา น่ารับประทาน อารมณ์ตลาดตอนเช้า" → รอบสอง (แบบ ก เกลา) → **เลือกแบบ ก ทุกอย่าง + แถบเวลาเปิดแบบ ค** | หน้าเทียบ https://claude.ai/artifact/Gz26jpXBA9b3ZZK4A1Vd3H · `docs/PET_PIXEL.md` ท้ายไฟล์ |
+| v202 | ตลาดเช้า (FEATURE_MAP 5.5): `js/market.js` ฉาก `mkBg` `mkLive` (`js/scenes.js`) แตะแผงข้าว/ปลา/ผัก · ภาพอาหารระยะใกล้ · แถบเวลา 0–24 ชม. · ของตามฤดูวันละ 3 อย่าง · ปิดแล้วแผงคลุมผ้า · อาคาร `SITE.market` แทนแปลง s1 · ทางเดินในลานหน้าสถานีเชื่อมถนน WEST (เดิมไม่ต่อกับทางเดินอื่น) · ของเดิมไม่เหลืออาหารเมื่อปลดล็อกครบ · ประโยคประจำที่ 8 ประโยค (เจ้าของเลือกครบ) | `test-results/e2e/*-hours.png` `*-closed.png` `*-veg.png` · อนิเมชันจากแอปจริง https://claude.ai/artifact/S91bTU49QoupNbJHcvXPfP |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-01): A1 corrections-log แถวต้นแบบเลียนของจริง 1 → 2 (สวย สะอาดตา น่ากิน) · A2 DoD hook จับเอง 2 ครั้ง · C1 prototype-compare สถานที่ใหม่ในต้นแบบ + `setTod`/ธีม · C2 prototype-compare เจ้าของยังไม่แน่ใจ → รอบสอง `r2.js` · C3 verify-app anim-record เลื่อน `Date.now` แทน `setNow` | branch เดียวกัน |
+
+- test ที่ยังล้ม commit ก่อนโค้ด (`9912863`) · แก้ test เดิม 2 ข้อตามของที่เปลี่ยน (แปลงว่าง 4 → 3 · ฉาก 8 → 9) · แก้บั๊กของ test ใหม่ 2 จุดหลัง commit (อ่าน `MKT_VEG` เป็นแถว · คำต้องห้าม いか เจอใน すいか → ตรวจทั้งคำ) ไม่ได้ผ่อนเงื่อนไข · `npm run check` ผ่าน 12 ขั้น (e2e 116 · flows 10 · hooks 51)
+- **ยังไม่ได้ทดสอบ**: iPad Safari จริง (แตะแผงด้วยนิ้ว/Apple Pencil · แถบเวลาบนจอจริง · กล่องคำพูดประโยคยาว) · ภาพอาหารระยะใกล้โหมดมืดในแอปจริง (ดูแค่ในต้นแบบ)
+- branch ต้นแบบ `claude/admiring-mendel-maqhb8-market-a/b/c/r2` อยู่แค่ในเครื่องนี้ ไม่ได้ push (ภาพอยู่ในหน้าเทียบ)
 
 ## ทำแล้ว session 2026-12-01 (`handoff-hooks-check`) · branch `claude/handoff-hooks-check-lkz2sl`
 | เวอร์ชัน | งาน | หลักฐาน |
@@ -49,12 +61,12 @@
 - branch ต้นแบบ 12 อัน (`claude/determined-sagan-ixwfp4-decor-a/b/c` `-shrine-a/b/c` `-shrtap-a/b/c` `-station-a/b/c`) อยู่แค่ในเครื่องเดิม ไม่ได้ push · ภาพอยู่ในหน้าเทียบทุกหน้า
 
 ## รอเจ้าของตัดสิน
-- (ตอบครบแล้ว 2026-12-01: ประโยคประจำที่ออนเซ็นอนุมัติแล้ว · จุดแมวบนแผนที่ ป้าย おんせん ฉาก SVG อนุมัติแล้ว · push branch ใหม่ `claude/handoff-hooks-check-lkz2sl-onsen` แล้วเปิด PR แยก)
+- ไม่มี (ตอบครบ 2026-12-01: ตลาดเช้าแบบ ก + แถบเวลาแบบ ค · ประโยคประจำที่ 8 ประโยค · รายการก่อนจบ session A1 A2 C1–C3 · เปิด PR)
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
 1. ~~**ออนเซ็น**~~ (v201 เสร็จแล้ว รอ push/PR) (แปลงว่างบนเขา): ขายนมอุ่นๆ กับดังโงะ (ย้ายจากหมวดของเดิม · ราคาในแมพถูกกว่าร้านออนไลน์) · ระบบความสกปรกของสัตว์เลี้ยง ไม่ลงโทษ · จ่ายค่าเข้าแช่บ่อด้วยโคบัง แมวทำความสะอาดที่มุมสัตว์เลี้ยง (แปรงขน ผ้าอุ่น) ไม่ลงบ่อร้อน · บ่อแช่เท้าฟรีไม่ช่วยทำความสะอาด (คำตัดสิน 2026-11-24 ใน `docs/PET_PIXEL.md`) · ใช้แตะของในฉากแบบเดียวกับศาลเจ้า/สถานี (ลงทะเบียน `SPOT_UI` + `SPOTS`)
-2. **ตลาดเช้า** (แปลงว่างหน้าสถานี): ขายข้าวโรยปลาโอแห้งกับปลาย่าง · เปิด 5:00–12:00 วัตถุดิบสุ่มรายวันตามฤดู · ห้ามอาหารที่แมวกินไม่ได้ (หอม กระเทียม องุ่น อาหารทะเลดิบ)
-3. ครบ 3 ที่แล้วหมวด "ของเดิม" ไม่เหลืออาหาร (ใช้ `FOOD` ช่อง `map` `me` `mjp` + `kbMapOpen` แบบสถานี)
+2. ~~**ตลาดเช้า**~~ v202 เสร็จแล้ว (branch `claude/admiring-mendel-maqhb8` · FEATURE_MAP 5.5 · คำตัดสินใน `docs/PET_PIXEL.md`)
+3. ~~ครบ 3 ที่แล้วหมวด "ของเดิม" ไม่เหลืออาหาร~~ (มี e2e ตรวจแล้วใน v202) · หัวหมวดของเดิมยังเขียน "อาหารญี่ปุ่นจะย้ายไปแมพ" แม้ย้ายครบแล้ว
 4. **ร้านสะดวกซื้อ**: เปลี่ยนจากปุ่ม "เข้าร้าน" เป็นแตะของในฉากแบบศาลเจ้า/สถานี (เจ้าของตอบ 2026-12-01 "เปลี่ยน แต่ทำหลังออนเซ็น")
 - เริ่มแต่ละที่ด้วย skill `prototype-compare` · ถามคำถามที่เปลี่ยนเนื้อหา (ราคา เวลา) ก่อนด้วย AskUserQuestion
 
@@ -67,7 +79,8 @@
 - ตู้ขายตั๋วในฉากออนเซ็นวาดไว้ข้างทางเข้าแต่แตะไม่ได้
 - ฝุ่นบนขนขึ้นเฉพาะฉากหน้าแรกกับแมวตัวใหญ่ · แมวบนแผนที่และหน้าโปรไฟล์ยังไม่มีฝุ่น
 - ใบเซียมซีมีคำอ่านสองที่ (คำอ่านกำกับตัวใหญ่ + บรรทัดล่าง "だいきち · โชคดีมาก")
-- หมวด "ของเดิม" ในร้านออนไลน์ยังเหลือข้าวโรยปลาโอแห้งกับปลาย่างจนกว่าจะทำตลาดเช้า (งานถัดไปข้อ 2–3)
+- หัวหมวด "ของเดิม" ในร้านออนไลน์ยังเขียน "อาหารญี่ปุ่นจะย้ายไปแมพ" แม้ย้ายครบ 3 ที่แล้ว (v202)
+- แผงผักผลไม้ตลาดเช้ายังซื้อไม่ได้ รอฟีเจอร์ทำอาหาร
 
 ## ทำแล้ว session 2026-11-30 (`great-galileo`) · merged ใน PR #42 #43
 | งาน | ผล |
@@ -204,4 +217,4 @@
 - 404/403/409 ใน console ของ e2e ที่ URL `https://sb.test/` มาจาก Supabase จำลองที่ตั้งใจตอบแบบนั้น
 
 ## ข้อความเริ่ม session ใหม่
-> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) และฟอนต์ (`fc-match "serif:lang=ja"` ต้องเป็น Noto Serif CJK JP) รัน `git fetch origin main` ดูสถานะ PR #46 #47 แล้วถามผมเรื่องที่ค้างก่อนเริ่มตลาดเช้า
+> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` ดูสถานะ PR ของ v202 ตลาดเช้า แล้วถามผมเรื่องที่ค้างก่อนเริ่มร้านสะดวกซื้อแบบแตะของในฉาก
