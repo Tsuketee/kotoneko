@@ -104,6 +104,18 @@ test('ก่อนแก้ js/data/: ต้องมีคำอนุมัต
   turnStart('อนุมัติคำแปลทั้งหมด นำเข้าได้เลย'); assert.strictEqual(gate('js/data/k.js'), null);
   turnStart('ทำ validate:data ยังไม่ต้องแก้ข้อมูล ผมจะเลือกเอง'); assert(asked(gate('js/data/k.js'))); assert.strictEqual(gate('app.js'), null);
 });
+// ---------- ก่อนรันคำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (approval-gate.js · PreToolUse Bash) · เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น ----------
+const dataBash = command => hook('approval-gate.js', { tool_name: 'Bash', tool_input: { command }, cwd: tmp });
+const DATA_WRITE = ["sed -i 's/1/2/' js/data/k.js", 'echo "x" >> js/data/k.js', 'printf x > js/data/k.js', 'printf x | tee js/data/k.js', 'cp /tmp/x.js js/data/k.js',
+  "python3 - <<'EOF'\np='js/data/k.js'; s=open(p).read()\nopen(p,'w').write(s)\nEOF", `node -e "require('fs').writeFileSync('js/data/k.js','x')"`];
+const DATA_READ = ['cat js/data/k.js', 'grep -n K js/data/k.js', 'node --check js/data/k.js', 'sed -n 1,3p js/data/k.js', `python3 -c "print(open('js/data/k.js').read())"`, 'git diff --stat js/data/k.js'];
+test('ก่อนรันคำสั่งเชลล์ที่เขียน js/data/ (sed -i · > · >> · tee · cp · python open(...,"w") · node writeFileSync) โดยข้อความล่าสุดไม่ได้อนุมัติ → ขอให้เจ้าของอนุญาต · คำสั่งที่อ่านอย่างเดียวไม่ถาม · มีคำอนุมัติไม่ถาม', () => {
+  turnStart('ทำต่อเลย');
+  for (const c of DATA_WRITE) { const r = dataBash(c); assert(asked(r), 'ต้องถาม: ' + c); assert.match(r.hookSpecificOutput.permissionDecisionReason, /js\/data/, c); }
+  for (const c of DATA_READ) assert.strictEqual(dataBash(c), null, 'อ่านอย่างเดียว ไม่ต้องถาม: ' + c);
+  turnStart('อนุมัติทั้งหมด ทำตามที่แนะนำเลย');
+  for (const c of DATA_WRITE) assert.strictEqual(dataBash(c), null, 'มีคำอนุมัติแล้ว: ' + c);
+});
 test('ก่อนจบ turn: บอกให้เสนอก่อนแต่ไฟล์เปลี่ยน (แม้แก้ผ่าน Bash) → บล็อก · ไม่เปลี่ยน → จบได้', () => {
   check(true); turnStart('เสนอแผนก่อน ยังไม่ต้องแก้'); assert.strictEqual(stop(), null);
   fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 10;\n'); check(true);
