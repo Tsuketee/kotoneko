@@ -138,12 +138,11 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert((await p.getByTestId('shop-sheet').innerText()).includes('จำได้แม่นครบ 250 ข้อ'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 0);
   await p.getByTestId('shop-sheet-close').click();
-  for (const [c, id] of [['home', 'room:daruma']]) {
-    await cat(p, c); await p.getByTestId('shop-item-' + id).click();
-    assert((await p.getByTestId('shop-sheet').innerText()).includes('เร็วๆ นี้'), id);
-    assert.strictEqual(await p.getByTestId('shop-add').count(), 0, id);
-    await p.getByTestId('shop-sheet-close').click();
-  }
+  // ของแต่งบ้านวาดลงห้องแล้ว (v196) สั่งได้
+  await cat(p, 'home'); await p.getByTestId('shop-item-room:daruma').click();
+  assert(!(await p.getByTestId('shop-sheet').innerText()).includes('เร็วๆ นี้'));
+  assert.strictEqual(await p.getByTestId('shop-add').count(), 1, 'ดารุมะใส่ตะกร้าได้');
+  await p.getByTestId('shop-sheet-close').click();
   // เครื่องประดับส่งด่วน 1 ชม. (+20 โคบัง) แล้วใส่/ถอดที่คลังสะสม
   const q = await open(b, base, { meta: rich(140), clock: T0 });
   await shop(q); await add(q, 'acc', 'acc:bow');
@@ -173,10 +172,10 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   const dlg = p.getByTestId('shop-bag-dialog');
   await dlg.waitFor();
   const txt = await dlg.innerText();
-  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์', 'ลูกบอลกระดิ่ง', 'ไม้ตกแมวขนนก', 'คอนโดแมวไม้']; // ของเล่นวาดในห้องแล้ว (v195) จึงอยู่ในถุง
-  assert(names.every(n => txt.includes(n)) && !txt.includes('สามสี') && !txt.includes('ดารุมะ'), 'รายชื่อเฉพาะของที่สุ่มได้: ' + txt);
-  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/12'));
-  assert.strictEqual(await p.getByTestId('shop-bag-price').innerText(), '150');
+  const names = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ', 'ผ้าพันคอ', 'โบว์', 'ลูกบอลกระดิ่ง', 'ไม้ตกแมวขนนก', 'คอนโดแมวไม้', 'ตุ๊กตาดารุมะ', 'โปสเตอร์ภูเขา', 'ต้นไม้กระถางใหญ่', 'พรมลายคลื่น']; // ของเล่นวาดในห้องแล้ว (v195) จึงอยู่ในถุง
+  assert(names.every(n => txt.includes(n)) && !txt.includes('สามสี'), 'รายชื่อเฉพาะของที่สุ่มได้: ' + txt);
+  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/16'));
+  assert.strictEqual(await p.getByTestId('shop-bag-price').innerText(), '143', 'ค่าเฉลี่ย 16 ชิ้น 2550/16 = 159 ลบ 10% = 143 ต่ำกว่า 150');
   await snap(p, 'bag-ask');
   await p.getByTestId('shop-bag-confirm').click();
   await p.getByTestId('bag-anim').waitFor();
@@ -187,11 +186,11 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   await p.waitForTimeout(600); await snap(p, 'bag-reveal');
   assert.strictEqual(await p.getByTestId('bag-anim').count(), 0, 'อนิเมชันจบแล้วหายไป');
   await p.getByTestId('bag-reveal-close').click();
-  assert.strictEqual(await koban(p), 850);
+  assert.strictEqual(await koban(p), 857);
   const gotId = (await kmeta(p)).kbl.find(r => r[0].startsWith('bag:'))[0].slice(4);
-  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : gotId.startsWith('toy:') ? 'shop-tab-toy' : 'shop-tab-acc').click();
+  await p.getByTestId(gotId.startsWith('coat:') ? 'shop-tab-old' : gotId.startsWith('toy:') ? 'shop-tab-toy' : gotId.startsWith('room:') ? 'shop-tab-home' : 'shop-tab-acc').click();
   assert((await p.getByTestId('shop-item-' + gotId).innerText()).includes('มีแล้ว'));
-  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 12 ชิ้นไม่ซ้ำ แล้วถุงปิด
+  // เปิดจนครบ (ปิดอนิเมชันในระบบ = ข้ามอนิเมชัน) ได้ครบ 16 ชิ้นไม่ซ้ำ แล้วถุงปิด
   const q = await open(b, base, { meta: rich(5000), reduce: true });
   await shop(q);
   const seen = [];
@@ -205,7 +204,7 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   assert((await q.getByTestId('shop-bag-open').innerText()).includes('สะสมครบ'));
   assert(await q.getByTestId('shop-bag-open').isDisabled());
   // เหลือแต่ของ 120 สองชิ้น: ค่าเฉลี่ย 120 ลบ 10% = 108
-  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
+  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:ball', 'toy:wand', 'toy:tower', 'room:daruma', 'room:poster', 'room:plant', 'room:rug'].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
   const r = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...own] } });
   await shop(r); await r.getByTestId('shop-bag-open').click();
   assert.strictEqual(await r.getByTestId('shop-bag-price').innerText(), '108');
@@ -366,7 +365,12 @@ test('ร้านค้า: จอคอมพิวเตอร์ในห้
   assert.strictEqual(await p.locator('[data-testid^="shop-item-toy:"]').count(), 3, 'ของเล่น 3 ชิ้น ไม่มีอุโมงค์');
   assert.strictEqual(await p.getByTestId('shop-item-toy:tunnel').count(), 0);
   await cat(p, 'home');
-  for (const id of ['room:daruma', 'room:poster', 'room:plant', 'room:rug']) assert((await p.getByTestId('shop-item-' + id).innerText()).includes('เร็วๆ นี้'), id);
+  // ของแต่งบ้าน 4 ชิ้นวาดลงห้องแล้ว (v196 · แบบ ข) สั่งได้
+  for (const [id, n, pr] of [['room:daruma', 'ตุ๊กตาดารุมะ', 80], ['room:poster', 'โปสเตอร์ภูเขา', 100], ['room:plant', 'ต้นไม้กระถางใหญ่', 120], ['room:rug', 'พรมลายคลื่น', 150]]) {
+    const tx = await p.getByTestId('shop-item-' + id).innerText();
+    assert(tx.includes(n) && tx.includes(String(pr)) && !tx.includes('เร็วๆ นี้'), tx);
+    assert.strictEqual(await p.getByTestId('ns-add-' + id).count(), 1, 'ปุ่ม + ตะกร้า ' + id);
+  }
   await cat(p, 'acc');
   assert.strictEqual(await p.locator('[data-testid^="shop-item-acc:"]').count(), 2);
   await cat(p, 'old');
@@ -399,5 +403,55 @@ test('ร้านออนไลน์: ของเล่นสั่งได
   await shop(p); await cat(p, 'toy');
   assert((await p.getByTestId('shop-item-toy:tower').innerText()).includes('มีแล้ว'));
   await p.getByTestId('nav-home').click(); await snap(p, 'toys-in-room');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ร้านออนไลน์: ของแต่งบ้านสั่งได้ · ระหว่างส่งยังไม่อยู่ในห้อง · เปิดกล่องแล้ววางในห้องแมวเอง (v196)', async (b, base) => {
+  const p = await open(b, base, { meta: rich(400), clock: T0 });
+  const decor = () => p.evaluate(() => PixelCat._t.decor().slice().sort());
+  await shop(p); await add(p, 'home', 'room:daruma'); await add(p, 'home', 'room:rug'); await pay(p);
+  assert.strictEqual(await koban(p), 400 - 80 - 150, 'จ่ายตอนสั่ง');
+  await p.getByTestId('nav-home').click();
+  assert.deepStrictEqual(await decor(), [], 'ระหว่างส่งยังไม่มีในห้อง');
+  await arrive(p, 4 * 3600e3);
+  await p.getByTestId('parcel-take').click();
+  await p.getByTestId('parcel-open').waitFor({ state: 'detached' });
+  assert.deepStrictEqual(await decor(), ['daruma', 'rug'], 'เปิดกล่องแล้ววางในห้องเลย');
+  await p.reload(); await p.waitForTimeout(300);
+  assert.deepStrictEqual(await decor(), ['daruma', 'rug'], 'เปิดแอปใหม่ยังอยู่');
+  await shop(p); await cat(p, 'home');
+  assert((await p.getByTestId('shop-item-room:rug').innerText()).includes('มีแล้ว'));
+  await p.getByTestId('nav-home').click(); await snap(p, 'decor-in-room');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เจ้าของขอ 2026-11-30 (ส่งภาพแอปช้อปปิ้งเป็นตัวอย่าง · ยืนยัน "ขวาบน"): ไอคอนตะกร้าอยู่มุมขวาบนของจอร้าน (ปลายแถบที่อยู่) มีเลขจำนวนชิ้นติดบนตะกร้า แตะแล้วไปหน้าคำสั่งซื้อ
+test('ร้านออนไลน์: ไอคอนตะกร้ามุมขวาบนแบบแอปช้อปปิ้ง · เลขจำนวนชิ้นติดบนตะกร้า · แตะแล้วไปหน้าคำสั่งซื้อ · แถบซ้ายไม่มีตะกร้าแล้ว (v198)', async (b, base) => {
+  const p = await open(b, base, { meta: rich(400), pet: { energy: 200 }, clock: T0 });
+  await shop(p);
+  const box = id => p.getByTestId(id).boundingBox();
+  const [ic, pc, tab] = [await box('ns-cart-open'), await box('ns-pc'), await box('shop-tab-toy')];
+  assert(ic.x + ic.width >= pc.x + pc.width - 60 && ic.y + ic.height <= tab.y && ic.width >= 44 && ic.height >= 44, 'มุมขวาบน เหนือรายการ แตะง่าย ' + JSON.stringify({ ic, pc, tab }));
+  assert.strictEqual(await p.getByTestId('ns-cart-count').count(), 0, 'ตะกร้าว่างไม่มีเลข');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-label'), 'ตะกร้า ว่าง');
+  assert(!(await p.locator('.nsside').innerText()).includes('ตะกร้า'), 'แถบซ้ายไม่มีปุ่มตะกร้าแล้ว');
+  // ใส่ของ: เลขบนตะกร้าเพิ่มตามจำนวนชิ้น (ชิ้นเดียวกันสองครั้ง = 2)
+  await add(p, 'ffood', 'salmon');
+  assert.strictEqual(await p.getByTestId('ns-cart-count').innerText(), '1');
+  await add(p, 'ffood', 'salmon'); await add(p, 'toy', 'toy:ball');
+  assert.strictEqual(await p.getByTestId('ns-cart-count').innerText(), '3');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-label'), 'ตะกร้า 3 ชิ้น');
+  const bd = await p.getByTestId('ns-cart-count').boundingBox(), ic2 = await box('ns-cart-open');
+  assert(bd.y < ic2.y + ic2.height / 2 && bd.x + bd.width / 2 > ic2.x + ic2.width / 2, 'เลขติดมุมขวาบนของไอคอน ' + JSON.stringify({ bd, ic2 }));
+  await snap(p, 'cart-icon-3');
+  // แตะไอคอน → หน้าคำสั่งซื้อ (ตะกร้า) · ไอคอนยังอยู่ที่เดิม
+  await p.getByTestId('ns-cart-open').click();
+  assert(await p.getByTestId('ns-pay').isVisible(), 'ไปหน้าคำสั่งซื้อ');
+  assert.strictEqual(await p.getByTestId('ns-cart-open').getAttribute('aria-pressed'), 'true');
+  assert.match(await p.locator('.nsurl').innerText(), /cart/);
+  await snap(p, 'cart-icon-open');
+  // สั่งแล้วตะกร้าว่าง เลขหายไป
+  await p.getByTestId('ns-ship-std').click(); await p.getByTestId('ns-pay').click(); await p.getByTestId('ns-track').waitFor();
+  assert.strictEqual(await p.getByTestId('ns-cart-count').count(), 0, 'สั่งแล้วเลขหาย');
   assert.deepStrictEqual(p.errors, []);
 });

@@ -405,13 +405,15 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .kbreg{display:flex;align-items:center;gap:14px;color:var(--ac)}
 
 /* ร้านออนไลน์ (js/netshop.js): จอคอมพิวเตอร์ในห้องแมว · หน้าเว็บย้อนยุค ขอบดำหนา ปุ่มเงา 2px · สีจาก token สองโหมด */
-:root{--pcb:#3a3f4b;--pcb2:#2a2e37;--pcs:#f4f1ea;--pci:#2b2b2b;--pct:#2a5db0;--pcu:#e6e1d3;--pcsd:#ece6d6;--pcy:#ffd84d;--pcg:#7bd88f;--pcl:#111111;--pcmv:#a05a00;--pcmap:#bfe3a8;--pcrd:#8a8a8a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pcb:#15171c;--pcb2:#0b0c0f;--pcs:#26231f;--pci:#efe8dc;--pct:#3a63a8;--pcu:#312d28;--pcsd:#2d2925;--pcy:#a8862a;--pcg:#3e8a55;--pcl:#000000;--pcmv:#f0b25a;--pcmap:#3d5a35;--pcrd:#5a5a5a}}
-:root[data-theme="dark"]{--pcb:#15171c;--pcb2:#0b0c0f;--pcs:#26231f;--pci:#efe8dc;--pct:#3a63a8;--pcu:#312d28;--pcsd:#2d2925;--pcy:#a8862a;--pcg:#3e8a55;--pcl:#000000;--pcmv:#f0b25a;--pcmap:#3d5a35;--pcrd:#5a5a5a}
+:root{--pcbad:#d9503c;--pcbadt:#ffffff;--pcb:#3a3f4b;--pcb2:#2a2e37;--pcs:#f4f1ea;--pci:#2b2b2b;--pct:#2a5db0;--pcu:#e6e1d3;--pcsd:#ece6d6;--pcy:#ffd84d;--pcg:#7bd88f;--pcl:#111111;--pcmv:#a05a00;--pcmap:#bfe3a8;--pcrd:#8a8a8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pcbad:#c8483a;--pcbadt:#ffffff;--pcb:#15171c;--pcb2:#0b0c0f;--pcs:#26231f;--pci:#efe8dc;--pct:#3a63a8;--pcu:#312d28;--pcsd:#2d2925;--pcy:#a8862a;--pcg:#3e8a55;--pcl:#000000;--pcmv:#f0b25a;--pcmap:#3d5a35;--pcrd:#5a5a5a}}
+:root[data-theme="dark"]{--pcbad:#c8483a;--pcbadt:#ffffff;--pcb:#15171c;--pcb2:#0b0c0f;--pcs:#26231f;--pci:#efe8dc;--pct:#3a63a8;--pcu:#312d28;--pcsd:#2d2925;--pcy:#a8862a;--pcg:#3e8a55;--pcl:#000000;--pcmv:#f0b25a;--pcmap:#3d5a35;--pcrd:#5a5a5a}
 .nspc{margin:14px 0 8px;background:var(--pcb);border-radius:18px;padding:14px 14px 28px;box-shadow:0 8px 0 var(--pcb2);position:relative}.nspc::after{content:"";position:absolute;left:50%;bottom:9px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--pcg)}
 .nswin{background:var(--pcs);color:var(--pci);border:3px solid var(--pcl);text-align:left}
 .nstb{display:flex;align-items:center;gap:8px;background:var(--pct);color:#fff;padding:5px 10px;font:700 14px/1.3 ui-monospace,"Noto Sans Thai",monospace}.nstb i{margin-left:auto;display:flex;gap:4px}.nstb i b{width:16px;height:14px;background:var(--pcu);border:2px solid var(--pcl)}
-.nsurl{padding:4px 8px;border-bottom:2px solid var(--pcl);background:var(--pcu);font:12px ui-monospace,monospace}.nsurl span{display:block;background:var(--pcs);border:2px solid var(--pcl);padding:2px 6px}
+.nsurl{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:2px solid var(--pcl);background:var(--pcu);font:12px ui-monospace,monospace}.nsurl span{flex:1;min-width:0;background:var(--pcs);border:2px solid var(--pcl);padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nscart{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid transparent;background:none;color:var(--pci);cursor:pointer;padding:0}.nscart[aria-pressed="true"]{border-color:var(--pcl);background:var(--pcs)}
+.nsbadge{position:absolute;top:1px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--pcbad);color:var(--pcbadt);border:2px solid var(--pcu);font:700 11px/16px system-ui,sans-serif;text-align:center}
 .nsbd{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:520px}
 .nsside{display:flex;flex-direction:column;gap:4px;border-right:2px solid var(--pcl);background:var(--pcsd);padding:8px 6px}.nsside hr{width:100%;border:0;border-top:2px dashed var(--pcl);margin:6px 0}
 .nsside button{min-height:44px;text-align:left;border:2px solid transparent;background:none;color:var(--pci);font:inherit;font-size:14px;padding:6px;display:flex;align-items:center;gap:6px;cursor:pointer}.nsside button.on,.nsside button[aria-pressed="true"]{border-color:var(--pcl);background:var(--pcy);color:#111}.nsside button:disabled{opacity:.5}
@@ -437,11 +439,10 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}}
 :root[data-theme="dark"]{--shsky:#24364a;--shgrass:#2c3a2a;--shgravel:#3a3229;--shred:#c8483a;--shred2:#d8604f;--shwood:#a06d4a;--shwood2:#8a6644;--shpaper:#2f2a24;--shink:#f1e6d6;--shgold:#efc45a;--shwhite:#efe6da;--shline:#1b1512;--shgreen:#4aa078;--shblue:#5f8fda;--shpink:#e58fac}
 .cdl.shr-w{max-width:640px}
-.shr-yard{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(var(--shsky) 0 40%,var(--shgrass) 40% 62%,var(--shgravel) 62%);height:440px}
-.shr-hall{position:absolute;left:28%;top:6%;width:44%;height:50%}.shh1{fill:var(--shwood)}.shh2{fill:var(--shred)}.shh3{fill:var(--shpaper)}.shh4{fill:none;stroke:var(--shwood2);stroke-width:4}
-.shr-hot{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;border:0;background:none;font:inherit;color:var(--fg);cursor:pointer;min-width:44px}
-.shr-hot b{background:var(--card);border:2px solid var(--shwood);border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap;box-shadow:0 2px 0 var(--shwood)}.shr-hot .st{font-size:11.5px;background:color-mix(in srgb,var(--card) 80%,transparent);border-radius:6px;padding:0 4px;white-space:nowrap}
-.shn1{fill:var(--shwhite);stroke:var(--shline);stroke-width:2}.shn2{fill:none;stroke:var(--shline);stroke-width:1.6}.shn3{fill:var(--shred)}.shn4{fill:var(--shgold);stroke:var(--shline);stroke-width:1.5}
+.scq{position:absolute;right:max(8px,1.5%);top:max(8px,2.5%);width:34px;height:34px;border-radius:50%;border:2px solid var(--shwood);background:var(--card);color:var(--fg);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer;z-index:3}
+.sclab{position:absolute;transform:translate(-50%,-100%);font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;padding:3px 9px;border-radius:999px;border:1.5px solid var(--shwood);background:var(--card);color:var(--fg);box-shadow:0 1px 0 var(--shwood);white-space:nowrap;cursor:pointer;z-index:2}
+.scn.px.sclabs .scb.pl{visibility:hidden;opacity:0}
+.sctip{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
 .shb1{fill:var(--shred);stroke:var(--shline);stroke-width:2}.shb2{fill:var(--shred2);stroke:var(--shline);stroke-width:2}.shb3{fill:var(--shwhite);stroke:var(--shline);stroke-width:1.5}.shb4{fill:#fff;font-family:"Noto Serif JP",serif}
 .she1{fill:var(--shwood2);stroke:var(--shwood);stroke-width:3}.she2{fill:none;stroke:var(--shred);stroke-width:3}
 .sho-c{fill:none;stroke:var(--shgold);stroke-width:2}.sho-p{fill:var(--shpaper)}.sho-t{fill:var(--shink);font-family:"Noto Serif JP",serif}
@@ -456,7 +457,32 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .shr-cut{display:grid;place-items:center;align-content:center;gap:10px;background:rgba(20,14,10,.92);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
 .shr-cutc{display:block;width:min(86vw,480px,calc((100vh - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 .shr-cutcap{margin:0;min-height:1.5em;color:#f4ece3;font-size:17px;font-weight:600;text-align:center}.shr-cutsk{color:#f4ece3;opacity:.8;font-size:14px;border:1.5px solid currentColor;border-radius:999px;padding:3px 12px}
-@media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}.shr-yard{height:400px}}
+@media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* แผนที่เมือง: ปุ่มเรียนตามหมวดในกล่องข้อมูลของที่ที่ยังล็อก (js/town.js) */
 .tmcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tmc{min-height:44px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}.tmc b{color:var(--ac);font-variant-numeric:tabular-nums}
+/* ---------- สถานี: ตู้กดตั๋วอาหาร 食券機 (หน้าตาเหมือนตู้จริง · เจ้าของขอ 2026-11-30) · ตู้ตั๋ว · สมุดตราประทับ ---------- */
+:root{--stm:#c9cdd3;--stm2:#e6e9ed;--stmk:#3a3f48;--stkeyt:#2b2b2b;--stlit:#ffe58a;--stglow:rgba(255,214,90,.6);--stink:#2b2b2b;--stphoto:#fffaf0;--stphoto2:#f1d9b8;--stshine:rgba(255,255,255,.4);--stprice:#ffffff;--stled:#5fe07a;--stledoff:#59606a;--stwhy:#b23b30;--stlcd:#1e2a1e;--stlcdt:#8dff8a;--stpaper:#fffdf3;--stperf:#c9b28a;--stcap:#6b7280;--stsp:#d8607e;--stsu:#2f74b8;--stau:#c8552c;--stwi:#4f63a8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--stm:#4a4f58;--stm2:#5a606a;--stmk:#15171c;--stkeyt:#eceff3;--stlit:#e0c25a;--stglow:rgba(224,194,90,.45);--stink:#2b2b2b;--stphoto:#4a4336;--stphoto2:#2a251e;--stshine:rgba(255,255,255,.12);--stprice:#f3efe4;--stled:#4fd06a;--stledoff:#3a3f46;--stwhy:#ff8a80;--stlcd:#0f160f;--stlcdt:#7ef07b;--stpaper:#f3efe4;--stperf:#a8946e;--stcap:#a9b0bb;--stsp:#f08aa4;--stsu:#7fb0e6;--stau:#ef8a5e;--stwi:#9fb0ea}}
+:root[data-theme="dark"]{--stm:#4a4f58;--stm2:#5a606a;--stmk:#15171c;--stkeyt:#eceff3;--stlit:#e0c25a;--stglow:rgba(224,194,90,.45);--stink:#2b2b2b;--stphoto:#4a4336;--stphoto2:#2a251e;--stshine:rgba(255,255,255,.12);--stprice:#f3efe4;--stled:#4fd06a;--stledoff:#3a3f46;--stwhy:#ff8a80;--stlcd:#0f160f;--stlcdt:#7ef07b;--stpaper:#f3efe4;--stperf:#a8946e;--stcap:#a9b0bb;--stsp:#f08aa4;--stsu:#7fb0e6;--stau:#ef8a5e;--stwi:#9fb0ea}
+.sta-mach{display:grid;gap:10px;padding:10px;border-radius:14px;background:linear-gradient(var(--stm2),var(--stm));border:3px solid var(--stmk);box-shadow:inset 0 2px 0 var(--stshine)}
+.sta-sign{text-align:center;font-weight:700;letter-spacing:.35em;padding:5px;border-radius:6px;background:var(--stlit);color:var(--stink);box-shadow:0 0 12px var(--stglow)}
+.sta-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-radius:8px;background:var(--stmk)}
+.sta-key{display:grid;gap:4px;padding:6px;border:0;border-radius:6px;background:var(--stm2);color:var(--stkeyt);font:inherit;text-align:center;cursor:pointer}.sta-key:disabled{opacity:.62;cursor:not-allowed}
+.sta-photo{position:relative;display:grid;place-items:center;height:88px;border-radius:4px;overflow:hidden;border:2px solid var(--stmk);background:radial-gradient(circle at 50% 42%,var(--stphoto) 0,var(--stphoto2) 78%)}
+.sta-fimg{width:72px;height:72px;image-rendering:pixelated}.sta-shine{position:absolute;inset:0;background:linear-gradient(118deg,transparent 38%,var(--stshine) 48%,transparent 58%);pointer-events:none}
+.sta-plate{display:grid;line-height:1.25}.sta-plate b{font-size:13.5px}.sta-plate span{font-size:11.5px;opacity:.8}
+.sta-pbar{display:flex;align-items:center;justify-content:space-between;gap:6px}.sta-price{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:3px;background:var(--stprice);color:var(--stink);font-variant-numeric:tabular-nums;box-shadow:0 1px 0 var(--stmk)}
+.sta-led{width:12px;height:12px;border-radius:50%;background:var(--stledoff);border:1.5px solid var(--stmk)}.sta-led.on{background:var(--stled);box-shadow:0 0 6px var(--stled)}
+.sta-why{font-size:11.5px;color:var(--stwhy);font-weight:600}
+.sta-base{display:flex;align-items:center;justify-content:space-between;gap:10px}.sta-pay{display:flex;align-items:center;gap:8px}
+.sta-lcd{min-width:4.5ch;padding:2px 10px;border-radius:4px;background:var(--stlcd);color:var(--stlcdt);font:700 20px/1.2 ui-monospace,monospace;text-align:right;letter-spacing:.08em}
+.sta-coin{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--stkeyt)}.sta-coin i{width:30px;height:8px;border-radius:4px;background:var(--stmk)}
+.sta-slot{display:grid;place-items:center;min-height:74px;padding:8px;border-radius:6px;background:var(--stmk)}
+.sta-ticket{display:grid;justify-items:center;gap:1px;padding:8px 20px;border:0;border-left:4px dashed var(--stperf);border-right:4px dashed var(--stperf);background:var(--stpaper);color:var(--stink);font:inherit;cursor:pointer;animation:sta-out .45s ease-out}
+.sta-tkh{font-size:11px;letter-spacing:.3em}.sta-tkf{font-size:11px}.sta-cap{font-size:12px;color:var(--stcap)}.sta-ticket .sta-cap{color:var(--stink)}
+@keyframes sta-out{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.sta-ticket{animation:none}}
+.sta-tix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.sta-tix button{display:grid;gap:4px;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}.sta-tix b{font-size:20px}.sta-soon{font-size:12px;color:var(--mute)}
+.sta-book{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;margin:12px 0;max-height:320px;overflow:auto}.sta-book>span{display:grid;place-items:center;aspect-ratio:1;border:1.5px dashed var(--line);border-radius:10px;background:var(--card)}.sta-empty{color:var(--mute);font-size:13px}
+.sta-sea-spring{color:var(--stsp)}.sta-sea-summer{color:var(--stsu)}.sta-sea-autumn{color:var(--stau)}.sta-sea-winter{color:var(--stwi)}
+.sta-sto{fill:none;stroke:currentColor;stroke-width:3}.sta-sti{fill:none;stroke:currentColor;stroke-width:1.2}.sta-stf{fill:currentColor}.sta-stl{fill:none;stroke:currentColor;stroke-width:2}.sta-stt{fill:currentColor;font-weight:700}

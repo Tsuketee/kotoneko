@@ -393,9 +393,11 @@ function sideCat(o){
  const ph=f/WALK_N,LG=run?R.L:walk?[walkLeg(ph-.25,2.2),walkLeg(ph-.75,2.2),walkLeg(ph,1.8),walkLeg(ph-.5,1.8)]:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
  if(bw)LG.forEach((g,i)=>{if(i<2)g[0]=bw*(i?10.4:11.4)}); // ขาหน้าเหยียดไปข้างหน้าเกือบราบกับพื้น
  if(cr&&!run)LG.forEach((g,i)=>{g[0]=i<2?rch*(i?.85:1)+cr*.8:-cr*1.2});
+ if(o.bat)LG[0]=o.bat; // ยกเท้าแตะ (v196): ขาหน้าข้างใกล้ = [ยื่นไปหน้า, ยกจากพื้น, งออุ้งเท้า]
  if(hs){const i=2+(o.hl||0);LG[i]=[-11*hs,4.6*hs,.4*hs];LG[5-i][0]+=.8*hs;LG[0][0]-=.5*hs;LG[1][0]-=.5*hs} // ยืดขาหลัง: ขาข้างหนึ่งเหยียดตรงไปด้านหลัง ปลายเท้าชี้ เห็นอุ้งเท้าชมพู ตัวโน้มไปหน้า // หมอบ: ขาหลังรวบใต้ตัว · ตะปบ: ขาหน้ายื่นไปข้างหน้า
  const legs=[[31.4+e*.5,1.5,0],[28.6+e*.5,-1,1],[16.4+hip+bw*.6,bw?.9:1.45,0],[13.6+hip-bw*.6,-1,1]].map( // ยืดตัว: ขาหลังกางออกนิดหน่อยให้เห็นทั้งสองข้าง และขาใกล้อยู่ใต้ต้นขา (z ต่ำกว่า haunch) โผล่ออกมาใต้สะโพกแบบขาแมวจริง ไม่เป็นแถบแปะทับสะโพก (เจ้าของบอก 2026-11-20 ขาดูแปลก/ไม่เท่ากัน)
  ([sx,z,dim],i)=>sideLeg(sx,LG[i][0],LG[i][1],LG[i][2],z,dim,by+(i<2?bw*3.4+sc:rb),i<2?by+bw*3.4+sc:by-bw*3.6,i<2?1-bw*.25:1,i<2?0:bw));
+ if(o.bat)legs[0].z=2.4; // เท้าที่ยกอยู่หน้าอกและคาง (ใกล้กล้องกว่าหัว)
  // หาง: ยืน/เดินตั้งโค้งปลายแกว่งช้าๆ · วิ่งพองฟู (แมวตื่นเต้น) ชี้ไปด้านหลังเฉียงขึ้น
  const fl=IDLE==='flick'?1:0,tb=11.6+hip*1.2;let tl;const ty=by+rb; // หางยกตามสะโพก
  if(run){const s2=[0,.6,1,.6,0,-.4][f],lag=(RUN[(f+5)%6].by-by)*.9; // หางพองสะบัดตามหลังตัว: ตัวขึ้น ปลายหางยังค้างต่ำกว่าหนึ่งจังหวะ
@@ -556,6 +558,9 @@ const PNC=[{e:1.2,by:-2,L:[[3,5.6,.2],[2.2,5.8,.2],[-1.6,2.4,0],[-.8,2.8,.2]]},{
 Object.assign(POSES,{crouchR:f=>sideCat({dir:1,f,cr:1,wig:[0,1,0,-1][f],tf:f%2,wide:1}),crouchL:f=>sideCat({dir:-1,f,cr:1,wig:[0,1,0,-1][f],tf:f%2,wide:1}),
  pounceR:f=>sideCat({dir:1,f,mode:'run',R:PNC[f],wide:1}),pounceL:f=>sideCat({dir:-1,f,mode:'run',R:PNC[f],wide:1}),
  pinR:f=>sideCat({dir:1,f,cr:.85,reach:6.4,tf:f,wide:1}),pinL:f=>sideCat({dir:-1,f,cr:.85,reach:6.4,tf:f,wide:1})});
+// ยกเท้าแตะ (v196 · แตะดารุมะ): หมอบ ยกเท้าหน้าข้างใกล้ขึ้นงออุ้งเท้า (เฟรม 0) แล้วเหยียดไปแตะของตรงหน้า (เฟรม 1)
+const BAT=[[5,5.6,.9],[11,2.6,.1]];
+Object.assign(POSES,{batR:f=>sideCat({dir:1,f,cr:.8,bat:BAT[f],tf:f,wide:1}),batL:f=>sideCat({dir:-1,f,cr:.8,bat:BAT[f],tf:f,wide:1})});
 // ท่ากระโดดขึ้นที่สูง (v195 · เจ้าของสั่ง 2026-11-30: ตัวเอียงขึ้น ขาหน้าเอื้อมไปที่ขอบชั้น) หมุนรูปทรงท่ากระโจนเดิมทั้งตัว ไม่วาดทรงแมวใหม่
 // หัว หูไกล โบว์ และตา หมุนกลับ hk ส่วนรอบคอ (nx,ny) หน้าจึงเงยขึ้นนิดเดียว ไม่เอียงตามตัว · LEAP = [มุม, จุดหมุน x y, เลื่อน x y, hk, คอ x y] ต่อเฟรม: ถีบตัว · ลอยเอื้อม · ขาหน้าแตะขอบ
 const rotPose=(p,deg,px,py,tx,ty,hk,nx,ny)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),b=-a*hk,cb=Math.cos(b),sb=Math.sin(b);
@@ -610,6 +615,8 @@ const INFO=[['sit','นั่งรอ','สะโพกกลม ขาหน�
  ['pounceL','กระโจน (ซ้าย)','เหมือนกระโจนหันขวา กลับรูปทรง',[150,270]],
  ['pinR','ตะปบ (ขวา)','ลงพื้นหมอบ ขาหน้าเหยียดกดพื้น หัวก้มดูใต้อุ้งเท้า',[350,350]],
  ['pinL','ตะปบ (ซ้าย)','เหมือนตะปบหันขวา กลับรูปทรง',[350,350]],
+ ['batR','ยกเท้าแตะ (ขวา)','หมอบ ยกเท้าหน้าข้างใกล้งออุ้งเท้า แล้วเหยียดไปแตะของตรงหน้า (แตะดารุมะ)',[260,380]],
+ ['batL','ยกเท้าแตะ (ซ้าย)','เหมือนยกเท้าแตะหันขวา กลับรูปทรง',[260,380]],
  ['leapUpR','กระโดดขึ้นที่สูง (ขวา)','ถีบขาหลัง ตัวเอียงขึ้น ขาหน้าเอื้อมไปที่ขอบชั้น แล้วขาหน้าแตะขอบ (ขึ้นคอนโดแมว v195) หน้าเงยขึ้นนิดเดียว',[100,300,200]],
  ['leapUpL','กระโดดขึ้นที่สูง (ซ้าย)','เหมือนกระโดดขึ้นหันขวา กลับรูปทรง',[100,300,200]],
  ['lash','รำคาญ ขั้น 2','หูลู่ไปข้างหลัง คิ้วขมวด หางฟาดกว้างและเร็วจนกระทบพื้น (เตือนก่อนเดินหนี ไม่ขู่ ไม่โก่งหลัง)',[90,80,130,80]]];
@@ -638,12 +645,14 @@ function idleAt(o,now){const ok=IDLE_FOR[o.k];if(!ok||!playing)return null;const
  return null}
 const frameAt=(dur,t)=>{const T=dur.reduce((a,b)=>a+b,0);t%=T;for(let i=0;i<dur.length;i++){if(t<dur[i])return i;t-=dur[i]}return 0};
 const SW=160,SH=90,FLOOR=85,CY=FLOOR-44,XMIN=-2,XMAX=SW-46,CUSH=12,GAIT={walk:{v:12,step:WALK_STEP,n:WALK_N},run:{v:84,step:RUN_STEP,n:RUN.length}}; // step: ระยะต่อเฟรม (เดิน = ระยะที่เท้าบนพื้นถอย เท้าจึงไม่ไถล)
-const SCOL={light:{toyB:'#e58f7d',toyB2:'#c86f5e',toyBH:'#f9cdc2',bell:'#f2c94c',bell2:'#b8892a',rope:'#dcc7a2',rope2:'#bfa47a',felt:'#efe2cc',felt2:'#d6c3a5',hole:'#3d5670',fea1:'#f28b82',fea2:'#fbbc5c',fea3:'#8fc9dc',feaH:'#fff6ea',stick:'#8a6446',stick2:'#b48a62',spring:'#9aa3ad',tw:'#e9cf9f',tw2:'#cfab76', // ของเล่นในห้อง (v195)
+const SCOL={light:{darR:'#d9493a',darR2:'#a8322a',darRH:'#f07c69',darF:'#fff6ea',darF2:'#ecdcc6',darG:'#e8b04a',darInk:'#2c2830',pP:'#fdf6e8',pSky:'#bfe0f2',pSky2:'#e4f3fa',pSun:'#e8604c',pMtn:'#4a6a9a',pMtn2:'#36507a',pSnow:'#ffffff',pHill:'#86b96f',pHill2:'#65985a',pTape:'rgba(255,255,255,.7)',rug:'#f3e8d2',rugW:'#4f78a8',rugW2:'#8fb2d4',rugB:'#36597f',rugF:'#e6d6b8',snP:'#3f5f8a',snP2:'#2e4a6e',snP3:'#6f8fb5',snk:'#5f8f4f',snk2:'#3f6b3a',snkE:'#d8d27a', // ของแต่งบ้าน (v196)
+  toyB:'#e58f7d',toyB2:'#c86f5e',toyBH:'#f9cdc2',bell:'#f2c94c',bell2:'#b8892a',rope:'#dcc7a2',rope2:'#bfa47a',felt:'#efe2cc',felt2:'#d6c3a5',hole:'#3d5670',fea1:'#f28b82',fea2:'#fbbc5c',fea3:'#8fc9dc',feaH:'#fff6ea',stick:'#8a6446',stick2:'#b48a62',spring:'#9aa3ad',tw:'#e9cf9f',tw2:'#cfab76', // ของเล่นในห้อง (v195)
   fj:'#a9bfd6',fjs:'#f6f9fc',paper:'#fbf1df',lit:null,trunk:'#9a7250',clk:'#fffaf0',hand:'#4f372b',bob:'#e8b04a',glass:'#f3e3cc',wall:'#fff3e3',wall2:'#fbe7cf',trim:'#e5c9a8',floor:'#efd6b5',floor2:'#e4c6a0',seam:'#d8b68e',sky:'#cfe9f7',sky2:'#e8f6fc',frame:'#c49a73',frame2:'#a97e58',cloud:'#ffffff',cloud2:'#d5e2ee',
   cush:'#f3a8a0',cush2:'#de8a83',cush3:'#fbc9c2',pot:'#dd9264',pot2:'#bf744b',pot3:'#efb08a',leaf:'#86b96f',leaf2:'#65985a',leaf3:'#a8d48f',line:'#7a5a43',shade:'rgba(90,58,38,.14)',moon:null,
   cork:'#dcb98f',cork2:'#c9a277',note:'#fffaf0',note2:'#fde9a6',note3:'#d6ebf6',ink:'#c7b196',shin:'#8a6446',b1:'#e58f7d',b2:'#7ea9cd',b3:'#ebc66b',b4:'#93bf8c',b5:'#b89acb',spine:'rgba(255,255,255,.38)',mk:'#fffaf2',
   hill:'#b9d9c3',house:'#f2e3d0',roof:'#cf8f72',lwin:null,cur:'#f6cdbd',cur2:'#e6b09d',cur3:'#d98f7c',bird:'#ffffff',bird2:'#e1e6ec',bird4:'#2c2830',bird5:'#b3bdc9',bird6:'#d9a49c',eye:'#1b181e',glare:'rgba(255,255,255,.45)',fshd:'rgba(60,70,90,.10)',curH:'#fde4d9',trunk2:'#b88f6a',leaf4:'#4c7c45',soil:'#6b4a35',pilP:'#f6f1e8',pilP2:'#d8cfc1',box:'#d6a868',box2:'#b4884f',box3:'#ebc98f',box4:'#7d5a35',tape:'#efe3c6'},
- dark:{toyB:'#8f5a4f',toyB2:'#71463d',toyBH:'#b07a6c',bell:'#b8953e',bell2:'#7d6224',rope:'#8a7a60',rope2:'#6d5f49',felt:'#8a8072',felt2:'#6f6659',hole:'#1d2833',fea1:'#a8625c',fea2:'#ab8445',fea3:'#5f8996',feaH:'#cbbfae',stick:'#4f3a2b',stick2:'#7d604a',spring:'#6a7078',tw:'#9a8466',tw2:'#7a6750',
+ dark:{darR:'#8f3a32',darR2:'#6a2a25',darRH:'#a85448',darF:'#cfc6b8',darF2:'#a89e90',darG:'#a8853a',darInk:'#1b181e',pP:'#6a6052',pSky:'#2e3f5c',pSky2:'#3a4d6e',pSun:'#9a4a3e',pMtn:'#26344d',pMtn2:'#1c2639',pSnow:'#a9b3c2',pHill:'#3f5a3a',pHill2:'#33492f',pTape:'rgba(255,255,255,.18)',rug:'#5a5045',rugW:'#2e4460',rugW2:'#45607f',rugB:'#22344a',rugF:'#4d443a',snP:'#2a3a52',snP2:'#1f2c3e',snP3:'#3d5170',snk:'#3f6136',snk2:'#2c4628',snkE:'#8a8650',
+  toyB:'#8f5a4f',toyB2:'#71463d',toyBH:'#b07a6c',bell:'#b8953e',bell2:'#7d6224',rope:'#8a7a60',rope2:'#6d5f49',felt:'#8a8072',felt2:'#6f6659',hole:'#1d2833',fea1:'#a8625c',fea2:'#ab8445',fea3:'#5f8996',feaH:'#cbbfae',stick:'#4f3a2b',stick2:'#7d604a',spring:'#6a7078',tw:'#9a8466',tw2:'#7a6750',
   fj:'#34435c',fjs:'#8d9bb0',paper:'#6a5a4a',lit:'#ffd98a',trunk:'#6b5040',clk:'#d9ccb4',hand:'#2e221c',bob:'#b88a3a',glass:'#3a2f27',wall:'#2c2520',wall2:'#27211c',trim:'#3d332b',floor:'#3a3029',floor2:'#342a23',seam:'#2a221c',sky:'#1e2b47',sky2:'#273860',frame:'#7d604a',frame2:'#634a37',cloud:null,
   cush:'#a6625c',cush2:'#864d48',cush3:'#bd7a73',pot:'#9a6544',pot2:'#7b4f34',pot3:'#b07a57',leaf:'#5f8c52',leaf2:'#4a7040',leaf3:'#79a868',line:'#b8987a',shade:'rgba(0,0,0,.3)',moon:'#f4e4a6',
   cork:'#5d4835',cork2:'#4f3d2d',note:'#7a6e60',note2:'#7f6f45',note3:'#5b6a74',ink:'#544638',shin:'#3f2f24',b1:'#8f5a4f',b2:'#4f6a82',b3:'#8f7a45',b4:'#5d7a58',b5:'#6e5d7c',spine:'rgba(255,255,255,.12)',mk:'#cfc6b8',
@@ -677,19 +686,25 @@ let SNOWF=null;const SNOWP={11:.35,0:.5,1:.45},
 // PARCEL = มีกล่องพัสดุจากร้านออนไลน์ที่ส่งถึงแล้ว (js/netshop.js nsSync → PixelCat.parcel) วางกล่องในห้องทุกวันจนกว่าจะเปิด
 let BOXF=null,PARCEL=false;const BOXP=.4,BOX={x0:58,x1:86,top:74,cx:48,dy:6},
  boxDay=(ms=NOW??Date.now())=>{if(BOXF!=null)return BOXF;const d=new Date(ms);let h=(d.getFullYear()*389+d.getMonth()*37+d.getDate()*7+3)*2246822519>>>0;h^=h>>>13;h=Math.imul(h,3266489917)>>>0;h^=h>>>16;return(h>>>0)/4294967296<BOXP},
- boxOn=()=>PLACE==='room'&&(PARCEL||boxDay()),bkey=()=>(boxOn()?'|box':'')+(PLACE==='room'&&TOYS.has('tower')?'|tower':''); // bkey ต่อท้ายรหัสแคชของฉาก (คอนโดอยู่ในภาพฉากหลัง)
+ boxOn=()=>PLACE==='room'&&(PARCEL||boxDay()),bkey=()=>(boxOn()?'|box':'')+(PLACE==='room'&&TOYS.has('tower')?'|tower':'')+(PLACE==='room'?[...DECOR].filter(k=>k!=='daruma').sort().map(k=>'|'+k).join(''):''); // bkey ต่อท้ายรหัสแคชของฉาก (คอนโด พรม ต้นไม้ โปสเตอร์อยู่ในภาพฉากหลัง)
 // ของเล่นในห้อง (v195 · เจ้าของเลือกแบบ ก ชิดผนัง 2026-11-30 · docs/PET_PIXEL.md): TOYS = ของที่เปิดกล่องแล้ว (js/netshop.js nsSync → PixelCat.toys)
 // คอนโดมุมซ้ายหลังเบาะ ชั้นบนสูง top จากฐาน b ตรง x = cx · ไม้ตกแมวตั้งพื้นข้างโคม ก้านโค้งไปทางซ้าย ปลายขนนกที่ fx · ลูกบอลกลิ้งบนพื้นแนวเดินของแมว
 let TOYS=new Set();const TOY={tower:{x:0,b:77,top:34,cx:21},wand:{x:60,b:77,dir:-1,fx:51},ball:{x:80,b:84}},toyOn=k=>PLACE==='room'&&TOYS.has(k),
- BALL={x:TOY.ball.x,v:0,roll:0},WAND={amp:0,ph:0,pull:0},BALL_V=34,BALL_A=26; // ลูกบอลโดนตะปบ: ออกตัว 34 px/วิ ช้าลง 26 px/วิ² (กลิ้งราว 22 px ใน 1.3 วิ)
+ BALL={x:TOY.ball.x,v:0,roll:0},WAND={amp:0,ph:0,pull:0},BALL_V=34,BALL_A=26;
+// ของแต่งบ้าน (v196 · เจ้าของเลือกแบบ ข 2026-11-30 · docs/PET_PIXEL.md): DECOR = ของที่เปิดกล่องแล้ว (js/netshop.js nsSync → PixelCat.decor) · พรม ต้นไม้ โปสเตอร์อยู่ในภาพฉากหลัง ดารุมะวาดทุกเฟรม
+// ดารุมะ (ตุ๊กตาล้มลุก) แกว่งรอบละ 0.55 วิ หน่วงจนนิ่งในราว 2 วิ · แมวแตะ = ความเร็วเชิงมุมเริ่ม 4.6 rad/วิ (เอียงสุดราว 18°) · ลูกบอลชน = 6% ของความเร็วลูกบอล
+let DECOR=new Set();const DEC={rug:{x0:88,x1:140,y0:77,y1:90},plant:{x:83,b:77},poster:{x:4,y:6,w:22,h:17},daruma:{x:134,b:86,h:12}},decorOn=k=>PLACE==='room'&&DECOR.has(k),
+ DARU={a:0,v:0},DARU_W=2*Math.PI/.55,DARU_Z=.153,DARU_KICK=4.6; // ลูกบอลโดนตะปบ: ออกตัว 34 px/วิ ช้าลง 26 px/วิ² (กลิ้งราว 22 px ใน 1.3 วิ)
 // ลอยตัวตามแรงโน้มถ่วง (เจ้าของบอก 2026-11-30: กระโจนลอยค้างนานไป ต้องถูกหลักฟิสิกส์): 1 px ≈ 0.8 ซม. (แมวนั่งสูง 38 px ≈ 30 ซม.)
 // airT = วินาทีจากเส้นเท้า y0 ขึ้นถึงจุดสูงสุด peak แล้วลงที่ y1 · arcY = เส้นเท้าตอนเวลา u (0–1) เป็นพาราโบลาเดียว
 const PXM=.008,airT=(y0,y1,peak)=>Math.sqrt(2*(y0-peak)*PXM/9.8)+Math.sqrt(2*(y1-peak)*PXM/9.8),
  arcY=(y0,y1,peak,u)=>{const a=Math.sqrt(y0-peak),b=Math.sqrt(y1-peak),ua=a/(a+b);return u<=ua?peak+(y0-peak)*((ua-u)/ua)**2:peak+(y1-peak)*((u-ua)/(1-ua))**2};
 function toyStep(dt){if(BALL.v){const s=dt/1000,v=BALL.v,nv=Math.sign(v)*Math.max(0,Math.abs(v)-BALL_A*s),dx=(v+nv)/2*s;BALL.x+=dx;BALL.roll+=Math.abs(dx)/2;BALL.v=nv; // กลิ้งช้าลงเรื่อยๆ ชนขอบห้องแล้วเด้งกลับครึ่งหนึ่ง
-  if(BALL.x<8||BALL.x>136){BALL.x=clamp(BALL.x,8,136);BALL.v=-BALL.v*.5}}
+  const R=decorOn('daruma')?DEC.daruma.x-9:136;if(BALL.x<8||BALL.x>R){if(BALL.x>R&&decorOn('daruma'))DARU.v+=BALL.v*.06;BALL.x=clamp(BALL.x,8,R);BALL.v=-BALL.v*.5}}
+ if(DARU.a||DARU.v){for(let r=dt;r>0;r-=5){const h=Math.min(5,r)/1000;DARU.v+=(-DARU_W*DARU_W*DARU.a-2*DARU_Z*DARU_W*DARU.v)*h;DARU.a+=DARU.v*h} // หมุนกลับตั้งตรงแบบสปริงมีแรงหน่วง
+  if(Math.abs(DARU.a)<.002&&Math.abs(DARU.v)<.01){DARU.a=0;DARU.v=0}}
  if(WAND.amp>.01){WAND.ph+=dt/1000*2*Math.PI*1.6;WAND.amp*=Math.exp(-dt/1400)}else WAND.amp=0}
-const toyA=()=>({ball:toyOn('ball')?{x:BALL.x,b:TOY.ball.b,roll:Math.floor(BALL.roll)}:null,wand:toyOn('wand')?{...TOY.wand,sw:WAND.amp*Math.sin(WAND.ph),pull:WAND.pull}:null});
+const toyA=()=>({ball:toyOn('ball')?{x:BALL.x,b:TOY.ball.b,roll:Math.floor(BALL.roll)}:null,wand:toyOn('wand')?{...TOY.wand,sw:WAND.amp*Math.sin(WAND.ph),pull:WAND.pull}:null,dar:decorOn('daruma')?{...DEC.daruma,a:DARU.a}:null});
 // ของที่ตกลงมาตามฤดู: กลีบซากุระ ใบเมเปิล หิมะ · เส้นทางคิดจากนาฬิกาฉากล้วน (ไม่เก็บสถานะ เปิดกี่ครั้งก็ตรงกัน) · ปิดแอนิเมชัน = ไม่มี
 // R = [x, y, กว้าง, สูง] ช่วงที่ตก · ok(x,y) = วาดเฉพาะจุดที่ผ่าน (หน้าต่าง: เฉพาะพิกเซลที่เป็นฟ้า ไม่ทับกรอบ ม่าน เมฆ)
 const FALLC={spring:[['#f7c4d2','#ec9fb5'],['#b98399','#9c6a80']],autumn:[['#e8735a','#c9533f','#f0a05a'],['#93473a','#76382e','#a0663e']],winter:[['#ffffff','#eef3f8'],['#dde5f0','#b8c4d6']]};
@@ -806,7 +821,7 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, rng, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 7 สถานที่อยู่ js/scenes.js
+const { RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, rng, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 7 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น · v117)
 const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive,tick:roomTick,over:roomLight,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,far:gardenFar,air:clouds,mid:gardenMid,bg:gardenBg,live:gardenLive,fg:gardenFg,front:gardenFront,tick:gardenTick,bed:null,poi:[18,30,72,88,98,122,128]},
@@ -842,7 +857,7 @@ function goTo(tx,then,run=false){if(cat.on){const a=[tx,then,run];return toyDown
  cat.bs=0;cat.target=Math.round(clamp(tx,XMIN,XMAX));cat.then=then;cat.run=run;if(cat.target===Math.round(cat.x)){cat.x=cat.target;cat.str=0;arrive();return}cat.dir=cat.target>cat.x?1:-1;setMode('turnOut',run?120:260)}
 // วิ่งดีด: วิ่งไปเกือบสุดอีกฝั่งของห้อง แล้ววิ่งกลับมาครึ่งทาง
 function zoom(){const far=cat.x<(XMIN+XMAX)/2?XMAX-rr(0,8):XMIN+rr(0,8);goTo(far,'zoom2',true)}
-function arrive(){if(cat.then==='ball'||cat.then==='wand'||cat.then==='tower')return toyArrive();if(cat.then==='zoom2'){cat.then='sit';const tx=(XMIN+XMAX)/2+rr(-20,20);cat.target=Math.round(tx);cat.dir=cat.target>cat.x?1:-1;setMode('skid',220);return}
+function arrive(){if(cat.then==='ball'||cat.then==='wand'||cat.then==='tower'||cat.then==='daruma')return toyArrive();if(cat.then==='zoom2'){cat.then='sit';const tx=(XMIN+XMAX)/2+rr(-20,20);cat.target=Math.round(tx);cat.dir=cat.target>cat.x?1:-1;setMode('skid',220);return}
  if(cat.then==='beg'){cat.then='sit';cat.beg=1;cat.pose='curious';setMode('pose',1300);return say([['ニャー',1200],['ゴロゴロ…',1800]])} // ขออาหาร: เงยหน้ามองแล้วร้อง จากนั้นถูหัวคราง (pose จบ → pet)
  if(cat.then==='greet'){cat.then='sit';const g=cat.greet||1;act('happy',g>1?2800:1600);say(g>1?[['ニャー！ ニャー！',1300],['ゴロゴロ…',1700]]:[['ニャッ♪',1500]]);return}
  if(cat.then==='come'){cat.then='sit';return setMode('sit',rr(5000,9000))} // มานั่งใกล้ๆ แล้วอยู่นานหน่อย
@@ -950,7 +965,7 @@ function sceneW(){const E=env(),o={};if(PLACE==='garden'){const b=bflyAt(E);if(b
  if(PLACE==='room'&&E.P&&E.td!=='night')o.bask=E.td==='day'?(dayPart()==='noon'?16:10):5;
  if(boxOn()){if(BOX_SEEN!==boxKey())o.boxsniff=14;else o.box=dayPart()==='noon'||dayPart()==='night'?8:6}
  if(PLACE==='room'&&E.P&&!cat.on){const dp=dayPart(),h=(PS.w||{}).hunt??1,tw=dp==='tw'?1.5:dp==='night'?.5:1; // ของเล่น (v195): เล่นไล่จับคึกสุดเช้า/เย็น นิสัยชอบล่าเล่นบ่อย · ขึ้นคอนโดไปนั่ง/นอนที่สูงบ่อยตอนเที่ยงและกลางคืน
-  if(toyOn('ball'))o.ball=5*h*tw;if(toyOn('wand'))o.wand=4*h*tw;if(toyOn('tower'))o.tower=dp==='noon'||dp==='night'?6:4}
+  if(toyOn('ball'))o.ball=5*h*tw;if(toyOn('wand'))o.wand=4*h*tw;if(toyOn('tower'))o.tower=dp==='noon'||dp==='night'?6:4;if(decorOn('daruma'))o.daruma=3*h*tw}
  return o} // กล่องใหม่วันนี้: ไปดมก่อน แล้วค่อยมุด
 function hunt(){const b=bflyAt(env());if(!b||b.x>SW-6){return setMode('sit',rr(2500,4000))}const c=cat.x+24,d=b.x>c?1:-1;
  let T=clamp(d>0?b.x-62:b.x+14,XMIN,XMAX); // จุดซุ่ม: หัวห่างผีเสื้อราว 18 px (หันขวาหัวอยู่ที่ x+44 หันซ้ายที่ x+4)
@@ -971,7 +986,7 @@ function decide(){if(cat.on)return topDecide();const wy=wary(),pw=PLW[PLACE]||{}
   if(k==='come')return goTo((XMIN+XMAX)/2+rr(-10,10),'come');
   if(k==='bed'&&SCN().bed!=null)return goTo(SCN().bed,'sleep');if(k==='nap'||k==='bed')return setMode('nap',rr(8000,14000));if(k==='zoom')return zoom();if(k==='groom')return groom();
   if(k==='watch'){cat.pose='curious';return setMode('pose',rr(3000,6000))}
-  if(k==='ball'||k==='wand'||k==='tower')return toyGo(k);
+  if(k==='ball'||k==='wand'||k==='tower')return toyGo(k);if(k==='daruma')return daruGo();
   if(k==='hunt')return hunt();if(k==='bask')return goTo(baskX(),'bask');if(k==='sniff')return sniffGo();
   if(k==='boxsniff'){cat.sbx=1;return sniffGo([BOX.x0,BOX.x1])}if(k==='box')return goTo(BOX.cx,'box');
   if(k==='walk'){if(Math.random()<Math.max(pk('hide',0),.35*wy))return goTo(XMAX-rr(0,6),'sit'); // ขี้อาย/ที่ไม่คุ้น: ไปแอบหลังของฉากหน้าฝั่งขวา (กระถาง พุ่มไม้ โต๊ะ เสา) โผล่แค่หัว
@@ -986,7 +1001,11 @@ function nextSq(){const q=cat.sq[++cat.sqI];if(!q){const e=cat.sqEnd;cat.sq=null
 function toyGo(k){cat.str=0;if(k==='ball'){const bx=Math.round(BALL.x),d=bx-61>=XMIN?1:-1,XL=d>0?bx-47:bx-1;cat.tb={d,XL};return goTo(XL-d*14,'ball')}
  if(k==='wand'){const XL=TOY.wand.fx-44;cat.tb={d:1,XL};return goTo(XL-10,'wand')}
  if(k==='tower'&&!cat.on)return goTo(TOY.tower.cx+2,'tower');setMode('sit',rr(2500,5000))}
+// แตะดารุมะ (v196): ไปหมอบหน้าดารุมะ ปลายเท้าที่เหยียดแตะขอบซ้ายของดารุมะพอดี
+function daruGo(){cat.str=0;return goTo(DEC.daruma.x-48,'daruma')}
 function toyArrive(){const k=cat.then,F=FLOOR;cat.then='sit';
+ if(k==='daruma'){cat.dir=1; // หมอบเล็ง → ยกเท้างออุ้งเท้า → เหยียดแตะ ดารุมะเอนแล้วโยกกลับ → หมอบมองตาม
+  return play([{d:rr(900,1400),k:'crouchR'},{d:260,k:'batR',f:0},{d:380,k:'batR',f:1,go:()=>{DARU.v+=DARU_KICK;if(!talking())say([['コロン',800]])}},{d:1500,k:'crouchR',f:0}],()=>setMode('turnIn',260))}
  if(k==='ball'){const{d,XL}=cat.tb,D=d>0?'R':'L',pk=F-5;cat.dir=d; // หมอบซุ่มก้นส่าย → ถีบ → ลอย 5 px → ตะปบโดน ลูกบอลกลิ้งออกไป → หมอบมองตาม
   return play([{d:rr(1300,1800),k:'crouch'+D},{d:100,k:'pounce'+D,f:0,x1:cat.x+d*2},{d:airT(F,F,pk)*1000,k:'pounce'+D,f:1,x1:XL,y1:F,pk},
    {d:1300,k:'pin'+D,go:()=>{BALL.v=d*BALL_V;if(!talking())say([['チリン♪',900]])}},{d:900,k:'crouch'+D}],()=>setMode('turnIn',260))}
@@ -1041,6 +1060,10 @@ const CALM={sit:1,pose:1,shy:1,groom:1,wake:1,loaf:1,curl:1,nap:1,pet:1,notice:1
 const TAPW={head:1,body:1.5,tail:2.5,belly:2,sleep:.5,move:.5},TOL=[3.5,5,6.5],TOL_DECAY=.2,TOLK=[1,1,1.15,1.3],SHYP=[0,.4,.15,0]; // SHYP = โอกาสเขินแทนถูกลูบ ตามร่าง (ยังไม่สนิทเขินบ่อย)
 cat.tol=0;cat.cool=0;cat.lv=0;
 // โซนจากจุดที่แตะ (พิกัดฉาก): ท่านั่งหันหน้า หัว = ครึ่งบน · หาง = ขอบขวา · ที่เหลือ = ตัว · ท่าโชว์พุง หัวอยู่ซ้าย
+// ของที่แตะได้ในฉาก (ศาลเจ้า แบบ ค 2026-11-30): กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก · แมวบังของ = แตะแมว (ในกรอบตัวแมวคืนค่า null)
+const SPOTS={shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[34,46,42,34],tix:[77,51,17,29],stamp:[129,58,17,22]}};
+function spotAt(x,y){const S=SPOTS[PLACE];if(!S)return null;const X=Math.round(cat.x),Y=CY-Math.round(cat.ey||0);if(x>=X+4&&x<=X+44&&y>=Y+4&&y<=Y+46)return null;
+ for(const id in S){const[rx,ry,rw,rh]=S[id];if(x>=rx&&x<rx+rw&&y>=ry&&y<ry+rh)return id}return null}
 function zoneAt(x,y){const sx=x-Math.round(cat.x),sy=y-CY+Math.round(cat.ey||0),m=cat.mode;if(SLEEPM[m])return'sleep';if(!CALM[m])return'move';
  if(cat.k==='belly'||cat.k==='bask')return sx<20?'head':'belly';if(sy<31&&Math.abs(sx-24)<15)return'head';return sx>=37?'tail':'body'}
 const tolLv=()=>{const t=pk('tol'),k=(TOLK[S.stage]||1)*(Array.isArray(t)?t[S.stage-1]:t);return cat.tol>=TOL[2]*k?3:cat.tol>=TOL[1]*k?2:cat.tol>=TOL[0]*k?1:0};
@@ -1073,7 +1096,7 @@ function leave(){say([['ぷいっ',1300]]);cat.lv=0;cat.pend=null;
 // แมวกะพริบตาช้าตอบเมื่อคนกะพริบตาช้าใส่ และเดินเข้าหาคนแปลกหน้าที่ทำแบบนี้มากขึ้น (Humphrey et al. 2020 หลักฐานแข็ง)
 // ในแอป: กดค้างที่หัวแมว ~0.65 วิ (ผู้ใช้ "กะพริบตาช้า" ใส่แมว) → แมวกะพริบตาช้าตอบ + หัวใจหนึ่งดวงตอนหลับตา · ทำให้ใจเย็นลง: มาตรวัดความทนลด 1.5 และช่วงพักหลังเดินหนีสั้นลงครึ่งหนึ่ง
 // แมวทำเองตอนนั่งหันหน้า (จบช่วงนั่ง) บ่อยขึ้นตามร่าง: ร่าง 1 4% ร่าง 2 8% ร่าง 3 14% (ค่าของเกม) · ไม่ผูกกับความสนิท/รางวัล
-const SBP=[0,.04,.08,.14],SB_T=GT('slowBlink'),HOLD=650;let pets=0,TIP=null;
+const SBP=[0,.04,.08,.14],SB_T=GT('slowBlink'),HOLD=650;let pets=0,TIP=null,SPOT_CB=null;
 function slowBlink(by){if(SLEEPM[cat.mode]||!CALM[cat.mode])return false;setMode('sblink',SB_T);
  if(by){cat.tol=Math.max(0,cat.tol-1.5);if(cat.cool>0)cat.cool=Math.max(1,cat.cool/2);const h=headAt(),d=h.x>SW-40?-1:1;fx('heart',h.x+d*16,h.y+3,{d,t:-920})} // หัวใจขึ้นตอนหลับตา
  return true}
@@ -1146,7 +1169,7 @@ function stop(){endHold(false);clearTimeout(sayT);clearTimeout(hideT);cancelAnim
 function fit(){if(!cv||!cv.parentElement||cv.closest('.scn'))return; // อยู่ในฉากสถานที่: CSS ขยายเต็มการ์ดเอง
  const w=cv.parentElement.clientWidth||SW*2,s=w>=SW*2?Math.min(5,Math.floor(w/SW)):w/SW;cv.style.width=SW*s+'px';cv.style.height=SH*s+'px'}
 // ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน)
-function mount(canvas,o={}){stop();cv=canvas;S.coat=COATS[o.coat]?o.coat:'cream';S.acc=o.acc||'none';S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE)AT_MS=0;PLACE=np}if(PLACE!=='room')toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
+function mount(canvas,o={}){stop();cv=canvas;S.coat=COATS[o.coat]?o.coat:'cream';S.acc=o.acc||'none';S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE)AT_MS=0;PLACE=np}if(PLACE!=='room')toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
  if(bub&&'ResizeObserver'in window){ro=new ResizeObserver(()=>{bw=0});ro.observe(bub);ro.observe(cv)} // ขนาดกล่อง/ฉากเปลี่ยน (ฟอนต์โหลดเสร็จ หมุนจอ) วัดใหม่
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่');
  // นิ้ว เมาส์ Apple Pencil ใช้ pointer event เดียวกัน · โซนอื่นตอบทันทีตอนแตะลง · หัวรอดูว่าแตะ (ลูบหัวตอนยกนิ้ว) หรือกดค้าง (กะพริบตาช้า) มีวงแหวนชมพูค่อยๆ เต็มให้รู้ว่ากำลังกดค้าง
@@ -1155,6 +1178,7 @@ function mount(canvas,o={}){stop();cv=canvas;S.coat=COATS[o.coat]?o.coat:'cream'
   if(z!=='head'||cat.k==='belly'||cat.cool>0)return poke(z,x,y);
   endHold(false);fx('hold',x,y);hold={x,y,tm:setTimeout(()=>{if(!hold)return;hold.done=1;dropHold();if(!slowBlink(1))poke('head',hold.x,hold.y)},HOLD)};
   try{cv.setPointerCapture(e.pointerId)}catch(err){console.warn('จับนิ้วไว้ที่ฉากแมวไม่ได้',err)}});
+ cv.addEventListener('click',e=>{if(!SPOT_CB)return;const id=spotAt(...pt(e));if(id)SPOT_CB(id)});
  cv.addEventListener('pointerup',()=>endHold(true));cv.addEventListener('pointercancel',()=>endHold(false));
  cv.addEventListener('pointermove',e=>{if(!hold||hold.done)return;const[x,y]=pt(e);if(Math.hypot(x-hold.x,y-hold.y)>6)endHold(true)}); // ลากออกไป = นับเป็นแตะ
  cv.addEventListener('contextmenu',e=>e.preventDefault()); // กดค้างไม่ให้เมนูของระบบเด้ง
@@ -1171,9 +1195,9 @@ function cue(k,ms=1800){if(cv&&cv.isConnected)doAct(k,ms);else pending={k,ms,t:D
 addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{last=performance.now();sLast=''});
 // frame/fall ใช้ในแผนที่เมือง (js/town.js): frame = ภาพแมวหนึ่งเฟรมเป็นตาราง 48×48 สี (ไม่ต้อง mount) · fall = ของตกตามฤดูลงผืนผ้าใบใดก็ได้ (หิมะเฉพาะวันที่หิมะตก)
-window.PixelCat={mount,unmount:stop,cue,act:doAct,parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:()=>season(),coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),
+window.PixelCat={mount,unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:()=>season(),coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),
  frame:(k,f,tm,coat,acc)=>frame(k,f,tm,COATS[coat]?coat:'cream',acc||'none'),fall:(c,se,R,n,ms=Date.now(),sk='light')=>fall(c,{P:true,ms,sk},se,R,n),
- _t:{step,cat,sceneBg,sceneFg,SW,SH,CY,bbox,bubblePos:()=>bub&&bub.style.transform,seen:SEEN,setReadMs:v=>{RMS=v},talking,XMIN,XMAX,frame,draw,W,H,COATS,KEYS,IDLE_NAMES,setPlaying:v=>{playing=v},setPart:v=>{PART=v},dayPart,setTod:v=>{TOD=v},setTrait:i=>{PS=PERS[i]||{}},PERS,setFam:(n,ms=0)=>{FAM=n;AT_MS=ms},wary,PLW,slowBlink,zoneAt,tolLv,headAt,fxs:()=>FXS,TOL,TOLK,palOf:(id,sk)=>palOf(SCENES[id],sk),layer,scenes:SCENES,trainX,birdAt,shishiA,setNow:v=>{NOW=v;sLast=''},setSeason:v=>{SEAS=v;sLast=''},sniffGo,novel,circleSteps,setBox:v=>{BOXF=v;sLast=''},toys:()=>[...TOYS],TOY,BALL,WAND,airT,arcY,toyGo,boxOn:()=>boxOn(),setChrono:v=>{CHR=v},setJit:v=>{JITF=v!==false},setRand:v=>{Math.random=v==null?RAND0:mb32(v>>>0)},boxDay,BOX,setBoxSeen:v=>{BOX_SEEN=v?boxKey():''},leave,poke,decide,catPose,setSnow:v=>{SNOWF=v;sLast=''},setLat:d=>{LAT=d*Math.PI/180;MOON=moonAt(NOW??Date.now());for(const k in bgC)delete bgC[k];sLast=''},latOf,lat:()=>LAT*180/Math.PI,snowDay,season,fall,moonAt,moonKey,moonIdx,moonBmp,moonGlow,DUR,bflyAt,baskX,sunSkew,BIRD_ON,TRAIN_T,hunt,birdSeen,trainSeen,goTo,sceneW,
+ _t:{step,cat,sceneBg,sceneFg,SW,SH,CY,bbox,bubblePos:()=>bub&&bub.style.transform,seen:SEEN,setReadMs:v=>{RMS=v},talking,XMIN,XMAX,frame,draw,W,H,COATS,KEYS,IDLE_NAMES,setPlaying:v=>{playing=v},setPart:v=>{PART=v},dayPart,setTod:v=>{TOD=v},setTrait:i=>{PS=PERS[i]||{}},PERS,setFam:(n,ms=0)=>{FAM=n;AT_MS=ms},wary,PLW,slowBlink,zoneAt,tolLv,headAt,fxs:()=>FXS,TOL,TOLK,palOf:(id,sk)=>palOf(SCENES[id],sk),layer,scenes:SCENES,trainX,birdAt,shishiA,setNow:v=>{NOW=v;sLast=''},setSeason:v=>{SEAS=v;sLast=''},sniffGo,novel,circleSteps,setBox:v=>{BOXF=v;sLast=''},toys:()=>[...TOYS],SPOTS,spotAt,TOY,BALL,WAND,decor:()=>[...DECOR],DEC,DARU,daruGo,airT,arcY,toyGo,boxOn:()=>boxOn(),setChrono:v=>{CHR=v},setJit:v=>{JITF=v!==false},setRand:v=>{Math.random=v==null?RAND0:mb32(v>>>0)},boxDay,BOX,setBoxSeen:v=>{BOX_SEEN=v?boxKey():''},leave,poke,decide,catPose,setSnow:v=>{SNOWF=v;sLast=''},setLat:d=>{LAT=d*Math.PI/180;MOON=moonAt(NOW??Date.now());for(const k in bgC)delete bgC[k];sLast=''},latOf,lat:()=>LAT*180/Math.PI,snowDay,season,fall,moonAt,moonKey,moonIdx,moonBmp,moonGlow,DUR,bflyAt,baskX,sunSkew,BIRD_ON,TRAIN_T,hunt,birdSeen,trainSeen,goTo,sceneW,
   // ตัวช่วยวาดสำหรับร่างท่าในหน้าพรีวิว/ไฟล์ร่างใน docs/ (เพิ่มท่าร่างลง POSES แล้วเรียก frame ได้) แอปไม่ได้ใช้
   POSES,lib:{sitCat,sdBox,sdEll,sdCap,smin,ear,earPts,headMat,tail,P,put,bean,eyeClosed,eyeSleepy,eyeHappy,mouth,blush,zz,bowPart,RAMP,EYE,IRIS,NOSE,FX,fr,get ACC(){return ACC},get IDLE(){return IDLE}}}};
 })();

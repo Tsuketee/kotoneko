@@ -1,5 +1,5 @@
 // e2e: ศาลเจ้า ねこまち神社 (สมมติ) · เซียมซีวันนี้ · เขียนเอมะเลือกลายขน · เซียมซีลายขน · เครื่องราง · ลายขนย้ายจากร้านออนไลน์มาศาลเจ้า · รันผ่าน node tests/e2e.js "ศาลเจ้า:"
-// แบบที่เจ้าของเลือก (2026-11-29): เข้าศาลเจ้า ก (ลานศาลเจ้ามีจุดให้แตะ) · เซียมซีวันนี้ ก (ใบเซียมซีตัวตั้ง) · เอมะ ค (แผ่นเอมะใหญ่ + ประโยคขอพร + เลื่อนเลือกลาย)
+// แบบที่เจ้าของเลือก (2026-11-29 · ทางเข้าเปลี่ยน 2026-11-30 เป็นแตะของในฉากศาลเจ้าได้เลย แบบ ค หน้าเทียบ https://claude.ai/artifact/8bYxTgeFceJGwWxByqykmq) · เซียมซีวันนี้ ก (ใบเซียมซีตัวตั้ง) · เอมะ ค (แผ่นเอมะใหญ่ + ประโยคขอพร + เลื่อนเลือกลาย)
 // เซียมซีลายขน ค (รูปทุกลาย + โอกาสเป็น %) · เครื่องราง ก (ตาราง 4 ช่อง) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid · ผลสุ่มบังคับด้วย Math.random ใน addInitScript
 const { assert, test, SEED, snap } = require('./harness');
@@ -22,26 +22,65 @@ async function open(b, base, { pet = {}, meta = {}, at = 'shrine', got = ['shrin
 const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
 const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] });
 const bal = async p => (await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0);
-const enter = async p => { await p.getByTestId('place-shrine').click(); await p.getByTestId('shrine').waitFor(); };
+// แตะของในฉากศาลเจ้า (แบบ ค 2026-11-30): ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบของบนผืนผ้าใบ
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+  const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 const COATS = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ'];
 
-test('ศาลเจ้า: ปุ่มเข้าศาลเจ้าใต้ฉากศาลเจ้า · ลานศาลเจ้ามีจุดให้แตะ 4 จุด · อยู่ที่อื่นไม่มีปุ่ม · ไม่มีเงินจริง', async (b, base) => {
+test('ศาลเจ้า: แตะของในฉากศาลเจ้าเปิดได้เลย ไม่มีปุ่มเข้าศาลเจ้า (แบบ ค 2026-11-30) · มาครั้งแรกป้ายชื่อขึ้นเองแล้วหายใน 4 วินาที · ปุ่ม ? · แตะแมวไม่เปิด · ปุ่มท้ายหน้าเป็น "ปิด" · อยู่ที่อื่นแตะไม่ได้ · ไม่มีเงินจริง', async (b, base) => {
   const p = await open(b, base);
-  await enter(p);
+  assert.strictEqual(await p.getByTestId('place-shrine').count(), 0, 'ไม่มีปุ่มเข้าศาลเจ้าแล้ว');
+  // มาครั้งแรก: ป้ายชื่อ 4 ป้ายขึ้นเองบนฉาก แล้วหายใน 4 วินาที · เปิดแอปใหม่ไม่ขึ้นเองอีก
+  assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-testid^="shr-lab-"]')].map(e => e.dataset.testid.slice(8) + ':' + e.textContent)),
+    ['luck:เซียมซีวันนี้', 'ema:แผงเอมะ', 'kuji:เซียมซีลายขน', 'oma:เครื่องราง']);
+  await snap(p, 'scene-labels');
+  await p.clock.runFor(4100);
+  assert.strictEqual(await p.locator('[data-testid^="shr-lab-"]').count(), 0, 'ป้ายหายใน 4 วินาที');
+  await snap(p, 'scene-clean');
+  await p.reload(); await p.waitForTimeout(300);
+  assert.strictEqual(await p.locator('[data-testid^="shr-lab-"]').count(), 0, 'ครั้งต่อไปป้ายไม่ขึ้นเอง');
+  // ปุ่ม ? มุมขวาบน: ป้ายขึ้น แตะป้ายก็เปิดได้
+  await p.getByTestId('shr-hint').click();
+  assert(await p.getByTestId('shr-lab-oma').isVisible(), 'แตะ ? แล้วป้ายขึ้น');
+  await p.getByTestId('shr-lab-oma').click(); await p.getByTestId('shrine').waitFor();
   const t = await p.getByTestId('shrine').innerText();
-  assert(t.includes('ねこまち神社') && !/฿|บาท|THB|ซื้อ/.test(t), t);
-  for (const id of ['luck', 'ema', 'kuji', 'oma']) assert(await p.getByTestId('shr-' + id).isVisible(), 'จุด ' + id);
-  await snap(p, 'yard');
+  assert(t.includes('เครื่องราง') && !/฿|บาท|THB|ซื้อ/.test(t) && !t.includes('กลับลานศาลเจ้า'), t);
+  assert.strictEqual((await p.getByTestId('shr-close').innerText()).trim(), 'ปิด');
+  await p.getByTestId('shr-close').click();
+  assert.strictEqual(await p.getByTestId('shrine').count(), 0, 'ปิดแล้วกลับหน้าแรก');
+  // แตะของในฉาก: แต่ละจุดเปิดหน้าของมันเอง และปุ่มท้ายหน้าเป็น "ปิด"
+  for (const [id, want] of [['ema', 'เขียนเอมะ'], ['kuji', 'เซียมซีลายขน'], ['oma', 'เครื่องราง']]) {
+    await tap(p, id); await p.getByTestId('shrine').waitFor();
+    const tx = await p.getByTestId('shrine').innerText();
+    assert(tx.includes(want) && !tx.includes('กลับลานศาลเจ้า'), id + ': ' + tx);
+    assert.strictEqual((await p.getByTestId('shr-close').innerText()).trim(), 'ปิด', id);
+    await p.getByTestId('shr-close').click();
+  }
+  // แมวบังของ = แตะแมว (ไม่เปิดหน้าต่าง) · เหนือหัวแมวยังเป็นของ
+  const hit = await p.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine.ema; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: x + w / 2 - 24, ey: 0, then: null }); return [T.spotAt(x + w / 2, y + h - 3), T.spotAt(x + w / 2, y + 1)]; });
+  assert.deepStrictEqual(hit, [null, 'ema'], 'แมวบังของ');
+  // ฉาก: หลังคาหอไหว้ทองแดงเขียว · ของที่แตะได้วาดอยู่ในกรอบแตะของมัน
+  const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('shrine', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    const count = (r, col) => { const [x, y, w, h] = r, d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hex(d.slice(i, i + 3)) === col) n++; return n; };
+    const roof = g.getImageData(130, 25, 1, 1).data, S = T.SPOTS.shrine;
+    return { roofGreen: roof[1] > roof[0] + 20, luck: count(S.luck, K.wall), kuji: count(S.kuji, K.tor), oma: count(S.oma, K.tor) }; });
+  assert(scene.roofGreen && scene.luck >= 20 && scene.kuji >= 30 && scene.oma >= 20, 'ฉาก ' + JSON.stringify(scene));
+  // เซียมซีวันนี้ (ปิดอนิเมชัน): ปุ่มใต้ใบเซียมซีปิดหน้าต่าง ไม่กลับไปลานศาลเจ้า
+  const r = await open(b, base, { rand: 0.3, reduce: true });
+  await tap(r, 'luck'); await r.getByTestId('shr-slip').waitFor(); await r.getByTestId('shr-luck-ok').click();
+  assert.strictEqual(await r.getByTestId('shrine').count(), 0, 'ปุ่มใต้ใบเซียมซีปิดหน้าต่าง');
+  // อยู่ที่อื่น: ไม่มีปุ่ม ? และแตะฉากไม่เปิดอะไร
   const q = await open(b, base, { at: 'room' });
-  assert.strictEqual(await q.getByTestId('place-shrine').count(), 0, 'อยู่ห้องไม่มีปุ่มเข้าศาลเจ้า');
-  assert.deepStrictEqual([...p.errors, ...q.errors], []);
+  assert.strictEqual(await q.getByTestId('shr-hint').count(), 0, 'อยู่ห้องไม่มีปุ่ม ?');
+  assert.strictEqual(await q.evaluate(() => PixelCat._t.spotAt(76, 60)), null, 'อยู่ห้องแตะฉากไม่เปิดศาลเจ้า');
+  assert.deepStrictEqual([...p.errors, ...q.errors, ...r.errors], []);
 });
 
 test('ศาลเจ้า: เซียมซีวันนี้ฟรีวันละครั้ง · 大吉 +10 吉 +5 小吉 +2 · 凶 ผูกไว้ที่ราว ไม่เสียอะไร · ใบเซียมซีตัวตั้งมีประโยค N5 · วันใหม่เสี่ยงได้อีก · โอกาส 15/35/35/15', async (b, base) => {
   assert.deepStrictEqual(await (await open(b, base)).evaluate(() => SHR_LUCK.map(l => [l.jp, l.kb, l.w])), [['大吉', 10, 15], ['吉', 5, 35], ['小吉', 2, 35], ['凶', 0, 15]]);
   for (const [r, jp, kb] of [[0.05, '大吉', 10], [0.3, '吉', 5], [0.7, '小吉', 2], [0.95, '凶', 0]]) {
     const p = await open(b, base, { rand: r, reduce: true });
-    await enter(p); await p.getByTestId('shr-luck').click();
+    await tap(p, 'luck');
     const slip = p.getByTestId('shr-slip');
     await slip.waitFor();
     assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), jp);
@@ -53,14 +92,14 @@ test('ศาลเจ้า: เซียมซีวันนี้ฟรีว
   // วันเดียวกันเสี่ยงซ้ำไม่ได้ (เห็นใบเดิม ไม่ได้โคบังเพิ่ม) · ข้ามเที่ยงคืนเสี่ยงได้อีก
   const p = await open(b, base, { reduce: true, clock: '2026-11-29T23:00:00' });
   const roll = r => p.evaluate(v => { Math.random = () => v; }, r);
-  await roll(0.05); await enter(p); await p.getByTestId('shr-luck').click(); await p.getByTestId('shr-luck-ok').click();
-  await p.getByTestId('shr-luck').click();
+  await roll(0.05); await tap(p, 'luck'); await p.getByTestId('shr-luck-ok').click();
+  await tap(p, 'luck');
   assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), '大吉');
   assert((await p.getByTestId('shr-slip').innerText()).includes('พรุ่งนี้'));
   assert.strictEqual(await bal(p), 10);
   await p.getByTestId('shr-luck-ok').click();
   await p.clock.fastForward('02:00:00');
-  await roll(0.3); await p.getByTestId('shr-luck').click();
+  await roll(0.3); await tap(p, 'luck');
   assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), '吉');
   assert.strictEqual(await bal(p), 15, 'วันใหม่ได้อีก +5');
   assert.deepStrictEqual(p.errors, []);
@@ -68,7 +107,7 @@ test('ศาลเจ้า: เซียมซีวันนี้ฟรีว
 
 test('ศาลเจ้า: เอมะเลือกลายเอง ราคาเต็ม (200 · หายาก 300) · ลองใส่บนแผ่นเอมะก่อนรับ · รับแล้วไปใส่ที่คลังสะสม · ลายที่มีแล้วรับซ้ำไม่ได้ · โคบังไม่พอบอกว่าขาดเท่าไร', async (b, base) => {
   const p = await open(b, base, { meta: rich(500) });
-  await enter(p); await p.getByTestId('shr-ema').click();
+  await tap(p, 'ema');
   await p.getByTestId('shr-ema-coat:siamese').click();
   assert.strictEqual(await p.getByTestId('shr-ema-preview').getAttribute('data-coat'), 'siamese', 'แผ่นเอมะแสดงลายที่เลือก');
   assert((await p.getByTestId('shrine').innerText()).includes('ありますように'), 'ประโยคขอพรภาษาญี่ปุ่น');
@@ -98,7 +137,7 @@ test('ศาลเจ้า: เอมะเลือกลายเอง ร�
 test('ศาลเจ้า: เซียมซีลายขน 150 บอกรายชื่อและโอกาสก่อนจ่าย · รวมลายหายาก · ไม่ซ้ำจนครบ · อนิเมชันสุ่ม · ปิดอนิเมชันในระบบ = ข้ามไปผล', async (b, base) => {
   const own = ['coat:orange', 'coat:black'].map(id => ['buy:' + id, -200, 1, 'ทดสอบ']);
   const p = await open(b, base, { meta: { kbl: [['test:seed', 1000, 1, 'ทดสอบ'], ...own] } });
-  await enter(p); await p.getByTestId('shr-kuji').click();
+  await tap(p, 'kuji');
   const t = await p.getByTestId('shrine').innerText();
   const left = COATS.filter(n => !['ส้มลายเสือ', 'ดำล้วน'].includes(n));
   assert(left.every(n => t.includes(n)) && !t.includes('สามสี'), 'รายชื่อเฉพาะลายที่ยังไม่มี รวมวิเชียรมาศ: ' + t);
@@ -116,16 +155,15 @@ test('ศาลเจ้า: เซียมซีลายขน 150 บอก�
   await snap(p, 'kuji-reveal');
   // ครบทุกลาย (ปิดอนิเมชัน) แล้วปุ่มเขย่ากดไม่ได้
   const q = await open(b, base, { meta: rich(5000), reduce: true });
-  await enter(q);
   const seen = [];
   for (let i = 0; i < 7; i++) {
-    await q.getByTestId('shr-kuji').click(); await q.getByTestId('shr-kuji-go').click();
+    await tap(q, 'kuji'); await q.getByTestId('shr-kuji-go').click();
     assert.strictEqual(await q.getByTestId('shr-anim').count(), 0, 'ปิดอนิเมชันในระบบต้องไม่เล่น');
     seen.push((await q.getByTestId('shr-reveal-name').innerText()).trim());
-    await q.getByTestId('shr-reveal-close').click();
+    assert.strictEqual((await q.getByTestId('shr-reveal-close').innerText()).trim(), 'ปิด'); await q.getByTestId('shr-reveal-close').click();
   }
   assert.deepStrictEqual([...seen].sort(), [...COATS].sort(), 'ไม่ซ้ำและครบ: ' + seen);
-  await q.getByTestId('shr-kuji').click();
+  await tap(q, 'kuji');
   assert(await q.getByTestId('shr-kuji-go').isDisabled());
   assert((await q.getByTestId('shrine').innerText()).includes('ครบทุกลายแล้ว'));
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
@@ -134,7 +172,7 @@ test('ศาลเจ้า: เซียมซีลายขน 150 บอก�
 test('ศาลเจ้า: เครื่องราง 4 แบบ ชิ้นละ 100 · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ (ทีละอย่าง) · แมวพิกเซลวาดเครื่องรางที่คอ', async (b, base) => {
   const p = await open(b, base, { meta: { kbl: [['test:seed', 220, 1, 'ทดสอบ'], ['buy:acc:bow', -120, 1, 'ทดสอบ']] } });
   assert.deepStrictEqual(await p.evaluate(() => KBI.filter(x => x.src === 'shrine').map(x => [x.id, x.jp, x.p])), [['acc:oma-gaku', '学業', 100], ['acc:oma-ken', '健康', 100], ['acc:oma-kotsu', '交通安全', 100], ['acc:oma-en', '縁結び', 100]]);
-  await enter(p); await p.getByTestId('shr-oma').click();
+  await tap(p, 'oma');
   await snap(p, 'oma');
   await p.getByTestId('shr-oma-gaku').click();
   await p.getByTestId('toast').filter({ hasText: 'คลังสะสม' }).waitFor();
@@ -176,7 +214,7 @@ test('ศาลเจ้า: ปลดล็อกศาลเจ้าแล้
 test('ศาลเจ้า: คัตซีนเซียมซีแบบ ค พิกเซล 192×256 ยาวราว 7 วินาที 4 ช็อต · ลางเฉพาะตอนได้ลายหายาก/大吉 จริง (ก่อนช็อต 3 ทุกผลเหมือนกันทุกพิกเซล) · แตะข้ามได้ · ใช้ทั้งเซียมซีวันนี้และเซียมซีลายขน', async (b, base) => {
   // เซียมซีลายขน ได้วิเชียรมาศ (หายาก): ลายที่ยังไม่มีครบ 7 ลาย Math.random 0.95 → ลายสุดท้าย
   const p = await open(b, base, { meta: rich(1000), rand: 0.95 });
-  await enter(p); await p.getByTestId('shr-kuji').click();
+  await tap(p, 'kuji');
   // หยุดนาฬิกาของหน้าแล้วเดินทีละช่วง: ถ่ายภาพได้ตรงช็อต และวัดความยาวด้วยเวลาของหน้า
   await p.clock.pauseAt(new Date('2026-11-29T10:05:00').getTime());
   await p.getByTestId('shr-kuji-go').click();
@@ -206,7 +244,7 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   assert.deepStrictEqual(same, [[true, true], [true, true]], 'ก่อนช็อต 3 เหมือนกัน หลังจากนั้นต่างกัน: ' + JSON.stringify(same));
   // ลายธรรมดาไม่มีลาง · แตะคัตซีน = ข้ามไปผลทันที จ่ายครั้งเดียว
   const q = await open(b, base, { meta: rich(1000), rand: 0 });
-  await enter(q); await q.getByTestId('shr-kuji').click(); await q.getByTestId('shr-kuji-go').click();
+  await tap(q, 'kuji'); await q.getByTestId('shr-kuji-go').click();
   await q.getByTestId('shr-anim').waitFor();
   assert.strictEqual(await q.getByTestId('shr-anim').getAttribute('data-rare'), '0', 'ลายธรรมดาไม่มีลาง');
   const s0 = Date.now();
@@ -219,9 +257,8 @@ test('ศาลเจ้า: คัตซีนเซียมซีแบบ �
   // เซียมซีวันนี้: 大吉 มีลาง · 吉 ไม่มี · แตะข้ามแล้วเห็นใบเซียมซี
   for (const [r, jp, rare] of [[0.05, '大吉', '1'], [0.3, '吉', '0']]) {
     const d = await open(b, base, { rand: r });
-    await enter(d);
     if (rare === '1') await d.clock.pauseAt(new Date('2026-11-29T10:05:00').getTime());
-    await d.getByTestId('shr-luck').click();
+    await tap(d, 'luck');
     await d.getByTestId('shr-anim').waitFor();
     assert.strictEqual(await d.getByTestId('shr-anim').getAttribute('data-rare'), rare, jp);
     if (rare === '1') { await d.clock.runFor(4600); assert.strictEqual(await d.getByTestId('shr-anim').getAttribute('data-shot'), '3', '大吉: ช็อต 3 ที่ 4.6 วิ'); await snap(d, 'cut-daikichi-3', { animations: true }); await d.clock.resume(); }

@@ -20,7 +20,7 @@ function nsItems(c){const cat=kbCat();
  if(c==='home')return KBI.filter(x=>x.t==='room');
  if(c==='acc')return cat?KBI.filter(x=>x.t==='acc'&&!x.src):[];
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
- return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src)]}
+ return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src&&!(f.map&&kbMapOpen(f.map)))]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)
 function nsSum(sh=nsShip){let kb=0,en=0;for(const[id,n]of Object.entries(nsCart)){if(nsIsFood(id))en+=nsFood(id).e*n;else kb+=kbItem(id).p*n}
  const s=NS_SHIP[sh];return{kb:kb?kb+s.kb:0,en:en?en+s.en:0}}
@@ -61,7 +61,7 @@ function nsPay(){const s=nsSum(),p=M.pet,ids=Object.keys(nsCart);if(!ids.length|
 // ตั้งเวลา render ตอนกล่องถัดไปถึง (เปิดแอปค้างไว้ก็เห็นกล่องโผล่)
 function nsArm(){clearTimeout(nsTimer);const next=nsOrd().filter(o=>!nsDue(o)).reduce((a,o)=>Math.min(a,o.eta),Infinity);if(next<Infinity)nsTimer=setTimeout(()=>{render();nsArm()},next-Date.now()+50)}
 // ฉากห้อง: มีกล่องที่ถึงแล้ว = กล่องพัสดุวางในห้อง (แมวเดินไปดม/นั่งในกล่องเหมือนกล่องกระดาษปกติ)
-function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);PixelCat.toys(KBI.filter(it=>it.t==='toy'&&kbOwns(it.id)&&!nsTransit(it.id)).map(it=>it.k))} // ของเล่นที่เปิดกล่องแล้ววางในห้องเอง
+function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);const got=t=>KBI.filter(it=>it.t===t&&kbOwns(it.id)&&!nsTransit(it.id)).map(it=>it.k);PixelCat.toys(got('toy'));PixelCat.decor(got('room'))} // ของเล่นและของแต่งบ้านที่เปิดกล่องแล้ววางในห้องเอง
 const nsParcelBtn=()=>{const a=nsArrived();return a.length?`<button class="nspop" data-testid="parcel-open" onclick="nsOpenBox()">${NS_BOX}<span>พัสดุ ${a[0].id} มาถึงแล้ว! แตะเพื่อเปิดกล่อง${a.length>1?` (อีก ${a.length-1} กล่อง)`:''}</span></button>`:''};
 const nsList=o=>Object.entries(o.it).map(([id,n])=>{const it=nsIsFood(id)?nsFood(id):kbItem(id);return `<span class="nsbx">${nsThumb(it)}<b>${it.t?kbName(it):it.n}</b><span>×${n}</span></span>`}).join('');
 function nsOpenBox(){const o=nsArrived()[0];if(!o)return;
@@ -71,9 +71,11 @@ function nsTake(id){const o=nsOrd().find(x=>x.id===id);if(!o||!nsDue(o))return;c
  M.ord=nsOrd().filter(x=>x!==o);saveM();shClose();render();
  toast(icx('gift',16)+' เปิดกล่องแล้ว · '+(wear?'ใส่ได้ที่คลังสะสม':'อาหารเข้าตู้กับข้าวแล้ว'))}
 // ---------- หน้าร้าน: จอคอมพิวเตอร์ · แถบหมวดซ้าย · รายการ / ตะกร้า / ติดตามพัสดุ ----------
+// ไอคอนตะกร้ามุมขวาบน (เจ้าของขอ 2026-11-30 ตามแอปช้อปปิ้ง): เลขจำนวนชิ้นติดมุมขวาบนของไอคอน แตะแล้วไปหน้าคำสั่งซื้อ
+function nsCartBtn(){const n=nsN();return `<button class="nscart" data-testid="ns-cart-open" onclick="nsGo('cart')" aria-pressed="${nsView==='cart'}" aria-label="ตะกร้า ${n?n+' ชิ้น':'ว่าง'}">${icx('cart',26)}${n?`<b class="nsbadge" data-testid="ns-cart-count" aria-hidden="true">${n>99?'99+':n}</b>`:''}</button>`}
 function nsSide(){const pool=kbPool(),orders=nsOrd(),tabs=NS_CATS.filter(([c])=>c!=='acc'||kbCat());
  return `<div class="nsside" role="tablist">${tabs.map(([c,n])=>`<button role="tab" data-testid="shop-tab-${c}" aria-selected="${nsView==='list'&&nsCat===c}" class="${nsView==='list'&&nsCat===c?'on':''}" onclick="nsGo('list','${c}')">${n}</button>`).join('')}
-<hr><button class="nscart" data-testid="ns-cart-open" onclick="nsGo('cart')" aria-pressed="${nsView==='cart'}">${icx('shop',16)} ตะกร้า (${nsN()})</button>${orders.length?`<button data-testid="ns-track-open" onclick="nsGo('track')" aria-pressed="${nsView==='track'}">${icx('mail',16)} พัสดุ (${orders.length})</button>`:''}
+<hr>${orders.length?`<button data-testid="ns-track-open" onclick="nsGo('track')" aria-pressed="${nsView==='track'}">${icx('mail',16)} พัสดุ (${orders.length})</button>`:''}
 <button data-testid="shop-bag-open" ${pool.length?'':'disabled'} onclick="shBagAsk()">${icx('gift',16)} ${pool.length?`ถุงโชคดี ${kbBagPrice()}`:'ถุงโชคดี · สะสมครบแล้ว'}</button><button data-testid="shop-go-col" onclick="goCol()">${icx('paw',16)} คลังสะสม</button></div>`}
 function nsCartHtml(){const s=nsSum(),p=M.pet,ids=Object.entries(nsCart),bal=kbBal(),shortK=s.kb-bal,shortE=s.en-p.energy;
  if(!ids.length)return `<div class="nsmain" data-testid="ns-cart"><div class="nsh"><span>ตะกร้า</span></div><p class="st">ตะกร้าว่าง เลือกของจากหมวดด้านซ้าย</p></div>`;
@@ -90,4 +92,4 @@ function shopHtml(){const p=M.pet,L=kbL(),body=nsView==='cart'?nsCartHtml():nsVi
  let h=`<div class="shtop"><h1>ร้านออนไลน์</h1><span class="shchip" title="โคบัง">${icx('koban',20,'kb-i')}<b data-testid="shop-koban">${kbBal()}</b></span><span class="shchip" title="Energy">${icx('bolt',18,'hl-i')}<b>${p.energy}</b></span><button class="shchip shlogb" data-testid="shop-log-toggle" aria-expanded="${shLog}" aria-label="ประวัติโคบัง" onclick="shLog=!shLog;render()">${icx('doc',18)}</button></div>
 <div class="st shsub">${esc(p.name)}ช่วยกดสั่งของจากคอมพิวเตอร์ในห้อง · ส่งปกติ 4 ชม. ส่งด่วน 1 ชม. · โคบังจากการเรียน Energy จากภารกิจ ไม่ใช้เงินจริง</div>`;
  if(shLog)h+=`<div class="card shwal"><div class="st">จำได้แม่น +${KB.mast}/ข้อ · รับภารกิจ +${KB.claim} · ครบ 3 อย่าง +${KB.all3} · ติดกัน 7/30 วัน +${KB.s7}/+${KB.s30}</div><ol class="shlog" data-testid="shop-log">${L.slice(-10).reverse().map(r=>`<li><span>${esc(r[3])}</span><b class="${r[1]<0?'neg':''}">${r[1]>0?'+':''}${r[1]}</b></li>`).join('')||'<li><span>ยังไม่มีรายการ เรียนให้จำได้แม่นหรือรับภารกิจเพื่อรับโคบัง</span></li>'}</ol></div>`;
- return h+`<div class="nspc" data-testid="ns-pc"><div class="nswin"><div class="nstb">${icx('paw',14)} ねこ通販 — Neko Browser<i aria-hidden="true"><b></b><b></b></i></div><div class="nsurl" aria-hidden="true"><span>neko-tsuhan.jp/${nsView==='list'?nsCat:nsView}</span></div><div class="nsbd">${nsSide()}${body}</div></div></div>`}
+ return h+`<div class="nspc" data-testid="ns-pc"><div class="nswin"><div class="nstb">${icx('paw',14)} ねこ通販 — Neko Browser<i aria-hidden="true"><b></b><b></b></i></div><div class="nsurl"><span aria-hidden="true">neko-tsuhan.jp/${nsView==='list'?nsCat:nsView}</span>${nsCartBtn()}</div><div class="nsbd">${nsSide()}${body}</div></div></div>`}
