@@ -105,6 +105,24 @@ test('ศาลเจ้า: เซียมซีวันนี้ฟรีว
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ศาลเจ้า: ใบเซียมซีมีคำอ่านกำกับตัวคันจิใหญ่ (吉 凶 ไม่อยู่ใน N5 · เจ้าของตอบ 2026-12-01) · คำบรรยายคัตซีนเซียมซีวันนี้มีคำอ่านด้วย', async (b, base) => {
+  for (const [r, jp, rd] of [[0.05, '大吉', 'だいきち'], [0.3, '吉', 'きち'], [0.7, '小吉', 'しょうきち'], [0.95, '凶', 'きょう']]) {
+    const p = await open(b, base, { rand: r, reduce: true });
+    await tap(p, 'luck');
+    await p.getByTestId('shr-slip').waitFor();
+    assert.strictEqual(await p.getByTestId('shr-slip-luck').innerText(), jp);
+    const rt = p.getByTestId('shr-slip-rd');
+    assert.strictEqual(await rt.innerText(), rd, jp + ' ต้องมีคำอ่าน ' + rd);
+    const [k, t] = [await p.getByTestId('shr-slip-luck').boundingBox(), await rt.boundingBox()];
+    assert(t && t.width > 0 && t.height > 0, jp + ' คำอ่านต้องมองเห็น');
+    assert(t.x >= k.x + k.width - 2 && t.y < k.y + k.height && t.y + t.height > k.y, `${jp} คำอ่านต้องอยู่ข้างขวาของตัวคันจิแนวตั้ง: คันจิ ${JSON.stringify(k)} คำอ่าน ${JSON.stringify(t)}`);
+    if (jp === '凶') await snap(p, 'slip-kyo-rd');
+    if (jp === '吉') await snap(p, 'slip-kichi-rd');
+    assert.strictEqual(await p.evaluate(i => shcCap(4, { luck: SHR_LUCK[i] }), ['大吉', '吉', '小吉', '凶'].indexOf(jp)), `${jp} (${rd}) ${['โชคดีมาก', 'โชคดี', 'โชคดีเล็กน้อย', 'ไม่ค่อยดี'][['大吉', '吉', '小吉', '凶'].indexOf(jp)]}`);
+    assert.deepStrictEqual(p.errors, []);
+  }
+});
+
 test('ศาลเจ้า: เอมะเลือกลายเอง ราคาเต็ม (200 · หายาก 300) · ลองใส่บนแผ่นเอมะก่อนรับ · รับแล้วไปใส่ที่คลังสะสม · ลายที่มีแล้วรับซ้ำไม่ได้ · โคบังไม่พอบอกว่าขาดเท่าไร', async (b, base) => {
   const p = await open(b, base, { meta: rich(500) });
   await tap(p, 'ema');
