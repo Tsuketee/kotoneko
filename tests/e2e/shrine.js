@@ -115,7 +115,8 @@ test('ศาลเจ้า: ใบเซียมซีมีคำอ่าน
     assert.strictEqual(await rt.innerText(), rd, jp + ' ต้องมีคำอ่าน ' + rd);
     const [k, t] = [await p.getByTestId('shr-slip-luck').boundingBox(), await rt.boundingBox()];
     assert(t && t.width > 0 && t.height > 0, jp + ' คำอ่านต้องมองเห็น');
-    assert(t.x + t.width / 2 > k.x + k.width && t.width < k.width / 2 && t.y < k.y + k.height && t.y + t.height > k.y, `${jp} คำอ่านต้องอยู่ข้างขวาของตัวคันจิแนวตั้งและเล็กกว่าครึ่งของตัวคันจิ: คันจิ ${JSON.stringify(k)} คำอ่าน ${JSON.stringify(t)}`);
+    const fs = await p.getByTestId('shr-slip-luck').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+    assert(t.x >= k.x + k.width / 2 + fs * 0.4 && t.width < fs / 2 && t.y < k.y + k.height && t.y + t.height > k.y, `${jp} คำอ่านต้องอยู่ข้างขวาของตัวคันจิแนวตั้ง (เริ่มเกินกึ่งกลางตัวคันจิ 0.4 เท่าของขนาดตัวอักษร ${fs}px) และกว้างไม่ถึงครึ่งตัวคันจิ: คันจิ ${JSON.stringify(k)} คำอ่าน ${JSON.stringify(t)}`);
     if (jp === '凶') await snap(p, 'slip-kyo-rd');
     if (jp === '吉') await snap(p, 'slip-kichi-rd');
     assert.strictEqual(await p.evaluate(i => shcCap(4, { luck: SHR_LUCK[i] }), ['大吉', '吉', '小吉', '凶'].indexOf(jp)), `${jp} (${rd}) ${['โชคดีมาก', 'โชคดี', 'โชคดีเล็กน้อย', 'ไม่ค่อยดี'][['大吉', '吉', '小吉', '凶'].indexOf(jp)]}`);
