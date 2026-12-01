@@ -200,7 +200,6 @@ test('skill session-wrapup มีครบ 4 ขั้นที่เจ้า�
   for (const w of ['corrections-log', '3 ครั้ง', 'SKILL.md', 'CLAUDE.md', 'อนุมัติ']) assert(sk.includes(w), 'SKILL.md ต้องมี ' + w);
 });
 
-fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- ก่อนรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (approval-gate.js · PreToolUse Bash) · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า ----------
 const repo = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-git-')); const g = (...a) => execFileSync('git', a, { cwd: d, stdio: 'pipe' }); g('init', '-q'); fs.writeFileSync(path.join(d, 'a.js'), '1\n'); g('add', '.'); g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base'); return d; };
@@ -432,4 +431,5 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
 }
 
 fs.rmSync(fmDir, { recursive: true, force: true });
+fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);

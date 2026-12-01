@@ -3,7 +3,7 @@
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · งานของ session `determined-sagan` merge ครบแล้ว (PR #44 #45) · งาน session 2026-12-01 (`handoff-hooks-check` · v200) อยู่ใน branch `claude/handoff-hooks-check-lkz2sl` ยังไม่มี PR · งานใหม่เริ่ม branch จาก main ล่าสุด · main มี ruleset แล้ว push ตรงเข้า main ไม่ได้ ต้องผ่าน PR ที่ CI ผ่าน
+1. `git fetch origin main` · ดู PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) (v200) และ [#47](https://github.com/Tsuketee/kotoneko/pull/47) (v201 ออนเซ็น · แตกจาก #46) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls/<n> --jq '[.state,.merged,.mergeable_state]'`) · #46 merge แล้วแต่ #47 ยัง → `git merge origin/main` เข้า branch `claude/handoff-hooks-check-lkz2sl-onsen` แล้ว push รัน check · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง #47 merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · session นี้ Stop hook บล็อกจริง 2 ครั้ง (ยังไม่รัน check หลังดึง main · ข้อความสุดท้ายไม่มีผล test)
 4. ท้าย session พิมพ์ `/session-wrapup` (corrections-log แถว "ก่อนจบ session" นับครั้งที่ 5 · รอบนี้พิมพ์ข้อความเองตอนท้าย)
@@ -31,6 +31,7 @@
 - แก้ test เดิม 2 ข้อตามของที่เปลี่ยน: แผนที่นับแปลงว่าง 5 → 4 · ฉากตามฤดูนับฉาก 7 → 8
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริง (ลากแปรงด้วยนิ้ว/Apple Pencil บนแมวตัวใหญ่ · ขนาดของที่แตะในฉากออนเซ็น) · setup script ส่วนฟอนต์บนเครื่องใหม่
 - branch ต้นแบบ `claude/handoff-hooks-check-lkz2sl-onsen-a/b/c` อยู่แค่ในเครื่องนี้ ไม่ได้ push
+- ก่อนจบ session รอบสาม (เจ้าของอนุมัติทั้งหมด 2026-12-01): A4 corrections-log · C6 `tools/anim-record.js` หาผืนผ้าใบหลังรัน `before` (+ test · SKILL verify-app) · C7 `tests/hooks.js` ลบ tmp ท้ายไฟล์ · รายการควรปรับปรุงเพิ่ม 5 ข้อ
 - ก่อนจบ session รอบสอง (เจ้าของอนุมัติทั้งหมด 2026-12-01): A3 corrections-log แถวใหม่ (แก้ js/data ผ่านเชลล์) · B1 `approval-gate.js` ถามก่อนคำสั่งเชลล์ที่เขียน js/data · C5 SKILL prototype-compare ขั้น 5 · ประโยคประจำที่ออนเซ็น 4 ประโยคใส่แล้ว
 
 ## ทำแล้ว session 2026-11-30 → 12-01 (`determined-sagan`) · PR #44 merged
@@ -62,6 +63,11 @@
 - ได้ของเล่นจากถุงโชคดี หน้าต่างบอก "ใส่ได้ที่คลังสะสม" ซึ่งผิด (ของเล่นวางในห้องเอง · ของแต่งบ้านแก้แล้วใน v196)
 - ของเล่น/ของแต่งบ้านขายสัตว์ทุกชนิด (เจ้าของเลือก) แต่วาดเฉพาะห้องแมว
 - ของแต่งบ้านยังเลือกเก็บ/วางไม่ได้ (ROADMAP)
+- บ่อแช่เท้าออนเซ็น: ต้นแบบให้แมวเดินไปนั่งข้างบ่อ ของจริงขึ้นแค่หน้าต่างข้อความ (`onsFoot`)
+- ตู้ขายตั๋วในฉากออนเซ็นวาดไว้ข้างทางเข้าแต่แตะไม่ได้
+- ฝุ่นบนขนขึ้นเฉพาะฉากหน้าแรกกับแมวตัวใหญ่ · แมวบนแผนที่และหน้าโปรไฟล์ยังไม่มีฝุ่น
+- ใบเซียมซีมีคำอ่านสองที่ (คำอ่านกำกับตัวใหญ่ + บรรทัดล่าง "だいきち · โชคดีมาก")
+- หมวด "ของเดิม" ในร้านออนไลน์ยังเหลือข้าวโรยปลาโอแห้งกับปลาย่างจนกว่าจะทำตลาดเช้า (งานถัดไปข้อ 2–3)
 
 ## ทำแล้ว session 2026-11-30 (`great-galileo`) · merged ใน PR #42 #43
 | งาน | ผล |
@@ -198,4 +204,4 @@
 - 404/403/409 ใน console ของ e2e ที่ URL `https://sb.test/` มาจาก Supabase จำลองที่ตั้งใจตอบแบบนั้น
 
 ## ข้อความเริ่ม session ใหม่
-> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` แล้วถามผมเรื่องที่ค้างในหัวข้อ "รอเจ้าของตัดสิน" ก่อนเริ่มออนเซ็น
+> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) และฟอนต์ (`fc-match "serif:lang=ja"` ต้องเป็น Noto Serif CJK JP) รัน `git fetch origin main` ดูสถานะ PR #46 #47 แล้วถามผมเรื่องที่ค้างก่อนเริ่มตลาดเช้า

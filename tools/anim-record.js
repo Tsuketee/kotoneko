@@ -1,7 +1,7 @@
 // บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง"): node tools/anim-record.js <spec.js> <โฟลเดอร์ผลลัพธ์>
 // เปิดแอปใน Chromium เล่นตามเวลาจริง แล้วเก็บภาพผืนผ้าใบทีละเฟรม (30 fps) ลงแผ่นภาพ <id>.png + frames.json (เวลาของแต่ละเฟรม ms) + index.html (หน้าเล่น: ช้า ½ ¼ · ◀ ▶ ทีละเฟรม)
 // spec.js (เก็บใน scratchpad ไม่ commit) ส่งออก { title, seed, store, viewport, canvas: '#petcv', shots: [{ id, label, before, start, done, max, tail }] }
-//   seed = kn_meta ตั้งต้น · store = localStorage อื่น · before = โค้ดตั้งฉากก่อนเริ่ม · start = โค้ดเริ่มอนิเมชัน · done = นิพจน์ที่จริงเมื่อจบ
+//   seed = kn_meta ตั้งต้น · store = localStorage อื่น · before = โค้ดตั้งฉากก่อนเริ่ม (หาผืนผ้าใบ canvas หลังรัน before จึงบันทึกผืนผ้าใบที่ before สร้างได้ เช่นหน้าต่างแปรงขน) · start = โค้ดเริ่มอนิเมชัน · done = นิพจน์ที่จริงเมื่อจบ
 //   max = จำนวนเฟรมสูงสุด (ค่าเริ่มต้น 480 = 16 วิ) · tail = บันทึกต่อหลังจบ (ms ค่าเริ่มต้น 500)
 // ไม่ผ่าน (exit 1) เมื่อ: หน้ามี JavaScript error หรือ console error · หาผืนผ้าใบไม่เจอ · อนิเมชันไม่จบภายใน max เฟรม (ไม่สร้างหน้าเล่นที่ตัดกลางท่า)
 // เปิดดูในเครื่อง: python3 -m http.server -d <โฟลเดอร์ผลลัพธ์> · หรือเผยแพร่ index.html เป็น Artifact พร้อมไฟล์ <id>.png และ frames.json
@@ -21,9 +21,9 @@ async function shoot(b, base, s) {
   await p.addInitScript(([seed, store]) => { if (localStorage.getItem('kn_meta')) return; if (seed) localStorage.setItem('kn_meta', JSON.stringify(seed)); for (const k in store || {}) localStorage.setItem(k, JSON.stringify(store[k])); }, [spec.seed, spec.store]);
   await p.goto(base); await p.waitForTimeout(700);
   const r = await p.evaluate(async ([sel, s, COLS]) => {
-    const cv = document.querySelector(sel); if (!cv) return { err: 'ไม่เจอผืนผ้าใบ ' + sel };
     if (s.before) (0, eval)(s.before);
     await new Promise(res => setTimeout(res, 300));
+    const cv = document.querySelector(sel); if (!cv) return { err: 'ไม่เจอผืนผ้าใบ ' + sel + ' (หาหลังรัน before)' };
     const max = s.max || 480, sheet = document.createElement('canvas'), w = cv.width, h = cv.height; sheet.width = w * COLS; sheet.height = h * Math.ceil(max / COLS);
     const g = sheet.getContext('2d'), ts = [], done = () => !!(0, eval)(s.done);
     if (s.start) (0, eval)(s.start);
