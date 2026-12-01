@@ -309,7 +309,7 @@ function shcDraw(c, K, kind, t, res) {
 // ส่วนที่วาดในเฟรมที่เวลา t (ใช้ใน test)
 function shrCutParts(kind, t, res) { SHC_REC = new Set(); try { shrCutFrame(kind, t, res); return [...SHC_REC]; } finally { SHC_REC = null; } }
 function shrCutFrame(kind, t, res) { const [v, g] = shcCv(SHC_W, SHC_H); shcDraw(g, shcPal(), kind, t, res); return v; }
-const shcCap = (s, res) => s === 1 ? 'มิโกะแมวกวักร่ายรำกระดิ่งคางุระ' : s === 2 ? 'เขย่ากล่องเซียมซี' : s === 3 ? `ไม้เลข ${SHC_NUM[res.no]} (${SHC_NUMR[res.no]})` : res.coat ? `ได้ลาย${res.name || res.coat}${res.rare ? ' · หายาก!' : ''}` : `${res.luck.jp} ${res.luck.n}`;
+const shcCap = (s, res) => s === 1 ? 'มิโกะแมวกวักร่ายรำกระดิ่งคางุระ' : s === 2 ? 'เขย่ากล่องเซียมซี' : s === 3 ? `ไม้เลข ${SHC_NUM[res.no]} (${SHC_NUMR[res.no]})` : res.coat ? `ได้ลาย${res.name || res.coat}${res.rare ? ' · หายาก!' : ''}` : `${res.luck.jp} (${res.luck.rd}) ${res.luck.n}`;
 function shrCut(kind, res, done) {
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   const o = document.createElement('div'), K = shcPal();

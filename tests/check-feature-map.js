@@ -84,6 +84,18 @@ const NUMS = [
   ['KBI เครื่องราง (src shrine) p', [...new Set(KBI.filter(x => x.src === 'shrine').map(x => x.p))].join('/'), /เครื่องราง 4 แบบ ชิ้นละ (\d+)/],
 ];
 for (const [name, val, re] of NUMS) each(name, re, (at, m) => { if (m[1] !== String(val)) bad.push(`${at} "${m[0]}" ไม่ตรงโค้ด: ${name} = ${val}`); });
+// ข้าวกล่องที่ตู้กดตั๋วสถานี (FOOD map:'station' · me = ราคาที่สถานี · e = ราคาร้านออนไลน์ที่เขียนเทียบ · เจ้าของยืนยัน 2026-12-01) ตามลำดับในประโยค FEATURE_MAP ข้อ 5.3
+const STA = [['onigiri', 'ข้าวปั้นปลา'], ['tamago', 'ไข่ม้วน'], ['udon', 'อุด้งร้อน'], ['sushi', 'ซูชิ']];
+const staK = FOOD.filter(f => f.map === 'station').map(f => f.k);
+if (staK.slice().sort().join() !== STA.map(s => s[0]).sort().join()) bad.push(`ข้าวกล่องสถานีในโค้ด (FOOD map:'station') คือ ${staK.join(' ')} แต่ตัวตรวจรู้จัก ${STA.map(s => s[0]).join(' ')} · แก้ STA ใน tests/check-feature-map.js และราคาใน FEATURE_MAP ข้อ 5.3`);
+each('ข้าวกล่องสถานี', new RegExp(`ข้าวกล่อง ${STA.length} อย่าง \\(Energy\\): ${STA.map(([, n]) => n + ' (\\d+)').join(' · ')} \\(ร้านออนไลน์ ${STA.map(() => '(\\d+)').join('/')} รวมค่าส่ง`), (at, m) => {
+  STA.forEach(([k, n], i) => {
+    const f = FOOD.find(x => x.k === k);
+    if (!f) return;
+    if (m[i + 1] !== String(f.me)) bad.push(`${at} "${n} ${m[i + 1]}" ไม่ตรงโค้ด: FOOD ${k} me = ${f.me}`);
+    if (m[i + 1 + STA.length] !== String(f.e)) bad.push(`${at} ราคาร้านออนไลน์ของ${n} ${m[i + 1 + STA.length]} ไม่ตรงโค้ด: FOOD ${k} e = ${f.e}`);
+  });
+});
 // อาหารในร้านค้าแอป (FOOD ที่ไม่มี src) ตามลำดับ: "<ชื่อ> <Energy> (สนิท +<ความสนิท> หิว −<ความหิวที่ลด>)"
 const app = FOOD.filter(f => !f.src);
 each('รายการอาหาร', /\*\*Energy และอาหาร\*\*: (.+)/, (at, m) => {
