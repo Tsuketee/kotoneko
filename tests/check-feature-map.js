@@ -28,9 +28,9 @@ fs.readFileSync(map, 'utf8').split('\n').forEach((line, i) => {
 
 // ---------- ตัวเลขเกมที่ FEATURE_MAP เขียนไว้ต้องตรงกับโค้ด: KB KBI FOOD FMAX (js/koban.js) · KBN_BAG (js/konbini.js) ----------
 const vm = require('vm');
-const ctx = vm.createContext({ window: {}, SPOT_UI: {} }); // SPOT_UI = ทะเบียนของที่แตะได้ในฉาก (js/place.js) ที่ js/shrine.js ลงทะเบียนตอนโหลด
-for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI })', ctx);
+const ctx = vm.createContext({ window: {}, SPOT_UI: {} }); // SPOT_UI = ทะเบียนของที่แตะได้ในฉาก (js/place.js) ที่ js/shrine.js js/onsen.js ลงทะเบียนตอนโหลด
+for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js', 'js/onsen.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN })', ctx);
 const PLACES = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8') + '\n;PLACES', {});
 const unlockN = id => PLACES.find(p => p.id === id).unlock.n;
 const lines = fs.readFileSync(map, 'utf8').split('\n'), base = path.basename(map);
@@ -81,6 +81,15 @@ const NUMS = [
   ['KBI coat:siamese p (เอมะ)', coat('coat:siamese').p, /ราคาเต็ม \(ลายขน \d+ · วิเชียรมาศ (\d+)/],
   ...SHR_LUCK.map(l => [`SHR_LUCK ${l.jp} kb`, l.kb, new RegExp('(?<![大小])' + l.jp + ' \\+(\\d+) โคบัง')]),
   ...SHR_LUCK.map(l => [`SHR_LUCK ${l.jp} w`, l.w, new RegExp('(?<![大小])' + l.jp + ' (\\d+)%')]),
+  // ออนเซ็น (js/onsen.js · เจ้าของตอบ 2026-12-01): ราคาบนเขา ค่าทำความสะอาด ความสนิท วันที่สกปรกเต็ม เกณฑ์เห็นฝุ่น
+  ['FOOD milk me', FOOD.find(f => f.k === 'milk').me, /นมอุ่นๆ (\d+) · ดังโงะ \d+ \(ร้านออนไลน์/],
+  ['FOOD dango me', FOOD.find(f => f.k === 'dango').me, /นมอุ่นๆ \d+ · ดังโงะ (\d+) \(ร้านออนไลน์/],
+  ['FOOD milk e', FOOD.find(f => f.k === 'milk').e, /ดังโงะ \d+ \(ร้านออนไลน์ (\d+)\/\d+ รวมค่าส่ง/],
+  ['FOOD dango e', FOOD.find(f => f.k === 'dango').e, /ดังโงะ \d+ \(ร้านออนไลน์ \d+\/(\d+) รวมค่าส่ง/],
+  ['ONS_FEE', ONS_FEE, /ทำความสะอาด (\d+) โคบัง/],
+  ['ONS_BOND', ONS_BOND, /สนิท \+(\d+) เมื่อเงางาม/],
+  ['ONS_DAYS', ONS_DAYS, /สกปรกเต็มใน (\d+) วัน/],
+  ['ONS_MIN', ONS_MIN, /เห็นฝุ่นเมื่อสกปรก (\d+) ขึ้นไป/],
   ['KBI เครื่องราง (src shrine) p', [...new Set(KBI.filter(x => x.src === 'shrine').map(x => x.p))].join('/'), /เครื่องราง 4 แบบ ชิ้นละ (\d+)/],
 ];
 for (const [name, val, re] of NUMS) each(name, re, (at, m) => { if (m[1] !== String(val)) bad.push(`${at} "${m[0]}" ไม่ตรงโค้ด: ${name} = ${val}`); });

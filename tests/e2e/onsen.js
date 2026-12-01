@@ -28,7 +28,7 @@ const clean = async p => +(await p.getByTestId('pet-clean').getAttribute('aria-v
 const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.onsen[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 // จุดฝุ่นสีเทาบนผืนผ้าใบ (สีฝุ่นไม่มีที่อื่นในฉาก)
-const dustPx = (p, sel) => p.evaluate(sel => { const c = document.querySelector(sel), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, D = PixelCat._t.DUST.map(h => h.slice(1).match(/../g).map(x => parseInt(x, 16)).join());
+const dustPx = (p, sel) => p.evaluate(sel => { const c = document.querySelector(sel), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, D = PixelCat._t.FUR_DUST.map(h => h.slice(1).match(/../g).map(x => parseInt(x, 16)).join());
   let n = 0; for (let i = 0; i < d.length; i += 4) if (D.includes([d[i], d[i + 1], d[i + 2]].join())) n++; return n; }, sel);
 // ลากแปรงผ่านจุดฝุ่นที่เหลือทุกจุดบนแมวตัวใหญ่ (จุดเป็นพิกัดบนตาราง 48×48 ของภาพแมว)
 async function brush(p, upto = Infinity) {
@@ -75,7 +75,7 @@ test('ออนเซ็น: ความสะอาดในหน้าแร
   assert.strictEqual(await clean(p), 50, 'ผ่านไปวันครึ่ง สะอาด 50');
   assert(await dustPx(p, '#petcv') > 0, 'สกปรกครึ่งหนึ่ง เห็นฝุ่นบนขน');
   await snap(p, 'home-dusty');
-  await p.clock.runFor(3 * DAY);
+  await p.clock.setSystemTime(NOW + 3 * DAY);
   await p.evaluate(() => render());
   assert.strictEqual(await clean(p), 0, 'ครบ 3 วันขึ้นไป สะอาด 0 ไม่ติดลบ');
   const m = await kmeta(p); assert.strictEqual(m.pet.bond, 0, 'ความสนิทไม่ลด'); assert.strictEqual(m.kbl === undefined || m.kbl.length === 0, true, 'ไม่เสียโคบัง');
@@ -86,7 +86,7 @@ test('ออนเซ็น: ความสะอาดในหน้าแร
   assert.strictEqual((await kmeta(r)).pet.cl, undefined, 'ยังไม่ปลดล็อก ไม่เริ่มนับ');
   const s = await open(b, base, { dirt: null });
   assert.strictEqual(await clean(s), 100, 'ปลดล็อกแล้วครั้งแรก เริ่มสะอาด 100');
-  assert.strictEqual((await kmeta(s)).pet.cl, NOW, 'เริ่มนับจากตอนนี้');
+  const cl0 = (await kmeta(s)).pet.cl; assert(cl0 >= NOW && cl0 - NOW < 60000, 'เริ่มนับจากตอนนี้: ' + (cl0 - NOW) + ' ms');
   const t = await open(b, base, { pet: { sp: 1 } });
   assert.strictEqual(await t.getByTestId('pet-clean').count(), 0, 'กระต่ายไม่มีหลอดความสะอาด');
   assert.deepStrictEqual([...p.errors, ...q.errors, ...r.errors, ...s.errors, ...t.errors], []);
@@ -120,7 +120,7 @@ test('ออนเซ็น: มุมสัตว์เลี้ยง (แบ�
   await p.getByTestId('ons-done').waitFor();
   await snap(p, 'pet-done');
   const m = await kmeta(p);
-  assert.strictEqual(m.pet.bond, 15, 'สนิท +5'); assert.strictEqual(m.pet.cl, NOW, 'เวลาทำความสะอาดล่าสุด = ตอนนี้'); assert.strictEqual(m.onsP, undefined, 'ไม่ค้างสถานะจ่ายแล้ว');
+  assert.strictEqual(m.pet.bond, 15, 'สนิท +5'); const t1 = await p.evaluate(() => Date.now()); assert(m.pet.cl <= t1 && t1 - m.pet.cl < 60000, 'เวลาทำความสะอาดล่าสุด = ตอนกดผ้าอุ่น'); assert.strictEqual(m.onsP, undefined, 'ไม่ค้างสถานะจ่ายแล้ว');
   assert(m.kbl.some(r => /^onsen:/.test(r[0]) && r[1] === -20), 'สมุดโคบังมีรายการออนเซ็น');
   await p.getByTestId('ons-close').click();
   assert.strictEqual(await clean(p), 100, 'กลับหน้าแรก สะอาด 100');
