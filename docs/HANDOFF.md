@@ -1,9 +1,9 @@
-# ส่งต่องาน · ถึง 2026-12-01 (main = v199 · PR [#44](https://github.com/Tsuketee/kotoneko/pull/44) merged · CI ของ main ผ่านทั้งหมดรวม deploy)
+# ส่งต่องาน · ถึง 2026-12-01 (branch `claude/handoff-hooks-check-lkz2sl` = v200 ยังไม่มี PR · main = v199 · PR [#44](https://github.com/Tsuketee/kotoneko/pull/44) merged · CI ของ main ผ่านทั้งหมดรวม deploy)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · งานทุกชิ้นของ session 2026-11-30→12-01 (`determined-sagan`) อยู่ใน main แล้ว ยกเว้นเอกสารก่อนจบ session (branch `claude/determined-sagan-ixwfp4` · ดูหัวข้อสถานะ PR ด้านล่าง) · งานใหม่เริ่ม branch จาก main ล่าสุด
+1. `git fetch origin main` · งานของ session `determined-sagan` merge ครบแล้ว (PR #44 #45) · งาน session 2026-12-01 (`handoff-hooks-check` · v200) อยู่ใน branch `claude/handoff-hooks-check-lkz2sl` ยังไม่มี PR · งานใหม่เริ่ม branch จาก main ล่าสุด · main มี ruleset แล้ว push ตรงเข้า main ไม่ได้ ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · session นี้ Stop hook บล็อกจริง 2 ครั้ง (ยังไม่รัน check หลังดึง main · ข้อความสุดท้ายไม่มีผล test)
 4. ท้าย session พิมพ์ `/session-wrapup` (corrections-log แถว "ก่อนจบ session" นับครั้งที่ 5 · รอบนี้พิมพ์ข้อความเองตอนท้าย)
@@ -11,10 +11,15 @@
 ## ทำแล้ว session 2026-12-01 (`handoff-hooks-check`) · branch `claude/handoff-hooks-check-lkz2sl`
 | เวอร์ชัน | งาน | หลักฐาน |
 |---|---|---|
-| — | คำตัดสินเรื่องค้าง 4 ข้อ (AskUserQuestion): ราคาข้าวกล่องสถานี **ยืนยัน 20/25/45/60** หลังดูตารางเทียบ · 吉 凶 **ใส่คำอ่านกำกับ** · branch protection **เจ้าของตั้งเอง** (proxy ของ session ปฏิเสธ `PUT …/branches/main/protection` HTTP 403) · ร้านสะดวกซื้อแตะของในฉาก **ทำหลังออนเซ็น** | `docs/PET_PIXEL.md` ท้ายไฟล์ |
+| — | คำตัดสินเรื่องค้าง 4 ข้อ (AskUserQuestion): ราคาข้าวกล่องสถานี **ยืนยัน 20/25/45/60** หลังดูตารางเทียบ · 吉 凶 **ใส่คำอ่านกำกับ** · branch protection **เจ้าของตั้งเองแล้ว** (proxy ของ session ปฏิเสธ `PUT …/branches/main/protection` HTTP 403) · ร้านสะดวกซื้อแตะของในฉาก **ทำหลังออนเซ็น** | `docs/PET_PIXEL.md` ท้ายไฟล์ |
 | v200 | ใบเซียมซีมีคำอ่านกำกับตัวใหญ่ (`shr-slip-rd` · ขนาด 0.3 เท่า) · คำบรรยายคัตซีนช็อต 4 "大吉 (だいきち) โชคดีมาก" · ตัวตรวจ FEATURE_MAP เทียบราคาข้าวกล่องสถานี (`me`) และราคาร้านออนไลน์ที่เขียนเทียบ | `test-results/e2e/*-slip-kichi-rd.png` `*-slip-kyo-rd.png` |
 
-- ฟอนต์ serif สำรองในเครื่อง cloud (WenQuanYi) วางคันจิแนวตั้งซ้อนกัน (大吉 · 今日 ในประโยคใบเซียมซี) เป็นมาก่อนงานนี้ IPAGothic วางถูก · ภาพหลักฐานใบเซียมซีจากเครื่อง cloud จึงเห็นตัวซ้อน · **ยังไม่ได้ทดสอบ** บน iPad Safari จริง
+| — | branch protection: เจ้าของตั้ง ruleset `main` เอง (Active · Include default branch · ห้ามลบ · ห้าม force push · ต้องผ่าน `npm run check` และ `เพิ่มเลข VERSION แล้ว`) · AI ตรวจด้วย `gh api repos/Tsuketee/kotoneko/rules/branches/main` แล้ว | — |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-01): A1 A2 corrections-log (hook ข้อ 8 บล็อกกลาง session · ไม่บวกจำนวน) · C1 session-wrapup (hook ข้อ 8 บล็อกกลาง session) · C2 verify-app (ตัวญี่ปุ่นแนวตั้งซ้อน = ฟอนต์ · test วัดจากขนาดตัวอักษร) · C3 setup script ของ environment "Kotoneko" ติดตั้ง `fonts-noto-cjk` + `/etc/fonts/local.conf` ให้ serif ภาษาญี่ปุ่นเป็น Noto Serif CJK JP · C4 หัวข้อสภาพแวดล้อมด้านล่าง | branch เดียวกัน |
+
+- ฟอนต์ serif สำรองเดิมในเครื่อง cloud (WenQuanYi) วางคันจิแนวตั้งซ้อนกัน (大吉 · 今日) เป็นมาก่อนงานนี้ · แก้ในเครื่องนี้ด้วย C3 แล้วภาพถูก (`test-results/e2e/*-slip-kichi-rd.png`) · **setup script ใหม่ยังไม่ได้พิสูจน์บนเครื่องที่สร้างใหม่** ให้ session ถัดไปตรวจ `fc-match "serif:lang=ja"` ต้องเป็น Noto Serif CJK JP · **ยังไม่ได้ทดสอบ** บน iPad Safari จริง
+- **สภาพแวดล้อม (C4)**: proxy ของ session cloud ไม่ให้เขียน branch protection/ruleset ผ่าน API (`PUT …/branches/main/protection` ได้ HTTP 403) · งานแบบนี้เจ้าของตั้งเองที่ Settings → Rules → Rulesets · AI อ่านได้อย่างเดียว (`gh api …/rules/branches/main` · `…/rulesets/<id>`) · ruleset ใหม่ต้องตั้ง Enforcement = Active และ Target = Include default branch ไม่งั้นไม่มีผล (รอบแรกเป็น disabled + target ว่าง)
+- งานถัดไป: เปิด PR ของ branch นี้ (v200) แล้วเริ่มออนเซ็นใน branch ใหม่จาก main
 
 ## ทำแล้ว session 2026-11-30 → 12-01 (`determined-sagan`) · PR #44 merged
 | เวอร์ชัน | งาน | หน้าเทียบ / หลักฐาน |
