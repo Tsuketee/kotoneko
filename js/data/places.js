@@ -123,6 +123,23 @@ const PLACES = [
 <g transform="translate(380 200)"><path d="M-10 40 L40 0 H220 L270 40Z" class="f-o-roof"/><rect x="0" y="40" width="12" height="110" class="f-o-wood"/><rect x="248" y="40" width="12" height="110" class="f-o-wood"/><rect x="-6" y="130" width="272" height="30" rx="4" class="f-o-wood"/><rect x="4" y="132" width="252" height="14" class="f-o-water"/>
 <ellipse cx="60" cy="110" rx="22" ry="14" class="f-o-steam"/><ellipse cx="140" cy="100" rx="26" ry="16" class="f-o-steam"/><ellipse cx="210" cy="112" rx="20" ry="12" class="f-o-steam"/></g>
 <g transform="translate(690 150)"><path d="M-70 40 L40 -10 L150 40Z" class="f-o-red"/><rect x="36" y="30" width="6" height="200" class="f-o-wood"/><rect x="-40" y="190" width="120" height="16" rx="3" class="f-o-red"/></g>`},
+ {id:'market', n:'ตลาดเช้า', jp:'あさいち', cats:['อาหารและของกิน','อาหาร','ซื้อของและเงิน'], pet:[59,90], bub:'l', note:'อาหารและการซื้อของ', map:{n:'ตลาดเช้า', at:[13,157], lb:[13,146], cat:[22,166], door:[24,172]},
+  unlock:{cats:['อาหารและของกิน','อาหาร','ซื้อของและเงิน'], n:10, t:'จำคำหมวดอาหารและซื้อของได้แม่น'},
+  svg:`<rect width="820" height="420" class="f-t-sky"/><rect y="150" width="820" height="120" class="f-t-sky2"/>
+<g class="night"><circle cx="560" cy="60" r="18" class="f-t-moon"/><circle cx="568" cy="54" r="16" class="f-t-sky"/></g>
+<g class="f-t-city"><rect x="0" y="120" width="90" height="60"/><rect x="120" y="96" width="70" height="84"/><rect x="600" y="110" width="80" height="70"/><rect x="700" y="90" width="60" height="90"/></g>
+<path d="M-10 170 L30 140 H790 L830 170Z" class="f-t-roof"/><rect y="168" width="820" height="130" class="f-o-wall"/><rect x="428" y="200" width="108" height="100" class="f-t-pillar"/><g class="f-t-glass"><rect x="438" y="208" width="26" height="88"/><rect x="470" y="208" width="26" height="88"/><rect x="502" y="208" width="26" height="88"/></g>
+<rect x="422" y="174" width="120" height="22" rx="4" class="f-t-sign"/><rect x="422" y="192" width="120" height="4" class="f-t-lineband"/>
+<rect y="296" width="820" height="124" class="f-t-plat"/><path d="M0 340 H820 M0 384 H820" class="s-t-platline"/>
+<g><path d="M10 214 L28 196 H202 L220 214Z" class="f-t-sign"/><path d="M10 214 H220 V226 H10Z" class="f-o-nor"/><rect x="20" y="226" width="6" height="104" class="f-t-pillar"/><rect x="204" y="226" width="6" height="104" class="f-t-pillar"/>
+<rect x="20" y="280" width="190" height="12" class="f-t-bench"/><rect x="26" y="292" width="178" height="46" class="f-o-nor"/><ellipse cx="70" cy="268" rx="34" ry="13" class="f-o-wood"/><ellipse cx="70" cy="262" rx="28" ry="7" class="f-t-sign"/><rect x="120" y="258" width="40" height="22" class="f-o-wood"/><rect x="170" y="262" width="30" height="18" class="f-t-sign"/></g>
+<g><path d="M236 214 L252 196 H394 L410 214Z" class="f-t-sign"/><path d="M236 214 H410 V226 H236Z" class="f-t-vm"/><rect x="244" y="226" width="6" height="104" class="f-t-pillar"/><rect x="396" y="226" width="6" height="104" class="f-t-pillar"/>
+<rect x="256" y="296" width="136" height="20" rx="3" class="f-t-roof"/><rect x="262" y="298" width="124" height="5" class="f-t-d1"/><g class="f-t-d1"><ellipse cx="276" cy="268" rx="7" ry="20"/><ellipse cx="304" cy="268" rx="7" ry="20"/><ellipse cx="332" cy="268" rx="7" ry="20"/><ellipse cx="360" cy="268" rx="7" ry="20"/></g>
+<path d="M276 240 V300 M304 240 V300 M332 240 V300 M360 240 V300" class="s-t-platline"/></g>
+<g><path d="M520 214 L540 196 H780 L800 214Z" class="f-t-sign"/><path d="M520 214 H800 V226 H520Z" class="f-t-d3"/><rect x="530" y="226" width="6" height="104" class="f-t-pillar"/><rect x="784" y="226" width="6" height="104" class="f-t-pillar"/>
+<g class="f-t-bench"><rect x="540" y="290" width="76" height="44"/><rect x="624" y="290" width="76" height="44"/><rect x="708" y="290" width="76" height="44"/></g>
+<g class="f-o-red"><circle cx="560" cy="280" r="10"/><circle cx="584" cy="282" r="10"/><circle cx="572" cy="268" r="10"/></g><g class="f-t-d1"><circle cx="646" cy="280" r="10"/><circle cx="670" cy="282" r="10"/><circle cx="658" cy="268" r="10"/></g><g class="f-t-d3"><circle cx="730" cy="280" r="10"/><circle cx="754" cy="282" r="10"/><circle cx="742" cy="268" r="10"/></g></g>
+<g class="night"><circle cx="196" cy="238" r="28" class="f-t-glow sg"/><circle cx="388" cy="238" r="28" class="f-t-glow sg"/><circle cx="770" cy="238" r="28" class="f-t-glow sg"/></g><g class="f-o-red"><ellipse cx="196" cy="242" rx="8" ry="11"/><ellipse cx="388" cy="242" rx="8" ry="11"/><ellipse cx="770" cy="242" rx="8" ry="11"/></g>`},
 ];
 // ประโยคประจำสถานที่ (เขียนเอง) แสดงแทนประโยคทั่วไปเป็นบางชั่วโมง · คำญี่ปุ่นใช้ฟุริงะนะแบบ {คันจิ|อ่าน}
 const PLACE_LINES = {

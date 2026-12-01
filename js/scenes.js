@@ -722,5 +722,64 @@ function onsLive(c,k,A){const t=A.P?A.ms/1000:0,puff=(x0,y0,n,h,sp)=>{for(let i=
  const sw=A.P?Math.round(Math.sin(t*1.3)):0;rect(c,13+sw,46,11,1,k.nor2);rect(c,26-sw,46,11,1,k.nor2)}
 function onsFront(c,k,A){const se=season(A.ms);if(se==='winter'||se==='autumn')fall(c,A,se,se==='winter'?[0,-3,SW,93]:[0,10,SW,80],se==='winter'?24:8)}
 const onsTick=A=>A.P?cloudKey(A)+'|'+(A.ms/120|0):'';
-return { RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow };
+// ---------- ตลาดเช้า あさいち หน้าสถานี (เจ้าของเลือกแบบ ก รอบสอง 2026-12-01 · js/market.js) ----------
+// ฉากหลังไกล/เมืองใช้ของสถานี · หน้าอาคารสถานีประตูกระจกตรงกลาง (แมวนั่งระหว่างธง) · แผงข้าว (ครามขาว) แผงปลาย่าง (แดงขาว) แผงผักผลไม้ (เขียวขาว)
+// เปิด/ปิดและของตามฤดูวันนี้มาจาก mktOpen mktToday mktVegPx (js/market.js) · ตอนเช้า: นกกระจอกบนหลังคา ลำแสงแดดเฉียง หมอกตอนรุ่งสาง · โคมแดงเรืองแสงตอนฟ้ามืด/รุ่งสาง
+const MKCOL = {
+  light: { ...TCOL.light, plaza: '#ddd8cf', plaza2: '#cbc5bb', plaza3: '#e9e5dd', fac: '#efe9de', fac2: '#d8d0c2', froof: '#6f6a73', froof2: '#5a5660', fglass: '#a9cde3', fglass2: '#d6e8f2',
+    tent: '#f7f5f0', tent2: '#dedad2', ai: '#3f5f8f', ai2: '#2f4a73', aiS: '#e9eef5', rd: '#d9503c', gr: '#6aa06a', grS: '#f2f5e8', wd: '#b98c60', wd2: '#8a6040', wd3: '#d4aa7c',
+    rice: '#fffdf4', rice2: '#e8e2d0', tub: '#c79b6b', band: '#7d5b3a', bon: '#7a4a2a', bon2: '#a8703a', coal: '#3a3634', coal2: '#56504c', emb: '#ff8a3c', emb2: '#ffd36b',
+    fishG: '#dc9a50', fishG2: '#a8642c', fishH: '#f8d49a', char: '#7a4320', stk: '#e2cf9a', smoke: 'rgba(255,255,255,.7)', smoke2: 'rgba(255,255,255,.4)', zaru: '#dcb873', zaru2: '#b38d47',
+    tarp: '#4f8fd6', tarp2: '#3b6aa0', tarp3: '#7fb0e6', rope: '#e9e2c9', bowl: '#e8eef2', bowl2: '#3f5f8f', nob: '#d9503c', nob2: '#fffdf4', chochin: '#e0523c', chochin2: '#a8362a', cglow: 'rgba(255,190,120,.22)',
+    ray: 'rgba(255,240,205,.10)', mist: 'rgba(255,255,255,.16)', bird: '#8a6a4a', bird2: '#e9dccb', line: '#5a5660', shade: 'rgba(60,60,70,.18)' },
+  dark: { ...TCOL.dark, plaza: '#47433e', plaza2: '#3c3834', plaza3: '#524e48', fac: '#5e5a54', fac2: '#4c4843', froof: '#2c2a30', froof2: '#232126', fglass: '#f2d68a', fglass2: '#ffe9b0',
+    tent: '#b9b5ad', tent2: '#9a968e', ai: '#2a4066', ai2: '#20324f', aiS: '#a9b0ba', rd: '#8a3428', gr: '#3f6a3f', grS: '#a9ad9e', wd: '#6e5038', wd2: '#523b29', wd3: '#86664a',
+    rice: '#e6e1d4', rice2: '#c4beb0', tub: '#806650', band: '#4a3829', bon: '#4a2e1c', bon2: '#6e4a2a', coal: '#2a2624', coal2: '#3a3532', emb: '#ff8a3c', emb2: '#ffd36b',
+    fishG: '#b87a3e', fishG2: '#86522a', fishH: '#d9aa6a', char: '#5a3218', stk: '#a8986a', smoke: 'rgba(220,226,235,.5)', smoke2: 'rgba(220,226,235,.28)', zaru: '#9c8250', zaru2: '#7a6438',
+    tarp: '#33608f', tarp2: '#284c72', tarp3: '#4a78a8', rope: '#a9a28c', bowl: '#a9b0b6', bowl2: '#2a4066', nob: '#8a3428', nob2: '#d9d4c6', chochin: '#e86a4a', chochin2: '#a8402e', cglow: 'rgba(255,190,120,.24)',
+    ray: null, mist: 'rgba(200,210,235,.08)', bird: '#5a4636', bird2: '#9c8f80', line: '#9aa0a8', shade: 'rgba(0,0,0,.3)' } };
+const MK_ST = { rice: [3, 37], fish: [42, 80], veg: [118, 157] };
+function mkTent(c, k, x0, x1, top, A, B) { const w = x1 - x0; rect(c, x0 + 1, top + 2, 1, 70 - top, k.wd2); rect(c, x1 - 2, top + 2, 1, 70 - top, k.wd2);
+  poly(c, [[x0 - 2, top + 3], [x0 + 3, top - 3], [x1 - 3, top - 3], [x1 + 2, top + 3]], k.tent); rect(c, x0 + 3, top - 3, w - 6, 1, k.tent2);
+  for (let x = x0 - 2, i = 0; x < x1 + 2; x += 4, i++) poly(c, [[x, top + 3], [x + 4, top + 3], [x + 4, top + 6], [x + 2, top + 7], [x, top + 6]], i % 2 ? B : A); rect(c, x0 - 2, top + 3, w + 4, 1, A); }
+function mkBg(c, k) { const wi = k.season === 'winter', L = k.line, [r0, r1] = MK_ST.rice, [f0, f1] = MK_ST.fish, [v0, v1] = MK_ST.veg;
+  rect(c, 0, 30, SW, 24, k.fac); rect(c, 0, 30, SW, 1, k.fac2); for (let x = 6; x < SW; x += 22) rect(c, x, 31, 2, 23, k.fac2);                                   // หน้าอาคารสถานี
+  poly(c, [[-2, 30], [4, 24], [156, 24], [162, 30]], k.froof); rect(c, -2, 29, 164, 2, k.froof2); if (wi) rect(c, 4, 23, 152, 1, k.sn);
+  rect(c, 84, 33, 26, 7, L); rect(c, 85, 34, 24, 5, k.sign); rect(c, 85, 38, 24, 1, k.signb); rect(c, 92, 35, 10, 1, k.ink);                                     // ป้ายสถานี
+  rect(c, 86, 41, 22, 13, k.froof2); [87, 92, 97, 102].forEach(x => { rect(c, x, 42, 4, 12, k.fglass); rect(c, x, 42, 4, 1, k.fglass2); });                      // ประตูกระจก
+  rect(c, 0, 54, SW, 36, k.plaza); for (let y = 56; y < SH; y += 6) for (let x = (y % 12 ? -6 : 0); x < SW; x += 12) { rect(c, x, y, 11, 1, k.plaza2); rect(c, x + 11, y - 5, 1, 6, k.plaza2); rect(c, x + 1, y + 1, 9, 1, k.plaza3); }
+  [82, 111].forEach(x => { rect(c, x, 34, 1, 40, k.wd2); rect(c, x + 1, 35, 4, 22, k.nob); rect(c, x + 1, 35, 4, 2, k.nob2); blob(c, x + 3, 44, 1.6, 1.6, k.nob2); poly(c, [[x, 74], [x + 2, 74], [x + 9, 77], [x + 7, 77]], k.shade); }); // ธงโนโบริ
+  mkTent(c, k, r0, r1, 41, k.ai, k.aiS); rect(c, r0, 60, r1 - r0, 2, k.wd); rect(c, r0, 60, r1 - r0, 1, k.wd3); rect(c, r0 + 1, 62, r1 - r0 - 2, 10, k.ai); rect(c, r0 + 1, 62, r1 - r0 - 2, 1, k.ai2);
+  mkTent(c, k, f0, f1, 39, k.rd, k.tent); rect(c, f0 + 4, 61, f1 - f0 - 8, 6, L); rect(c, f0 + 5, 62, f1 - f0 - 10, 4, k.coal2); rect(c, f0 + 5, 62, f1 - f0 - 10, 1, k.coal); [f0 + 6, f1 - 7].forEach(x => rect(c, x, 67, 1, 6, L));
+  mkTent(c, k, v0, v1, 41, k.gr, k.grS); for (let i = 0; i < 3; i++) { const x = v0 + 1 + i * 13; rect(c, x, 63, 12, 9, k.wd); rect(c, x, 63, 12, 1, k.wd3); rect(c, x + 6, 63, 1, 9, k.wd2); blob(c, x + 6, 61, 6, 2.2, k.zaru2); blob(c, x + 6, 60.6, 5.3, 1.6, k.zaru); }
+  [[r0, r1], [f0, f1], [v0, v1]].forEach(([a, b]) => poly(c, [[a, 72], [b, 72], [b + 9, 76], [a + 9, 76]], k.shade));                                         // เงาเช้าทอดไปทางขวา
+}
+function mkLive(c, k, A) { const ms = A.ms, h = new Date(ms).getHours(), open = mktOpen(ms), t = A.P ? ms / 1000 : 0, L = k.line, morning = h >= 5 && h < 10, [r0, r1] = MK_ST.rice, [f0, f1] = MK_ST.fish, [v0, v1] = MK_ST.veg;
+  if (morning) [[30, 23], [36, 23], [128, 23]].forEach(([x, y], i) => { const u = A.P && ((ms / 700 + i * 3) | 0) % 5 === 0 ? 1 : 0; blob(c, x, y - u, 1.8, 1.3, k.bird); dot(c, x - 1, y - u, k.bird2); dot(c, x + 2, y - 1 - u, k.bird); dot(c, x - 2, y - 1 - u, L); }); // นกกระจอก
+  if (open) {
+    blob(c, r0 + 8, 57, 5.4, 3.2, L); blob(c, r0 + 8, 57, 4.6, 2.6, k.tub); rect(c, r0 + 4, 56, 9, 1, k.band); rect(c, r0 + 4, 58, 9, 1, k.band); blob(c, r0 + 8, 54.4, 4.6, 1.9, k.rice); dot(c, r0 + 6, 53, k.bowl); dot(c, r0 + 10, 55, k.rice2); // ถังข้าวไม้
+    rect(c, r0 + 15, 55, 9, 5, L); rect(c, r0 + 16, 56, 7, 4, k.wd3); rect(c, r0 + 16, 58, 7, 1, k.wd2); rect(c, r0 + 17, 53, 5, 3, k.bon); rect(c, r0 + 17, 53, 5, 1, k.bon2);               // กบขูดปลาโอ + ก้อนปลาโอ
+    [0, 1].forEach(i => { rect(c, r0 + 26, 58 - i * 2, 7, 2, L); rect(c, r0 + 27, 58 - i * 2, 5, 1, k.bowl); }); rect(c, r0 + 27, 55, 5, 1, k.bowl2);
+    const fl = A.P ? (ms / 160 | 0) % 3 : 0; for (let x = f0 + 6; x < f1 - 6; x += 2) dot(c, x, 62, (x + fl) % 3 ? k.emb : k.emb2);                                         // ถ่านคุ
+    for (let i = 0; i < 6; i++) { const x = f0 + 5 + i * 5; rect(c, x + 2, 47, 1, 16, k.stk); poly(c, [[x, 51], [x + 2, 48.6], [x + 4, 51], [x + 4, 56.4], [x + 2, 58], [x, 56.4]], L);       // ปลาเสียบไม้สีทอง
+      poly(c, [[x + 1, 51], [x + 2, 49.6], [x + 3, 51], [x + 3, 56], [x + 1, 56]], k.fishG); rect(c, x + 1, 51, 1, 5, k.fishG2); dot(c, x + 3, 52, k.fishH); dot(c, x + 2, 50, L); dot(c, x + 2, 54, k.char); poly(c, [[x, 59.6], [x + 2, 57.4], [x + 4, 59.6]], k.fishG2); }
+    const puff = (x0, y0, n, hh, sp, sw) => { for (let i = 0; i < n; i++) { const p = A.P ? (t * sp + i / n) % 1 : (i + .5) / n * .8; blob(c, x0 + i * sw + Math.sin(p * 5 + i) * 1.4, y0 - p * hh, .9 + p * 1.4, .7 + p, p < .5 ? k.smoke : k.smoke2); } };
+    puff(r0 + 7, 52, 2, 9, .35, 2); puff(f0 + 8, 47, 4, 12, .25, 7);                                                                                                 // ไอข้าว ควันเตา
+    mktToday(ms).forEach((v, i) => { const x = v0 + 7 + i * 13; [[-3, 0], [0, 0], [3, 0], [-1.5, -2], [1.5, -2]].forEach(([dx, dy]) => mktVegPx(c, x + dx, 59 + dy, v)); });     // ของตามฤดูวันนี้
+    [r0 + 30, f0 + 34, v0 + 36].forEach(x => { if (A.td !== 'day') blob(c, x + 1, 52, 6, 5, k.cglow); rect(c, x + 1, 47, 1, 1, L); rect(c, x, 48, 3, 1, L); blob(c, x + 1.5, 51, 2, 2.6, k.chochin); rect(c, x, 50, 3, 1, k.chochin2); rect(c, x, 54, 3, 1, L); }); // โคมแดง
+  } else {                                                                                                                                                             // ปิดแล้ว: ผ้าคลุม ฝาเตา ผ้าใบ ป้ายไม้
+    poly(c, [[r0 - 1, 61], [r0 + 2, 53], [r1 - 2, 53], [r1 + 1, 61]], k.tent2); rect(c, r0 + 2, 53, r1 - r0 - 4, 1, k.tent); rect(c, r0 - 1, 60, r1 - r0 + 2, 1, L);
+    rect(c, f0 + 4, 59, f1 - f0 - 8, 3, L); rect(c, f0 + 5, 59, f1 - f0 - 10, 2, k.coal2); rect(c, (f0 + f1) / 2 - 2, 57, 4, 2, L);
+    poly(c, [[v0, 72], [v0 + 1, 57], [v1 - 1, 57], [v1, 72]], k.tarp); rect(c, v0 + 1, 57, v1 - v0 - 2, 1, k.tarp3); for (let x = v0 + 6; x < v1 - 2; x += 10) rect(c, x, 57, 1, 15, k.tarp2); rect(c, v0, 64, v1 - v0, 1, k.rope);
+    [r0 + 13, f0 + 15, v0 + 16].forEach(x => { rect(c, x + 3, 44, 1, 3, L); rect(c, x, 47, 8, 5, L); rect(c, x + 1, 48, 6, 3, k.wd3); rect(c, x + 2, 49, 4, 1, k.wd2); });
+  }
+  if (A.td === 'dawn') for (let x = -4; x < 164; x += 12) blob(c, x + (A.P ? Math.sin(t * .2 + x) * 2 : 0), 79, 11, 2.4, k.mist);                                 // หมอกรุ่งสาง
+  if (k.ray && morning && A.td !== 'night') [[-6, 12], [26, 8]].forEach(([x, w]) => poly(c, [[x, 31], [x + w, 31], [x + w + 40, 90], [x + 40, 90]], k.ray));         // ลำแสงแดดเช้า
+}
+// ฉากหน้า: ลังไม้ใส่ผลไม้ตามฤดูมุมขวาล่าง (ซากุระ=สตรอว์เบอร์รี ร้อน=มะเขือเทศ ใบไม้ร่วง=ลูกพลับ หนาว=ส้มมิกัง)
+function mkFg(c, k) { const f = { spring: ['#e0484a', '#ffd36b'], summer: ['#e0483a', '#ff8a6a'], autumn: ['#f28a2e', '#ffb35c'], winter: ['#f29a2e', '#ffc05a'] }[k.season] || ['#f29a2e', '#ffc05a'];
+  rect(c, 146, 81, 14, 9, k.wd); rect(c, 146, 81, 14, 1, k.wd3); rect(c, 146, 85, 14, 1, k.wd2); rect(c, 152, 81, 1, 9, k.wd2);
+  [[149, 79.6], [153, 79.4], [157, 79.6], [151, 77.6], [155, 77.6]].forEach(([x, y]) => { blob(c, x, y, 2, 1.7, f[0]); dot(c, x - 1, y - 1, f[1]); }); }
+const mkTick = A => (mktOpen(A.ms) ? 'o' + new Date(A.ms).getDate() : 'c') + '|' + (A.P ? (A.ms / 120 | 0) : '') + '|' + new Date(A.ms).getHours();
+return { MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow };
 };

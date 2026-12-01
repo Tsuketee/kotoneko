@@ -28,9 +28,9 @@ fs.readFileSync(map, 'utf8').split('\n').forEach((line, i) => {
 
 // ---------- ตัวเลขเกมที่ FEATURE_MAP เขียนไว้ต้องตรงกับโค้ด: KB KBI FOOD FMAX (js/koban.js) · KBN_BAG (js/konbini.js) ----------
 const vm = require('vm');
-const ctx = vm.createContext({ window: {}, SPOT_UI: {} }); // SPOT_UI = ทะเบียนของที่แตะได้ในฉาก (js/place.js) ที่ js/shrine.js js/onsen.js ลงทะเบียนตอนโหลด
-for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js', 'js/onsen.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN })', ctx);
+const ctx = vm.createContext({ window: {}, SPOT_UI: {} }); // SPOT_UI = ทะเบียนของที่แตะได้ในฉาก (js/place.js) ที่ js/shrine.js js/onsen.js js/market.js ลงทะเบียนตอนโหลด
+for (const f of ['js/koban.js', 'js/konbini.js', 'js/netshop.js', 'js/shrine.js', 'js/onsen.js', 'js/market.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+const { KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN, MKT_OPEN, MKT_CLOSE } = vm.runInContext('({ KB, KBI, FOOD, FMAX, KBN_BAG, NS_SHIP, SHR_LUCK, SHR_KUJI, ONS_FEE, ONS_BOND, ONS_DAYS, ONS_MIN, MKT_OPEN, MKT_CLOSE })', ctx);
 const PLACES = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8') + '\n;PLACES', {});
 const unlockN = id => PLACES.find(p => p.id === id).unlock.n;
 const lines = fs.readFileSync(map, 'utf8').split('\n'), base = path.basename(map);
@@ -86,6 +86,13 @@ const NUMS = [
   ['FOOD dango me', FOOD.find(f => f.k === 'dango').me, /นมอุ่นๆ \d+ · ดังโงะ (\d+) \(ร้านออนไลน์/],
   ['FOOD milk e', FOOD.find(f => f.k === 'milk').e, /ดังโงะ \d+ \(ร้านออนไลน์ (\d+)\/\d+ รวมค่าส่ง/],
   ['FOOD dango e', FOOD.find(f => f.k === 'dango').e, /ดังโงะ \d+ \(ร้านออนไลน์ \d+\/(\d+) รวมค่าส่ง/],
+  // ตลาดเช้า (js/market.js · เจ้าของตอบ 2026-12-01): ราคาในตลาด ราคาร้านออนไลน์ที่เขียนเทียบ และเวลาเปิด–ปิด
+  ['FOOD katsuo me', FOOD.find(f => f.k === 'katsuo').me, /ข้าวโรยปลาโอแห้ง (\d+) · ปลาย่าง \d+ \(ร้านออนไลน์/],
+  ['FOOD fish me', FOOD.find(f => f.k === 'fish').me, /ข้าวโรยปลาโอแห้ง \d+ · ปลาย่าง (\d+) \(ร้านออนไลน์/],
+  ['FOOD katsuo e', FOOD.find(f => f.k === 'katsuo').e, /ปลาย่าง \d+ \(ร้านออนไลน์ (\d+)\/\d+ รวมค่าส่ง/],
+  ['FOOD fish e', FOOD.find(f => f.k === 'fish').e, /ปลาย่าง \d+ \(ร้านออนไลน์ \d+\/(\d+) รวมค่าส่ง/],
+  ['MKT_OPEN', MKT_OPEN, /เปิด (\d+):00–\d+:00 ตามนาฬิกาเครื่อง/],
+  ['MKT_CLOSE', MKT_CLOSE, /เปิด \d+:00–(\d+):00 ตามนาฬิกาเครื่อง/],
   ['ONS_FEE', ONS_FEE, /ทำความสะอาด (\d+) โคบัง/],
   ['ONS_BOND', ONS_BOND, /สนิท \+(\d+) เมื่อเงางาม/],
   ['ONS_DAYS', ONS_DAYS, /สกปรกเต็มใน (\d+) วัน/],

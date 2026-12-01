@@ -95,7 +95,7 @@ test('ตลาดเช้า: เปิด 5:00–12:00 · แถบเวล�
     if (id === 'rice') await snap(p, 'hours');
     await p.getByTestId('mkt-close').click();
   }
-  await p.evaluate(() => { Object.assign(PixelCat._t.cat, { x: 110 }); });
+  await p.evaluate(() => { Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9, x: 0, ey: 0, then: null }); });
   await p.clock.runFor(200);
   assert.notStrictEqual(await px(p, 140, 66), tarp, 'เปิดอยู่ไม่มีผ้าใบคลุมแผงผัก');
   const q = await open(b, base, { time: T('15:00:00'), pet: { energy: 80 } });
@@ -121,13 +121,13 @@ test('ตลาดเช้า: ของตามฤดูวันละ 3 อ
   assert.deepStrictEqual(r.a, r.b, 'วันเดียวกันได้ชุดเดียวกัน');
   assert.strictEqual(r.a.length, 3); assert.strictEqual(new Set(r.a).size, 3, 'ไม่ซ้ำกันในวันเดียว');
   assert(new Set(r.days).size > 3, 'เปลี่ยนตามวัน ' + r.days.join(' / '));
-  const sea = s => r.all[s].map(v => v.k);
+  const sea = s => r.all[s].map(v => v[0]); // แถว [รหัส, คะนะ, ไทย, ทรง, สี]
   assert(r.a.every(k => sea('winter').includes(k)) && r.c.every(k => sea('winter').includes(k)), 'ธันวาคม = ฤดูหนาว');
   assert(r.jun.every(k => sea('summer').includes(k)), 'มิถุนายน = ฤดูร้อน');
-  const names = Object.values(r.all).flat();
+  const names = Object.values(r.all).flat().map(v => ({ k: v[0], jp: v[1] }));
   names.forEach(v => assert(!/[\p{Script=Han}]/u.test(v.jp), 'คะนะ ' + v.jp));
-  const bad = ['ねぎ', 'たまねぎ', 'にんにく', 'にら', 'らっきょう', 'ぶどう', 'さしみ', 'いか', 'たこ', 'えび', 'かに'];
-  names.forEach(v => assert(!bad.some(x => v.jp.includes(x)), 'ห้ามมี ' + v.jp));
+  const bad = ['ねぎ', 'にんにく', 'にら', 'らっきょう', 'ぶどう', 'さしみ'], badWord = ['いか', 'たこ', 'えび', 'かに', 'かき貝']; // คำสั้นตรวจทั้งคำ (すいか ไม่ใช่ いか)
+  names.forEach(v => assert(!bad.some(x => v.jp.includes(x)) && !badWord.includes(v.jp), 'ห้ามมี ' + v.jp));
   await tap(p, 'veg'); await p.getByTestId('market').waitFor();
   assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-testid^="mkt-veg-"]')].map(e => e.dataset.testid.slice(8))), r.a);
   assert.strictEqual(await p.locator('[data-testid="market"] [data-testid^="mkt-buy-"]').count(), 0, 'ของตามฤดูไม่มีปุ่มซื้อ');

@@ -502,6 +502,17 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .onsstick{position:absolute;top:10px;width:16px;height:96px;background:linear-gradient(var(--onstick),var(--onstick)) center/3px 100% no-repeat}.onsstick i{display:block;width:22px;height:22px;margin:4px 0 0 -3px;border-radius:50%;border:2px solid var(--onfrk)}.onsstick i:nth-child(1){background:var(--ondg1)}.onsstick i:nth-child(2){background:var(--ondg2)}.onsstick i:nth-child(3){background:var(--ondg3)}
 .onsrow{display:flex;justify-content:center;margin:10px 0}.onsbuy{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--fg);min-width:130px}.onsbuy:disabled{opacity:.6}
 .onsfimg{width:56px;height:56px;image-rendering:pixelated}.onspr{font-weight:700}.onswhy{font-size:12px;color:var(--mut)}
+/* ---------- ตลาดเช้า (js/market.js · แบบ ก รอบสอง + แถบเวลาแบบ ค 2026-12-01): ภาพอาหารระยะใกล้ ป้ายเปิด/ปิด แถบเวลา 0–24 ชม. กระจาดของตามฤดู ---------- */
+.mkt-hero{position:relative;margin:-4px 0 10px}.mkt-dish{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:14px}
+.mkt-chip{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:999px;background:var(--card);color:var(--ok);font-size:12px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}.mkt-chip.mkt-off{color:var(--err)}
+.mkt-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.mkt-head h2{margin:0}.mkt-head h2 span{font-size:.75em;color:var(--mut);font-weight:500}.mkt-pr{color:var(--hl);font-weight:700;white-space:nowrap}.mkt-pr b{font-size:17px}
+.mkt-hours{margin:4px 0 8px}.mkt-tl{position:relative;height:26px;margin:22px 8px 18px;border-radius:6px;background:var(--bd)}
+.mkt-tlo{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--ok);color:var(--onac);font-size:12px}
+.mkt-tln{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--err)}.mkt-tln b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:var(--err)}
+.mkt-tk{position:absolute;top:100%;margin-top:2px;transform:translateX(-50%);font-size:11px;color:var(--mut)}.mkt-left{margin:0;text-align:center;font-size:13px;color:var(--mut)}.mkt-left b{color:var(--err)}
+.mkt-buy{display:block;width:100%;padding:15px;margin:6px 0 0;border:0;border-radius:14px;background:var(--ac);color:var(--onac);font-size:17px;font-weight:600}.mkt-buy:disabled{opacity:.5}.mkt-sub{text-align:center;margin:8px 0 4px}
+.mkt-veg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0}.mkt-vc{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--mut)}
+.mkt-vc img{width:100%;height:auto;image-rendering:pixelated;border-radius:12px}.mkt-vc b{font-size:17px;color:var(--fg)}
 
 /* ฉาก SVG ออนเซ็น (o · กระต่าย/หมา) */
 .f-o-sky{fill:var(--o-sky)}.f-o-sky2{fill:var(--o-sky2)}.f-o-sun{fill:var(--o-sun)}.f-o-moon{fill:var(--o-moon)}.f-o-mtn{fill:var(--o-mtn)}.f-o-mtn2{fill:var(--o-mtn2)}.f-o-stone{fill:var(--o-stone)}.f-o-roof{fill:var(--o-roof)}.f-o-wall{fill:var(--o-wall)}.f-o-wood{fill:var(--o-wood)}.f-o-brick{fill:var(--o-brick)}.f-o-dark{fill:var(--o-dark)}.f-o-nor{fill:var(--o-nor)}.f-o-nort{fill:var(--o-nort)}.f-o-water{fill:var(--o-water)}.f-o-steam{fill:var(--o-steam);opacity:.6}.f-o-red{fill:var(--o-red)}
