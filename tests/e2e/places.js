@@ -70,7 +70,7 @@ test('แผนที่เมือง: ทุกที่มีตำแหน
   await p.locator('.scgo').click(); await p.waitForSelector('.tmd canvas');
   const g = await p.evaluate(() => { const w = document.querySelector('.tmw'), c = document.querySelector('.tmc').getBoundingClientRect(), B = [...document.querySelectorAll('.tmp')].map(e => e.getBoundingClientRect());
     return { n: document.querySelectorAll('.tmp[data-p]').length, soon: document.querySelectorAll('.tmp.soon').length, inside: B.every(r => r.left >= c.left - .5 && r.right <= c.right + .5), hit: B.some((r, i) => B.some((q, j) => j > i && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)), top: w.scrollTop, max: w.scrollHeight - w.clientHeight, here: document.querySelector('.tmp.here').dataset.p } });
-  assert.strictEqual(g.n, await p.evaluate(() => PLACES.length)); assert.strictEqual(g.soon, 5); assert(g.inside, 'ป้ายล้นขอบแผนที่'); assert(!g.hit, 'ป้ายทับกัน'); assert.strictEqual(g.here, 'room');
+  assert.strictEqual(g.n, await p.evaluate(() => PLACES.length)); assert.strictEqual(g.soon, 4, 'แปลงว่าง 4 แปลง (s2 บนเขาเป็นออนเซ็นแล้ว)'); assert(g.inside, 'ป้ายล้นขอบแผนที่'); assert(!g.hit, 'ป้ายทับกัน'); assert.strictEqual(g.here, 'room');
   assert(g.max > 0 && g.top > g.max * .6, 'เปิดมาแล้วเลื่อนไปที่บ้าน ' + g.top + '/' + g.max);
   await p.locator('.tmp.soon').first().click({ timeout: 4000 }); assert((await p.locator('.tmi').innerText()).includes('เร็วๆ นี้'));
   await p.locator('.tmi [data-c]').click({ timeout: 4000 }); assert.strictEqual(await p.locator('.tmi').count(), 0);
