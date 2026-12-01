@@ -1,6 +1,7 @@
 // Hook ของ Claude Code (PreToolUse: Write|Edit|MultiEdit|NotebookEdit|Bash · .claude/settings.json): ขอให้เจ้าของกดอนุมัติก่อน เมื่อ
 //   - จะแก้ไฟล์ แต่ข้อความล่าสุดของเจ้าของบอกให้เสนอก่อน/ยังไม่ต้องแก้ (gate-rules.js NO_EDIT)
-//   - จะแก้ js/data/ โดยข้อความล่าสุดไม่ได้อนุมัติ หรือบอกว่ายังไม่ต้องแก้ข้อมูล
+//   - จะแก้ js/data/ โดยข้อความล่าสุดไม่ได้อนุมัติ หรือบอกว่ายังไม่ต้องแก้ข้อมูล · รวมคำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (sed -i · > · >> · tee · cp/mv · open(...,'w') · writeFileSync)
+//     เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น
 //   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
@@ -55,8 +56,15 @@ function overwrites(words, cwd) {
   return '';
 }
 
+// คำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (อ่านอย่างเดียว เช่น cat grep sed -n node --check ไม่นับ)
+const DATA_WRITE = [/\bsed\b[^\n;&|]*\s-i/, />>?\s*["']?[^\s"';&|]*js\/data\//, /\btee\b[^\n;&]*js\/data\//, /\b(cp|mv)\b[^\n;&|]*\sjs\/data\/\S*\s*($|[;&|\n])/m,
+  /open\([^)]*,\s*['"][wax]/, /\b(writeFileSync|appendFileSync|write_text|writelines)\b/];
+const writesData = cmd => /js\/data\//.test(cmd) && DATA_WRITE.some(re => re.test(cmd));
+
 if (input.tool_name === 'Bash') {
   const cwd = input.cwd || ROOT;
+  const cmd = String(ti.command || ''), turn0 = readJSON(ROOT, TURN);
+  if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt)) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
   for (const words of segments(String(ti.command || ''))) {
     const why = overwrites(words, cwd);
     if (why) ask(`คำสั่ง \`${words.join(' ')}\` ทับไฟล์ในเครื่อง: ${why} · งานที่ยังไม่ commit อาจหาย · ถ้าจะพักงานไว้ให้ commit แทน · ต้องให้เจ้าของอนุญาต`);

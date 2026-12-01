@@ -104,6 +104,18 @@ test('ก่อนแก้ js/data/: ต้องมีคำอนุมัต
   turnStart('อนุมัติคำแปลทั้งหมด นำเข้าได้เลย'); assert.strictEqual(gate('js/data/k.js'), null);
   turnStart('ทำ validate:data ยังไม่ต้องแก้ข้อมูล ผมจะเลือกเอง'); assert(asked(gate('js/data/k.js'))); assert.strictEqual(gate('app.js'), null);
 });
+// ---------- ก่อนรันคำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (approval-gate.js · PreToolUse Bash) · เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น ----------
+const dataBash = command => hook('approval-gate.js', { tool_name: 'Bash', tool_input: { command }, cwd: tmp });
+const DATA_WRITE = ["sed -i 's/1/2/' js/data/k.js", 'echo "x" >> js/data/k.js', 'printf x > js/data/k.js', 'printf x | tee js/data/k.js', 'cp /tmp/x.js js/data/k.js',
+  "python3 - <<'EOF'\np='js/data/k.js'; s=open(p).read()\nopen(p,'w').write(s)\nEOF", `node -e "require('fs').writeFileSync('js/data/k.js','x')"`];
+const DATA_READ = ['cat js/data/k.js', 'grep -n K js/data/k.js', 'node --check js/data/k.js', 'sed -n 1,3p js/data/k.js', `python3 -c "print(open('js/data/k.js').read())"`, 'git diff --stat js/data/k.js'];
+test('ก่อนรันคำสั่งเชลล์ที่เขียน js/data/ (sed -i · > · >> · tee · cp · python open(...,"w") · node writeFileSync) โดยข้อความล่าสุดไม่ได้อนุมัติ → ขอให้เจ้าของอนุญาต · คำสั่งที่อ่านอย่างเดียวไม่ถาม · มีคำอนุมัติไม่ถาม', () => {
+  turnStart('ทำต่อเลย');
+  for (const c of DATA_WRITE) { const r = dataBash(c); assert(asked(r), 'ต้องถาม: ' + c); assert.match(r.hookSpecificOutput.permissionDecisionReason, /js\/data/, c); }
+  for (const c of DATA_READ) assert.strictEqual(dataBash(c), null, 'อ่านอย่างเดียว ไม่ต้องถาม: ' + c);
+  turnStart('อนุมัติทั้งหมด ทำตามที่แนะนำเลย');
+  for (const c of DATA_WRITE) assert.strictEqual(dataBash(c), null, 'มีคำอนุมัติแล้ว: ' + c);
+});
 test('ก่อนจบ turn: บอกให้เสนอก่อนแต่ไฟล์เปลี่ยน (แม้แก้ผ่าน Bash) → บล็อก · ไม่เปลี่ยน → จบได้', () => {
   check(true); turnStart('เสนอแผนก่อน ยังไม่ต้องแก้'); assert.strictEqual(stop(), null);
   fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 10;\n'); check(true);
@@ -188,7 +200,6 @@ test('skill session-wrapup มีครบ 4 ขั้นที่เจ้า�
   for (const w of ['corrections-log', '3 ครั้ง', 'SKILL.md', 'CLAUDE.md', 'อนุมัติ']) assert(sk.includes(w), 'SKILL.md ต้องมี ' + w);
 });
 
-fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- ก่อนรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (approval-gate.js · PreToolUse Bash) · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า ----------
 const repo = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-git-')); const g = (...a) => execFileSync('git', a, { cwd: d, stdio: 'pipe' }); g('init', '-q'); fs.writeFileSync(path.join(d, 'a.js'), '1\n'); g('add', '.'); g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base'); return d; };
@@ -336,6 +347,22 @@ test('FEATURE_MAP: เซียมซีวันนี้ (โคบังแ�
   fmBad('เซียมซีลายขน 150 โคบัง', 'เซียมซีลายขน 120 โคบัง', /SHR_KUJI = 150/);
   fmBad('เครื่องราง 4 แบบ ชิ้นละ 100', 'เครื่องราง 4 แบบ ชิ้นละ 80', /เครื่องราง.*100/);
 });
+test('FEATURE_MAP: ราคาข้าวกล่องที่ตู้กดตั๋วสถานี (FOOD me · เจ้าของยืนยัน 2026-12-01) และราคาร้านออนไลน์ที่เขียนเทียบไว้ไม่ตรงโค้ด → ไม่ผ่าน', () => {
+  fmBad('ข้าวปั้นปลา 25 · ไข่ม้วน 20', 'ข้าวปั้นปลา 30 · ไข่ม้วน 20', /FOOD onigiri me = 25/);
+  fmBad('ไข่ม้วน 20 · อุด้งร้อน', 'ไข่ม้วน 15 · อุด้งร้อน', /FOOD tamago me = 20/);
+  fmBad('อุด้งร้อน 45 · ซูชิ', 'อุด้งร้อน 50 · ซูชิ', /FOOD udon me = 45/);
+  fmBad('ซูชิ 60 (ร้านออนไลน์', 'ซูชิ 65 (ร้านออนไลน์', /FOOD sushi me = 60/);
+  fmBad('ร้านออนไลน์ 30/25/55/70', 'ร้านออนไลน์ 30/25/50/70', /FOOD udon e = 55/);
+});
+test('FEATURE_MAP: ออนเซ็น ราคานม/ดังโงะ (FOOD me) ค่าทำความสะอาด ความสนิท วันที่สกปรกเต็ม และเกณฑ์เห็นฝุ่น ไม่ตรง ONS_* / FOOD → ไม่ผ่าน', () => {
+  fmBad('นมอุ่นๆ 12 · ดังโงะ 16', 'นมอุ่นๆ 15 · ดังโงะ 16', /FOOD milk me = 12/);
+  fmBad('ดังโงะ 16 (ร้านออนไลน์', 'ดังโงะ 18 (ร้านออนไลน์', /FOOD dango me = 16/);
+  fmBad('ร้านออนไลน์ 15/20 รวมค่าส่ง', 'ร้านออนไลน์ 15/25 รวมค่าส่ง', /FOOD dango e = 20/);
+  fmBad('ทำความสะอาด 20 โคบัง', 'ทำความสะอาด 25 โคบัง', /ONS_FEE = 20/);
+  fmBad('สนิท +5 เมื่อเงางาม', 'สนิท +6 เมื่อเงางาม', /ONS_BOND = 5/);
+  fmBad('สกปรกเต็มใน 3 วัน', 'สกปรกเต็มใน 4 วัน', /ONS_DAYS = 3/);
+  fmBad('เห็นฝุ่นเมื่อสกปรก 50 ขึ้นไป', 'เห็นฝุ่นเมื่อสกปรก 40 ขึ้นไป', /ONS_MIN = 50/);
+});
 test('FEATURE_MAP: จำนวนคำที่ต้องจำได้แม่นเพื่อปลดล็อกสถานี ร้านสะดวกซื้อ ศาลเจ้า ไม่ตรง unlock.n ใน js/data/places.js → ไม่ผ่าน', () => {
   fmBad('สถานีล็อกจนจำคำหมวดสถานที่ได้ 10 คำ', 'สถานีล็อกจนจำคำหมวดสถานที่ได้ 12 คำ', /station unlock\.n = 10/);
   fmBad('ปลดล็อกด้วยคำหมวดของใช้ 10 คำ', 'ปลดล็อกด้วยคำหมวดของใช้ 8 คำ', /konbini unlock\.n = 10/);
@@ -372,8 +399,8 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
-  const rec = (name, shot) => { const spec = path.join(ad, name + '.js'), out = path.join(ad, name);
-    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, canvas: '#petcv', shots: [{ id: 'happy', label: 'ดีใจ', ...shot }] }));
+  const rec = (name, shot, canvas = '#petcv') => { const spec = path.join(ad, name + '.js'), out = path.join(ad, name);
+    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, canvas, shots: [{ id: 'happy', label: 'ดีใจ', ...shot }] }));
     return { out, r: spawnSync('node', [path.join(ROOT, 'tools/anim-record.js'), spec, out], { encoding: 'utf8', timeout: 90000 }) } };
   test('anim-record: บันทึกเฟรมจากผืนผ้าใบของแอปจริง ได้แผ่นภาพ frames.json และหน้าเล่น (index.html) ที่มีปุ่มช้า ½ ¼ และดูทีละเฟรม', () => {
     const { out, r } = rec('ok', { start: "PixelCat.act('happy', 700)", done: "PixelCat._t.cat.mode === 'sit'", max: 120 });
@@ -392,8 +419,17 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
     const { out, r } = rec('long', { start: "PixelCat.act('happy', 60000)", done: "PixelCat._t.cat.mode === 'sit'", max: 15 });
     assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ไม่จบ/); assert(!fs.existsSync(path.join(out, 'index.html')), 'ไม่สร้างหน้าเล่น');
   });
+  test('anim-record: ผืนผ้าใบที่สร้างใน before (เช่นหน้าต่างแปรงขนของออนเซ็น) บันทึกได้ · หาผืนผ้าใบหลังรัน before (C6 2026-12-01)', () => {
+    const before = "const c = document.createElement('canvas'); c.id = 'late'; c.width = 20; c.height = 10; document.body.appendChild(c); window.__k = 0;";
+    const start = "window.__iv = setInterval(() => { const g = document.getElementById('late').getContext('2d'); g.fillStyle = '#' + (100 + window.__k * 40).toString(16).padStart(3, '0'); g.fillRect(0, 0, 20, 10); window.__k++ }, 60)";
+    const { out, r } = rec('late', { before, start, done: 'window.__k >= 5', max: 60 }, '#late');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const m = JSON.parse(fs.readFileSync(path.join(out, 'frames.json'), 'utf8'));
+    assert(m.happy && m.happy.n >= 5 && m.happy.w === 20 && m.happy.h === 10, 'บันทึกจากผืนผ้าใบ #late ขนาด 20×10: ' + JSON.stringify(m.happy && [m.happy.n, m.happy.w, m.happy.h]));
+  });
   fs.rmSync(ad, { recursive: true, force: true });
 }
 
 fs.rmSync(fmDir, { recursive: true, force: true });
+fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);

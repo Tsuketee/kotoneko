@@ -1,12 +1,38 @@
-# ส่งต่องาน · ถึง 2026-12-01 (main = v199 · PR [#44](https://github.com/Tsuketee/kotoneko/pull/44) merged · CI ของ main ผ่านทั้งหมดรวม deploy)
+# ส่งต่องาน · ถึง 2026-12-01 (PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) v200 รอ merge · branch `claude/handoff-hooks-check-lkz2sl-onsen` = v201 ออนเซ็น ต่อจาก #46 · main = v199 · PR [#44](https://github.com/Tsuketee/kotoneko/pull/44) merged · CI ของ main ผ่านทั้งหมดรวม deploy)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · งานทุกชิ้นของ session 2026-11-30→12-01 (`determined-sagan`) อยู่ใน main แล้ว ยกเว้นเอกสารก่อนจบ session (branch `claude/determined-sagan-ixwfp4` · ดูหัวข้อสถานะ PR ด้านล่าง) · งานใหม่เริ่ม branch จาก main ล่าสุด
+1. `git fetch origin main` · ดู PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) (v200) และ [#47](https://github.com/Tsuketee/kotoneko/pull/47) (v201 ออนเซ็น · แตกจาก #46) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls/<n> --jq '[.state,.merged,.mergeable_state]'`) · #46 merge แล้วแต่ #47 ยัง → `git merge origin/main` เข้า branch `claude/handoff-hooks-check-lkz2sl-onsen` แล้ว push รัน check · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง #47 merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · session นี้ Stop hook บล็อกจริง 2 ครั้ง (ยังไม่รัน check หลังดึง main · ข้อความสุดท้ายไม่มีผล test)
 4. ท้าย session พิมพ์ `/session-wrapup` (corrections-log แถว "ก่อนจบ session" นับครั้งที่ 5 · รอบนี้พิมพ์ข้อความเองตอนท้าย)
+
+## ทำแล้ว session 2026-12-01 (`handoff-hooks-check`) · branch `claude/handoff-hooks-check-lkz2sl`
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| — | คำตัดสินเรื่องค้าง 4 ข้อ (AskUserQuestion): ราคาข้าวกล่องสถานี **ยืนยัน 20/25/45/60** หลังดูตารางเทียบ · 吉 凶 **ใส่คำอ่านกำกับ** · branch protection **เจ้าของตั้งเองแล้ว** (proxy ของ session ปฏิเสธ `PUT …/branches/main/protection` HTTP 403) · ร้านสะดวกซื้อแตะของในฉาก **ทำหลังออนเซ็น** | `docs/PET_PIXEL.md` ท้ายไฟล์ |
+| v200 | ใบเซียมซีมีคำอ่านกำกับตัวใหญ่ (`shr-slip-rd` · ขนาด 0.3 เท่า) · คำบรรยายคัตซีนช็อต 4 "大吉 (だいきち) โชคดีมาก" · ตัวตรวจ FEATURE_MAP เทียบราคาข้าวกล่องสถานี (`me`) และราคาร้านออนไลน์ที่เขียนเทียบ | `test-results/e2e/*-slip-kichi-rd.png` `*-slip-kyo-rd.png` |
+
+| — | branch protection: เจ้าของตั้ง ruleset `main` เอง (Active · Include default branch · ห้ามลบ · ห้าม force push · ต้องผ่าน `npm run check` และ `เพิ่มเลข VERSION แล้ว`) · AI ตรวจด้วย `gh api repos/Tsuketee/kotoneko/rules/branches/main` แล้ว | — |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-01): A1 A2 corrections-log (hook ข้อ 8 บล็อกกลาง session · ไม่บวกจำนวน) · C1 session-wrapup (hook ข้อ 8 บล็อกกลาง session) · C2 verify-app (ตัวญี่ปุ่นแนวตั้งซ้อน = ฟอนต์ · test วัดจากขนาดตัวอักษร) · C3 setup script ของ environment "Kotoneko" ติดตั้ง `fonts-noto-cjk` + `/etc/fonts/local.conf` ให้ serif ภาษาญี่ปุ่นเป็น Noto Serif CJK JP · C4 หัวข้อสภาพแวดล้อมด้านล่าง | branch เดียวกัน |
+
+- ฟอนต์ serif สำรองเดิมในเครื่อง cloud (WenQuanYi) วางคันจิแนวตั้งซ้อนกัน (大吉 · 今日) เป็นมาก่อนงานนี้ · แก้ในเครื่องนี้ด้วย C3 แล้วภาพถูก (`test-results/e2e/*-slip-kichi-rd.png`) · **setup script ใหม่ยังไม่ได้พิสูจน์บนเครื่องที่สร้างใหม่** ให้ session ถัดไปตรวจ `fc-match "serif:lang=ja"` ต้องเป็น Noto Serif CJK JP · **ยังไม่ได้ทดสอบ** บน iPad Safari จริง
+- **สภาพแวดล้อม (C4)**: proxy ของ session cloud ไม่ให้เขียน branch protection/ruleset ผ่าน API (`PUT …/branches/main/protection` ได้ HTTP 403) · งานแบบนี้เจ้าของตั้งเองที่ Settings → Rules → Rulesets · AI อ่านได้อย่างเดียว (`gh api …/rules/branches/main` · `…/rulesets/<id>`) · ruleset ใหม่ต้องตั้ง Enforcement = Active และ Target = Include default branch ไม่งั้นไม่มีผล (รอบแรกเป็น disabled + target ว่าง)
+- PR [#46](https://github.com/Tsuketee/kotoneko/pull/46) (v200 + เอกสารก่อนจบ session) CI ผ่านทั้งรอบ push และ PR · รอเจ้าของ merge
+
+## ทำแล้ว session 2026-12-01 ช่วงหลัง: ออนเซ็นบนเขา v201 · branch `claude/handoff-hooks-check-lkz2sl-onsen` (แตกจาก #46)
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| — | ถามก่อนทำต้นแบบ (นม 12 · ดังโงะ 16 · ทำความสะอาด 20 โคบัง สนิท +5 · สกปรกเต็ม 3 วัน เห็นฝุ่น · ปลดล็อกร่างกาย+ธรรมชาติ 10 คำ) · ต้นแบบ 3 แบบ (ก เคาน์เตอร์ · ข ลงมือเอง · ค ตู้ขายตั๋ว) → **เลือก ข ทั้งหมด** · ถามเพิ่ม: สกปรกเริ่มหลังปลดล็อก · เฉพาะแมว · ทำความสะอาดได้เมื่อเห็นฝุ่นแล้ว | หน้าเทียบ https://claude.ai/artifact/WVb4Sj2jZcZx11EYFfFT3r · `docs/PET_PIXEL.md` ท้ายไฟล์ |
+| v201 | ออนเซ็น (FEATURE_MAP 5.4): ฉากพิกเซล `onsBg` · แตะของในฉาก 4 จุด · มุมสัตว์เลี้ยงจ่ายแล้วลากแปรงปัดฝุ่นเอง (`M.onsP` ปิดกลางทางแปรงต่อได้) ผ้าอุ่น · หลอดความสะอาด `pet-clean` · ฝุ่นบนขน (`dust` ของ `PixelCat.mount` · `PixelCat.portrait`) · นม/ดังโงะ `map:'onsen'` · อาคาร `SITE.onsen` แทนแปลง s2 · ถนน `ONS` แยกจากถนนสายเก่าในแผนที่ (เดิมทางแยกอยู่นอกขอบขวา) · ฉาก SVG token `--o-*` สำหรับกระต่าย/หมา | `test-results/e2e/*-pet-brushing.png` · อนิเมชันจากแอปจริง https://claude.ai/artifact/GGD7KupSwXUVnkqn9884kE |
+
+- test ที่ยังล้ม commit ก่อนโค้ด (`0d13d0d`) · `npm run check` ผ่าน 12 ขั้น (e2e 110 · flows 10 · hooks 49) · ข้อมูลใหม่ใน `M`: `M.pet.cl` (เวลาทำความสะอาดล่าสุด) `M.onsP` (จ่ายแล้วยังแปรงไม่เสร็จ)
+- แก้ test เดิม 2 ข้อตามของที่เปลี่ยน: แผนที่นับแปลงว่าง 5 → 4 · ฉากตามฤดูนับฉาก 7 → 8
+- **ยังไม่ได้ทดสอบ**: iPad Safari จริง (ลากแปรงด้วยนิ้ว/Apple Pencil บนแมวตัวใหญ่ · ขนาดของที่แตะในฉากออนเซ็น) · setup script ส่วนฟอนต์บนเครื่องใหม่
+- branch ต้นแบบ `claude/handoff-hooks-check-lkz2sl-onsen-a/b/c` อยู่แค่ในเครื่องนี้ ไม่ได้ push
+- ก่อนจบ session รอบสาม (เจ้าของอนุมัติทั้งหมด 2026-12-01): A4 corrections-log · C6 `tools/anim-record.js` หาผืนผ้าใบหลังรัน `before` (+ test · SKILL verify-app) · C7 `tests/hooks.js` ลบ tmp ท้ายไฟล์ · รายการควรปรับปรุงเพิ่ม 5 ข้อ
+- ก่อนจบ session รอบสอง (เจ้าของอนุมัติทั้งหมด 2026-12-01): A3 corrections-log แถวใหม่ (แก้ js/data ผ่านเชลล์) · B1 `approval-gate.js` ถามก่อนคำสั่งเชลล์ที่เขียน js/data · C5 SKILL prototype-compare ขั้น 5 · ประโยคประจำที่ออนเซ็น 4 ประโยคใส่แล้ว
 
 ## ทำแล้ว session 2026-11-30 → 12-01 (`determined-sagan`) · PR #44 merged
 | เวอร์ชัน | งาน | หน้าเทียบ / หลักฐาน |
@@ -23,23 +49,25 @@
 - branch ต้นแบบ 12 อัน (`claude/determined-sagan-ixwfp4-decor-a/b/c` `-shrine-a/b/c` `-shrtap-a/b/c` `-station-a/b/c`) อยู่แค่ในเครื่องเดิม ไม่ได้ push · ภาพอยู่ในหน้าเทียบทุกหน้า
 
 ## รอเจ้าของตัดสิน
-1. ราคาข้าวกล่องสถานี (Energy) ข้าวปั้นปลา 25 · ไข่ม้วน 20 · อุด้งร้อน 45 · ซูชิ 60 ใช้ตามที่ AI เสนอ เจ้าของยังไม่ยืนยัน
-2. ใบเซียมซีใช้ 吉 凶 (ไม่อยู่ใน N5) ใส่คำอ่านหรือคงไว้
-3. ตั้ง branch protection
-4. ร้านสะดวกซื้อเปลี่ยนจากปุ่ม "เข้าร้าน" เป็นแตะของในฉากเหมือนศาลเจ้า/สถานีไหม (AI เสนอ)
+- (ตอบครบแล้ว 2026-12-01: ประโยคประจำที่ออนเซ็นอนุมัติแล้ว · จุดแมวบนแผนที่ ป้าย おんせん ฉาก SVG อนุมัติแล้ว · push branch ใหม่ `claude/handoff-hooks-check-lkz2sl-onsen` แล้วเปิด PR แยก)
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
-1. **ออนเซ็น** (แปลงว่างบนเขา): ขายนมอุ่นๆ กับดังโงะ (ย้ายจากหมวดของเดิม · ราคาในแมพถูกกว่าร้านออนไลน์) · ระบบความสกปรกของสัตว์เลี้ยง ไม่ลงโทษ · จ่ายค่าเข้าแช่บ่อด้วยโคบัง แมวทำความสะอาดที่มุมสัตว์เลี้ยง (แปรงขน ผ้าอุ่น) ไม่ลงบ่อร้อน · บ่อแช่เท้าฟรีไม่ช่วยทำความสะอาด (คำตัดสิน 2026-11-24 ใน `docs/PET_PIXEL.md`) · ใช้แตะของในฉากแบบเดียวกับศาลเจ้า/สถานี (ลงทะเบียน `SPOT_UI` + `SPOTS`)
+1. ~~**ออนเซ็น**~~ (v201 เสร็จแล้ว รอ push/PR) (แปลงว่างบนเขา): ขายนมอุ่นๆ กับดังโงะ (ย้ายจากหมวดของเดิม · ราคาในแมพถูกกว่าร้านออนไลน์) · ระบบความสกปรกของสัตว์เลี้ยง ไม่ลงโทษ · จ่ายค่าเข้าแช่บ่อด้วยโคบัง แมวทำความสะอาดที่มุมสัตว์เลี้ยง (แปรงขน ผ้าอุ่น) ไม่ลงบ่อร้อน · บ่อแช่เท้าฟรีไม่ช่วยทำความสะอาด (คำตัดสิน 2026-11-24 ใน `docs/PET_PIXEL.md`) · ใช้แตะของในฉากแบบเดียวกับศาลเจ้า/สถานี (ลงทะเบียน `SPOT_UI` + `SPOTS`)
 2. **ตลาดเช้า** (แปลงว่างหน้าสถานี): ขายข้าวโรยปลาโอแห้งกับปลาย่าง · เปิด 5:00–12:00 วัตถุดิบสุ่มรายวันตามฤดู · ห้ามอาหารที่แมวกินไม่ได้ (หอม กระเทียม องุ่น อาหารทะเลดิบ)
 3. ครบ 3 ที่แล้วหมวด "ของเดิม" ไม่เหลืออาหาร (ใช้ `FOOD` ช่อง `map` `me` `mjp` + `kbMapOpen` แบบสถานี)
+4. **ร้านสะดวกซื้อ**: เปลี่ยนจากปุ่ม "เข้าร้าน" เป็นแตะของในฉากแบบศาลเจ้า/สถานี (เจ้าของตอบ 2026-12-01 "เปลี่ยน แต่ทำหลังออนเซ็น")
 - เริ่มแต่ละที่ด้วย skill `prototype-compare` · ถามคำถามที่เปลี่ยนเนื้อหา (ราคา เวลา) ก่อนด้วย AskUserQuestion
 
 ## ควรปรับปรุง (AI เสนอ · ยังไม่ได้ทำ)
 - หัวหมวดของเล่นในร้านยังเขียน "ยังไม่ได้วาดลงในห้อง เร็วๆ นี้" ทั้งที่วาดแล้ว (v195)
 - ได้ของเล่นจากถุงโชคดี หน้าต่างบอก "ใส่ได้ที่คลังสะสม" ซึ่งผิด (ของเล่นวางในห้องเอง · ของแต่งบ้านแก้แล้วใน v196)
-- `tests/check-feature-map.js` ยังไม่ตรวจราคาข้าวกล่องสถานี (`me`) กับ FEATURE_MAP ข้อ 5.3
 - ของเล่น/ของแต่งบ้านขายสัตว์ทุกชนิด (เจ้าของเลือก) แต่วาดเฉพาะห้องแมว
 - ของแต่งบ้านยังเลือกเก็บ/วางไม่ได้ (ROADMAP)
+- บ่อแช่เท้าออนเซ็น: ต้นแบบให้แมวเดินไปนั่งข้างบ่อ ของจริงขึ้นแค่หน้าต่างข้อความ (`onsFoot`)
+- ตู้ขายตั๋วในฉากออนเซ็นวาดไว้ข้างทางเข้าแต่แตะไม่ได้
+- ฝุ่นบนขนขึ้นเฉพาะฉากหน้าแรกกับแมวตัวใหญ่ · แมวบนแผนที่และหน้าโปรไฟล์ยังไม่มีฝุ่น
+- ใบเซียมซีมีคำอ่านสองที่ (คำอ่านกำกับตัวใหญ่ + บรรทัดล่าง "だいきち · โชคดีมาก")
+- หมวด "ของเดิม" ในร้านออนไลน์ยังเหลือข้าวโรยปลาโอแห้งกับปลาย่างจนกว่าจะทำตลาดเช้า (งานถัดไปข้อ 2–3)
 
 ## ทำแล้ว session 2026-11-30 (`great-galileo`) · merged ใน PR #42 #43
 | งาน | ผล |
@@ -176,4 +204,4 @@
 - 404/403/409 ใน console ของ e2e ที่ URL `https://sb.test/` มาจาก Supabase จำลองที่ตั้งใจตอบแบบนั้น
 
 ## ข้อความเริ่ม session ใหม่
-> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` แล้วถามผมเรื่องที่ค้างในหัวข้อ "รอเจ้าของตัดสิน" ก่อนเริ่มออนเซ็น
+> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) และฟอนต์ (`fc-match "serif:lang=ja"` ต้องเป็น Noto Serif CJK JP) รัน `git fetch origin main` ดูสถานะ PR #46 #47 แล้วถามผมเรื่องที่ค้างก่อนเริ่มตลาดเช้า

@@ -111,7 +111,18 @@ const PLACES = [
 <circle cx="180" cy="160" r="12" class="f-j-bell"/><path d="M180 172 V230" class="s-j-bellr"/><rect x="120" y="220" width="120" height="36" class="f-j-box"/><rect x="80" y="250" width="200" height="20" class="f-j-stone"/></g>
 <g class="f-j-tor"><rect x="70" y="100" width="18" height="230"/><rect x="230" y="100" width="18" height="230"/><rect x="50" y="120" width="220" height="14"/><rect x="60" y="160" width="200" height="12"/></g><path d="M30 86 Q160 104 290 86 V100 Q160 116 30 100Z" class="f-j-tork"/><rect x="148" y="132" width="22" height="28" class="f-j-tork"/>
 <g transform="translate(372 210)"><rect x="-8" y="70" width="40" height="12" class="f-j-stone"/><rect x="6" y="34" width="12" height="38" class="f-j-stone"/><rect x="-4" y="12" width="32" height="24" class="f-j-stone"/><rect x="6" y="18" width="12" height="12" class="f-j-lwin"/><path d="M-12 14 L12 -6 L36 14Z" class="f-j-stone2"/></g>
-<g transform="translate(700 270)"><rect x="0" y="60" width="110" height="80" class="f-j-stone2"/><ellipse cx="50" cy="40" rx="40" ry="30" class="f-j-stone"/><circle cx="24" cy="10" r="24" class="f-j-stone"/><circle cx="90" cy="0" r="16" class="f-j-stone"/></g>`}
+<g transform="translate(700 270)"><rect x="0" y="60" width="110" height="80" class="f-j-stone2"/><ellipse cx="50" cy="40" rx="40" ry="30" class="f-j-stone"/><circle cx="24" cy="10" r="24" class="f-j-stone"/><circle cx="90" cy="0" r="16" class="f-j-stone"/></g>`},
+ {id:'onsen', n:'ออนเซ็นบนเขา', jp:'おんせん', cats:['ร่างกาย','ธรรมชาติ'], pet:[40,90], bub:'l', note:'ร่างกายและธรรมชาติ', map:{n:'ออนเซ็น', at:[146,33], lb:[134,20], cat:[149,57]},
+  unlock:{cats:['ร่างกาย','ธรรมชาติ'], n:10, t:'จำคำหมวดร่างกายและธรรมชาติได้แม่น'},
+  svg:`<rect width="820" height="420" class="f-o-sky"/><rect y="150" width="820" height="110" class="f-o-sky2"/><circle class="day f-o-sun" cx="650" cy="64" r="24"/>
+<g class="night"><circle cx="600" cy="60" r="20" class="f-o-moon"/><circle cx="610" cy="53" r="17" class="f-o-sky"/><g class="f-o-moon"><circle cx="120" cy="40" r="1.8"/><circle cx="300" cy="70" r="1.4"/><circle cx="470" cy="30" r="1.6"/><circle cx="720" cy="90" r="1.4"/></g></g>
+<path d="M0 240 L110 110 L200 150 L320 60 L460 150 L560 110 L700 170 L820 120 V290 H0Z" class="f-o-mtn"/><path d="M0 270 L150 190 L300 230 L480 170 L650 230 L820 190 V300 H0Z" class="f-o-mtn2"/>
+<rect y="290" width="820" height="130" class="f-o-stone"/><path d="M0 330 H820 M0 370 H820 M120 290 V420 M300 290 V420 M480 290 V420 M660 290 V420" class="s-o-line"/>
+<g transform="translate(30 130)"><path d="M-20 60 L40 0 H260 L320 60Z" class="f-o-roof"/><rect x="0" y="60" width="280" height="150" class="f-o-wall"/><rect x="0" y="150" width="280" height="60" class="f-o-wood"/><rect x="230" y="-40" width="28" height="80" class="f-o-brick"/>
+<rect x="60" y="90" width="140" height="120" class="f-o-dark"/><rect x="64" y="92" width="64" height="62" class="f-o-nor"/><rect x="132" y="92" width="64" height="62" class="f-o-nor"/><text x="130" y="140" text-anchor="middle" font-size="44" class="f-o-nort sj">ゆ</text></g>
+<g transform="translate(380 200)"><path d="M-10 40 L40 0 H220 L270 40Z" class="f-o-roof"/><rect x="0" y="40" width="12" height="110" class="f-o-wood"/><rect x="248" y="40" width="12" height="110" class="f-o-wood"/><rect x="-6" y="130" width="272" height="30" rx="4" class="f-o-wood"/><rect x="4" y="132" width="252" height="14" class="f-o-water"/>
+<ellipse cx="60" cy="110" rx="22" ry="14" class="f-o-steam"/><ellipse cx="140" cy="100" rx="26" ry="16" class="f-o-steam"/><ellipse cx="210" cy="112" rx="20" ry="12" class="f-o-steam"/></g>
+<g transform="translate(690 150)"><path d="M-70 40 L40 -10 L150 40Z" class="f-o-red"/><rect x="36" y="30" width="6" height="200" class="f-o-wood"/><rect x="-40" y="190" width="120" height="16" rx="3" class="f-o-red"/></g>`},
 ];
 // ประโยคประจำสถานที่ (เขียนเอง) แสดงแทนประโยคทั่วไปเป็นบางชั่วโมง · คำญี่ปุ่นใช้ฟุริงะนะแบบ {คันจิ|อ่าน}
 const PLACE_LINES = {
@@ -120,5 +131,6 @@ const PLACE_LINES = {
  konbini:['ร้านเปิด 24 ชั่วโมง คำหมวดของใช้รออยู่ทุกชั้นเลยนะ','ลองนับเงินเป็นภาษาญี่ปุ่นดู {百|ひゃく} คือร้อยนะ','ซื้อของจบแล้วพนักงานจะพูดว่า ありがとうございました','โอเด้งหอมจัง ทบทวนคำหมวดของกินไปด้วยนะ'],
  classroom:['{先生|せんせい}แปลว่าครู ส่วน{学生|がくせい}แปลว่านักเรียนนะ','ห้องเรียนเงียบดี ทวนคำกริยาสักชุดกัน','กระดานเขียนว่า あいうえお ยังจำได้ไหม','ยกมือถามได้เลยนะ คำถามคือ なん กับ だれ'],
  shrine:['ไหว้ศาลเจ้า โค้งสองครั้ง ตบมือสองครั้ง โค้งอีกครั้งนะ','ขอพรให้จำคำได้แม่นๆ กันเถอะ','ทักทายด้วย こんにちは แล้วเดินเข้าไปเบาๆ นะ','ลมใต้ต้นไม้เย็นสบาย ทวนคำหมวดมารยาทกัน'],
- station:['สถานีนี้ชื่อ ねこまち ป้ายบอกสถานีถัดไปด้วยนะ','{駅|えき}แปลว่าสถานี จำไว้ใช้ตอนถามทางนะ','รถไฟจะมาแล้ว ระหว่างรอ ทบทวนคำหมวดการเดินทางกัน']
+ station:['สถานีนี้ชื่อ ねこまち ป้ายบอกสถานีถัดไปด้วยนะ','{駅|えき}แปลว่าสถานี จำไว้ใช้ตอนถามทางนะ','รถไฟจะมาแล้ว ระหว่างรอ ทบทวนคำหมวดการเดินทางกัน'],
+ onsen:['ออนเซ็นบนเขา อุ่นสบายเลย ทวนคำหมวดร่างกายกันนะ','{山|やま}แปลว่าภูเขา มองไปทางไหนก็เห็นภูเขาเลย','แช่{足|あし}ในบ่อ あしゆ ฟรีนะ {足|あし}แปลว่าเท้า','อาบน้ำเสร็จต้องดื่มนม ぎゅうにゅう แบบคนญี่ปุ่นนะ']
 };
