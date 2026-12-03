@@ -2,14 +2,88 @@
 // spec.js (เก็บใน scratchpad ไม่ commit) ส่งออก { seed, store, viewport, variants: { a: ['ไฟล์.js', …], … }, shots: [['1-home', 'shrOpen()'], …] }
 //   seed = kn_meta ตั้งต้น · store = localStorage อื่น { key: ค่า } · variants = ไฟล์ JS ของแต่ละแบบ โหลดต่อท้ายแอป (นิยามฟังก์ชันทับของเดิมได้ ไม่ต้องแก้ index.html)
 //   shots = [ชื่อภาพ, โค้ดที่รันในหน้า] · ภาพชื่อ <แบบ>-<ชื่อภาพ>.png · console error หรือ JavaScript error ในหน้า = exit 1
+//   ภาพอนิเมชัน: { name, anim: 'โค้ดเริ่ม', done: 'นิพจน์ที่จริงเมื่อจบ', max: จำนวนเฟรมสูงสุด (ค่าเริ่มต้น 90 = 3 วิ), tail: ms หลังจบ (ค่าเริ่มต้น 300), clip: 'selector' }
+//     หยุดนาฬิกาของหน้า (Date, performance.now, setTimeout, requestAnimationFrame และอนิเมชัน CSS) แล้วเดินทีละ 1/30 วิ ถ่ายหน้าจอแอปจริงทุกเฟรม
+//     ได้ <แบบ>-<ชื่อภาพ>.anim.html ไฟล์เดียวเปิดได้เลย (ปกติ ½ ¼ · เล่นวน · ทีละเฟรม · แถบเลื่อน) · ไม่มี done = บันทึกครบ max เฟรม · done ไม่จริงภายใน max = exit 1
+//   ไฟล์ต้นแบบที่มี requestAnimationFrame หรือ @keyframes ต้องมีภาพอนิเมชันอย่างน้อยหนึ่งภาพ ไม่งั้น exit 1 ก่อนถ่าย (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง")
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..'), FPS = 30, DT = Math.round(1000 / FPS);
 const [specPath, out] = process.argv.slice(2);
 if (!specPath || !out) { console.error('ใช้: node tools/proto-shots.js <spec.js> <โฟลเดอร์ภาพ>'); process.exit(2); }
-const spec = require(path.resolve(specPath));
+const spec = require(path.resolve(specPath)), dir = path.dirname(path.resolve(specPath));
+const shots = spec.shots.map(s => Array.isArray(s) ? { name: s[0], code: s[1] } : s);
+
+const moving = [...new Set(Object.values(spec.variants).flat())].map(f => {
+  const src = fs.readFileSync(path.resolve(dir, f), 'utf8'), why = ['requestAnimationFrame', '@keyframes'].filter(k => src.includes(k));
+  return why.length ? `${f} (${why.join(', ')})` : null }).filter(Boolean);
+if (moving.length && !shots.some(s => s.anim)) {
+  console.error(`ไม่ผ่าน: ต้นแบบมีอนิเมชันแต่ยังไม่มีหน้าเล่น: ${moving.join(' · ')}\n  เพิ่มภาพอนิเมชันใน shots เช่น { name: '3-pick', anim: "pick(0)", done: 'window.pickDone', max: 60 } แล้วส่งไฟล์ .anim.html ให้เจ้าของดูคู่กับภาพนิ่ง`);
+  process.exit(1);
+}
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html';
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }) });
+
+const cssStep = dt => { const V = window.__pvAnim || (window.__pvAnim = new WeakMap()), all = document.getAnimations();
+  for (const a of all) { if (!V.has(a)) { a.pause(); V.set(a, +a.currentTime || 0) } else if (dt) V.set(a, V.get(a) + dt); a.currentTime = V.get(a) } window.__pvList = all };
+
+async function record(p, s) {
+  for (const k of [20, 100, 500]) { try { await p.clock.pauseAt(await p.evaluate(() => Date.now()) + k); break } catch (e) { if (k === 500) throw e } }
+  await p.evaluate(s.anim); await p.evaluate(cssStep, 0);
+  const box = s.clip ? await p.locator(s.clip).first().boundingBox() : null, max = s.max || 90, ts = [], src = [];
+  let end = null;
+  for (let i = 0; i < max; i++) {
+    if (i) { await p.clock.runFor(DT); await p.evaluate(cssStep, DT); }
+    src.push('data:image/jpeg;base64,' + (await p.screenshot({ type: 'jpeg', quality: 82, ...(box ? { clip: box } : {}) })).toString('base64')); ts.push(i * DT);
+    if (s.done && end == null && await p.evaluate(s.done)) end = i * DT;
+    if (end != null && i * DT - end >= (s.tail ?? 300)) break;
+  }
+  await p.evaluate(() => { for (const a of window.__pvList || []) a.play() }); await p.clock.resume();
+  if (s.done && end == null) return { err: `อนิเมชัน ${s.name} ไม่จบภายใน ${max} เฟรม (${(max * DT / 1000).toFixed(1)} วิ) · เพิ่ม max หรือแก้เงื่อนไข done` };
+  return { ts, src };
+}
+
+const player = (title, m) => `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f3f1ee;--card:#fffdfa;--fg:#2f2a26;--mute:#6f665e;--line:#ddd5cb;--acc:#3f73a3;--accH:#e6eef6}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1b19;--card:#272421;--fg:#ece6df;--mute:#a99f95;--line:#3d3833;--acc:#8db8df;--accH:#263646;color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:900px;margin:0 auto;display:grid;gap:14px}h1{font-size:1.3rem;margin:0;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{font:inherit;border:0;background:none;color:var(--fg);padding:7px 12px;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.btn[aria-pressed="true"]{background:var(--acc);color:var(--card)}
+.btn{font:inherit;border:1px solid var(--acc);background:var(--accH);color:var(--fg);border-radius:10px;padding:7px 14px;cursor:pointer;min-width:44px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tl{display:flex;gap:10px;align-items:center;flex:1 1 260px}.tl input{flex:1;accent-color:var(--acc);min-width:0}.time{font-variant-numeric:tabular-nums;color:var(--mute);min-width:15ch}
+img{width:100%;height:auto;border-radius:10px;display:block;background:var(--line)}
+</style></head><body>
+<main><h1>${title}</h1>
+<div class="ctl"><div class="seg" role="group" aria-label="ความเร็ว" id="sp"><button type="button" data-v="1" aria-pressed="true">ปกติ</button><button type="button" data-v="0.5" aria-pressed="false">ช้า ½</button><button type="button" data-v="0.25" aria-pressed="false">ช้า ¼</button></div>
+<button type="button" class="btn" id="loop" aria-pressed="true">เล่นวน</button></div>
+<img id="im" alt="อนิเมชันจากต้นแบบในแอป">
+<div class="ctl"><button type="button" class="btn" id="play">หยุด</button><button type="button" class="btn" id="prev" aria-label="ถอยหนึ่งเฟรม">◀</button><button type="button" class="btn" id="next" aria-label="เดินหน้าหนึ่งเฟรม">▶</button>
+<div class="tl"><label for="t">เวลา</label><input type="range" id="t" min="0" max="${m.ts.length - 1}" value="0"><span class="time" id="time"></span></div></div></main>
+<script id="frames" type="application/json">${JSON.stringify(m).replace(/</g, '\\u003c')}</script>
+<script>
+const M=JSON.parse(document.getElementById('frames').textContent),im=document.getElementById('im'),tl=document.getElementById('t'),tx=document.getElementById('time'),pb=document.getElementById('play'),lp=document.getElementById('loop');
+const ST={t:0,sp:1,loop:true,run:!matchMedia('(prefers-reduced-motion: reduce)').matches},END=M.ts[M.ts.length-1];
+const idx=t=>{let i=0;while(i<M.ts.length-1&&M.ts[i+1]<=t)i++;return i};let shown=-1;
+function draw(){const i=idx(ST.t);if(i!==shown){im.src=M.src[i];shown=i}tl.value=i;tx.textContent=(ST.t/1000).toFixed(2)+' / '+(END/1000).toFixed(2)+' วิ · เฟรม '+(i+1)+'/'+M.ts.length}
+const setRun=r=>{ST.run=r;pb.textContent=r?'หยุด':'เล่น'};setRun(ST.run);
+let last=performance.now();function loop(now){if(ST.run){ST.t+=(now-last)*ST.sp;if(ST.t>END+600){if(ST.loop)ST.t=0;else{ST.t=END;setRun(false)}}draw()}last=now;requestAnimationFrame(loop)}
+document.getElementById('sp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));ST.sp=+b.dataset.v});
+lp.addEventListener('click',()=>{ST.loop=!ST.loop;lp.setAttribute('aria-pressed',ST.loop)});
+pb.addEventListener('click',()=>{if(!ST.run&&ST.t>=END)ST.t=0;setRun(!ST.run)});
+const step=d=>{setRun(false);ST.t=M.ts[Math.max(0,Math.min(M.ts.length-1,idx(ST.t)+d))];draw()};
+document.getElementById('prev').addEventListener('click',()=>step(-1));document.getElementById('next').addEventListener('click',()=>step(1));
+tl.addEventListener('input',()=>{setRun(false);ST.t=M.ts[+tl.value];draw()});
+draw();requestAnimationFrame(loop);
+</script></body></html>
+`;
+
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`, b = await chromium.launch(); fs.mkdirSync(out, { recursive: true });
@@ -18,14 +92,22 @@ const server = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICo
     const p = await (await b.newContext({ viewport: spec.viewport || { width: 820, height: 1180 }, serviceWorkers: 'block' })).newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(([seed, store]) => { if (localStorage.getItem('kn_meta')) return; if (seed) localStorage.setItem('kn_meta', JSON.stringify(seed)); for (const k in store || {}) localStorage.setItem(k, JSON.stringify(store[k])); }, [spec.seed, spec.store]);
+    if (shots.some(s => s.anim)) await p.clock.install();
     await p.goto(base); await p.waitForTimeout(500);
-    for (const f of files) await p.addScriptTag({ path: path.resolve(path.dirname(path.resolve(specPath)), f) });
+    for (const f of files) await p.addScriptTag({ path: path.resolve(dir, f) });
     let n = 0;
-    for (const [name, code] of spec.shots) {
-      try { await p.evaluate(code); } catch (e) { errs.push(`${name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
-      await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${name}.png`), animations: 'disabled' }); n++;
+    for (const s of shots) {
+      if (s.anim) {
+        let r; try { r = await record(p, s); } catch (e) { r = { err: `${s.name}: ${e.message.split('\n')[0]}` }; }
+        if (r.err) { errs.push(r.err); continue; }
+        fs.writeFileSync(path.join(out, `${v}-${s.name}.anim.html`), player(`แบบ ${v} · ${s.name}`, r)); n++; continue;
+      }
+      try { await p.evaluate(s.code); } catch (e) { errs.push(`${s.name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
+      await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}.png`), animations: 'disabled' }); n++;
     }
-    console.log(`${v}: ${n}/${spec.shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`); bad += errs.length;
+    const msg = `${v}: ${n}/${shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`;
+    if (errs.length) console.error('ไม่ผ่าน: ' + msg); else console.log(msg);
+    bad += errs.length;
   }
   await b.close(); server.close(); process.exit(bad ? 1 : 0);
 })();
