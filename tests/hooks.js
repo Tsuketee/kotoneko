@@ -430,6 +430,43 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   fs.rmSync(ad, { recursive: true, force: true });
 }
 
+// ---------- tools/proto-shots.js ภาพแบบ anim: ต้นแบบที่มีอนิเมชันต้องมีหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" ครบ 3 ครั้ง · B1 2026-12-03) ----------
+{
+  const pd = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-proto-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
+  fs.writeFileSync(path.join(pd, 'raf.js'), "function prMove(){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:40px;height:40px;background:#e33;z-index:9999';document.body.appendChild(d);const t0=performance.now();window.prDone=false;"
+    + "const f=now=>{const k=Math.min(1,(now-t0)/400);d.style.transform='translate3d('+(k*200)+'px,0,0)';if(k<1)requestAnimationFrame(f);else window.prDone=true};requestAnimationFrame(f)}");
+  fs.writeFileSync(path.join(pd, 'kf.js'), "function prPop(){const s=document.createElement('style');s.textContent='@keyframes pr-pop{from{transform:scale(.2)}to{transform:scale(1)}}.pr-pop{animation:pr-pop .3s ease-out}';document.head.appendChild(s);"
+    + "const d=document.createElement('div');d.className='pr-pop';d.style.cssText='position:fixed;left:60px;top:60px;width:60px;height:60px;background:#36c;z-index:9999';document.body.appendChild(d)}");
+  const shots = (name, variants, list) => { const spec = path.join(pd, name + '.js'), out = path.join(pd, name);
+    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, viewport: { width: 320, height: 240 }, variants, shots: list }));
+    return { out, r: spawnSync('node', [path.join(ROOT, 'tools/proto-shots.js'), spec, out], { encoding: 'utf8', timeout: 120000 }) } };
+  test('proto-shots: ไฟล์ต้นแบบมี requestAnimationFrame หรือ @keyframes แต่ spec ไม่มีภาพ anim: → ไม่ผ่าน บอกชื่อไฟล์ และไม่ถ่ายภาพเลย', () => {
+    const { out, r } = shots('still', { a: ['raf.js'], b: ['kf.js'] }, [['1-move', 'prMove()']]);
+    assert.notStrictEqual(r.status, 0, r.stdout); assert.match(r.stderr, /ต้นแบบมีอนิเมชันแต่ยังไม่มีหน้าเล่น/);
+    assert.match(r.stderr, /raf\.js[\s\S]*requestAnimationFrame/); assert.match(r.stderr, /kf\.js[\s\S]*@keyframes/);
+    assert(!fs.existsSync(out) || !fs.readdirSync(out).length, 'ไม่ถ่ายภาพก่อนแก้ spec');
+  });
+  test('proto-shots: ภาพ anim: บันทึกหน้าจอแอปทีละเฟรมด้วยนาฬิกาจำลอง (rAF และ @keyframes) เป็นไฟล์ <แบบ>-<ชื่อ>.anim.html ที่มีปุ่มปกติ ½ ¼ เล่นวน และแถบเลื่อน', () => {
+    const { out, r } = shots('anim', { a: ['raf.js', 'kf.js'] }, [['1-still', 'void 0'], { name: '2-move', anim: 'prMove()', done: 'window.prDone', max: 40 }, { name: '3-pop', anim: 'prPop()', max: 12 }]);
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert(fs.existsSync(path.join(out, 'a-1-still.png')), 'ภาพนิ่งยังถ่ายตามเดิม');
+    const frames = f => { const h = fs.readFileSync(path.join(out, f), 'utf8');
+      assert(/data-v="0\.5"/.test(h) && /data-v="0\.25"/.test(h) && /type="range"/.test(h) && /id="loop"/.test(h), f + ' ต้องมีปุ่มปกติ ½ ¼ เล่นวน และแถบเลื่อน');
+      return JSON.parse(h.match(/<script id="frames" type="application\/json">([\s\S]*?)<\/script>/)[1]) };
+    const m = frames('a-2-move.anim.html');
+    assert(m.ts.length >= 12 && m.ts.length === m.src.length, 'อย่างน้อย 12 เฟรมใน 400 ms: ' + m.ts.length);
+    assert(m.ts.every((t, i) => !i || t - m.ts[i - 1] === m.ts[1] - m.ts[0]), 'เฟรมห่างเท่ากันตามนาฬิกาจำลอง: ' + m.ts.slice(0, 5));
+    assert.notStrictEqual(m.src[0], m.src[m.src.length - 1], 'ของต้องขยับระหว่างเฟรมแรกกับเฟรมสุดท้าย');
+    const k = frames('a-3-pop.anim.html');
+    assert(k.ts.length === 12 && k.src[0] !== k.src[6], '@keyframes ต้องเดินตามนาฬิกาจำลอง: ' + k.ts.length);
+  });
+  test('proto-shots: ภาพ anim: ที่ done ไม่จริงภายใน max เฟรม → ไม่ผ่าน และไม่สร้างหน้าเล่นที่ตัดกลางท่า', () => {
+    const { out, r } = shots('long', { a: ['raf.js'] }, [{ name: '1-move', anim: 'prMove()', done: 'false', max: 8 }]);
+    assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ไม่จบ/); assert(!fs.existsSync(path.join(out, 'a-1-move.anim.html')));
+  });
+  fs.rmSync(pd, { recursive: true, force: true });
+}
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
