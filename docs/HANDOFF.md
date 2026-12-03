@@ -1,12 +1,21 @@
-# ส่งต่องาน · ถึง 2026-12-01 (main = v201 · PR #46 #47 merged · branch `claude/admiring-mendel-maqhb8` = v202 ตลาดเช้า · PR เปิดแล้ว ดูหัวข้อ session `admiring-mendel`)
+# ส่งต่องาน · ถึง 2026-12-03 (main = v202 · PR #48 merged · branch `claude/konbini-approval-checklist-ub6g5s` = คำตัดสินร้านสะดวกซื้อ + B1 proto-shots ภาพ `anim:` · งานถัดไปร้านสะดวกซื้อ v203)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · ดู PR ของ branch `claude/admiring-mendel-maqhb8` (v202 ตลาดเช้า) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls?head=Tsuketee:claude/admiring-mendel-maqhb8 --jq '.[] | [.number,.state,.mergeable_state]'` · merged ดูที่ `pulls/<n> --jq .merged`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
+1. `git fetch origin main` · ดู PR ของ branch `claude/konbini-approval-checklist-ub6g5s` (คำตัดสินร้านสะดวกซื้อ + B1) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls?head=Tsuketee:claude/konbini-approval-checklist-ub6g5s --jq '.[] | [.number,.state,.mergeable_state]'` · merged ดูที่ `pulls/<n> --jq .merged`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
+
+## ทำแล้ว session 2026-12-02 → 03 (`determined-bardeen` → `konbini-approval-checklist`) · branch `claude/konbini-approval-checklist-ub6g5s`
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| — | ร้านสะดวกซื้อแตะของในฉาก: ต้นแบบ 3 แบบ (ก ตู้ระยะใกล้ · ข แผงติดฉาก · ค ตะกร้าในมือ) → **หยิบแบบ ก + แคชเชียร์แบบ ค** + ของบนชั้นชนิดละ 3 เติม 6:00 + ตัด "สำหรับแมว" ทุกที่ → รอบสอง (ของลอยลงตะกร้า 620 ms · 売り切れ · ใบเสร็จ `Nこ × ราคา`) → เจ้าของ "ใช้ได้" | หน้าเทียบ https://claude.ai/artifact/PfitiB7cEXLuqSPf1QeyMX · `docs/PET_PIXEL.md` ท้ายไฟล์ (ค่าที่ใช้ทำของจริง) · commit `d396122` |
+| — | ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-03): A1 corrections-log อนิเมชันต้องเป็นหน้าเล่น 2 → 3 · A2 ไม่นับ (ปรับรูปแบบใบเสร็จหลังเห็นงาน) · A3 hook push จับเองอีกครั้ง · **B1 `tools/proto-shots.js` ภาพ `anim:`** (หยุดนาฬิกาของหน้าแล้วถ่ายทีละ 1/30 วิ เป็น `.anim.html` · ต้นแบบมี rAF/`@keyframes` แต่ไม่มีภาพ `anim:` = exit 1 · test 3 ข้อใน `tests/hooks.js` commit ตอนยังล้มก่อน `f60d022`) · C1 C2 SKILL prototype-compare (ตรึงเวลาในต้นแบบ · สูตรอนิเมชันหยิบใส่ตะกร้า) · E1 E2 | branch เดียวกัน |
+
+- **branch ต้นแบบ `claude/determined-bardeen-vdhhoj-konbini-a/b/c/r2` หายไปกับเครื่องเดิม** (ไม่ได้ push ก่อนย้าย session · E3 ทำไม่ได้) · ภาพทุกภาพยังอยู่ในหน้าเทียบ · สูตรอนิเมชันคัดจากโค้ดในหน้าเทียบลง `docs/PET_PIXEL.md` แล้ว
+- D (ลบบรรทัด CLAUDE.md): ยังไม่มีบรรทัดไหนที่ตัวตรวจครอบครบ (อ่าน FEATURE_MAP ก่อนแก้ · DoD · ห้าม comment แก้ตัว · ตอบภาษาไทย)
 
 ## ทำแล้ว session 2026-12-01 (`admiring-mendel`) · branch `claude/admiring-mendel-maqhb8`
 | เวอร์ชัน | งาน | หลักฐาน |
@@ -61,13 +70,21 @@
 - branch ต้นแบบ 12 อัน (`claude/determined-sagan-ixwfp4-decor-a/b/c` `-shrine-a/b/c` `-shrtap-a/b/c` `-station-a/b/c`) อยู่แค่ในเครื่องเดิม ไม่ได้ push · ภาพอยู่ในหน้าเทียบทุกหน้า
 
 ## รอเจ้าของตัดสิน
-- ไม่มี (ตอบครบ 2026-12-01: ตลาดเช้าแบบ ก + แถบเวลาแบบ ค · ประโยคประจำที่ 8 ประโยค · รายการก่อนจบ session A1 A2 C1–C3 · เปิด PR)
+- ไม่มี (ตอบครบ 2026-12-03: ร้านสะดวกซื้อรอบสอง "ใช้ได้" · รายการก่อนจบ session อนุมัติทั้งหมด)
 
 ## งานถัดไป (เรียงตามที่เจ้าของบอก)
 1. ~~**ออนเซ็น**~~ (v201 เสร็จแล้ว รอ push/PR) (แปลงว่างบนเขา): ขายนมอุ่นๆ กับดังโงะ (ย้ายจากหมวดของเดิม · ราคาในแมพถูกกว่าร้านออนไลน์) · ระบบความสกปรกของสัตว์เลี้ยง ไม่ลงโทษ · จ่ายค่าเข้าแช่บ่อด้วยโคบัง แมวทำความสะอาดที่มุมสัตว์เลี้ยง (แปรงขน ผ้าอุ่น) ไม่ลงบ่อร้อน · บ่อแช่เท้าฟรีไม่ช่วยทำความสะอาด (คำตัดสิน 2026-11-24 ใน `docs/PET_PIXEL.md`) · ใช้แตะของในฉากแบบเดียวกับศาลเจ้า/สถานี (ลงทะเบียน `SPOT_UI` + `SPOTS`)
 2. ~~**ตลาดเช้า**~~ v202 เสร็จแล้ว (branch `claude/admiring-mendel-maqhb8` · FEATURE_MAP 5.5 · คำตัดสินใน `docs/PET_PIXEL.md`)
 3. ~~ครบ 3 ที่แล้วหมวด "ของเดิม" ไม่เหลืออาหาร~~ (มี e2e ตรวจแล้วใน v202) · หัวหมวดของเดิมยังเขียน "อาหารญี่ปุ่นจะย้ายไปแมพ" แม้ย้ายครบแล้ว
-4. **ร้านสะดวกซื้อ**: เปลี่ยนจากปุ่ม "เข้าร้าน" เป็นแตะของในฉากแบบศาลเจ้า/สถานี (เจ้าของตอบ 2026-12-01 "เปลี่ยน แต่ทำหลังออนเซ็น")
+4. **ร้านสะดวกซื้อของจริง (v203)** · เลือกแบบครบแล้ว ไม่ต้องทำต้นแบบใหม่ · ค่าทั้งหมดอยู่ใน `docs/PET_PIXEL.md` หัวข้อ "ร้านสะดวกซื้อแตะของในฉาก"
+   - commit test ที่ยังล้มก่อน แล้วค่อยเขียนโค้ด (`js/konbini.js` · ฉากใน `js/scenes.js` · `SPOT_UI`/`SPOTS`)
+   - แตะของในฉาก 4 จุด (ชั้นขนม · ชั้นข้าวปั้นแบบเปิด · ตู้แช่ 2 บาน · เครื่องคิดเงิน) และเอาปุ่ม `place-shop` ("เข้าร้าน") ออก · โอเด้ง เครื่องชงกาแฟ ชั้นนิตยสาร ตู้ของทอด เป็นฉากอย่างเดียว
+   - ของบนชั้นชนิดละ 3 ชิ้น (`M.kbnS`) เติมใหม่ 6:00 · ป้าย 売り切れ เมื่อหมด · ปุ่ม − คืนของขึ้นชั้น
+   - อนิเมชันหยิบใส่ตะกร้า 620 ms (สูตรใน PET_PIXEL) · ไอคอนตะกร้าซ้ายปุ่ม "ไปแคชเชียร์" · บันทึกเป็นหน้าเล่นด้วย `tools/anim-record.js` หรือภาพ `anim:` ให้เจ้าของดู
+   - แคชเชียร์แบบ ค: ตะกร้าบนเคาน์เตอร์มีของตามจำนวน · ใบเสร็จชื่อญี่ปุ่นมีไทยตัวเล็กข้างใต้ · `Nこ × ราคา`
+   - ตัดคำ "สำหรับแมว" ทุกที่ในแอป (`grep -rn 'สำหรับแมว' js index.html FEATURE_MAP.md`)
+   - งานเพิ่ม 4 ข้อ: หัวหมวด "ของเดิม" (ยังเขียน "อาหารญี่ปุ่นจะย้ายไปแมพ") · หัวหมวดของเล่น (ยังเขียน "ยังไม่ได้วาดลงในห้อง") · ข้อความถุงโชคดีของเล่น (ยังบอก "ใส่ได้ที่คลังสะสม") · ตู้ตั๋วในฉากออนเซ็นแตะได้
+   - ราคา ลดราคากลางคืน 22:00–05:00 ถุง 1 Energy ตู้กับข้าวชนิดละ 9 ไม่เปลี่ยน
 - เริ่มแต่ละที่ด้วย skill `prototype-compare` · ถามคำถามที่เปลี่ยนเนื้อหา (ราคา เวลา) ก่อนด้วย AskUserQuestion
 
 ## ควรปรับปรุง (AI เสนอ · ยังไม่ได้ทำ)
@@ -217,4 +234,4 @@
 - 404/403/409 ใน console ของ e2e ที่ URL `https://sb.test/` มาจาก Supabase จำลองที่ตั้งใจตอบแบบนั้น
 
 ## ข้อความเริ่ม session ใหม่
-> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` ดูสถานะ PR ของ v202 ตลาดเช้า แล้วถามผมเรื่องที่ค้างก่อนเริ่มร้านสะดวกซื้อแบบแตะของในฉาก
+> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` ดูว่า branch `claude/konbini-approval-checklist-ub6g5s` merge แล้วหรือยัง แล้วเริ่มร้านสะดวกซื้อของจริง v203 ตาม "งานถัดไป" ข้อ 4 (commit test ที่ยังล้มก่อน)
