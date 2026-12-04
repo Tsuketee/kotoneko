@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-03 (main = v202 · PR #48 merged · branch `claude/konbini-approval-checklist-ub6g5s` = คำตัดสินร้านสะดวกซื้อ + B1 proto-shots ภาพ `anim:` · งานถัดไปร้านสะดวกซื้อ v203)
+# ส่งต่องาน · ถึง 2026-12-04 (main = v202 + PR #49 · branch `claude/konbini-approval-checklist-ub6g5s` = v203 หยิบย้ายแมว · งานถัดไปร้านสะดวกซื้อ v204)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -7,6 +7,14 @@
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
+
+## ทำแล้ว session 2026-12-03 → 04 (หยิบย้ายแมว) · branch `claude/konbini-approval-checklist-ub6g5s`
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| v203 | กดค้างที่ตัวเพื่อหยิบย้ายแมว: ต้นแบบ ก ลากเอง · ข แตะที่วาง · ค ย้ายให้เอง → **เลือก ก** → รอบสองท่าห้อยจากหนังคอตามภาพตัวอย่างของเจ้าของ (เอามือออก · ห้อยตามแรงโน้มถ่วง · สีเหมือนตอนนั่ง · สัดส่วนกลม ขาสั้น · หางยาวขึ้น) → "ใช้ได้" · FEATURE_MAP 4 · test 7 ข้อ `e2e.js "หยิบย้ายแมว:"` (commit ตอนยังล้ม `4422522`) | หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · อนิเมชันจากแอปจริง https://claude.ai/artifact/NTNLhLPi48vwQaEWSU9yZv · `test-results/e2e/*-carry-drag.png` `*-carry-placed.png` |
+
+- ยังไม่ได้ใส่ (เสนอแล้ว เจ้าของยังไม่ตอบ): ร่าง 1 ดิ้นขาระหว่างถูกหิ้ว · แมวหลับแล้วถูกหยิบให้สะดุ้งตื่นก่อน · หูลู่/ตาหยีระหว่างถูกหิ้ว · กรอบแตะแมวเฉพาะรูปทรง · ข้อความบอกวิธีใต้ฉาก ("กดค้างที่ตัวน้องเพื่อยกย้าย") ยังไม่มี มีแค่ aria-label
+- ร้านสะดวกซื้อของจริง (งานถัดไปข้อ 4) เลื่อนเป็น v204 · branch ต้นแบบ `-carry-a/b/c/r2` อยู่แค่ในเครื่องนี้
 
 ## ทำแล้ว session 2026-12-02 → 03 (`determined-bardeen` → `konbini-approval-checklist`) · branch `claude/konbini-approval-checklist-ub6g5s`
 | เวอร์ชัน | งาน | หลักฐาน |
