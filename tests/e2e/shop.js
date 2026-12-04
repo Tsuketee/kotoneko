@@ -426,6 +426,25 @@ test('ร้านออนไลน์: ของแต่งบ้านสั
 });
 
 // เจ้าของขอ 2026-11-30 (ส่งภาพแอปช้อปปิ้งเป็นตัวอย่าง · ยืนยัน "ขวาบน"): ไอคอนตะกร้าอยู่มุมขวาบนของจอร้าน (ปลายแถบที่อยู่) มีเลขจำนวนชิ้นติดบนตะกร้า แตะแล้วไปหน้าคำสั่งซื้อ
+test('ร้านออนไลน์: ของเล่นและของแต่งบ้านขายเฉพาะแมว (เจ้าของเลือก 2026-12-04 · วาดลงห้องได้เฉพาะห้องแมว) · กระต่าย/หมาไม่มีหมวดของเล่น ของแต่งบ้าน เครื่องประดับ และไม่มีถุงโชคดี · แมวยังมีครบ', async (b, base) => {
+  for (const sp of [1, 2]) {
+    const p = await open(b, base, { pet: { sp }, meta: rich(1000) });
+    await shop(p); await p.getByTestId('shop-tab-ffood').waitFor();
+    for (const c of ['toy', 'home', 'acc']) assert.strictEqual(await p.getByTestId('shop-tab-' + c).count(), 0, 'สัตว์ชนิด ' + sp + ' ไม่มีหมวด ' + c);
+    assert.strictEqual(await p.locator('[data-testid^="shop-item-toy:"], [data-testid^="shop-item-room:"]').count(), 0, 'ไม่มีของเล่น/ของแต่งบ้านในหน้าร้าน');
+    assert.strictEqual(await p.getByTestId('shop-bag-open').count(), 0, 'ไม่มีถุงโชคดี (ไม่มีของที่วาดลงห้องได้)');
+    assert.strictEqual(await p.evaluate(() => kbPool().length), 0, 'ถุงโชคดีไม่มีของให้สุ่ม');
+    if (sp === 1) await snap(p, 'shop-rabbit');
+    assert.deepStrictEqual(p.errors, []);
+  }
+  const c = await open(b, base, { meta: rich(1000) });
+  await shop(c); await c.getByTestId('shop-tab-toy').waitFor();
+  for (const t of ['toy', 'home', 'acc']) assert.strictEqual(await c.getByTestId('shop-tab-' + t).count(), 1, 'แมวมีหมวด ' + t);
+  assert(await c.getByTestId('shop-bag-open').isEnabled(), 'แมวมีถุงโชคดี');
+  assert(await c.evaluate(() => kbPool().some(it => it.t === 'toy') && kbPool().some(it => it.t === 'room')), 'ถุงโชคดีของแมวมีของเล่นและของแต่งบ้าน');
+  assert.deepStrictEqual(c.errors, []);
+});
+
 test('ร้านออนไลน์: ไอคอนตะกร้ามุมขวาบนแบบแอปช้อปปิ้ง · เลขจำนวนชิ้นติดบนตะกร้า · แตะแล้วไปหน้าคำสั่งซื้อ · แถบซ้ายไม่มีตะกร้าแล้ว (v198)', async (b, base) => {
   const p = await open(b, base, { meta: rich(400), pet: { energy: 200 }, clock: T0 });
   await shop(p);
