@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-04 (main = v202 + PR #49 · branch `claude/konbini-approval-checklist-ub6g5s` = v203 หยิบย้ายแมว · งานถัดไปร้านสะดวกซื้อ v204)
+# ส่งต่องาน · ถึง 2026-12-04 (main = v203 หลัง PR #50 · branch `claude/inspiring-johnson-q9p4rf` = v204 ร้านสะดวกซื้อของจริง + หยิบย้ายแมว 5 ข้อ · ยังไม่มี PR)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -7,6 +7,15 @@
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
+
+## ทำแล้ว session 2026-12-04 (`inspiring-johnson`) · branch `claude/inspiring-johnson-q9p4rf`
+| เวอร์ชัน | งาน | หลักฐาน |
+|---|---|---|
+| v204 | ร้านสะดวกซื้อของจริง (FEATURE_MAP 5.1 · ค่าจาก `docs/PET_PIXEL.md` หัวข้อร้านสะดวกซื้อ): แตะชั้นขนมแมว ชั้นข้าวปั้น ตู้แช่ 2 บาน แคชเชียร์ในฉาก (ไม่มีปุ่ม "เข้าร้าน") · ของบนชั้นชนิดละ 3 เติม 6:00 (`M.kbnS`) · 売り切れ · ปุ่ม − คืนขึ้นชั้น · ของลอยลงตะกร้า 620 ms · แคชเชียร์แบบ ค ใบเสร็จ `Nこ × ราคา` · ตัด "สำหรับแมว" · งานพ่วง: หัวหมวดของเดิม/ของเล่นในร้านออนไลน์ · ถุงโชคดีของเล่นบอกว่าวางในห้อง · ตู้ขายตั๋วออนเซ็นแตะได้ · test 8 ข้อ `e2e.js "คอนบินิ:"` (commit ตอนยังล้ม `e227ac7`) | `test-results/e2e/*-scene-labels.png` `*-soldout.png` `*-cold.png` `*-warm-ask.png` `*-thanks.png` `*-night.png` · อนิเมชันจากแอปจริง https://claude.ai/artifact/JxSQ3kbesbfLYiZ6ZUfA4q |
+| v204 | หยิบย้ายแมว 5 ข้อ (เจ้าของอนุมัติทั้งหมด 2026-12-04): ร่าง 1 ดิ้นขา · หลับแล้วถูกหยิบสะดุ้งตื่นก่อน · หน้าตามร่างระหว่างถูกหิ้ว · ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" (ขึ้นจนกว่าจะยกครั้งแรก · ตัดสินเอง ยังไม่ได้ถามเจ้าของ) · กรอบแตะแมวเฉพาะรูปทรง · test 5 ข้อ (commit ตอนยังล้ม `cd1374f`) | `test-results/e2e/*-carry-kick.png` `*-carry-hint.png` · อนิเมชันจากแอปจริง https://claude.ai/artifact/JAfV42MHeS1trLJm3HAG6y |
+
+- แก้ test หลัง commit ตอนยังล้ม (บั๊กของ test เอง ไม่ได้ผ่อนเงื่อนไข): คอนบินิ ของลอย หยุดนาฬิกาก่อนคลิก (`clock.install` ปล่อยเวลาเดินเอง ของลอยจบก่อนวัด) และวัดตำแหน่งตะกร้าหลังคลิก (แถบรายการเลื่อนไอคอน) · หยิบย้ายแมว ข้อดิ้น เปิดอนิเมชันคืนก่อนกดด้วยนิ้ว (ขั้นก่อนหน้าปิดไว้)
+- **ยังไม่ได้ทดสอบ**: iPad Safari จริง (แตะชั้นในฉาก · ของลอยลงตะกร้า · กดค้างแมวหลับ · แตะช่องว่างข้างหู) · ยังไม่มี PR
 
 ## ทำแล้ว session 2026-12-03 → 04 (หยิบย้ายแมว) · branch `claude/konbini-approval-checklist-ub6g5s`
 | เวอร์ชัน | งาน | หลักฐาน |

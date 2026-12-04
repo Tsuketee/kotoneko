@@ -253,8 +253,9 @@ function sitCat(o={}){
 // หัวยื่นไปทางซ้าย ลำตัวอยู่ใต้จุดจับ (จุดศูนย์ถ่วงรวมหัวหนักอยู่ใต้จุดจับ)
 // sw = มุมแกว่งลำตัว (เรเดียน บวก = ตัวไปทางขวา) หมุนเฉพาะลำตัวรอบจุดจับ · หัวตั้งตรง · ขาและหางห้อยดิ่งจากจุดต่อ
 // sp = กางขาเตรียมลงพื้นตอนตก 0–1 · fold = เริ่มยก เท้ายังแตะพื้น 0–1: ท้องและขาขึ้นไปชิดตัว (เท้าสูงขึ้นราว 8 px)
+// kick = ดิ้น (ร่าง 1 · v204): 1 = ขาหลังซ้ายถีบขึ้นกับแขนขวาตะกุย · 2 = สลับข้าง
 const HANG_X=27,HANG_Y=20;
-function hangCat(o={}){const sp=o.sp||0,sw=o.sw||0,fd=o.fold||0,c=Math.cos(sw),s=-Math.sin(sw),b=sitCat({...o,hxo:-2.5,hy:-5.5,legs:'none',tail:null}),keep=b.parts.filter((q,i)=>i>=3&&q.z!==1.5);
+function hangCat(o={}){const kk=o.kick||0,sp=o.sp||0,sw=o.sw||0,fd=o.fold||0,c=Math.cos(sw),s=-Math.sin(sw),b=sitCat({...o,hxo:-2.5,hy:-5.5,legs:'none',tail:null}),keep=b.parts.filter((q,i)=>i>=3&&q.z!==1.5);
  const W=(x,y)=>{const dx=x-HANG_X,dy=y-HANG_Y;return[HANG_X+dx*c-dy*s,HANG_Y+dx*s+dy*c]},L=(x,y)=>{const dx=x-HANG_X,dy=y-HANG_Y;return[HANG_X+dx*c+dy*s,HANG_Y-dx*s+dy*c]}; // W = จุดบนตัว → ภาพ · L = ภาพ → จุดบนตัว
  const line=sl=>{const a=P(sl),q=P('fur');if(darkRamp(a)&&darkRamp(q))return RAMP[a][0];return lumHex(RAMP[a][4])<lumHex(RAMP[q][4])?RAMP[a][4]:RAMP[q][4]}; // สีเส้นขอบขาแบบเดียวกับอุ้งเท้าท่านั่ง
  const by=-7.5*fd,st=(x,y)=>Math.abs(x-26.6)>5.2&&fr(y/2.7+.2)<.36; // ลายขวางด้านข้างตัวเหมือนท่านั่ง
@@ -266,15 +267,20 @@ function hangCat(o={}){const sp=o.sp||0,sw=o.sw||0,fd=o.fold||0,c=Math.cos(sw),s
  const leg=(pts,r0,r1,pw,pz,cy,po)=>{const[x0,y0]=pts[0],[x1,y1]=pts[1],[px,py,prx,pry]=pw,A=(x,y)=>sdCap(x,y,x0,y0,x1,y1,r0,r1),Pw=(x,y)=>sdEll(x,y,px,py,prx,pry),c0=y0+cy;
   return{z:pz,R:2.6,ground:false,cast:false,shade:false,sdf:(x,y)=>smin(A(x,y),Pw(x,y),1.1),mat:(x,y)=>Pw(x,y)<.3?P('paw'):P('limb'),contour:(x,y)=>po?(y>py-.4?line('paw'):false):y<c0?false:line(Pw(x,y)<.3?'paw':'limb')}}; // po = เส้นขอบเฉพาะใต้อุ้งเท้า (แขนกลืนกับตัวเหมือนขาหน้าท่านั่ง)
  // แขน: สั้น ห้อยตรงจากหัวไหล่สองข้างของแผงอก อุ้งเท้ากลมห้อยปลายแขน · ตอนตกเหยียดลงหาพื้นอีกนิด
- const arm=(bx,bY)=>{const[x0,y0]=W(bx,bY+by*.5),y1=y0+4.2+sp*.8;const q=leg([[x0,y0],[x0,y1]],2.7,2.4,[x0,y1+1.4,2.8,2.1],1.6,0,1);q.mat=()=>P('paw');return q}; // ทั้งแขนใช้สีขาหน้าแบบท่านั่ง (ถุงเท้าขาว · แต้มสีเข้มของวิเชียรมาศ)
+ const arm=(bx,bY,u=0,ox=0)=>{const[xa,y0]=W(bx,bY+by*.5),x0=xa+ox*u,y1=y0+4.2+sp*.8-1.8*u;const q=leg([[x0,y0],[x0,y1]],2.7,2.4,[x0,y1+1.4,2.8,2.1],1.6,0,1);q.mat=()=>P('paw');return q}; // ทั้งแขนใช้สีขาหน้าแบบท่านั่ง (ถุงเท้าขาว · แต้มสีเข้มของวิเชียรมาศ)
  // ขาหลัง: ตอสั้นห้อยจากสะโพก เท้ากลม · ตอนตกกางออก · ตอนแกว่ง ข้างที่ต่ำลงงอขาขึ้นเท่าระยะที่สะโพกต่ำลง (ปลายเท้าไม่ต่ำกว่าท่านิ่ง) เท้าจึงไม่ล้นกรอบ 48 px
- const hind=(bx,dx)=>{const[x0,yw]=W(bx,40.2+by),y0=Math.min(yw,40.2+by),x1=x0+dx,y1=y0+2.8*(1-fd*.6);return leg([[x0,y0],[x1,y1]],2.8,2.4,[x1,y1+1.2,2.7,1.9],1.3,1.2)};
- const legs=[arm(18.8,28.8),arm(28.4,29.2),hind(19.8,-.9-1.4*sp),hind(32,.4+1.4*sp)];
+ const hind=(bx,dx,u=0)=>{const[x0,yw]=W(bx,40.2+by),y0=Math.min(yw,40.2+by),x1=x0+dx,y1=y0+2.8*(1-fd*.6)-2.2*u;return leg([[x0,y0],[x1,y1]],2.8,2.4,[x1,y1+1.2,2.7,1.9],1.3,1.2)};
+ const u1=kk===1?1:0,u2=kk===2?1:0,legs=[arm(18.8,28.8,u2,-.8),arm(28.4,29.2,u1,.8),hind(19.8,-.9-1.4*sp-1.6*u1,u1),hind(32,.4+1.4*sp+1.6*u2,u2)];
  // หาง: ห้อยจากโคนด้านหลังขวา โค้งออกแล้วลง ปลายกลมอยู่ในกรอบ 48 px
  const[tx,tw]=W(35.4,35.8+by),ty=Math.min(tw,35.8+by),tl=tail([[tx,ty],[tx+2.8,ty+2.2],[tx+4.4,ty+5.4],[tx+4.7,ty+7.8],[tx+3.8,ty+9.1]],1.9,1.2,-.5,{tip:.78}); // โค้งออกกว้างแล้วห้อยลง ปลายงอเข้า (เจ้าของขอหางยาวขึ้น 2026-12-04)
  const none={z:-9,R:0,ground:false,cast:false,contour:false,sdf:()=>1e9,mat:()=>P('fur')};
  return{parts:[body,chest,keep[0],none,ham(20.4),ham(32),...legs,tl,...keep.slice(1)],decals:b.decals,shadow:null,ground:0}}
-POSES.hang=(f,sw=0,fold=0)=>hangCat({ear:.22,sw,fold,sp:[0,1][f]||0,face:(a,hx,hy)=>{bean(a,hx-6.4,hy+.4,4);bean(a,hx+4.6,hy+.4,4);mouth(a,hx-2,hy+4.6);blush(a,hx-11,hy+3.4);blush(a,hx+8,hy+3.4)}}); // หน้าตามตำแหน่งหัว (หัวเยื้องซ้าย)
+// mood = หน้าระหว่างถูกหิ้วตามร่าง (v204 เจ้าของอนุมัติ 2026-12-04) · 0 = หน้าเดิม (ใช้ในภาพพรีวิว) · 1 หูลู่มาก ตาหยี > < ปากอ้า · 2 หูเอน ตาเปิดมองรอบ · 3 หูตั้ง ตาหลับสบาย ‿ ‿
+const HANGF=[{ear:.22,f:(a,hx,hy)=>{bean(a,hx-6.4,hy+.4,4);bean(a,hx+4.6,hy+.4,4);mouth(a,hx-2,hy+4.6)}},
+ {ear:.95,f:(a,hx,hy)=>{put(a,hx-6.9,hy+.8,[[0,0],[1,0],[2,1],[1,2],[0,2]],EYE);put(a,hx+3.1,hy+.8,[[3,0],[2,0],[1,1],[2,2],[3,2]],EYE);a.push([hx,hy+3.6,NOSE]);put(a,hx-.6,hy+4.8,[[0,0],[1,0],[0,1],[1,1]],EYE)}},
+ {ear:.6,f:(a,hx,hy)=>{bean(a,hx-6.4,hy+.4,4,true);bean(a,hx+4.6,hy+.4,4,true);a.push([hx,hy+3.6,NOSE]);put(a,hx-.4,hy+4.8,[[0,0],[1,0]],EYE)}},
+ {ear:.22,f:(a,hx,hy)=>{eyeClosed(a,hx-7.4,hy+1.6);eyeClosed(a,hx+3.6,hy+1.6);mouth(a,hx-2,hy+4.6)}}];
+POSES.hang=(f,sw=0,fold=0,mood=0,kick=0)=>{const M=HANGF[mood]||HANGF[0];return hangCat({ear:M.ear,sw,fold,kick,sp:[0,1][f]||0,face:(a,hx,hy)=>{M.f(a,hx,hy);blush(a,hx-11,hy+3.4);blush(a,hx+8,hy+3.4)}})}; // หน้าตามตำแหน่งหัว (หัวเยื้องซ้าย)
 // ลงพื้นหลังตก: ย่อตัวรับแรง (เฟรม 0 ย่อมาก · 1 คืนตัว) แล้วนั่ง
 POSES.land=f=>sitCat({sq:[.7,.3][f],ear:.5,tail:[[33,40.6],[40,42],[44,38],[44.6,33]],face:(a,hx,hy)=>{bean(a,17.6,hy+.4,4);bean(a,28.6,hy+.4,4);mouth(a,22,hy+4.6);blush(a,13,hy+3.4);blush(a,32,hy+3.4)}});
 Object.assign(POSES,{
@@ -1102,7 +1108,11 @@ cat.tol=0;cat.cool=0;cat.lv=0;
 const SPOTS={shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[34,46,42,34],tix:[77,51,17,29],stamp:[129,58,17,22]},
  onsen:{pet:[110,36,27,28],milk:[148,40,12,24],dango:[134,54,14,14],foot:[60,54,48,14],tix:[40,41,12,20]},konbini:{snack:[22,51,21,20],light:[46,12,19,59],cold:[66,12,40,59],reg:[139,27,16,25]},
  market:{rice:[2,38,37,34],fish:[40,36,42,32],veg:[116,38,44,34]}};
-function spotAt(x,y){const S=SPOTS[PLACE];if(!S)return null;const X=Math.round(cat.x),Y=CY-Math.round(cat.ey||0);if(x>=X+4&&x<=X+44&&y>=Y+4&&y<=Y+46)return null;
+// กรอบแตะแมว (v204 เจ้าของอนุมัติ 2026-12-04): เฉพาะพิกเซลของภาพแมวเฟรมที่วาดอยู่ ณ ตำแหน่งแมวตอนนี้ (cat.x) เผื่อขอบ HIT px · ช่องว่างข้างหู ใต้คาง ข้างหาง = แตะของในฉากข้างหลัง
+const HIT=2,MSK={};function onCat(x,y){if(!cur)return false;const key=[cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle].join('|');let m=MSK[key];
+ if(!m){const g=frame(cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle);m=MSK[key]=new Uint8Array(W*H);for(let y0=0;y0<H;y0++)for(let x0=0;x0<W;x0++)if(g[y0][x0])for(let j=-HIT;j<=HIT;j++)for(let i=-HIT;i<=HIT;i++){const u=x0+i,v=y0+j;if(u>=0&&v>=0&&u<W&&v<H)m[v*W+u]=1}}
+ const lx=Math.floor(x-Math.round(cat.x)),ly=Math.floor(y-(CY+Math.round(cat.dy||0)-Math.round(cat.ey||0)));return lx>=0&&ly>=0&&lx<W&&ly<H&&!!m[ly*W+lx]}
+function spotAt(x,y){const S=SPOTS[PLACE];if(!S)return null;if(onCat(x,y))return null;
  for(const id in S){const[rx,ry,rw,rh]=S[id];if(x>=rx&&x<rx+rw&&y>=ry&&y<ry+rh)return id}return null}
 function zoneAt(x,y){const sx=x-Math.round(cat.x),sy=y-CY+Math.round(cat.ey||0),m=cat.mode;if(SLEEPM[m])return'sleep';if(!CALM[m])return'move';
  if(cat.k==='belly'||cat.k==='bask')return sx<20?'head':'belly';if(sy<31&&Math.abs(sx-24)<15)return'head';return sx>=37?'tail':'body'}
@@ -1134,34 +1144,40 @@ function leave(){say([['ぷいっ',1300]]);cat.lv=0;cat.pend=null;
  goTo(cat.x<(XMIN+XMAX)/2?XMAX-rr(0,10):XMIN+rr(0,10),'leave')}
 // ---------- หยิบย้ายแมว (v203 · เจ้าของเลือกแบบ ก ลากเอง 2026-12-04 · หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · docs/PET_PIXEL.md) ----------
 // กดค้างที่ตัว (ตัว ขา หาง) LIFT ms → ยกจากหนังคอเป็นท่า hang ติดนิ้ว ระยะนิ้วถึงจุดจับคงที่ → ปล่อยนิ้ว = ตกอิสระ → ลงพื้นย่อตัว → นั่งที่ใหม่ STAY ms
-// ตอนเริ่มยกตัวยืดก่อน เท้ายังแตะพื้น (fold) · ลากต่ำจนเท้าจมพื้นไม่ได้ · ปิดแอนิเมชันในระบบ = ไม่แกว่ง วางทันที
+// ตอนเริ่มยกตัวยืดก่อน เท้ายังแตะพื้น (fold) · ลากต่ำจนเท้าจมพื้นไม่ได้ · ปิดแอนิเมชันในระบบ = ไม่แกว่ง วางทันที ไม่สะดุ้ง ไม่ดิ้น
+// v204 (เจ้าของอนุมัติ 2026-12-04): หลับอยู่ (SLEEPM) ถูกหยิบ = สะดุ้งตื่น WAKE ms ก่อนห้อย · หน้าตามร่าง (HANGF) · ร่าง 1 ดิ้นเมื่อเท้าพ้นพื้น ดิ้น KICK.ON ms สลับข้างทุก KICK.F ms ในทุกรอบ KICK.T ms
 // ฟิสิกส์ 1 px ≈ 0.8 ซม. (ค่าเดียวกับ airT): g = 1225 px/วิ² · ลูกตุ้มมีแรงหน่วง θ'' = −(g/L) sinθ − (a/L) cosθ − 2ζω θ' · L 20 px (16 ซม. คาบ ≈ 0.8 วิ)
 // X0 Y0 = จุดจับเทียบมุมซ้ายบนของภาพแมวนั่ง (หัวท่าห้อยทับหัวท่านั่งพอดี) · SEAT = ลงพื้นแล้วภาพแมวนั่งอยู่ที่ จุดจับ − SEAT (ลำตัวอยู่ใต้จุดจับ)
-const LIFT=500,STAY=20000,LIFTC='#f0a830',HANG={X:HANG_X,Y:HANG_Y,FEET:27,FOLD:8,SEAT:24,X0:29.5,Y0:25.5,G:1225,L:20,Z:.3,MAX:18};
+const LIFT=500,STAY=20000,WAKE=280,KICK={T:1500,ON:600,F:100},LIFTC='#f0a830',HANG={X:HANG_X,Y:HANG_Y,FEET:27,FOLD:8,SEAT:24,X0:29.5,Y0:25.5,G:1225,L:20,Z:.3,MAX:18};
 let CARRY=null,CDRAW=null,noClick=false;
-function hangKey(th,f=0,fold=0){const d=clamp(Math.round(th*180/Math.PI),-HANG.MAX,HANG.MAX),q=Math.round(fold*6)/6,k='hang'+f+'_'+d+'_'+q.toFixed(2);if(!POSES[k])POSES[k]=()=>POSES.hang(f,d*Math.PI/180,q);return k}
+function hangKey(th,f=0,fold=0,mood=0,kick=0){const d=clamp(Math.round(th*180/Math.PI),-HANG.MAX,HANG.MAX),q=Math.round(fold*6)/6,k='hang'+f+'_'+d+'_'+q.toFixed(2)+(mood||kick?'_'+mood+'_'+kick:'');if(!POSES[k])POSES[k]=()=>POSES.hang(f,d*Math.PI/180,q,mood,kick);return k}
 function swing(C,ax,dt){const w=Math.sqrt(HANG.G/HANG.L);for(let t=0;t<dt;t+=2){const h=Math.min(2,dt-t)/1000;C.v+=(-(HANG.G/HANG.L)*Math.sin(C.th)-ax/HANG.L*Math.cos(C.th)-2*HANG.Z*w*C.v)*h;C.th+=C.v*h}C.th=clamp(C.th,-.6,.6)}
 const seatX=gx=>clamp(Math.round(gx-HANG.SEAT),XMIN,XMAX);
 const liftable=()=>!cat.on&&!cat.dy&&!CARRY&&!['boxin','box','boxout'].includes(cat.mode);
-function carryStart(fx,fy){if(CARRY)return;const gx=Math.round(cat.x)+HANG.X0,gy=CY-Math.round(cat.ey||0)+HANG.Y0;
- CARRY={ph:'carry',gx,gy,ox:gx-fx,oy:gy-fy,tx:gx,ty:gy,vx:0,th:0,v:0,vy:0,t:0,fold:1,f:0,k:hangKey(0,0,1)};
- cat.pend=null;cat.then=null;cat.pose=null;cat.on=null;cat.ey=0;cat.beg=0;setMode('carry',1e9);clearTimeout(sayT);bhide(0);sLast=''}
-function carryMove(fx,fy){if(CARRY&&CARRY.ph==='carry'){CARRY.tx=fx+CARRY.ox;CARRY.ty=fy+CARRY.oy}}
+const moodNow=()=>clamp(S.stage||1,1,3);
+function carryStart(fx,fy){if(CARRY)return;const gx=Math.round(cat.x)+HANG.X0,gy=CY-Math.round(cat.ey||0)+HANG.Y0,wake=playing&&!!SLEEPM[cat.mode];
+ CARRY={ph:wake?'wake':'carry',gx,gy,ox:gx-fx,oy:gy-fy,tx:gx,ty:gy,vx:0,th:0,v:0,vy:0,t:0,fold:1,f:0,kick:0,kt:0,k:wake?'startle':hangKey(0,0,1,moodNow())};
+ cat.pend=null;cat.then=null;cat.pose=null;cat.on=null;cat.ey=0;cat.beg=0;setMode('carry',1e9);clearTimeout(sayT);bhide(0);sLast='';if(TIP)TIP('carry');if(wake)say([['ビクッ！',900]])}
+function carryMove(fx,fy){if(CARRY&&(CARRY.ph==='carry'||CARRY.ph==='wake')){CARRY.tx=fx+CARRY.ox;CARRY.ty=fy+CARRY.oy}}
 function carryStep(dt){const C=CARRY;if(!C||dt<=0)return;sLast='';
+ if(C.ph==='wake'){C.t+=dt;C.f=C.t<WAKE/2?0:1;if(C.t<WAKE)return; // สะดุ้งตื่น: กระโดดตัวลอย → ย่อตัว แล้วค่อยห้อย · ปล่อยนิ้วระหว่างนั้น = ลงนั่งที่เดิม
+  if(C.rel){C.ph='land';C.lx=Math.round(cat.x);return carryEnd()}C.ph='carry';C.t=0;C.f=0;C.k=hangKey(0,0,1,moodNow())}
  if(C.ph==='carry'){const nx=clamp(C.tx,XMIN+HANG.SEAT,XMAX+HANG.SEAT),ny=clamp(C.ty,HANG.Y,FLOOR-HANG.FEET+HANG.FOLD),vx=(nx-C.gx)/dt*1000,ax=(vx-C.vx)/dt*1000;
   C.gx=nx;C.gy=ny;C.vx=vx;if(playing)swing(C,clamp(ax,-6000,6000),dt);else{C.th=0;C.v=0}
-  C.fold=clamp((C.gy+HANG.FEET-FLOOR)/HANG.FOLD,0,1);C.k=hangKey(C.th,0,C.fold);return}
- if(C.ph==='fall'){swing(C,0,dt);C.th*=Math.pow(.85,dt/33);C.vy+=HANG.G*dt/1000;C.gy+=C.vy*dt/1000;C.k=hangKey(C.th,C.vy>60?1:0,0); // ตกเร็วแล้วขาเหยียดหาพื้น
+  C.fold=clamp((C.gy+HANG.FEET-FLOOR)/HANG.FOLD,0,1);
+  if(playing&&S.stage<=1&&C.fold<=0){C.kt+=dt;const c=C.kt%KICK.T;C.kick=c<KICK.ON?1+Math.floor(c/KICK.F)%2:0}else{C.kick=0;C.kt=0}
+  C.k=hangKey(C.th,0,C.fold,moodNow(),C.kick);return}
+ if(C.ph==='fall'){swing(C,0,dt);C.th*=Math.pow(.85,dt/33);C.vy+=HANG.G*dt/1000;C.gy+=C.vy*dt/1000;C.k=hangKey(C.th,C.vy>60?1:0,0,moodNow()); // ตกเร็วแล้วขาเหยียดหาพื้น
   if(C.gy+HANG.FEET>=FLOOR){C.gy=FLOOR-HANG.FEET;C.ph='land';C.t=0;C.lx=seatX(C.gx);C.k='land';C.f=0}return}
  C.t+=dt;C.f=C.t<90?0:1;if(C.t>=190)carryEnd()} // ลงพื้น: ย่อตัวรับแรง 90 ms คืนตัว 100 ms แล้วนั่ง
-function carryDrop(){const C=CARRY;if(!C||C.ph!=='carry')return;noClick=true;if(!playing){C.lx=seatX(C.gx);return carryEnd()}C.ph='fall';C.vy=0;C.t=0}
+function carryDrop(){const C=CARRY;if(C&&C.ph==='wake'){noClick=true;C.rel=1;return}if(!C||C.ph!=='carry')return;noClick=true;C.kick=0;if(!playing){C.lx=seatX(C.gx);return carryEnd()}C.ph='fall';C.vy=0;C.t=0}
 // ปฏิกิริยาหลังวางตามร่าง (ไม่เปลี่ยนความสนิท Energy ภารกิจ): ร่าง 1 รำคาญ ย้ายซ้ำใน 1 นาที = 💢 เดินหนี · ร่าง 2 เลียขนจัดตัว · ร่าง 3 ครางพอใจ
 function carryEnd(){const C=CARRY;CARRY=null;sLast='';cat.x=C.lx;cat.ey=0;cat.on=null;const again=cat.lift!=null&&AT_MS-cat.lift<60000;cat.lift=AT_MS;cat.stay=STAY;
  if(S.stage<=1){cat.tol+=2;if(again){const h=headAt();fx('vein',h.x+15,h.y+3);cat.stay=0;return leave()}act('annoyed',1600);return say([['フシャー！',1500]])}
  if(S.stage===2){cat.tol+=1;groom();return say([['…ぺろぺろ',1500]])}
  act('happy',1600);say([['ゴロゴロ♪',1500]])}
-function carryAbort(){if(!CARRY)return;cat.x=seatX(CARRY.gx);cat.ey=0;CARRY=null;setMode('sit',rr(2500,5000))} // ออกจากหน้าระหว่างถือแมว: วางลงตรงนั้น
-function carryDraw(){if(CDRAW)return CDRAW;const C=CARRY;if(!C)return null;if(C.ph==='land')return{k:'land',f:C.f,x:C.lx,y:CY};
+function carryAbort(){if(!CARRY)return;cat.x=CARRY.ph==='wake'?Math.round(cat.x):seatX(CARRY.gx);cat.ey=0;CARRY=null;setMode('sit',rr(2500,5000))} // ออกจากหน้าระหว่างถือแมว: วางลงตรงนั้น
+function carryDraw(){if(CDRAW)return CDRAW;const C=CARRY;if(!C)return null;if(C.ph==='land')return{k:'land',f:C.f,x:C.lx,y:CY};if(C.ph==='wake')return{k:'startle',f:C.f,x:Math.round(cat.x),y:CY};
  const h=Math.max(0,FLOOR-(C.gy+HANG.FEET-HANG.FOLD*C.fold));return{k:C.k,f:0,x:C.gx-HANG.X,y:C.gy-HANG.Y,sh:{cx:C.gx,w:Math.max(5,11-h*.09),a:Math.max(.3,1-h*.014)}}} // เงา: ยิ่งสูงยิ่งเล็กและจาง
 // ---------- กะพริบตาช้า (รายงานพฤติกรรมข้อ 5 · v61) ----------
 // แมวกะพริบตาช้าตอบเมื่อคนกะพริบตาช้าใส่ และเดินเข้าหาคนแปลกหน้าที่ทำแบบนี้มากขึ้น (Humphrey et al. 2020 หลักฐานแข็ง)
@@ -1249,7 +1265,7 @@ function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;S.coat=COATS[o.coat]?o.c
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่ กดค้างที่ตัวแล้วลากเพื่อยกย้าย');
  // นิ้ว เมาส์ Apple Pencil ใช้ pointer event เดียวกัน · โซนอื่นตอบทันทีตอนแตะลง · หัวรอดูว่าแตะ (ลูบหัวตอนยกนิ้ว) หรือกดค้าง (กะพริบตาช้า) มีวงแหวนชมพูค่อยๆ เต็มให้รู้ว่ากำลังกดค้าง
  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*SW,(e.clientY-r.top)/r.height*SH]};
- cv.addEventListener('pointerdown',e=>{noClick=false;const[x,y]=pt(e),X=Math.round(cat.x),Y=CY-Math.round(cat.ey||0);if(!(x>=X+4&&x<=X+44&&y>=Y+4&&y<=Y+46))return;const z=zoneAt(x,y),lf=z!=='head'&&liftable();
+ cv.addEventListener('pointerdown',e=>{noClick=false;const[x,y]=pt(e);if(!onCat(x,y))return;const z=zoneAt(x,y),lf=z!=='head'&&liftable();
   if(!lf&&(z!=='head'||cat.k==='belly'||cat.cool>0))return poke(z,x,y);
   endHold(false);
   if(lf){fx('lift',x,y);hold={x,y,z,lf:1,cx:x,cy:y,tm:setTimeout(()=>{if(!hold)return;hold.done=1;dropHold();carryStart(hold.cx,hold.cy)},LIFT)}} // กดค้างที่ตัว = หยิบย้าย · ปล่อยก่อนครบ = แตะตัว

@@ -199,6 +199,7 @@ test('หยิบย้ายแมว: ร่าง 1 ดิ้นขาเป
   });
   assert.deepStrictEqual(r.edge, [], 'ท่าดิ้นล้นกรอบ');
   assert.deepStrictEqual(r.same, [], 'ท่าดิ้นสองข้างต้องต่างจากท่าห้อยนิ่งและต่างกันเอง (ช่วงขา)');
+  await p.evaluate(() => { PixelCat._t.setPlaying(true); PixelCat._t.setStage(1); });
   const a = await canvasAt(p); await seat(p, 52);
   await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(600);
   for (let i = 1; i <= 10; i++) { await p.mouse.move(...a(76, 76 - 2 * i)); await p.waitForTimeout(20); }
@@ -252,7 +253,7 @@ test('หยิบย้ายแมว: ข้อความใต้ฉาก
     assert.strictEqual(await h.innerText(), 'กดค้างที่ตัวน้องเพื่อยกย้าย');
     const [cb, hb] = [await p.locator('#petcv').boundingBox(), await h.boundingBox()];
     assert(hb.y >= cb.y + cb.height - 1, at + ': ข้อความอยู่ใต้ฉาก');
-    if (at === 'shrine') assert.strictEqual(await p.locator('.sctip').count(), 2, 'ศาลเจ้า: คำแนะนำของฉาก + วิธียกแมว');
+    if (at === 'shrine') assert(await p.evaluate(() => { const t = document.querySelector('.sctip'); return !!t && t.nextElementSibling === document.querySelector('[data-testid="carry-hint"]'); }), 'ศาลเจ้า: วิธียกแมวอยู่ใต้คำแนะนำของฉาก');
     else { await snap(p, 'carry-hint');
       const a = await canvasAt(p); await seat(p, 52);
       await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();

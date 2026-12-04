@@ -461,7 +461,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .scq{position:absolute;right:max(8px,1.5%);top:max(8px,2.5%);width:34px;height:34px;border-radius:50%;border:2px solid var(--shwood);background:var(--card);color:var(--fg);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer;z-index:3}
 .sclab{position:absolute;transform:translate(-50%,-100%);font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;padding:3px 9px;border-radius:999px;border:1.5px solid var(--shwood);background:var(--card);color:var(--fg);box-shadow:0 1px 0 var(--shwood);white-space:nowrap;cursor:pointer;z-index:2}
 .scn.px.sclabs .scb.pl{visibility:hidden;opacity:0}
-.sctip{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
+.sctip,.cthint{font-size:12px;color:var(--mute);margin:-4px 2px 6px}
 .shb1{fill:var(--shred);stroke:var(--shline);stroke-width:2}.shb2{fill:var(--shred2);stroke:var(--shline);stroke-width:2}.shb3{fill:var(--shwhite);stroke:var(--shline);stroke-width:1.5}.shb4{fill:#fff;font-family:"Noto Serif JP",serif}
 .she1{fill:var(--shwood2);stroke:var(--shwood);stroke-width:3}.she2{fill:none;stroke:var(--shred);stroke-width:3}
 .sho-c{fill:none;stroke:var(--shgold);stroke-width:2}.sho-p{fill:var(--shpaper)}.sho-t{fill:var(--shink);font-family:"Noto Serif JP",serif}

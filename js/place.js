@@ -74,6 +74,9 @@ function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.q
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
   scn.insertAdjacentHTML('afterend', `<p class="sctip">${u.tip}</p>`);
   M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }
+// วิธียกแมว (v204 เจ้าของอนุมัติ 2026-12-04): บรรทัดใต้ฉาก (ใต้คำแนะนำของฉาก ถ้ามี) จนกว่าจะยกครั้งแรก · ยกแล้ว ptip('carry') ลบออกและจำไว้ใน M.pet.tip.carry
+function carryTip() { const p = M.pet, scn = document.querySelector('.scn.px'); if (!scn || (p.tip && p.tip.carry) || document.querySelector('[data-testid="carry-hint"]')) return;
+  const nx = scn.nextElementSibling, at = nx && nx.classList.contains('sctip') ? nx : scn; at.insertAdjacentHTML('afterend', '<p class="cthint" data-testid="carry-hint">กดค้างที่ตัวน้องเพื่อยกย้าย</p>'); }
 // px = แมวพิกเซล: ใช้ฉากพิกเซล 160×90 ของสถานที่นั้น (SCENES ใน js/pixelcat.js) แทนภาพ SVG กับอิโมจิ ผืนผ้าใบ #petcv ถูกใส่แมวใน petMount()
 // กระต่าย/หมายังใช้ฉาก SVG กับอิโมจิ
 // กลางวัน/กลางคืนของฉากตามเวลาจริง (ใช้เกณฑ์เดียวกับแมวพิกเซล) สีของฉากอยู่ใน css หัวข้อ "ฉากสถานที่" (.scn[data-tod])
