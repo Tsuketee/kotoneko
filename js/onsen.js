@@ -11,8 +11,8 @@ function onsDirt(){if(!onsOn())return null;const p=M.pet;if(p.cl==null){p.cl=Dat
 const onsDustN=d=>d==null||d<ONS_MIN?0:Math.round(5+(d-ONS_MIN)/(100-ONS_MIN)*9);
 const onsDirtN=d=>d>=75?'มอมแมม':d>=ONS_MIN?'เริ่มมีฝุ่น':d>=20?'สะอาดดี':'เงางาม';
 const onsMeter=d=>`<div class="onsbar" role="progressbar" aria-label="ความสะอาด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${100-d}"><i style="width:${100-d}%"></i></div>`;
-SPOT_UI.onsen={pre:'ons',lab:{pet:'มุมสัตว์เลี้ยง',milk:'ตู้นมขวด',dango:'ดังโงะ',foot:'บ่อแช่เท้า'},go:onsSpot,tip:'แตะของในออนเซ็นได้เลย · แตะ ? เพื่อดูชื่อ',hint:'ดูว่าแตะอะไรในออนเซ็นได้บ้าง'};
-function onsSpot(id){({pet:onsPet,milk:()=>onsShop('milk'),dango:()=>onsShop('dango'),foot:onsFoot})[id]()}
+SPOT_UI.onsen={pre:'ons',lab:{pet:'มุมสัตว์เลี้ยง',milk:'ตู้นมขวด',dango:'ดังโงะ',foot:'บ่อแช่เท้า',tix:'ตู้ขายตั๋ว'},go:onsSpot,tip:'แตะของในออนเซ็นได้เลย · แตะ ? เพื่อดูชื่อ',hint:'ดูว่าแตะอะไรในออนเซ็นได้บ้าง'};
+function onsSpot(id){({pet:onsPet,tix:onsPet,milk:()=>onsShop('milk'),dango:()=>onsShop('dango'),foot:onsFoot})[id]()}
 const onsView=h=>{shOpen(h+'<div class="btns"><button class="sec" data-testid="ons-close" data-x="1">ปิด</button></div>',{tid:'onsen'});onsDraw()};
 // ---------- มุมสัตว์เลี้ยง ----------
 let onsPtsAll=[];
@@ -43,7 +43,7 @@ const onsFood=k=>FOOD.find(f=>f.k===k&&f.map==='onsen');
 const onsWhy=f=>{const p=M.pet;return((p.food||{})[f.k]||0)>=FMAX?'ตู้เต็ม':p.energy<f.me?'Energy ไม่พอ':''};
 function onsShop(k){const f=onsFood(k),why=onsWhy(f),milk=k==='milk';
  const art=milk?`<div class="onsfridge"><div class="onsfsign" lang="ja">ぎゅうにゅう</div><div class="onsglass">${'<i></i>'.repeat(8)}</div></div>`:`<div class="onsgrill"><span class="onscoal"></span>${[0,1,2].map(i=>`<span class="onsstick" style="left:${24+i*30}%"><i></i><i></i><i></i></span>`).join('')}</div>`;
- onsView(`<h2>${milk?'ตู้นมขวด':'แผงย่างดังโงะ'} <span class="st" lang="ja">${f.mjp}</span></h2><p class="st">${milk?'ดื่มหลังแช่ออนเซ็นแบบญี่ปุ่น · นมอุ่นๆ สำหรับแมว':'ย่างบนเตาถ่านใต้ร่มแดง'} · ราคาบนเขา ถูกกว่าร้านออนไลน์</p>${art}
+ onsView(`<h2>${milk?'ตู้นมขวด':'แผงย่างดังโงะ'} <span class="st" lang="ja">${f.mjp}</span></h2><p class="st">${milk?'ดื่มหลังแช่ออนเซ็นแบบญี่ปุ่น · นมอุ่นๆ':'ย่างบนเตาถ่านใต้ร่มแดง'} · ราคาบนเขา ถูกกว่าร้านออนไลน์</p>${art}
 <div class="onsrow"><button class="onsbuy" data-testid="ons-buy-${k}" ${why?'disabled':''} onclick="onsBuy('${k}')">${foodImg(f,'onsfimg')}<b>${f.n}</b><span lang="ja">${f.mjp}</span><span class="onspr"><b data-testid="ons-price">${f.me}</b> ${icx('bolt',12)}</span>${why?`<span class="onswhy">${why}</span>`:''}</button></div>
 <p class="st onsnote">Energy ที่มี ${M.pet.energy} · ในตู้กับข้าว ${(M.pet.food||{})[k]||0} ชิ้น</p>`);shDraw()}
 function onsBuy(k){const p=M.pet,f=onsFood(k);if(!f||onsWhy(f))return;p.energy-=f.me;p.food=p.food||{};p.food[k]=(p.food[k]||0)+1;saveM();onsShop(k);toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}

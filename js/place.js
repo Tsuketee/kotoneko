@@ -63,7 +63,7 @@ function plSay(say, generic) {
   if (!L || !generic || new Date().getHours() % 2) return say;
   return rb(L[(new Date().getDate() + new Date().getHours()) % L.length]);
 }
-// แตะของในฉาก (ศาลเจ้า สถานี · เจ้าของเลือกแบบ ค 2026-11-30): โมดูลของแต่ละที่ลงทะเบียน SPOT_UI[ที่] = {pre คำนำหน้า data-testid, lab ชื่อป้าย, go(id), tip บรรทัดใต้ฉาก, hint ชื่อปุ่ม ?}
+// แตะของในฉาก (ศาลเจ้า สถานี ออนเซ็น ตลาดเช้า ร้านสะดวกซื้อ · เจ้าของเลือกแบบ ค 2026-11-30): โมดูลของแต่ละที่ลงทะเบียน SPOT_UI[ที่] = {pre คำนำหน้า data-testid, lab ชื่อป้าย, go(id), tip บรรทัดใต้ฉาก, hint ชื่อปุ่ม ?, leave() ตอนไปที่อื่น (ไม่บังคับ)}
 // กรอบแตะอยู่ที่ SPOTS ใน js/pixelcat.js · ปุ่ม ? ป้ายชื่อขึ้น 4 วินาที (ซ่อนกล่องคำพูดแมวระหว่างนั้น) · มาที่นั้นครั้งแรกป้ายขึ้นเองครั้งเดียว (M.tips[ที่])
 const SPOT_UI = {}; let spotT = 0;
 function spotGo(id) { const u = SPOT_UI[plState().at]; if (u && u.lab[id]) u.go(id); }
@@ -85,7 +85,7 @@ function placeHero(say, pet, size, px) {
 <div class="pzb scb ${p.bub === 'r' && !px ? 'r' : ''}">${say}</div>
 ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}
 ${px ? '' : tk}</div>
-<div class="st scl${px ? ' px' : ''}"><span><span class="scj">${rb(p.jp)}</span> ${p.n}${p.cats.length ? ' · ทบทวนคำหมวด' + p.note + 'ก่อน' : ' · ' + p.note}</span>${p.id === 'konbini' ? `<button class="scgo scin" data-testid="place-shop" onclick="kbnOpen()">${icx('shop', 18)}<span>เข้าร้าน</span></button>` : ''}${px ? tk : ''}</div>`;
+<div class="st scl${px ? ' px' : ''}"><span><span class="scj">${rb(p.jp)}</span> ${p.n}${p.cats.length ? ' · ทบทวนคำหมวด' + p.note + 'ก่อน' : ' · ' + p.note}</span>${px ? tk : ''}</div>`;
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
@@ -94,5 +94,5 @@ function placeAsk() {
   TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc } : null, emoji: SPC[sp][0],
     season: () => window.PixelCat ? PixelCat.season() : ['spring', 'summer', 'autumn', 'winter'][((new Date().getMonth() + 10) % 12) / 3 | 0], tod: plTod, date: () => new Date(),
-    go: (id, close) => { st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
+    go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }

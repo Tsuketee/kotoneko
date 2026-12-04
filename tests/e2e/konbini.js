@@ -134,8 +134,11 @@ test('คอนบินิ: หยิบแล้วของลอยลงต
   assert.match(await p.getByTestId('kbn-pay').innerText(), /ไปแคชเชียร์/);
   const cnt = async () => (await p.getByTestId('kbn-count').innerText()).trim();
   assert.strictEqual(await cnt(), '0');
+  // เวลาของหน้าเดินเองตาม clock.install · หยุดไว้ก่อนแตะ ให้นับ 620 ms จาก runFor อย่างเดียว
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
   const from = await p.getByTestId('kbn-item-konigiri').locator('canvas[data-food]').last().boundingBox();
   await p.getByTestId('kbn-item-konigiri').click();
+  const to = await p.getByTestId('kbn-bkicon').boundingBox(); // แถบตะกร้าสูงขึ้นเมื่อมีรายการ ไอคอนเลื่อนตาม
   await p.clock.runFor(60);
   const fly = p.getByTestId('kbn-fly');
   assert.strictEqual(await fly.count(), 1, 'ของลอยออกจากชั้น');
@@ -147,7 +150,7 @@ test('คอนบินิ: หยิบแล้วของลอยลงต
   await snap(p, 'fly-mid', { animations: true });
   await p.clock.runFor(230);
   const near = await fly.boundingBox();
-  assert(Math.hypot(near.x + near.width / 2 - (bk.x + bk.width / 2), near.y + near.height / 2 - (bk.y + bk.height / 2)) < 40, 'ใกล้จบอยู่ใกล้ตะกร้า ' + JSON.stringify([near, bk]));
+  assert(Math.hypot(near.x + near.width / 2 - (to.x + to.width / 2), near.y + near.height / 2 - (to.y + to.height / 2)) < 40, 'ใกล้จบอยู่ใกล้ตะกร้า ' + JSON.stringify([near, to]));
   await p.clock.runFor(120);
   assert.strictEqual(await fly.count(), 0, 'ครบ 620 ms ของลอยหายไป');
   assert.strictEqual(await cnt(), '1', 'ของถึงตะกร้าแล้วตัวเลขเพิ่ม');
