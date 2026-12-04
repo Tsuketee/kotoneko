@@ -52,7 +52,7 @@ test('ออนเซ็น: สถานที่ใหม่บนเขา �
 test('ออนเซ็น: แตะของในฉาก (มุมสัตว์เลี้ยง ตู้นมขวด ดังโงะ บ่อแช่เท้า) เปิดได้เลย · มาครั้งแรกป้ายชื่อขึ้นเอง · ปุ่ม ? · อยู่ที่อื่นไม่มีปุ่ม ?', async (b, base) => {
   const p = await open(b, base, { tips: {} });
   assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-testid^="ons-lab-"]')].map(e => e.dataset.testid.slice(8) + ':' + e.textContent)),
-    ['pet:มุมสัตว์เลี้ยง', 'milk:ตู้นมขวด', 'dango:ดังโงะ', 'foot:บ่อแช่เท้า']);
+    ['pet:มุมสัตว์เลี้ยง', 'milk:ตู้นมขวด', 'dango:ดังโงะ', 'foot:บ่อแช่เท้า', 'tix:ตู้ขายตั๋ว']);
   await snap(p, 'scene-labels');
   await p.clock.runFor(4100);
   assert.strictEqual(await p.locator('[data-testid^="ons-lab-"]').count(), 0, 'ป้ายหายใน 4 วินาที');
