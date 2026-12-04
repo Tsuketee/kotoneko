@@ -705,3 +705,23 @@ test('แมวพิกเซล: นาฬิกาชีวิตประจ
   const t = await p.locator('.idr', { hasText: 'นาฬิกาชีวิต' }).innerText(); assert(/ตื่นเช้า|ตามเวลาปกติ|นอนดึก/.test(t), 'แถวนาฬิกาชีวิต ' + t);
   assert.deepStrictEqual(p.errors, []);
 });
+
+// corrections-log "ตัวละครที่วาดใหม่ต้องใช้ทรงเดียวกับแมวพิกเซล … สัดส่วนสมจริง" ครบ 3 ครั้ง (B1 2026-12-04 · เจ้าของ: "หางมันดูเหมือนขาด"): ภาพแมวกว้าง/สูง 48 px
+// รูปทรงของท่าเหมือนกันทุกลายขน (ลายต่างแค่สี) ท่าทั่วไปจึงตรวจด้วยลายครีม · ท่าถูกยกตรวจทุกลาย
+// ท่าเดิมที่ตั้งใจชนขอบภาพ (วิ่ง หมอบ ขด …) อยู่ในรายชื่อพร้อมขอบที่ชน (L ซ้าย R ขวา T บน B ล่าง) · ท่าใหม่ห้ามชนขอบเลย · ท่าเดิมห้ามชนขอบเพิ่ม · ท่าถูกยก (hang ทุกมุมแกว่ง) และลงพื้น (land) ห้ามชนขอบ
+test('แมวพิกเซล: ท่าใหม่ไม่ล้นกรอบ 48 px (หาง/เท้าถูกตัด) · ท่าเดิมไม่ชนขอบเพิ่ม · ท่าถูกยกและลงพื้นไม่ชนขอบทุกลายขน', async (b, base) => {
+  const p = await fresh(b, base);
+  const EDGE = { think: 'R', sad: 'R', curl: 'BR', doze: 'B', shy: 'B', belly: 'LR', runR: 'LR', runL: 'LR', annoyed: 'R', hindR: 'LR', hindL: 'LR', sniffR: 'R', sniffL: 'L', birdwatch: 'R',
+    crouchR: 'LR', crouchL: 'LR', pounceR: 'LR', pounceL: 'LR', pinR: 'LR', pinL: 'LR', batR: 'LR', batL: 'LR', leapUpR: 'LT', leapUpL: 'RT', lash: 'R' };
+  const bad = await p.evaluate(EDGE => {
+    const T = PixelCat._t, R = Math.PI / 180, out = [];
+    const edges = (k, fs, cos = Object.keys(T.COATS)) => { const e = new Set(); for (const co of cos) for (const tm of ['light', 'dark']) for (const f of fs) { let g; try { g = T.frame(k, f, tm, co, 'none') } catch { continue } if (!g) continue;
+      g.forEach((row, y) => row.forEach((v, x) => { if (!v) return; if (x === 0) e.add('L'); if (x === 47) e.add('R'); if (y === 0) e.add('T'); if (y === 47) e.add('B') })) } return e; };
+    for (const k of T.KEYS) { const ok = EDGE[k] || '', extra = [...edges(k, [0, 1, 2, 3, 4, 5, 6, 7], ['cream'])].filter(c => !ok.includes(c)); if (extra.length) out.push(k + ' ชนขอบ ' + extra.join('')); }
+    for (const d of [-18, -9, 0, 9, 18]) for (const f of [0, 1]) for (const fold of [0, 1]) { const e = edges(T.hangKey(d * R, f, fold), [0]); if (e.size) out.push(`hang ${d}° f${f} fold${fold} ชนขอบ ${[...e].join('')}`); }
+    const l = edges('land', [0, 1]); if (l.size) out.push('land ชนขอบ ' + [...l].join(''));
+    return out;
+  }, EDGE);
+  assert.deepStrictEqual(bad, [], 'ท่าแมวล้นกรอบ (ส่วนที่เกินถูกตัด) · ถ้าท่าใหม่ตั้งใจให้ชนขอบ ให้เจ้าของอนุมัติก่อนเพิ่มในรายชื่อ EDGE');
+  assert.deepStrictEqual(p.errors, []);
+});
