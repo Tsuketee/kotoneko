@@ -372,7 +372,7 @@ test('แท็บโปรไฟล์ = บัตรสัตว์เลี�
   // คลังสะสม: ลายครีมแต้มส้มใส่อยู่ ที่เหลือ 8 ลาย + เครื่องประดับ 2 ชิ้น + เครื่องรางจากศาลเจ้า 4 ชิ้นล็อก · ภาพแมววาดแล้ว (ไม่ใช่ผืนผ้าใบว่าง)
   const k = await p.evaluate(() => ({ on: [...document.querySelectorAll('.pfi.on b')].map(e => e.textContent), lock: document.querySelectorAll('.pfi.pfo .pfth').length,
     medal: document.querySelectorAll('.pfi.pfo>.ic2').length, drawn: [...document.querySelectorAll('#pfcv,.pfth')].every(c => c.getContext('2d').getImageData(0, 0, 48, 48).data.some(v => v)) }));
-  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม'], lock: 14, medal: 3, drawn: true });
+  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม', 'โคมกระดาษ'], lock: 14, medal: 3, drawn: true }, 'ใส่ลายครีมแต้มส้ม · โคมกระดาษวางอยู่ในห้องตั้งแต่แรก (v205)');
   // ไม่มีเลื่อนแนวนอนบนจอแคบ · ชื่อไม่ทับปุ่ม · ปุ่มกลับไปหน้าแรก
   await p.setViewportSize({ width: 320, height: 640 }); await p.evaluate(() => { M.pet.name = 'เจ้าเหมียวน้อยจ๋า'; render() });
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'หน้าโปรไฟล์ล้นจอแนวนอน');

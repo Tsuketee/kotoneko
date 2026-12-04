@@ -15,6 +15,9 @@ function thSet(v){writeStr('kn_theme',v==='auto'?null:v);thApply();render()}
 thApply();
 function goProf(){goMe('card')} // บัตรโปรไฟล์ (จากปุ่มบนการ์ดหน้าแรก และ "ดูโปรไฟล์" ในเมนู)
 // ใส่ลายขน หรือใส่/ถอดเครื่องประดับ (แตะของที่มีแล้วในคลังสะสม)
+// ของในห้อง (ของเล่น ของแต่งบ้าน โคมกระดาษ): แตะเพื่อเก็บ แตะอีกครั้งวาง · เก็บไว้ใน M.pet.stow (รหัสของ เช่น toy:ball · lamp) (เจ้าของเลือก 2026-12-04)
+const pStow=()=>Array.isArray(M.pet.stow)?M.pet.stow:[];
+function colStow(id){if(id!=='lamp'&&(!kbOwns(id)||nsTransit(id)))return;const s=pStow();M.pet.stow=s.includes(id)?s.filter(x=>x!==id):[...s,id];saveM();nsSync();render()}
 function colWear(id){const it=kbItem(id),p=M.pet;if(!it||!kbOwns(id)||nsTransit(id))return;if(it.t==='coat')p.coat=it.k;else if(it.t==='acc')p.acc=p.acc===it.k?'none':it.k;saveM();render()}
 function goCol(){goMe('card');setTimeout(()=>{const e=document.getElementById('pfcol');if(e)e.scrollIntoView({block:'start'})},30)} // ไปที่คลังสะสม
 // วันที่ 'YYYY-MM-DD' (เวลาท้องถิ่น) → จำนวนวันที่อยู่ด้วยกัน นับวันแรกเป็นวันที่ 1
@@ -50,7 +53,11 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
   const tile=(id,nm,coat,acc,on,lbl)=>{const own=kbOwns(id)&&!nsTransit(id),ship=kbOwns(id)&&!own;return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colWear('${id}')"`:''} aria-label="${lbl} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังล็อกอยู่'}"><span class="pft3"><canvas class="pfth" data-coat="${coat}" data-acc="${acc}" width="48" height="48" aria-hidden="true"></canvas>${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?(id.startsWith('acc:')?'ใส่อยู่ แตะเพื่อถอด':'ใส่อยู่'):own?'แตะเพื่อใส่':ship?'กำลังส่ง':how(id)}</span></${own?'button':'div'}>`};
   h+='<div class="pfk">ลายขน</div><div class="pfg">'+Object.keys(co).map(k=>tile('coat:'+k,co[k].name,k,'none',k===on,'ลาย'+co[k].name)).join('')+'</div>';
   h+='<div class="pfk">เครื่องประดับ</div><div class="pfg">'+PACC.map(([k,nm])=>tile('acc:'+k,nm,on,k,p.acc===k,nm)).join('')+'</div>';
-  h+='<div class="st" style="margin:10px 0 16px">ลายขนขอพรได้ที่ศาลเจ้า (ก่อนปลดล็อกศาลเจ้าสั่งได้ที่ร้านออนไลน์) · เครื่องประดับสั่งที่ร้านออนไลน์ · เครื่องรางรับที่ศาลเจ้า · ใช้โคบังจากการเรียน ไม่ต้องใช้เงินจริง</div>'}
+  const st=pStow(),rt=(id,nm,ic)=>{const it=KBI.find(x=>x.id===id),own=id==='lamp'||(kbOwns(id)&&!nsTransit(id)),ship=!own&&kbOwns(id),on=own&&!st.includes(id);
+   return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colStow('${id}')"`:''} aria-label="${nm} ${on?'วางอยู่ในห้อง':own?'เก็บไว้':ship?'กำลังส่ง':'ยังไม่มี'}"><span class="pft3">${icx(ic,30,'pfr')}${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?'วางอยู่ แตะเพื่อเก็บ':own?'เก็บไว้ แตะเพื่อวาง':ship?'กำลังส่ง':it.p+' โคบัง'}</span></${own?'button':'div'}>`};
+  h+='<div class="pfk">ของเล่น</div><div class="pfg">'+KBI.filter(x=>x.t==='toy').map(x=>rt(x.id,x.n,'paw')).join('')+'</div>';
+  h+='<div class="pfk">ของแต่งบ้าน</div><div class="pfg">'+rt('lamp','โคมกระดาษ','home')+KBI.filter(x=>x.t==='room').map(x=>rt(x.id,x.n,'home')).join('')+'</div>';
+  h+='<div class="st" style="margin:10px 0 16px">ลายขนขอพรได้ที่ศาลเจ้า (ก่อนปลดล็อกศาลเจ้าสั่งได้ที่ร้านออนไลน์) · เครื่องประดับ ของเล่น ของแต่งบ้านสั่งที่ร้านออนไลน์ (แตะที่นี่เพื่อเก็บ แตะอีกครั้งวางในห้อง) · เครื่องรางรับที่ศาลเจ้า · ใช้โคบังจากการเรียน ไม่ต้องใช้เงินจริง</div>'}
  else h+=`<div class="st" style="margin:10px 0 16px">ลายขนและเครื่องประดับมีให้แมวก่อน ${sp[1]}จะตามมาทีหลังนะ</div>`;
  return h}
 // วาดภาพแมวท่านั่ง (ไม่ขยับ) ลงผืนผ้าใบในหน้าโปรไฟล์ · ชุดสีตามโหมดมืด/สว่างของแอป เพราะพื้นการ์ดเปลี่ยนตามโหมด
