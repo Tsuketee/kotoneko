@@ -163,6 +163,7 @@ test('ออนเซ็น: ตู้นมขวด นมอุ่นๆ 12 E
 test('ออนเซ็น: แตะบ่อแช่เท้า แมวเดินไปนั่งมุมขวาของบ่อ หันหน้าเข้าบ่อ ぽかぽか แล้วหมอบอุ่นๆ ข้างบ่อ · ไม่มีหน้าต่าง · บรรทัดใต้ฉากบอกฟรี ไม่ช่วยทำความสะอาด ไม่เสียโคบัง', async (b, base) => {
   const p = await open(b, base, { meta: rich(50) });
   const c0 = await clean(p), k0 = await bal(p);
+  await p.evaluate(t => { const T = PixelCat._t; T.setJit(false); T.setNow(t); T.setRand(7); }, NOW);
   await tap(p, 'foot');
   assert.strictEqual(await p.getByTestId('onsen').count(), 0, 'ไม่มีหน้าต่าง');
   const note = await p.getByTestId('ons-foot-note').innerText();
