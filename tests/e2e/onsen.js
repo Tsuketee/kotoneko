@@ -49,7 +49,7 @@ test('ออนเซ็น: สถานที่ใหม่บนเขา �
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
 
-test('ออนเซ็น: แตะของในฉาก (มุมสัตว์เลี้ยง ตู้นมขวด ดังโงะ บ่อแช่เท้า) เปิดได้เลย · มาครั้งแรกป้ายชื่อขึ้นเอง · ปุ่ม ? · อยู่ที่อื่นไม่มีปุ่ม ?', async (b, base) => {
+test('ออนเซ็น: แตะของในฉาก (มุมสัตว์เลี้ยง ตู้นมขวด ดังโงะ) เปิดได้เลย · มาครั้งแรกป้ายชื่อขึ้นเอง · ปุ่ม ? · อยู่ที่อื่นไม่มีปุ่ม ?', async (b, base) => {
   const p = await open(b, base, { tips: {} });
   assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-testid^="ons-lab-"]')].map(e => e.dataset.testid.slice(8) + ':' + e.textContent)),
     ['pet:มุมสัตว์เลี้ยง', 'milk:ตู้นมขวด', 'dango:ดังโงะ', 'foot:บ่อแช่เท้า', 'tix:ตู้ขายตั๋ว']);
@@ -58,7 +58,7 @@ test('ออนเซ็น: แตะของในฉาก (มุมสั�
   assert.strictEqual(await p.locator('[data-testid^="ons-lab-"]').count(), 0, 'ป้ายหายใน 4 วินาที');
   await p.getByTestId('ons-hint').click();
   assert(await p.getByTestId('ons-lab-foot').isVisible(), 'แตะ ? แล้วป้ายขึ้น');
-  for (const [id, want] of [['pet', 'มุมสัตว์เลี้ยง'], ['milk', 'ตู้นมขวด'], ['dango', 'แผงย่างดังโงะ'], ['foot', 'บ่อแช่เท้า']]) {
+  for (const [id, want] of [['pet', 'มุมสัตว์เลี้ยง'], ['milk', 'ตู้นมขวด'], ['dango', 'แผงย่างดังโงะ']]) {
     await tap(p, id); await p.getByTestId('onsen').waitFor();
     const tx = await p.getByTestId('onsen').innerText();
     assert(tx.includes(want) && !/฿|บาท|THB/.test(tx), id + ': ' + tx);
@@ -137,7 +137,7 @@ test('ออนเซ็น: มุมสัตว์เลี้ยง (แบ�
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
 
-test('ออนเซ็น: ตู้นมขวด นมอุ่นๆ 12 Energy · แผงย่างดังโงะ ดังโงะ 16 Energy · ซื้อแล้วเข้าตู้กับข้าว · Energy ไม่พอ / ตู้เต็มซื้อไม่ได้ · บ่อแช่เท้าฟรีไม่ช่วยทำความสะอาด', async (b, base) => {
+test('ออนเซ็น: ตู้นมขวด นมอุ่นๆ 12 Energy · แผงย่างดังโงะ ดังโงะ 16 Energy · ซื้อแล้วเข้าตู้กับข้าว · Energy ไม่พอ / ตู้เต็มซื้อไม่ได้', async (b, base) => {
   const p = await open(b, base, { pet: { energy: 30, food: { dango: 9 } } });
   await tap(p, 'milk'); await p.getByTestId('onsen').waitFor();
   assert.strictEqual((await p.getByTestId('ons-price').innerText()).trim(), '12');
@@ -156,12 +156,37 @@ test('ออนเซ็น: ตู้นมขวด นมอุ่นๆ 12 E
   assert(await q.getByTestId('ons-buy-milk').isDisabled(), 'Energy ไม่พอ');
   assert((await q.getByTestId('ons-buy-milk').innerText()).includes('Energy ไม่พอ'));
   await q.getByTestId('ons-close').click();
-  const c0 = await clean(q), k0 = await bal(q);
-  await tap(q, 'foot'); await q.getByTestId('onsen').waitFor();
-  assert((await q.getByTestId('onsen').innerText()).includes('ฟรี'));
-  await q.getByTestId('ons-close').click();
-  assert.strictEqual(await clean(q), c0, 'แช่เท้าไม่ช่วยทำความสะอาด'); assert.strictEqual(await bal(q), k0, 'ไม่เสียโคบัง');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
+
+// บ่อแช่เท้า (v205 เจ้าของเลือก 2026-12-04 "เดินไปนั่ง ไม่มีหน้าต่าง"): แมวเดินไปนั่งมุมขวาของบ่อ หันหน้าเข้าบ่อ ぽかぽか แล้วหมอบอุ่นๆ ข้างบ่อ · บรรทัดใต้ฉากบอกฟรี ไม่ช่วยทำความสะอาด
+test('ออนเซ็น: แตะบ่อแช่เท้า แมวเดินไปนั่งมุมขวาของบ่อ หันหน้าเข้าบ่อ ぽかぽか แล้วหมอบอุ่นๆ ข้างบ่อ · ไม่มีหน้าต่าง · บรรทัดใต้ฉากบอกฟรี ไม่ช่วยทำความสะอาด ไม่เสียโคบัง', async (b, base) => {
+  const p = await open(b, base, { meta: rich(50) });
+  const c0 = await clean(p), k0 = await bal(p);
+  await tap(p, 'foot');
+  assert.strictEqual(await p.getByTestId('onsen').count(), 0, 'ไม่มีหน้าต่าง');
+  const note = await p.getByTestId('ons-foot-note').innerText();
+  assert(note.includes('ฟรี') && note.includes('ไม่ช่วยทำความสะอาด'), note);
+  const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, F = T.SPOTS.onsen.foot, seq = [], bub = () => document.querySelector('.scb');
+    const go = { then: c.then, target: c.target, x0: c.x };
+    let at = null, said = '';
+    for (let i = 0; i < 600 && !at; i++) { T.step(50); const k = T.catPose()[0]; if (seq[seq.length - 1] !== k) seq.push(k); if (k === 'turnL' && c.mode === 'play') { const h = T.headAt(); at = { x: c.x, dir: c.dir, hx: h.x, hy: h.y }; said = bub() && bub().classList.contains('on') ? bub().textContent : ''; } }
+    return { go, at, said, seq, F, FOOT_X: T.FOOT_X };
+  });
+  assert.strictEqual(r.go.then, 'foot', 'แตะแล้วออกเดินไปบ่อ ' + JSON.stringify(r.go));
+  assert.strictEqual(r.go.target, r.FOOT_X);
+  assert(r.seq.includes('walkR'), 'เดินไป: ' + r.seq.join(' '));
+  assert(r.at, 'ถึงแล้วหันหน้าเข้าบ่อ (turnL): ' + r.seq.join(' '));
+  assert.strictEqual(r.at.x, r.FOOT_X); assert.strictEqual(r.at.dir, -1);
+  const [fx, , fw] = r.F;
+  assert(r.at.hx >= fx && r.at.hx < fx + fw, `หัวแมวอยู่เหนือบ่อ (หัว x=${r.at.hx} บ่อ ${fx}–${fx + fw})`);
+  assert(/ぽかぽか/.test(r.said), 'ฟอง ぽかぽか: ' + r.said);
+  await snap(p, 'foot-bath');
+  const m = await p.evaluate(() => { const T = PixelCat._t; for (let i = 0; i < 200 && T.cat.mode !== 'bask'; i++) T.step(50); return { mode: T.cat.mode, x: T.cat.x }; });
+  assert.deepStrictEqual(m, { mode: 'bask', x: r.FOOT_X }, 'แล้วหมอบอุ่นๆ ข้างบ่อ');
+  await snap(p, 'foot-bask');
+  assert.strictEqual(await clean(p), c0, 'แช่เท้าไม่ช่วยทำความสะอาด'); assert.strictEqual(await bal(p), k0, 'ไม่เสียโคบัง');
+  assert.deepStrictEqual(p.errors, []);
 });
 
 test('ออนเซ็น: ปลดล็อกออนเซ็นแล้ว นมอุ่นๆ กับดังโงะออกจากหมวดของเดิมในร้านออนไลน์ · ยังไม่ปลดล็อกยังอยู่ในร้าน', async (b, base) => {
