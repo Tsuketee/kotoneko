@@ -445,6 +445,38 @@ test('ร้านออนไลน์: ของเล่นและของ
   assert.deepStrictEqual(c.errors, []);
 });
 
+test('คลังสะสม: ของเล่น ของแต่งบ้าน โคมกระดาษ แตะเพื่อเก็บ แตะอีกครั้งวางในห้อง (เจ้าของเลือก 2026-12-04) · เก็บแล้วหายจากห้อง แมวไม่เล่นชิ้นนั้น · เปิดแอปใหม่ยังจำ · ของที่ยังไม่มีบอกราคา', async (b, base) => {
+  const owned = [['buy:toy:ball', -60, 1, 'ลูกบอลกระดิ่ง'], ['buy:room:rug', -150, 1, 'พรมลายคลื่น']];
+  const p = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...owned] } });
+  const room = () => p.evaluate(() => ({ toys: PixelCat._t.toys().sort(), decor: PixelCat._t.decor().sort(), lamp: PixelCat._t.lampOn() }));
+  const bg = () => p.evaluate(() => PixelCat._t.sceneBg('light').toDataURL());
+  assert.deepStrictEqual(await room(), { toys: ['ball'], decor: ['rug'], lamp: true }, 'ของที่มีวางในห้องตั้งแต่แรก · โคมมีมาตั้งแต่แรก');
+  const bg0 = await bg();
+  const col = async () => { await p.evaluate(() => goCol()); await p.getByTestId('col-lamp').waitFor(); };
+  await col();
+  for (const id of ['toy:ball', 'room:rug', 'lamp']) assert.match(await p.getByTestId('col-' + id).innerText(), /วางอยู่/, id);
+  assert.strictEqual(await p.getByTestId('col-toy:wand').count(), 0, 'ของที่ยังไม่มีแตะไม่ได้');
+  assert.match(await p.locator('.pfi', { hasText: 'ไม้ตกแมวขนนก' }).innerText(), /80 โคบัง/, 'ของที่ยังไม่มีบอกราคา');
+  await snap(p, 'col-room');
+  for (const id of ['toy:ball', 'room:rug', 'lamp']) { await p.getByTestId('col-' + id).click(); await p.getByTestId('col-lamp').waitFor(); assert.match(await p.getByTestId('col-' + id).innerText(), /เก็บไว้/, id + ' แตะแล้วเก็บ'); }
+  assert.deepStrictEqual((await kmeta(p)).pet.stow.sort(), ['lamp', 'room:rug', 'toy:ball']);
+  await p.getByTestId('nav-home').click(); await p.waitForTimeout(200);
+  assert.deepStrictEqual(await room(), { toys: [], decor: [], lamp: false }, 'เก็บแล้วหายจากห้อง');
+  assert.notStrictEqual(await bg(), bg0, 'ฉากห้องไม่มีโคมกับพรม');
+  assert.strictEqual(await p.evaluate(() => PixelCat._t.toyGo('ball')), false, 'แมวไม่ไปเล่นลูกบอลที่เก็บแล้ว');
+  await p.reload(); await p.waitForTimeout(300);
+  assert.deepStrictEqual(await room(), { toys: [], decor: [], lamp: false }, 'เปิดแอปใหม่ยังเก็บอยู่');
+  await col();
+  for (const id of ['toy:ball', 'room:rug', 'lamp']) { await p.getByTestId('col-' + id).click(); await p.getByTestId('col-lamp').waitFor(); }
+  await p.getByTestId('nav-home').click(); await p.waitForTimeout(200);
+  assert.deepStrictEqual(await room(), { toys: ['ball'], decor: ['rug'], lamp: true }, 'แตะอีกครั้งวางกลับในห้อง');
+  assert.strictEqual(await bg(), bg0, 'ฉากกลับเหมือนเดิมทุกพิกเซล');
+  const r = await open(b, base, { pet: { sp: 1 }, meta: { kbl: owned } });
+  await r.evaluate(() => goCol()); await r.locator('#pfcol').waitFor();
+  assert.strictEqual(await r.locator('[data-testid^="col-toy:"], [data-testid^="col-room:"], [data-testid="col-lamp"]').count(), 0, 'กระต่ายไม่มีของเล่น/ของแต่งบ้านในคลังสะสม');
+  assert.deepStrictEqual([...p.errors, ...r.errors], []);
+});
+
 test('ร้านออนไลน์: ไอคอนตะกร้ามุมขวาบนแบบแอปช้อปปิ้ง · เลขจำนวนชิ้นติดบนตะกร้า · แตะแล้วไปหน้าคำสั่งซื้อ · แถบซ้ายไม่มีตะกร้าแล้ว (v198)', async (b, base) => {
   const p = await open(b, base, { meta: rich(400), pet: { energy: 200 }, clock: T0 });
   await shop(p);
