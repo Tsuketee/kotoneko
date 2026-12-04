@@ -33,7 +33,6 @@ const FOOD=[{k:'milk',n:'นมอุ่นๆ',e:15,b:4,h:20,map:'onsen',me:12,
  {k:'salmon',n:'แซลมอนนึ่ง',from:'สูตรนอร์เวย์',e:60,b:20,h:70,src:'net'}];
 const FMAX=9;
 const kbCat=()=>(M.pet.sp||0)===0&&!!window.PixelCat;
-const kbFits=it=>it.t==='room'||it.t==='toy'||kbCat();
 const kbItem=id=>id==='coat:cream'?{id,t:'coat',k:'cream'}:KBI.find(x=>x.id===id);
 const kbName=it=>it.t==='coat'?(window.PixelCat&&PixelCat._t.COATS[it.k]?PixelCat._t.COATS[it.k].name:it.k):it.n;
 // ---------- สมุดโคบัง ----------
@@ -65,7 +64,8 @@ function kbCheck(){const p=M.pet;if(!p||!p.name)return;kbCompact();kbMast();kbSt
 // map = แมพที่ขาย (สถานี ออนเซ็น ตลาดเช้า) · me = ราคาในแมพ (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · mjp = ชื่อญี่ปุ่นบนตู้ · ปลดล็อกที่นั้นแล้วออกจากหมวดของเดิม (kbMapOpen)
 const kbMapOpen=at=>typeof plState==='function'&&plState().got.includes(at);
 const kbShrine=()=>typeof plState==='function'&&plState().got.includes('shrine');
-const kbPool=()=>KBI.filter(it=>it.p&&!it.soon&&!it.src&&kbFits(it)&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
+// ถุงโชคดี: ลายขน เครื่องประดับ ของเล่น ของแต่งบ้าน วาดได้เฉพาะแมวพิกเซล (เจ้าของเลือก 2026-12-04: ของเล่น/ของแต่งบ้านขายเฉพาะแมว) · สัตว์อื่นไม่มีถุงโชคดี
+const kbPool=()=>!kbCat()?[]:KBI.filter(it=>it.p&&!it.soon&&!it.src&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
 function kbBagPrice(){const pool=kbPool();if(!pool.length)return 0;return Math.min(KB.bag,Math.floor(pool.reduce((a,it)=>a+it.p,0)/pool.length*.9))}
 function kbBag(){const pool=kbPool(),c=kbBagPrice();if(!pool.length||c>kbBal())return null;const it=pool[Math.floor(Math.random()*pool.length)];return kbSpend(it.id,c,'bag')?it:null}
 // ---------- ความหิว 0 (อิ่ม) – 100 (หิวมาก) เพิ่มชั่วโมงละ 4 · ไม่ทำให้ความสนิทลด · หิวน้อยกว่า 10 = อิ่มแล้วไม่กิน ----------
