@@ -124,6 +124,20 @@ test('ศาลเจ้า: ใบเซียมซีมีคำอ่าน
   }
 });
 
+// คำอ่านที่เดียว (v205 · HANDOFF ควรปรับปรุง): คำอ่านกำกับตัวคันจิใหญ่ตามคำตัดสิน 2026-12-01 แล้ว บรรทัดใต้ใบจึงบอกแค่ความหมายภาษาไทย ไม่ซ้ำคำอ่าน
+test('ศาลเจ้า: ใบเซียมซีมีคำอ่านที่เดียว (กำกับตัวคันจิใหญ่) · บรรทัดใต้ใบบอกแค่ความหมายภาษาไทย', async (b, base) => {
+  for (const [r, rd, n] of [[0.05, 'だいきち', 'โชคดีมาก'], [0.3, 'きち', 'โชคดี'], [0.7, 'しょうきち', 'โชคดีเล็กน้อย'], [0.95, 'きょう', 'ไม่ค่อยดี']]) {
+    const p = await open(b, base, { rand: r, reduce: true });
+    await tap(p, 'luck');
+    await p.getByTestId('shr-slip').waitFor();
+    assert.strictEqual(await p.getByTestId('shr-slip-rd').innerText(), rd);
+    const cap = await p.locator('.shr-cap b').first().innerText();
+    assert.strictEqual(cap.trim(), n, `บรรทัดใต้ใบ: "${cap}" ไม่ต้องมีคำอ่าน ${rd} ซ้ำ`);
+    if (r === 0.05) await snap(p, 'slip-one-rd');
+    assert.deepStrictEqual(p.errors, []);
+  }
+});
+
 test('ศาลเจ้า: เอมะเลือกลายเอง ราคาเต็ม (200 · หายาก 300) · ลองใส่บนแผ่นเอมะก่อนรับ · รับแล้วไปใส่ที่คลังสะสม · ลายที่มีแล้วรับซ้ำไม่ได้ · โคบังไม่พอบอกว่าขาดเท่าไร', async (b, base) => {
   const p = await open(b, base, { meta: rich(500) });
   await tap(p, 'ema');
