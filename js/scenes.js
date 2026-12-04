@@ -455,8 +455,8 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
   winter:{light:{hill:'#eef3f7',roof:'#f7f9fc',...SNOW.light},dark:{hill:'#2f3a50',roof:'#535d72',...SNOW.dark}}},
  KSEA={winter:{light:{...SNOW.light},dark:{...SNOW.dark}}},
  TSEA={winter:{light:{btop:'#f7f9fc',...SNOW.light},dark:{btop:'#8d99ad',...SNOW.dark}}};
-// ===== ร้านสะดวกซื้อ (コンビニ · v120): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารใต้หน้าต่าง
-// ตู้แช่เครื่องดื่มสามบาน (กลางคืนไฟในตู้สว่าง) · เคาน์เตอร์: หม้อโอเด้ง ตู้ของทอดอุ่น เครื่องคิดเงิน เครื่องชงกาแฟ · ฉากหน้า: ตะกร้าซ้อนกัน
+// ===== ร้านสะดวกซื้อ (コンビニ · v120 · แตะของในฉาก v204): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารกับชั้นขนมแมวใต้หน้าต่าง
+// ชั้นข้าวปั้นแบบเปิด ตู้แช่สองบาน (กลางคืนไฟในตู้สว่าง) · ป้ายแคชเชียร์ห้อยเพดาน · เคาน์เตอร์: หม้อโอเด้ง ตู้ของทอดอุ่น เครื่องคิดเงิน เครื่องชงกาแฟ · ฉากหน้า: ตะกร้าซ้อนกัน
 // ขยับ: ไอโอเด้ง ป้ายโปรโมชันห้อยแกว่ง (สีตามฤดู) · ป้าย/ฉลากเป็นแถบสี
 const KBCOL={light:{hillF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a',house:'#f3e8d6',roofD:'#5f6a74',pole:'#7a6a5a',wire:'#5a5048',wall:'#f6f4ef',wall2:'#ebe7de',band:'#3fa7a0',band2:'#f2c14e',band3:'#2f7f7a',floor:'#e9e7e1',floor2:'#dcd9d1',frame:'#b9bec4',frame2:'#8f959c',
   sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',moon:null,bldg:'#e3d5c3',bldg2:'#cdbca6',bwin:'#a9cde3',road:'#b9b5ae',road2:'#a5a19a',walk:'#ddd6ca',
@@ -464,14 +464,18 @@ const KBCOL={light:{hillF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a'
   mag:'#cfd3d8',mag2:'#a9afb6',m1:'#f08a5d',m2:'#6fb7e0',m3:'#e26a8d',m4:'#8fcf7a',m5:'#f7d35c',
   ctop:'#d8d3ca',ctop2:'#f1ede6',cfront:'#b8c3c9',cfront2:'#9aa6ad',reg:'#5b6168',reg2:'#868d93',scr:'#9fd7c9',pot:'#c9ccd0',pot2:'#9aa0a6',broth:'#d9a75a',daikon:'#f4ead0',kon:'#8a7a70',egg:'#f3d79a',
   case:'#f7ecd0',case2:'#e8c98a',chick:'#d99a45',chick2:'#b8782c',cof:'#4f565e',cof2:'#7a838b',cup:'#ffffff',steam:'#ffffff',post:'#5fb3e0',post2:'#7bc4c0',post3:'#f7d35c',
-  bask:'#e5534b',bask2:'#b83a33',bask3:'#f2837b',pop:'#5fb3e0',pop2:'#ffffff',str:'#8f959c',line:'#5b5f66',shade:'rgba(60,60,70,.12)'},
+  bask:'#e5534b',bask2:'#b83a33',bask3:'#f2837b',pop:'#5fb3e0',pop2:'#ffffff',str:'#8f959c',line:'#5b5f66',shade:'rgba(60,60,70,.12)',
+  rail:'#f2c84b',flag:'#e04e3f',sk1:'#5bb8ad',sk2:'#f08fa8',sk3:'#f29a5c',can:'#c4cad0',can2:'#8f979e',kib:'#b07a45',kib2:'#d9a76a',osh:'#454c54',olit:'#fffdf2',oni:'#fbfaf3',nori:'#2f3a33',sand:'#f6d77a',chk:'#f2c4a8',
+  mlk:'#ffffff',mlk2:'#4f8fd6',pud:'#f3cf5a',pud2:'#a8662e',ice:'#f4b6c8',fz1:'#3f7fc4',fz2:'#e0883c',fz3:'#d94a42',fzw:'#f1f4f6',frost:'#e9f6fd',rsign:'#2b8c86',coin:'#e5b93c'},
  dark:{hillF:'#2e4038',pad0:'#3f5a36',pad1:'#4a6a3f',pad2:'#34502f',house:'#5d564c',roofD:'#363c44',pole:'#4a4038',wire:'#2e2824',wall:'#6c6f76',wall2:'#62656c',band:'#2b6f6b',band2:'#a8873a',band3:'#215552',floor:'#5a5d63',floor2:'#505359',frame:'#7d838a',frame2:'#61676e',
   sky:'#1e2b47',sky2:'#273860',moon:'#f4e4a6',bldg:'#303a50',bldg2:'#283146',bwin:'#f6d27a',road:'#2c3140',road2:'#252937',walk:'#3a4050',
   fr:'#8a9097',fr2:'#6a7077',frIn:'#e4f1f7',frSh:'#b7c3cb',glare:'rgba(255,255,255,.35)',frGlow:'rgba(220,240,250,.10)',b1:'#e86b5a',b2:'#5aa0d6',b3:'#f2c14e',b4:'#7bc47f',b5:'#ffffff',b6:'#b58ad6',cap:'#4a4f56',
   mag:'#7d828a',mag2:'#646970',m1:'#a8654a',m2:'#4f7f9c',m3:'#9c4f68',m4:'#64905a',m5:'#a89448',
   ctop:'#8f8a82',ctop2:'#a5a098',cfront:'#646c73',cfront2:'#555c63',reg:'#3a3e44',reg2:'#565b61',scr:'#7fd7c4',pot:'#8f9398',pot2:'#6c7076',broth:'#b88a48',daikon:'#d9cfb4',kon:'#5e544d',egg:'#d4b97c',
   case:'#f2dca8',case2:'#c9a462',chick:'#c98a3a',chick2:'#9c6826',cof:'#33383e',cof2:'#545b62',cup:'#d9d6cf',steam:'#e8e6e1',post:'#3f7fa6',post2:'#4f8c89',post3:'#a8944a',
-  bask:'#a8403a',bask2:'#7f2c27',bask3:'#bd5f57',pop:'#3f7fa6',pop2:'#d9d6cf',str:'#61676e',line:'#c9c6bf',shade:'rgba(0,0,0,.25)'}};
+  bask:'#a8403a',bask2:'#7f2c27',bask3:'#bd5f57',pop:'#3f7fa6',pop2:'#d9d6cf',str:'#61676e',line:'#c9c6bf',shade:'rgba(0,0,0,.25)',
+  rail:'#a8893a',flag:'#9c3d33',sk1:'#3f7f78',sk2:'#a8667a',sk3:'#a86a44',can:'#868c92',can2:'#61676e',kib:'#7a5530',kib2:'#94704a',osh:'#2e3338',olit:'#f6f1dc',oni:'#e6e3d8',nori:'#1f2622',sand:'#d9bd62',chk:'#d9a98c',
+  mlk:'#eef2f4',mlk2:'#4a7fbd',pud:'#e0bb48',pud2:'#8c5426',ice:'#e3a3b6',fz1:'#3a72ad',fz2:'#c97a36',fz3:'#c2433c',fzw:'#e3e8eb',frost:'#f4fbff',rsign:'#215f5b',coin:'#b8923a'}};
 // สีป้ายโปรโมชันกับโปสเตอร์ตามฤดู (ใบไม้ผลิชมพูซากุระ · ร้อนฟ้า · ใบไม้ร่วงส้ม · หนาวแดง) · หนาว: หิมะบนถนนและหลังคาตึกฝั่งตรงข้าม
 const KBSEA={spring:{light:{pop:'#f4a6bf',post:'#f4a6bf',pad0:'#a9cfd6',pad1:'#c8e3e6',pad2:'#8fb98a'},dark:{pop:'#a86a80',post:'#a86a80',pad0:'#3c5a6e',pad1:'#4f6f82',pad2:'#3a5a3f'}},autumn:{light:{pop:'#e8873a',post:'#e8873a',pad0:'#e2c46a',pad1:'#efd88a',pad2:'#c9a64a',hillF:'#b9b79a'},dark:{pop:'#a86230',post:'#a86230',pad0:'#6e5c2c',pad1:'#84703a',pad2:'#5c4c24'}},
  winter:{light:{pop:'#d9534f',post:'#d9534f',pad0:'#eef2f6',pad1:'#dbe4ee',pad2:'#c9b89a',hillF:'#c9d6e0',...SNOW.light},dark:{pop:'#9c3d3a',post:'#9c3d3a',pad0:'#59627a',pad1:'#4d556b',pad2:'#5e5446',hillF:'#4a5468',...SNOW.dark}}}; // โปสเตอร์โปรโมชันบนกระจกสีเดียวกับป้ายห้อย
@@ -489,16 +493,35 @@ function kbBg(c,k){const wi=k.season==='winter';
  rect(c,21,12,2,44,k.frame);rect(c,4,40,36,1,k.frame2);rect(c,18,34,2,6,k.frame2);rect(c,24,34,2,6,k.frame2);rect(c,2,10,40,1,k.frame2);  // กรอบกลางบานเลื่อน มือจับ
  [[6,23,5,6,k.post],[33,41,6,7,k.post2],[9,41,4,5,k.post3]].forEach(([x,y,w,h,col])=>{rect(c,x,y,w,h,col);rect(c,x+1,y+1,w-2,1,k.pop2);rect(c,x+1,y+3,w-3,1,k.pop2+'aa')}); // โปสเตอร์ติดกระจก (แถบ ไม่มีตัวหนังสือ)
  // ชั้นนิตยสารใต้หน้าต่าง: นิตยสารเรียงเอียง ปกสีต่างๆ
- rect(c,2,58,40,13,k.mag);rect(c,2,58,40,1,k.ctop2);rect(c,2,64,40,1,k.mag2);rect(c,2,70,40,1,k.mag2);
- [k.m1,k.m2,k.m3,k.m4,k.m5,k.m2,k.m1,k.m4,k.m3,k.m5].forEach((col,i)=>{const x=3+i*4;rect(c,x,59,3,5,col);dot(c,x,59,k.pop2);rect(c,x+1,65,3,5,[k.m5,k.m3,k.m2,k.m1,k.m4][i%5]);dot(c,x+1,66,k.pop2)});
+ rect(c,2,58,20,13,k.mag);rect(c,2,58,20,1,k.ctop2);rect(c,2,64,20,1,k.mag2);rect(c,2,70,20,1,k.mag2);
+ [k.m1,k.m2,k.m3,k.m4,k.m5].forEach((col,i)=>{const x=3+i*4;rect(c,x,59,3,5,col);dot(c,x,59,k.pop2);rect(c,x+1,65,3,5,[k.m5,k.m3,k.m2,k.m1,k.m4][i%5]);dot(c,x+1,66,k.pop2)});
+ // ชั้นขนมแมว (ครึ่งขวาของชั้นนิตยสาร · แตะได้ SPOTS.konbini.snack): แผงหลังสูง ธงโปรโมชันแดง (ไม่มีตัวหนังสือ) ถุงปิดปากหยัก ราวป้ายราคาเหลือง กระป๋อง ถุงอาหารเม็ด
+ rect(c,22,51,21,20,k.mag2);rect(c,23,52,19,5,k.mag);rect(c,23,57,19,12,k.wall2);
+ rect(c,36,51,6,5,k.flag);rect(c,37,52,4,1,k.pop2);rect(c,38,54,2,1,k.pop2);dot(c,42,51,k.flag);
+ [k.sk1,k.sk2,k.sk1,k.sk3].forEach((col,i)=>{const x=23+i*5;rect(c,x,58,4,5,col);for(let u=0;u<4;u+=2)dot(c,x+u,57,col);rect(c,x+1,59,2,1,k.pop2);dot(c,x+1,61,k.pop2)});
+ rect(c,22,63,21,1,k.rail);[25,31,37].forEach(x=>dot(c,x,63,k.flag));
+ [[23,0],[26,0],[29,1],[35,1]].forEach(([x,t])=>{if(t){rect(c,x,64,5,5,k.kib);rect(c,x+1,65,3,1,k.kib2);rect(c,x+1,67,3,1,k.kib2)}else{rect(c,x,65,3,4,k.can);rect(c,x,65,3,1,k.can2);dot(c,x+1,67,k.can2)}});
+ rect(c,41,64,1,5,k.can2);rect(c,22,69,21,1,k.rail);[25,31,37].forEach(x=>dot(c,x,69,k.flag));rect(c,22,70,21,1,k.mag2);
  // ตู้แช่เครื่องดื่มสามบาน: ไฟในตู้ ชั้นวางขวด ฝาขวด มือจับ ประกายกระจกเฉียง
  rect(c,45,9,61,3,k.band);rect(c,45,11,61,1,k.band3);[[47,6],[60,8],[75,5],[88,7]].forEach(([x,w])=>rect(c,x,10,w,1,k.pop2));                          // แถบหมวดบนตู้ (แถบสี)
  if(k.frGlow)blob(c,75,40,38,30,k.frGlow);
  rect(c,45,12,61,59,k.fr2);rect(c,46,13,59,57,k.fr);
- [47,66,85].forEach((x,d)=>{rect(c,x,14,18,52,k.frIn);[24,36,48,60].forEach(y=>rect(c,x,y,18,1,k.frSh));
-  [16,28,40,52].forEach((y,r)=>{const C=[[k.b1,k.b2,k.b3],[k.b4,k.b5,k.b2],[k.b3,k.b6,k.b1],[k.b5,k.b4,k.b3]][(r+d)%4];for(let i=0;i<6;i++){const bx=x+1+i*3,col=C[i%3];rect(c,bx,y+2,2,6,col);dot(c,bx,y+1,k.cap);if(r%2)dot(c,bx+1,y+4,k.pop2)}});
-  rect(c,x+15,30,1,12,k.fr2);rect(c,x+16,30,1,12,k.frame);for(let i=0;i<8;i++)dot(c,x+2+i,22-i,k.glare);for(let i=0;i<5;i++)dot(c,x+4+i,46-i,k.glare)});
- rect(c,45,66,61,5,k.fr2);rect(c,46,67,59,1,k.frame);
+ // ชั้นข้าวปั้นแบบเปิด (แทนบานซ้าย · SPOTS.konbini.light): ไฟบน ข้าวปั้นห่อพลาสติก แซนด์วิช ไข่ อกไก่ ราวป้ายราคาเหลือง ฐานทึบ
+ rect(c,46,12,19,59,k.osh);rect(c,47,13,17,2,k.olit);rect(c,47,15,17,47,k.frIn);
+ const oni=(x,y)=>{poly(c,[[x,y+5],[x+4,y+5],[x+2,y+1]],k.oni);rect(c,x+1,y+4,2,2,k.nori);dot(c,x+2,y+1,k.flag)};
+ [16,28,40,52].forEach((y,r)=>{rect(c,47,y+8,17,2,k.rail);[50,56,62].forEach(x=>dot(c,x,y+8,k.flag));rect(c,47,y+10,17,1,k.frSh);
+  if(r===0||r===3)for(let i=0;i<4;i++)oni(48+i*4,y+1);
+  else if(r===1)for(let i=0;i<4;i++){poly(c,[[48+i*4,y+6],[52+i*4,y+6],[50+i*4,y+2]],k.sand);rect(c,49+i*4,y+5,2,1,k.oni)}
+  else{for(let i=0;i<2;i++){rect(c,48+i*4,y+3,4,4,k.chk);rect(c,48+i*4,y+3,4,1,k.oni)}for(let i=0;i<3;i++){blob(c,57.5+i*2.3,y+5,1.3,1.6,k.oni);dot(c,57+i*2,y+5,k.sand)}}});
+ rect(c,47,62,17,1,k.rail);rect(c,46,63,19,8,k.cap);
+ // ตู้แช่ 2 บาน: บานกลางของหวาน (นมกล่อง พุดดิ้ง ไอติมถ้วย) · บานขวาแช่แข็ง (กล่องอุด้ง ปลา ข้าวกล่อง) น้ำแข็งเกาะมุม · มือจับ ประกายกระจกเฉียง
+ [66,85].forEach((x,d)=>{rect(c,x,14,19,52,k.frIn);[24,36,48,60].forEach(y=>rect(c,x,y,19,1,k.frSh));
+  [16,28,40,52].forEach((y,r)=>{for(let i=0;i<3;i++){const bx=x+1+i*6;
+   if(d===0){if(r===0||r===3){rect(c,bx,y+3,5,5,k.mlk);rect(c,bx,y+3,5,1,k.mlk2);dot(c,bx+2,y+5,k.mlk2)}else if(r===1){rect(c,bx+1,y+4,3,4,k.pud);rect(c,bx+1,y+4,3,1,k.pud2);rect(c,bx,y+7,5,1,k.oni)}else{rect(c,bx,y+4,5,4,k.ice);rect(c,bx,y+4,5,1,k.oni);dot(c,bx+2,y+6,k.oni)}}
+   else{const col=[k.fz1,k.fz2,k.fz3,k.fz1][r];rect(c,bx,y+2,5,6,k.fzw);rect(c,bx,y+2,5,3,col);dot(c,bx+2,y+6,col)}}});
+  rect(c,x+16,30,1,12,k.fr2);rect(c,x+17,30,1,12,k.frame);for(let i=0;i<8;i++)dot(c,x+2+i,22-i,k.glare);for(let i=0;i<5;i++)dot(c,x+4+i,46-i,k.glare);
+  [[x,14],[x+1,14],[x+2,14],[x,15],[x,16],[x+1,15],[x+18,64],[x+17,64],[x+16,64],[x+18,63],[x+18,62],[x+17,63]].forEach(([u,v])=>dot(c,u,v,k.frost))});
+ rect(c,65,12,1,59,k.fr2);rect(c,45,66,61,5,k.fr2);rect(c,46,67,59,1,k.frame);
  // ผนังหลังเคาน์เตอร์: บอร์ดเมนูของทอด (ภาพ ไม่มีตัวหนังสือ) ชั้นวางของเล็ก
  rect(c,112,14,30,18,k.frame2);rect(c,113,15,28,16,k.ctop2);[[115,17],[124,17],[133,17]].forEach(([x,y],i)=>{blob(c,x+3,y+5,3,2.4,[k.chick,k.broth,k.egg][i]);rect(c,x,y+9,7,1,k.post2);rect(c,x+2,y+11,3,1,k.band)});
  rect(c,146,16,12,1,k.frame2);[[147,k.m1],[150,k.m2],[153,k.m5]].forEach(([x,col])=>{rect(c,x,11,2,5,col);dot(c,x,11,k.pop2)});rect(c,146,26,12,1,k.frame2);[[147,k.b4],[151,k.b6],[155,k.b3]].forEach(([x,col])=>rect(c,x,22,3,4,col));
@@ -510,6 +533,7 @@ function kbBg(c,k){const wi=k.season==='winter';
  // ตู้ของทอดอุ่น (ไฟอุ่นในตู้)
  rect(c,128,38,12,12,k.frame2);rect(c,129,39,10,10,k.case);rect(c,129,44,10,1,k.case2);[[131,42],[135,42],[133,47],[136,47]].forEach(([x,y])=>{blob(c,x,y,1.6,1.2,k.chick);dot(c,x,y+1,k.chick2)});dot(c,130,40,k.cup);
  // เครื่องคิดเงิน + เครื่องชงกาแฟ
+ rect(c,143,8,1,20,k.str);rect(c,151,8,1,20,k.str);rect(c,140,28,15,6,k.rsign);rect(c,140,28,15,1,k.coin);blob(c,147.5,31,2.2,2,k.coin);dot(c,147,31,k.rsign); // ป้ายแคชเชียร์ห้อยเพดาน (รูปเหรียญ · SPOTS.konbini.reg)
  rect(c,143,44,9,6,k.reg);rect(c,144,41,7,3,k.reg2);rect(c,145,42,5,1,k.scr);[[144,46],[146,46],[148,46],[144,48],[146,48],[148,48]].forEach(([x,y])=>dot(c,x,y,k.reg2));
  rect(c,153,34,7,16,k.cof);rect(c,153,34,7,2,k.cof2);rect(c,154,37,5,3,k.scr);rect(c,155,44,3,1,k.cof2);rect(c,155,47,3,3,k.cup);
  for(let y=71;y<SH;y+=5)for(let x=0;x<SW;x+=10)rect(c,x,y,10,5,((x/10+(y-71)/5)&1)?k.floor2:k.floor);rect(c,0,71,SW,1,k.floor2); // พื้นกระเบื้อง

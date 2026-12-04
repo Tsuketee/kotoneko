@@ -169,3 +169,122 @@ test('หยิบย้ายแมว: ปิดอนิเมชันใน
   assert(Math.abs(r.x - r.seat) <= 1, 'วางใต้จุดที่ปล่อย ' + JSON.stringify(r));
   assert.deepStrictEqual(p.errors, []);
 });
+
+// v204 เจ้าของอนุมัติ 2026-12-04: ร่าง 1 ดิ้นขา · หลับแล้วถูกหยิบสะดุ้งตื่นก่อน · หน้าตามร่างระหว่างถูกหิ้ว · ข้อความบอกวิธีใต้ฉาก · กรอบแตะแมวเฉพาะรูปทรงแมว
+const hold = (p, stage, o = {}) => p.evaluate(([stage, o]) => {
+  const T = PixelCat._t; T.setPlaying(o.play !== false); T.setStage(stage); T.carrySet(null);
+  Object.assign(T.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, on: null, lift: null, ...(o.cat || {}) });
+  T.carryStart(76, 76); const out = [];
+  for (let t = 10; t <= (o.ms || 1600); t += 10) { T.carryMove(76, 76 - Math.min(20, t / 10)); T.carryStep(10); const C = T.carry(); out.push({ ph: C.ph, k: C.k, kick: C.kick || 0, fold: C.fold, th: C.th }); }
+  T.carryDrop(); for (let i = 0; i < 400 && T.carry(); i++) T.carryStep(10);
+  return out;
+}, [stage, o]);
+
+test('หยิบย้ายแมว: ร่าง 1 ดิ้นขาเป็นพักๆ ระหว่างถูกหิ้ว (ขาหลังสลับข้างกับแขน) · ร่าง 2–3 ห้อยนิ่ง · ปิดอนิเมชันไม่ดิ้น · ท่าดิ้นทุกลายขนอยู่ในกรอบ 48 px', async (b, base) => {
+  const p = await open(b, base, { at: 'room' });
+  const s1 = (await hold(p, 1)).map(o => o.kick).join('');
+  assert(/1/.test(s1) && /2/.test(s1), 'ร่าง 1 ดิ้นสลับสองข้าง: ' + s1);
+  assert(/[12]0{50,}[12]/.test(s1), 'ร่าง 1 ดิ้นเป็นพักๆ มีช่วงนิ่งอย่างน้อย 0.5 วิ: ' + s1);
+  assert(/^0+$/.test((await hold(p, 1, { ms: 60 })).map(o => o.kick).join('')), 'เท้ายังแตะพื้น (เพิ่งเริ่มยก) ยังไม่ดิ้น');
+  for (const st of [2, 3]) assert(/^0+$/.test((await hold(p, st)).map(o => o.kick).join('')), 'ร่าง ' + st + ' ห้อยนิ่ง ไม่ดิ้น');
+  assert(/^0+$/.test((await hold(p, 1, { play: false })).map(o => o.kick).join('')), 'ปิดอนิเมชันในระบบ ไม่ดิ้น');
+  const r = await p.evaluate(() => {
+    const T = PixelCat._t, R = Math.PI / 180, edge = [], same = [];
+    for (const co of Object.keys(T.COATS)) for (const d of [-18, 0, 18]) {
+      const g = k => T.frame(T.hangKey(d * R, 0, 0, 1, k), 0, 'light', co, 'none'), s = k => JSON.stringify(g(k).slice(30));
+      for (const k of [1, 2]) g(k).forEach((row, y) => row.forEach((v, x) => { if (v && (x === 0 || y === 0 || x === 47 || y === 47)) edge.push([co, d, k, x, y].join()); }));
+      if (s(0) === s(1) || s(1) === s(2)) same.push(co + d);
+    }
+    return { edge, same };
+  });
+  assert.deepStrictEqual(r.edge, [], 'ท่าดิ้นล้นกรอบ');
+  assert.deepStrictEqual(r.same, [], 'ท่าดิ้นสองข้างต้องต่างจากท่าห้อยนิ่งและต่างกันเอง (ช่วงขา)');
+  await p.evaluate(() => { PixelCat._t.setPlaying(true); PixelCat._t.setStage(1); });
+  const a = await canvasAt(p); await seat(p, 52);
+  await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(600);
+  for (let i = 1; i <= 10; i++) { await p.mouse.move(...a(76, 76 - 2 * i)); await p.waitForTimeout(20); }
+  await p.waitForFunction(() => (PixelCat._t.carry() || {}).kick > 0, null, { timeout: 3000 });
+  await snap(p, 'carry-kick'); await p.mouse.up();
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('หยิบย้ายแมว: แมวหลับอยู่แล้วถูกหยิบ สะดุ้งตื่นก่อน (ท่าสะดุ้ง 0.28 วิ ฟอง ビクッ！) แล้วค่อยห้อย · ปล่อยนิ้วระหว่างสะดุ้งก็ลงนั่งปกติ · ปิดอนิเมชันไม่สะดุ้ง', async (b, base) => {
+  const p = await open(b, base, { at: 'room' });
+  for (const mode of ['curl', 'loaf', 'nap']) {
+    const o = await hold(p, 2, { cat: { mode }, ms: 400 });
+    assert(o[0].ph === 'wake' && o[0].k === 'startle', mode + ': เริ่มด้วยสะดุ้งตื่น ' + JSON.stringify(o[0]));
+    assert(o[25].ph === 'wake', mode + ': สะดุ้งค้างอย่างน้อย 0.25 วิ');
+    assert(o[32].ph === 'carry' && /^hang/.test(o[32].k), mode + ': 0.33 วิ แล้วห้อยจากหนังคอ ' + JSON.stringify(o[32]));
+  }
+  assert(/ビクッ/.test(await p.evaluate(() => { const T = PixelCat._t; Object.assign(T.cat, { mode: 'curl', on: null }); T.carryStart(76, 76); T.carryStep(10); const s = document.querySelector('.scb').textContent; T.carryDrop(); for (let i = 0; i < 400 && T.carry(); i++) T.carryStep(10); return s; })), 'ฟอง ビクッ！ ตอนสะดุ้งตื่น');
+  const r = await p.evaluate(() => { const T = PixelCat._t; Object.assign(T.cat, { mode: 'nap', x: 52, on: null, lift: null }); T.carryStart(76, 76); for (let i = 0; i < 10; i++) T.carryStep(10); T.carryDrop(); const mid = T.carry() && T.carry().ph;
+    for (let i = 0; i < 400 && T.carry(); i++) T.carryStep(10); return { mid, left: T.carry(), mode: T.cat.mode, x: T.cat.x }; });
+  assert(r.mid === 'wake' && r.left === null && r.mode !== 'carry' && Math.abs(r.x - 52) <= 2, 'ปล่อยนิ้วระหว่างสะดุ้ง: สะดุ้งจบแล้วลงนั่งที่เดิม ' + JSON.stringify(r));
+  assert.strictEqual((await hold(p, 2, { cat: { mode: 'curl' }, ms: 20, play: false }))[0].ph, 'carry', 'ปิดอนิเมชันในระบบ ยกเลยไม่สะดุ้ง');
+  assert.strictEqual((await hold(p, 2, { ms: 20 }))[0].ph, 'carry', 'แมวตื่นอยู่ ยกเลย');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('หยิบย้ายแมว: หน้าระหว่างถูกหิ้วตามร่าง · ร่าง 1 หูลู่มากตาหยี · ร่าง 2 หูเอนตาเปิด · ร่าง 3 หูตั้งตาหลับสบาย · ทุกแบบอยู่ในกรอบ 48 px', async (b, base) => {
+  const p = await open(b, base, { at: 'room' });
+  const r = await p.evaluate(() => {
+    const T = PixelCat._t, edge = [], head = {}, top = {};
+    for (const co of Object.keys(T.COATS)) for (const m of [1, 2, 3]) {
+      const g = T.frame(T.hangKey(0, 0, 0, m), 0, 'light', co, 'none');
+      g.forEach((row, y) => row.forEach((v, x) => { if (v && (x === 0 || y === 0 || x === 47 || y === 47)) edge.push([co, m, x, y].join()); }));
+      if (co === 'cream') { head[m] = JSON.stringify(g.slice(0, 24)); top[m] = g.findIndex(row => row.some(Boolean)); }
+    }
+    return { edge, diff: head[1] !== head[2] && head[2] !== head[3] && head[1] !== head[3], top };
+  });
+  assert.deepStrictEqual(r.edge, [], 'หน้าตามร่างล้นกรอบ');
+  assert(r.diff, 'หัวสามร่างต้องต่างกัน');
+  assert(r.top[1] > r.top[3] && r.top[2] >= r.top[3], 'ร่าง 1 หูลู่ต่ำกว่าร่าง 3 ' + JSON.stringify(r.top));
+  for (const st of [1, 2, 3]) {
+    const k = (await hold(p, st, { ms: 300 })).pop();
+    assert(await p.evaluate(([k, st]) => { const T = PixelCat._t; return k.k === T.hangKey(k.th, 0, k.fold, st, k.kick); }, [k, st]), 'ร่าง ' + st + ' ใช้หน้าของร่างนั้น ' + k.k);
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('หยิบย้ายแมว: ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" ขึ้นจนกว่าจะยกครั้งแรก · ยกแล้วหายถาวร · ฉากที่มีของให้แตะก็ขึ้นคู่กับคำแนะนำของฉาก', async (b, base) => {
+  for (const at of ['room', 'shrine']) {
+    const p = await open(b, base, { at });
+    const h = p.getByTestId('carry-hint'); await h.waitFor({ timeout: 3000 });
+    assert.strictEqual(await h.innerText(), 'กดค้างที่ตัวน้องเพื่อยกย้าย');
+    const [cb, hb] = [await p.locator('#petcv').boundingBox(), await h.boundingBox()];
+    assert(hb.y >= cb.y + cb.height - 1, at + ': ข้อความอยู่ใต้ฉาก');
+    if (at === 'shrine') assert(await p.evaluate(() => { const t = document.querySelector('.sctip'); return !!t && t.nextElementSibling === document.querySelector('[data-testid="carry-hint"]'); }), 'ศาลเจ้า: วิธียกแมวอยู่ใต้คำแนะนำของฉาก');
+    else { await snap(p, 'carry-hint');
+      const a = await canvasAt(p); await seat(p, 52);
+      await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
+      await p.waitForFunction(() => !PixelCat._t.carry(), null, { timeout: 4000 });
+      assert.strictEqual(await h.count(), 0, 'ยกครั้งแรกแล้วข้อความหาย');
+      assert.strictEqual(await p.evaluate(() => M.pet.tip && M.pet.tip.carry), 1);
+      await p.reload(); await p.locator('#petcv').waitFor();
+      assert.strictEqual(await h.count(), 0, 'เปิดใหม่ก็ไม่ขึ้นอีก'); }
+    assert.deepStrictEqual(p.errors, []);
+  }
+});
+
+test('หยิบย้ายแมว: กรอบแตะแมวนับเฉพาะรูปทรงแมว (เผื่อขอบ 2 px) · แตะช่องว่างข้างหูในกรอบเดิม 40 px = แตะของในฉากข้างหลัง ไม่ยก ไม่นับแตะตัว', async (b, base) => {
+  const p = await open(b, base);
+  await seat(p, 52);
+  const pt = await p.evaluate(() => {
+    const T = PixelCat._t, [x0, y0, w, h] = T.SPOTS.shrine.ema, X = Math.round(T.cat.x), Y = T.CY, co = M.pet.coat || 'cream', acc = M.pet.acc || 'none', on = new Set();
+    for (let f = 0; f < 8; f++) for (const id of [null, ...T.IDLE_NAMES]) T.frame('sit', f, 'light', co, acc, id).forEach((row, y) => row.forEach((v, x) => { if (v) on.add(x + ',' + y); }));
+    const near = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (on.has((x + dx) + ',' + (y + dy))) return true; return false; };
+    for (let y = Math.max(y0, Y + 4); y < Math.min(y0 + h, Y + 46); y++) for (let x = Math.max(x0, X + 4); x < Math.min(x0 + w, X + 44); x++) if (!near(x - X, y - Y)) return [x + .5, y + .5];
+    return null;
+  });
+  assert(pt, 'ต้องมีจุดว่างข้างตัวแมวในกรอบเดิมที่ทับแผงเอมะ');
+  assert.strictEqual(await p.evaluate(([x, y]) => PixelCat._t.spotAt(x, y), pt), 'ema', 'จุดว่างข้างหูเป็นของแผงเอมะ ' + pt);
+  assert.strictEqual(await p.evaluate(() => PixelCat._t.spotAt(76, 76)), null, 'ตัวแมวยังบังของข้างหลัง');
+  const a = await canvasAt(p);
+  await p.mouse.move(...a(...pt)); await p.mouse.down(); await p.waitForTimeout(700);
+  const s = await p.evaluate(() => ({ c: PixelCat._t.carry(), fx: PixelCat._t.fxs().map(f => f.type), m: PixelCat._t.cat.mode }));
+  await p.mouse.up();
+  assert(s.c === null && !s.fx.includes('lift') && !s.fx.includes('hold') && s.m === 'sit', 'กดค้างที่ช่องว่างไม่ยก ไม่นับแตะตัว ' + JSON.stringify(s));
+  await p.getByTestId('shrine').waitFor();
+  assert((await p.getByTestId('shrine').innerText()).includes('เขียนเอมะ'), 'แตะช่องว่างข้างหูเปิดแผงเอมะ');
+  assert.deepStrictEqual(p.errors, []);
+});
