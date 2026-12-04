@@ -15,6 +15,8 @@
 
 - ยังไม่ได้ใส่ (เสนอแล้ว เจ้าของยังไม่ตอบ): ร่าง 1 ดิ้นขาระหว่างถูกหิ้ว · แมวหลับแล้วถูกหยิบให้สะดุ้งตื่นก่อน · หูลู่/ตาหยีระหว่างถูกหิ้ว · กรอบแตะแมวเฉพาะรูปทรง · ข้อความบอกวิธีใต้ฉาก ("กดค้างที่ตัวน้องเพื่อยกย้าย") ยังไม่มี มีแค่ aria-label
 - ร้านสะดวกซื้อของจริง (งานถัดไปข้อ 4) เลื่อนเป็น v204 · branch ต้นแบบ `-carry-a/b/c/r2` อยู่แค่ในเครื่องนี้
+- ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-04): A1 corrections-log ท่าตามหลักฟิสิกส์ 1 → 2 · A2 สัดส่วนตัวละคร 4 → 7 · A3 แถวใหม่สีแมวนอกทางปกติ · A4 hook จับเอง 3 ครั้ง · **B1 e2e `"แมวพิกเซล: ท่าใหม่ไม่ล้นกรอบ"`** (ยืนยัน: ยืดหางเลยกรอบ = ล้ม) · C1 C2 C3 skill prototype-compare (ท่าใหม่ของแมว · ของที่วาดทับฉาก · บันทึกค่าทันทีเมื่อใช้ได้) · C4 verify-app (anim-record ส่ง PointerEvent จริง) · D ยังไม่มีบรรทัด CLAUDE.md ที่ตัวตรวจครอบครบ
+- **ยังไม่ได้ทดสอบ**: iPad Safari จริง (กดค้างด้วยนิ้ว/Apple Pencil · ลากใกล้ขอบจอ) · ยกระหว่างแมวเล่นของเล่นในห้อง · CI รอบ push ของ `578516e` ผ่าน · ยังไม่มี PR
 
 ## ทำแล้ว session 2026-12-02 → 03 (`determined-bardeen` → `konbini-approval-checklist`) · branch `claude/konbini-approval-checklist-ub6g5s`
 | เวอร์ชัน | งาน | หลักฐาน |
@@ -242,4 +244,4 @@
 - 404/403/409 ใน console ของ e2e ที่ URL `https://sb.test/` มาจาก Supabase จำลองที่ตั้งใจตอบแบบนั้น
 
 ## ข้อความเริ่ม session ใหม่
-> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` ดูว่า branch `claude/konbini-approval-checklist-ub6g5s` merge แล้วหรือยัง แล้วเริ่มร้านสะดวกซื้อของจริง v203 ตาม "งานถัดไป" ข้อ 4 (commit test ที่ยังล้มก่อน)
+> อ่าน `docs/HANDOFF.md` ก่อน ตรวจว่า hook ถูกโหลด (`node kotoneko/tools/hooks/install-parent.js --check`) รัน `git fetch origin main` ดูว่า branch `claude/konbini-approval-checklist-ub6g5s` (v203 หยิบย้ายแมว) merge แล้วหรือยัง แล้วเริ่มร้านสะดวกซื้อของจริง v204 ตาม "งานถัดไป" ข้อ 4 (commit test ที่ยังล้มก่อน)
