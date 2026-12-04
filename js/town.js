@@ -244,24 +244,26 @@ function tripDraw(c, T, now) { const k = Math.min(1, Math.max(0, (now - T.t0) / 
   for (let j = Math.ceil(s) + 4; j < n - 2; j++) if (j % 4 < 2) dot(c, T.pts[j][0], T.pts[j][1], j % 4 ? '#ff8a5c' : '#e8603c');
   for (let j = 3; j < s - 4; j += 4) { const [x, y] = T.pts[j], [dx, dy] = dirAt(T.pts, j), sd = (j / 4 | 0) % 2 ? 1 : -1; dot(c, x - dy * sd, y + dx * sd, '#7a4e30') }
   if (k < 1) { const [fx, fy] = T.dest, w = Math.round(Math.sin(now / 140)); rect(c, fx + 5, fy - 11, 1, 9, '#5a4636'); rect(c, fx + 6, fy - 11, 4, 3 + (w > 0), '#e8503c'); dot(c, fx + 9, fy - 11 + w, '#ff7a5c') } }
-function tripCat(c, T, cat, now) { const walk = T.k < 1, g = PixelCat.frame(walk ? (T.face > 0 ? 'walkR' : 'walkL') : 'sit', walk ? Math.floor((now - T.t0) / 85) % 8 : 0, 'light', cat.coat, cat.acc || 'none'); sprite(c, g, T.pos[0], T.pos[1]);
+// ฝุ่นบนขน (ออนเซ็น · cat.dust = จำนวนจุด) ตำแหน่งเดียวกับ sprite() ที่ย่อครึ่ง
+const catDust = (c, g, cat, x, y) => { if (cat.dust && PixelCat.dust) PixelCat.dust(c, g, cat.dust, x - 12, y - 21, 2) };
+function tripCat(c, T, cat, now) { const walk = T.k < 1, g = PixelCat.frame(walk ? (T.face > 0 ? 'walkR' : 'walkL') : 'sit', walk ? Math.floor((now - T.t0) / 85) % 8 : 0, 'light', cat.coat, cat.acc || 'none'); sprite(c, g, T.pos[0], T.pos[1]); catDust(c, g, cat, T.pos[0], T.pos[1]);
   if (T.arr) { const t = (now - T.arr) / 900; if (t < 1) [[-9, -18], [8, -20], [-4, -24], [5, -15]].forEach(([dx, dy], i) => { const up = Math.round(t * 6), on = ((now / 120 | 0) + i) % 2; if (on) { dot(c, T.pos[0] + dx, T.pos[1] + dy - up, '#ffd34a'); dot(c, T.pos[0] + dx + 1, T.pos[1] + dy - up, '#fff3b0') } }) } }
 // แสงตามเวลา: ย้อมทั้งภาพตาม PixelCat.tod() (รุ่งเช้า/พลบค่ำอุ่น กลางคืนน้ำเงินเข้ม) แล้วเปิดไฟหน้าต่าง ตู้แช่ร้าน สถานี โคม
 const TINT = { dawn: ['rgba(255,196,160,.42)', .5], dusk: ['rgba(255,160,110,.5)', .8], night: ['rgba(52,62,120,.7)', 1] };
 function light(c, td, L) { const T = TINT[td]; if (!T) return; c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = T[0]; c.fillRect(0, 0, W, H); c.restore();
   L.forEach(([x, y, w, h, k], i) => { if (T[1] < 1 && (i * 7) % 10 > T[1] * 10) return; if (k === 2 || w * h > 6) { c.globalAlpha = .28; blob(c, x + w / 2, y + h / 2, w / 2 + 2.5, h / 2 + 2, C.glow); c.globalAlpha = 1 } rect(c, x, y, w, h, k === 1 ? '#ffb27a' : C.lamp) }) }
-// ---------- วาดแผนที่ลงผืนผ้าใบ · o: {season(), tod(), date(), here, locked[], places[{id, map}], cat: {coat, acc} | null} ----------
+// ---------- วาดแผนที่ลงผืนผ้าใบ · o: {season(), tod(), date(), here, locked[], places[{id, map}], cat: {coat, acc, dust} | null} ----------
 const RMQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 function paint(cv, o, now) { const c = cv.getContext('2d'), se = o.season(), d = o.date(), P = !RMQ.matches, ms = d.getTime(), fest = festOf(d), B = base(se, o.locked, fest), td = o.tod();
   c.drawImage(B.v, 0, 0); const span = P ? train(c, ms) : null; c.drawImage(B.o, 0, 0); if (P) crossing(c, span, ms); if (fest === 'koi') koi(c, ms, P);
   if (o.trip) tripDraw(c, o.trip, now);
   light(c, td, B.L);
   const q = o.places.find(p => p.id === o.here), PC = o.cat && window.PixelCat && PixelCat.frame;
-  if (PC && o.trip) tripCat(c, o.trip, o.cat, now); else if (PC && q) sprite(c, PixelCat.frame('sit', 0, 'light', o.cat.coat, o.cat.acc || 'none'), q.map.cat[0], q.map.cat[1], P ? Math.round(Math.sin(now / 300)) : 0);
+  if (PC && o.trip) tripCat(c, o.trip, o.cat, now); else if (PC && q) { const g = PixelCat.frame('sit', 0, 'light', o.cat.coat, o.cat.acc || 'none'), bob = P ? Math.round(Math.sin(now / 300)) : 0; sprite(c, g, q.map.cat[0], q.map.cat[1], bob); catDust(c, g, o.cat, q.map.cat[0], q.map.cat[1] + bob) }
   if (P && window.PixelCat && PixelCat.fall) PixelCat.fall(c, se, [0, 36, W, H - 36], se === 'winter' ? 50 : 20, ms) }
 function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) return; paint(cv, o, now || 0); if (o.onFrame) o.onFrame(now || 0); if (!RMQ.matches) raf = requestAnimationFrame(loop) }; loop(performance.now()); return { stop: () => cancelAnimationFrame(raf), redraw: () => paint(cv, o, performance.now()) } }
 // ---------- หน้าต่าง "ไปเที่ยวที่ไหนดี": แผนที่ + ป้ายเป็นปุ่ม HTML (ตัวหนังสือจริง) + เส้นชี้ + กล่องข้อมูล ----------
-// a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
+// a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
 function ask(a, host) {
   if (!host && document.querySelector('.cov')) return;

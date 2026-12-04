@@ -63,7 +63,7 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
 // วาดภาพแมวท่านั่ง (ไม่ขยับ) ลงผืนผ้าใบในหน้าโปรไฟล์ · ชุดสีตามโหมดมืด/สว่างของแอป เพราะพื้นการ์ดเปลี่ยนตามโหมด
 function profMount(){if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'dark':'light',p=M.pet,on=T.COATS[p.coat]?p.coat:'cream';
  const dw=(c,coat,acc)=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,coat,acc||'none'))}catch(e){console.warn('วาดตัวอย่างลายขนไม่ได้',coat,acc,e)}};
- const hc=document.getElementById('pfcv');if(hc)dw(hc,on,p.acc);
+ const hc=document.getElementById('pfcv');if(hc){dw(hc,on,p.acc);const n=onsDustN(onsDirt());if(n)PixelCat.dust(hc.getContext('2d'),T.frame('sit',0,tm,on,p.acc||'none'),n,0,0)} // ฝุ่นบนขนแบบเดียวกับฉากหน้าแรก
  document.querySelectorAll('.pfth').forEach(c=>dw(c,c.dataset.coat,c.dataset.acc))}
 // แก้ชื่อสัตว์เลี้ยง (ปุ่มดินสอบนบัตร) · ตัดอักขระ HTML แบบเดียวกับตอนตั้งชื่อครั้งแรก (obt() ใน js/pet.js)
 function pfEdit(){if(document.querySelector('.cov'))return;const o=document.createElement('div'),f='width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:16px';o.className='cov';

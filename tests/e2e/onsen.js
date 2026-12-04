@@ -168,10 +168,12 @@ test('ออนเซ็น: แตะบ่อแช่เท้า แมว�
   assert.strictEqual(await p.getByTestId('onsen').count(), 0, 'ไม่มีหน้าต่าง');
   const note = await p.getByTestId('ons-foot-note').innerText();
   assert(note.includes('ฟรี') && note.includes('ไม่ช่วยทำความสะอาด'), note);
+  // กึ่งกลางหัว = ช่วงพิกเซลก้อนแรกจากซ้ายของ 14 แถวบนในภาพท่าหันหน้าเข้าบ่อ (turnL) ที่ตำแหน่งแมว · ก้อนที่แยกออกไปทางขวาคือปลายหาง ไม่นับ
   const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, F = T.SPOTS.onsen.foot, seq = [], bub = () => document.querySelector('.scb');
     const go = { then: c.then, target: c.target, x0: c.x };
     let at = null, said = '';
-    for (let i = 0; i < 600 && !at; i++) { T.step(50); const k = T.catPose()[0]; if (seq[seq.length - 1] !== k) seq.push(k); if (k === 'turnL' && c.mode === 'play') { const h = T.headAt(); at = { x: c.x, dir: c.dir, hx: h.x, hy: h.y }; said = bub() && bub().classList.contains('on') ? bub().textContent : ''; } }
+    for (let i = 0; i < 600 && !at; i++) { T.step(50); const k = T.catPose()[0]; if (seq[seq.length - 1] !== k) seq.push(k); if (k === 'turnL' && c.mode === 'play') { const g = T.frame('turnL', 0, 'light', 'orange', 'none'), top = g.findIndex(r => r.some(v => v)), xs = g.slice(top, top + 14).flatMap(r => { const a = r.findIndex(v => v); if (a < 0) return []; let z = a; while (r[z + 1]) z++; return [a, z]; });
+      at = { x: c.x, dir: c.dir, hx: c.x + (Math.min(...xs) + Math.max(...xs)) / 2 }; said = bub() && bub().classList.contains('on') ? bub().textContent : ''; } }
     return { go, at, said, seq, F, FOOT_X: T.FOOT_X };
   });
   assert.strictEqual(r.go.then, 'foot', 'แตะแล้วออกเดินไปบ่อ ' + JSON.stringify(r.go));
