@@ -200,3 +200,23 @@ test('ออนเซ็น: ปลดล็อกออนเซ็นแล้
   for (const k of ['milk', 'dango']) assert.strictEqual(await q.getByTestId('food-item-' + k).count(), 1, 'ยังไม่ปลดล็อกออนเซ็น ' + k);
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
+
+// ฝุ่นบนขนที่อื่น (v205 · HANDOFF ควรปรับปรุง): แมวบนแผนที่เมือง (ย่อครึ่ง ฝุ่นจุดละ 1 px) และภาพแมวบนบัตรโปรไฟล์ ใช้จุดฝุ่นชุดเดียวกับฉากหน้าแรก
+test('ออนเซ็น: ฝุ่นบนขนขึ้นบนแมวในแผนที่เมืองและบนบัตรโปรไฟล์ด้วย · ยังไม่ถึงครึ่งไม่มีฝุ่น', async (b, base) => {
+  const out = {};
+  for (const dirt of [80, 30]) {
+    const p = await open(b, base, { dirt });
+    await p.locator('.scgo').click(); await p.waitForSelector('.tmd canvas'); await p.clock.runFor(100);
+    const map = await p.evaluate(() => { const c = document.querySelector('.tmd canvas'), [x, y] = PLACES.find(q => q.id === 'onsen').map.cat, d = c.getContext('2d').getImageData(x - 12, y - 22, 25, 26).data, D = PixelCat._t.FUR_DUST.map(h => h.slice(1).match(/../g).map(v => parseInt(v, 16)).join());
+      let n = 0; for (let i = 0; i < d.length; i += 4) if (D.includes([d[i], d[i + 1], d[i + 2]].join())) n++; return n; });
+    if (dirt === 80) await snap(p, 'map-dust');
+    await p.reload(); await p.evaluate(() => PixelCat._t.setBox(false));
+    await p.locator('.ppf').click(); await p.locator('#pfcv').waitFor();
+    const prof = await dustPx(p, '#pfcv');
+    if (dirt === 80) await snap(p, 'prof-dust');
+    out[dirt] = { map, prof }; assert.deepStrictEqual(p.errors, []);
+  }
+  assert(out[80].map > 0, 'แผนที่: แมวสกปรกมีฝุ่น ' + JSON.stringify(out));
+  assert(out[80].prof > 0, 'โปรไฟล์: แมวสกปรกมีฝุ่น ' + JSON.stringify(out));
+  assert.deepStrictEqual(out[30], { map: 0, prof: 0 }, 'ยังไม่ถึงครึ่งไม่มีฝุ่น');
+});
