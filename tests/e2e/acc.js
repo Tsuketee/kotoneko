@@ -100,11 +100,11 @@ test('ของตกแต่ง: ของใหม่ 20 ชิ้นเห�
 test('ของตกแต่ง: ลายขนดำโหมดมืดเห็นทุกชิ้น · เสื้ออยู่ในทรงแมวไม่ทับอุ้งเท้า · ของบนหัวไม่บังตา · ไม่ล้นกรอบ 48 px', async (b, base) => {
   const p = await open(b, base);
   const r = await p.evaluate(({ ALL, GARB, NEW }) => { const T = PixelCat._t, out = { dark: [], out: [], paw: [], eye: [], edge: [] };
-    for (const k of ['sit', 'loaf', 'curl', 'belly', 'bask', 'walkR', 'turnL', 'hang']) { const g0 = JSON.stringify(T.frame(k, 0, 'dark', 'black', 'none'));
+    for (const k of ['sit', 'doze', 'loaf', 'curl', 'belly', 'bask', 'walkR', 'turnL', 'hang']) { const g0 = JSON.stringify(T.frame(k, 0, 'dark', 'black', 'none'));
       for (const a of ALL) if (JSON.stringify(T.frame(k, 0, 'dark', 'black', a)) === g0) out.dark.push(a + ' ' + k) }
-    for (const k of ['sit', 'standR', 'walkL', 'turnR', 'loaf']) { const g0 = T.frame(k, 0, 'light', 'cream', 'none');
+    for (const k of ['sit', 'doze', 'standR', 'walkL', 'turnR', 'loaf']) { const g0 = T.frame(k, 0, 'light', 'cream', 'none');
       for (const a of GARB) { const g = T.frame(k, 0, 'light', 'cream', a);
-        g.forEach((row, y) => row.forEach((v, x) => { if (v === g0[y][x]) return; if (!g0[y][x]) out.out.push([a, k, x, y].join()); if (k === 'sit' && y >= 41) out.paw.push([a, x, y].join()) })) } }
+        g.forEach((row, y) => row.forEach((v, x) => { if (v === g0[y][x]) return; if (!g0[y][x]) out.out.push([a, k, x, y].join()); if ((k === 'sit' || k === 'doze') && y >= 41) out.paw.push([a, x, y].join()) })) } }
     const s0 = T.frame('sit', 0, 'light', 'cream', 'none');
     for (const a of NEW.head) { const g = T.frame('sit', 0, 'light', 'cream', a);
       for (const [x0, x1] of [[17, 20], [28, 31]]) for (let y = 23; y <= 26; y++) for (let x = x0; x <= x1; x++) if (g[y][x] !== s0[y][x]) out.eye.push([a, x, y].join()) }
@@ -113,7 +113,7 @@ test('ของตกแต่ง: ลายขนดำโหมดมืดเ
     return out }, { ALL, GARB, NEW });
   assert.deepStrictEqual(r.dark, [], 'ลายขนดำโหมดมืดไม่เห็นของ');
   assert.deepStrictEqual(r.out, [], 'เสื้อยื่นนอกทรงแมว');
-  assert.deepStrictEqual(r.paw, [], 'ชายเสื้อทับอุ้งเท้า (ท่านั่งแถว 41 ลงไป)');
+  assert.deepStrictEqual(r.paw, [], 'ชายเสื้อทับอุ้งเท้า (ท่านั่งและนั่งสัปหงกแถว 41 ลงไป · แอปใช้ doze แทน loaf ตั้งแต่ v86)');
   assert.deepStrictEqual(r.eye, [], 'ของบนหัวบังตา (แว่นต้องเห็นตาในเลนส์)');
   assert.deepStrictEqual(r.edge, [], 'ของชนขอบภาพ 48 px (ถูกตัด)');
   assert.deepStrictEqual(p.errors, []);

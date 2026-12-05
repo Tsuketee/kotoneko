@@ -424,7 +424,7 @@ const WEAR_HEAD={
  straw:H=>{const c=H.side?-1.2:0,brim=(u,v)=>sdEll(u,v,c,-10.4,H.side?13.6:15,2.2),crown=(u,v)=>Math.max(sdEll(u,v,c,-13.6,7.6,4.4),v+10.4);
   return[HP(H,3.2,(u,v)=>Math.min(brim(u,v),crown(u,v)),'acstraw',{mat:(u,v)=>crown(u,v)<0&&v>-13.4&&v<-11.4?'acred':'acstraw'})]},
  knit:H=>{const c=H.side?-1:0,dome=(u,v)=>Math.max(sdEll(u,v,c,-10.2,13.6,7.4),v+7.6),rim=(u,v)=>sdBox(u,v,c,-7.8,14,1.9,1);
-  return[HP(H,3.2,dome,'acknit',{mat:(u,v)=>fr((u-c)/3+.5)<.34?'acknitD':'acknit'}),HP(H,3.25,rim,'acwhite'),HP(H,3.3,(u,v)=>sdEll(u,v,c,-17.4,2.4,2.2),'acwhite')]},
+  return[HP(H,3.2,dome,'acknit',{mat:u=>fr((u-c)/3+.5)<.34?'acknitD':'acknit'}),HP(H,3.25,rim,'acwhite'),HP(H,3.3,(u,v)=>sdEll(u,v,c,-17.4,2.4,2.2),'acwhite')]},
  sakura:H=>{const P=H.side?[[-2.6,-9.4,1.2],[-6.2,-7.2,.95]]:[[7,-8.6,1.2],[10.6,-5.8,.95]];
   return[HP(H,3.2,(u,v)=>Math.min(...P.map(([x,y,r])=>flower(u,v,x,y,r))),'acpink',{R:1.4,mat:(u,v)=>P.some(([x,y,r])=>Math.hypot(u-x,v-y)<r*.7)?'acyel':'acpink'})]},
  momiji:H=>{const[cx,cy]=H.side?[-5.6,-8.4]:[-8,-8.6];return[HP(H,3.2,(u,v)=>sdPoly(u,v,MAPLE.map(([x,y])=>[cx+x*.95,cy+y*.95]))-.15,'acmaple',{R:1.6})]},
@@ -461,7 +461,7 @@ const WEAR_BODY={
   if(B.view==='front')return[AP(-.8,box,'acred',{R:3,mat}),...[-5.6,5.6].map(o=>AP(1.45,(x,y)=>Math.max(sdCap(x,y,B.cx+o,B.top-.6,B.cx+o*1.04,B.top+9,1.1,1.1),B.S(x,y)),'acred',{R:1,mat:(x,y)=>Math.abs(y-B.top-6.4)<.6?'acgold':'acred'}))];
   return[AP(1.45,box,'acred',{R:3,mat})]},
  mant:B=>{const P=B.view==='front'?(()=>{const[a,b]=[B.a,B.b];const y1=Math.min(a[1]+13.6,B.bot+1.8);return[[a[0]-1,a[1]-.6],[b[0]+1,b[1]-.6],[b[0]+6,y1],[a[0]-6,y1]]})():B.cape;
-  const cape=AP(B.view==='front'?-1.2:1.45,(x,y)=>sdPoly(x,y,P)-.4,'acred',{R:4,mat:(x,y)=>fr((x-B.cx)/4.4)<.16?'acredD':'acred'});
+  const cape=AP(B.view==='front'?-1.2:1.45,(x,y)=>sdPoly(x,y,P)-.4,'acred',{R:4,mat:x=>fr((x-B.cx)/4.4)<.16?'acredD':'acred'});
   if(B.view!=='front')return[cape];const[a,b]=[B.a,B.b],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   return[cape,AP(1.93,(x,y)=>sdCap(x,y,...a,...b,.6,.6),'acred',{R:1}),AP(1.97,(x,y)=>sdEll(x,y,m[0],m[1]+.4,1.6,1.4),'acgold',{R:1.4})]}};
 function accWear(acc,{H,N,B}){const out=[];if(N)N.m=[(N.a[0]+N.b[0])/2,(N.a[1]+N.b[1])/2];
