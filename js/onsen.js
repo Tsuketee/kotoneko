@@ -48,4 +48,5 @@ function onsShop(k){const f=onsFood(k),why=onsWhy(f),milk=k==='milk';
 <p class="st onsnote">Energy ที่มี ${M.pet.energy} · ในตู้กับข้าว ${(M.pet.food||{})[k]||0} ชิ้น</p>`);shDraw()}
 function onsBuy(k){const p=M.pet,f=onsFood(k);if(!f||onsWhy(f))return;p.energy-=f.me;p.food=p.food||{};p.food[k]=(p.food[k]||0)+1;saveM();onsShop(k);toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
 // ---------- บ่อแช่เท้า (ฟรี) ----------
-function onsFoot(){onsView(`<h2>บ่อแช่เท้า <span class="st" lang="ja">あしゆ</span></h2><p>ฟรี · นั่งอุ่นๆ ข้างบ่อ ไอน้ำลอยขึ้นจากน้ำร้อนบนเขา</p><p class="st">บ่อแช่เท้าไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง</p>`)}
+// บ่อแช่เท้า (v205 เจ้าของเลือก 2026-12-04): ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
+function onsFoot(){PixelCat.footGo();const t=document.querySelector('.sctip');if(t){t.dataset.testid='ons-foot-note';t.textContent='บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง'}}
