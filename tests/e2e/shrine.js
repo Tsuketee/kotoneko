@@ -202,7 +202,7 @@ test('ศาลเจ้า: เซียมซีลายขน 150 บอก�
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
 
-test('ศาลเจ้า: เครื่องราง 4 แบบ ชิ้นละ 100 · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ (ทีละอย่าง) · แมวพิกเซลวาดเครื่องรางที่คอ', async (b, base) => {
+test('ศาลเจ้า: เครื่องราง 4 แบบ ชิ้นละ 100 · แต่งตัวอย่างเดียว ใส่ช่องคอ (คู่กับโบว์ที่หัวได้ · แทนผ้าพันคอ) · แมวพิกเซลวาดเครื่องรางที่คอ', async (b, base) => {
   const p = await open(b, base, { meta: { kbl: [['test:seed', 220, 1, 'ทดสอบ'], ['buy:acc:bow', -120, 1, 'ทดสอบ']] } });
   assert.deepStrictEqual(await p.evaluate(() => KBI.filter(x => x.src === 'shrine').map(x => [x.id, x.jp, x.p])), [['acc:oma-gaku', '学業', 100], ['acc:oma-ken', '健康', 100], ['acc:oma-kotsu', '交通安全', 100], ['acc:oma-en', '縁結び', 100]]);
   await tap(p, 'oma');
@@ -212,10 +212,10 @@ test('ศาลเจ้า: เครื่องราง 4 แบบ ชิ�
   assert.strictEqual(await bal(p), 0);
   assert((await p.getByTestId('shr-oma-gaku').innerText()).includes('มีแล้ว'));
   assert(await p.getByTestId('shr-oma-ken').isDisabled(), 'โคบังไม่พอ');
-  // ใส่ที่คลังสะสม: แทนโบว์ (ทีละอย่าง)
+  // ใส่ที่คลังสะสม: เครื่องรางอยู่ช่องคอ ใส่คู่กับโบว์ (ช่องหัว) ได้ (เจ้าของเลือกใส่ตามตำแหน่ง 2026-12-04)
   await p.getByTestId('shr-go-col').click();
   await p.getByTestId('col-acc:bow').click(); assert.strictEqual((await kmeta(p)).pet.acc, 'bow');
-  await p.getByTestId('col-acc:oma-gaku').click(); assert.strictEqual((await kmeta(p)).pet.acc, 'oma-gaku', 'ใส่เครื่องรางแทนโบว์');
+  await p.getByTestId('col-acc:oma-gaku').click(); assert.strictEqual((await kmeta(p)).pet.acc, 'bow,oma-gaku', 'เครื่องราง (คอ) ใส่คู่กับโบว์ (หัว)');
   // แมวพิกเซลวาดเครื่องรางแล้วภาพต่างจากไม่ใส่ ในทุกท่าหลัก
   const diff = await p.evaluate(() => { const T = PixelCat._t, out = {};
     for (const k of ['sit', 'loaf', 'walkR', 'curl', 'groom', 'eat']) { const a = JSON.stringify(T.frame(k, 0, 'light', 'cream', 'none')), c = JSON.stringify(T.frame(k, 0, 'light', 'cream', 'oma-gaku')); out[k] = a !== c; }

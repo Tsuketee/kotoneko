@@ -369,10 +369,11 @@ test('แท็บโปรไฟล์ = บัตรสัตว์เลี�
   await p.locator('.ida[aria-label="แก้ชื่อ"]').click();
   await p.fill('#pfnm', 'โม<b>จิ'); await p.locator('.cov button:text-is("บันทึก")').click();
   assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, JSON.parse(localStorage.getItem('kn_meta')).pet.name, document.querySelector('.idnm b').textContent]), ['โมbจิ', 'โมbจิ', 'โมbจิ']);
-  // คลังสะสม: ลายครีมแต้มส้มใส่อยู่ ที่เหลือ 8 ลาย + เครื่องประดับ 2 ชิ้น + เครื่องรางจากศาลเจ้า 4 ชิ้นล็อก · ภาพแมววาดแล้ว (ไม่ใช่ผืนผ้าใบว่าง)
+  // คลังสะสม: ลายครีมแต้มส้มใส่อยู่ ที่เหลือ 8 ลายล็อก (ภาพแมว) · เครื่องประดับ 26 ชิ้นเป็นไอคอนเฉพาะชิ้นของ (เจ้าของเลือก 2026-12-04) · ภาพวาดแล้ว (ไม่ใช่ผืนผ้าใบว่าง)
   const k = await p.evaluate(() => ({ on: [...document.querySelectorAll('.pfi.on b')].map(e => e.textContent), lock: document.querySelectorAll('.pfi.pfo .pfth').length,
-    medal: document.querySelectorAll('.pfi.pfo>.ic2').length, drawn: [...document.querySelectorAll('#pfcv,.pfth')].every(c => c.getContext('2d').getImageData(0, 0, 48, 48).data.some(v => v)) }));
-  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม', 'โคมกระดาษ'], lock: 14, medal: 3, drawn: true }, 'ใส่ลายครีมแต้มส้ม · โคมกระดาษวางอยู่ในห้องตั้งแต่แรก (v205)');
+    medal: document.querySelectorAll('.pfi.pfo>.ic2').length, drawn: [...document.querySelectorAll('#pfcv,.pfth')].every(c => c.getContext('2d').getImageData(0, 0, 48, 48).data.some(v => v)),
+    icons: document.querySelectorAll('.pfi.pfo .accic').length }));
+  assert.deepStrictEqual(k, { on: ['ครีมแต้มส้ม', 'โคมกระดาษ'], lock: 8, medal: 3, drawn: true, icons: 26 }, 'ใส่ลายครีมแต้มส้ม · โคมกระดาษวางอยู่ในห้องตั้งแต่แรก (v205)');
   // ไม่มีเลื่อนแนวนอนบนจอแคบ · ชื่อไม่ทับปุ่ม · ปุ่มกลับไปหน้าแรก
   await p.setViewportSize({ width: 320, height: 640 }); await p.evaluate(() => { M.pet.name = 'เจ้าเหมียวน้อยจ๋า'; render() });
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'หน้าโปรไฟล์ล้นจอแนวนอน');

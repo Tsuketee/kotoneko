@@ -62,7 +62,7 @@ const NUMS = [
   ['KBI coat:siamese p', coat('coat:siamese').p, /หายาก วิเชียรมาศ (\d+)/],
   ['KBI coat:calico goal', coat('coat:calico').goal, /สามสีได้เมื่อจำได้แม่นครบ (\d+) ข้อ/],
   ['KBI ลายขนทั่วไป (coat ที่ไม่หายาก) p', prices('coat').join('/'), /\*\*ราคา\*\*: ลายขน (\d+)/],
-  ['KBI เครื่องประดับ (acc) p', prices('acc').join('/'), /เครื่องประดับ (\d+)/],
+  ['KBI เครื่องประดับ (acc) p ต่ำสุด–สูงสุด', range('acc'), /เครื่องประดับ (\d+–\d+)/],
   ['KBI ของแต่งห้อง (room) p', range('room'), /ของแต่งห้อง (\d+–\d+)/],
   // ร้านออนไลน์ (js/netshop.js): เวลาส่ง ค่าส่งด่วน ราคาของเล่น และอาหารต่างประเทศ (เจ้าของตอบ 2026-11-24)
   ['NS_SHIP.std.h', NS_SHIP.std.h, /ส่งปกติ (\d+) ชม\./],

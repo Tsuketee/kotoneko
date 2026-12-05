@@ -8,14 +8,37 @@ const KBI=[
  {id:'coat:orange',t:'coat',k:'orange',p:200},{id:'coat:silver',t:'coat',k:'silver',p:200},{id:'coat:white',t:'coat',k:'white',p:200},
  {id:'coat:black',t:'coat',k:'black',p:200},{id:'coat:tuxedo',t:'coat',k:'tuxedo',p:200},{id:'coat:korat',t:'coat',k:'korat',p:200},
  {id:'coat:siamese',t:'coat',k:'siamese',p:300,r:1},{id:'coat:calico',t:'coat',k:'calico',goal:250,r:1},
- {id:'acc:scarf',t:'acc',k:'scarf',n:'ผ้าพันคอ',p:120},{id:'acc:bow',t:'acc',k:'bow',n:'โบว์',p:120},
+ {id:'acc:scarf',t:'acc',k:'scarf',s:'neck',n:'ผ้าพันคอ',jp:'マフラー',p:120},{id:'acc:bow',t:'acc',k:'bow',s:'head',n:'โบว์',jp:'リボン',p:120},
  {id:'room:daruma',t:'room',k:'daruma',n:'ตุ๊กตาดารุมะ',p:80},{id:'room:poster',t:'room',k:'poster',n:'โปสเตอร์ภูเขา',p:100},
  {id:'room:plant',t:'room',k:'plant',n:'ต้นไม้กระถางใหญ่',p:120},{id:'room:rug',t:'room',k:'rug',n:'พรมลายคลื่น',p:150},
  {id:'toy:ball',t:'toy',k:'ball',n:'ลูกบอลกระดิ่ง',p:60},{id:'toy:wand',t:'toy',k:'wand',n:'ไม้ตกแมวขนนก',p:80},{id:'toy:tower',t:'toy',k:'tower',n:'คอนโดแมวไม้',p:220},
  // เครื่องราง お守り รับที่ศาลเจ้า (js/shrine.js · src:'shrine' ไม่อยู่ในร้านออนไลน์และถุงโชคดี) · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ (เจ้าของตอบ 2026-11-29)
- {id:'acc:oma-gaku',t:'acc',k:'oma-gaku',n:'เครื่องรางการเรียน',jp:'学業',rd:'がくぎょう',p:100,src:'shrine'},{id:'acc:oma-ken',t:'acc',k:'oma-ken',n:'เครื่องรางสุขภาพ',jp:'健康',rd:'けんこう',p:100,src:'shrine'},
- {id:'acc:oma-kotsu',t:'acc',k:'oma-kotsu',n:'เครื่องรางเดินทางปลอดภัย',jp:'交通安全',rd:'こうつうあんぜん',p:100,src:'shrine'},{id:'acc:oma-en',t:'acc',k:'oma-en',n:'เครื่องรางผูกมิตร',jp:'縁結び',rd:'えんむすび',p:100,src:'shrine'}];
+ {id:'acc:oma-gaku',t:'acc',k:'oma-gaku',s:'neck',n:'เครื่องรางการเรียน',jp:'学業',rd:'がくぎょう',p:100,src:'shrine'},{id:'acc:oma-ken',t:'acc',k:'oma-ken',s:'neck',n:'เครื่องรางสุขภาพ',jp:'健康',rd:'けんこう',p:100,src:'shrine'},
+ {id:'acc:oma-kotsu',t:'acc',k:'oma-kotsu',s:'neck',n:'เครื่องรางเดินทางปลอดภัย',jp:'交通安全',rd:'こうつうあんぜん',p:100,src:'shrine'},{id:'acc:oma-en',t:'acc',k:'oma-en',s:'neck',n:'เครื่องรางผูกมิตร',jp:'縁結び',rd:'えんむすび',p:100,src:'shrine'},
+ // เครื่องประดับใหม่ 20 ชิ้น (เจ้าของเลือก 2026-12-05 · docs/PET_PIXEL.md "ของตกแต่งแมวใหม่") · s = ช่องที่ใส่ head/neck/body (ใส่ได้ช่องละ 1 ชิ้น)
+ // src:'season' + sea = ขายในร้านออนไลน์เฉพาะฤดูนั้น (ฤดูเดียวกับฉาก) · src:'bag' = สุ่มได้จากถุงโชคดีเท่านั้น (p ใช้คิดราคาถุง) · goal = ได้เมื่อจำได้แม่นครบ
+ {id:'acc:straw',t:'acc',k:'straw',s:'head',n:'หมวกฟาง',jp:'むぎわらぼうし',p:150,src:'season',sea:'summer'},{id:'acc:knit',t:'acc',k:'knit',s:'head',n:'หมวกไหมพรมปอมปอม',jp:'ニットぼう',p:150,src:'season',sea:'winter'},
+ {id:'acc:sakura',t:'acc',k:'sakura',s:'head',n:'กิ๊บดอกซากุระ',jp:'さくらのかみかざり',p:120,src:'season',sea:'spring'},{id:'acc:momiji',t:'acc',k:'momiji',s:'head',n:'กิ๊บใบเมเปิล',jp:'もみじのかみかざり',p:120,src:'season',sea:'autumn'},
+ {id:'acc:kitsune',t:'acc',k:'kitsune',s:'head',n:'หน้ากากจิ้งจอก',jp:'きつねのおめん',p:150,src:'bag'},{id:'acc:hachimaki',t:'acc',k:'hachimaki',s:'head',n:'ผ้าคาดหัวสู้ๆ',jp:'はちまき',goal:300},
+ {id:'acc:megane',t:'acc',k:'megane',s:'head',n:'แว่นตากลม',jp:'まるめがね',p:120},{id:'acc:hanakan',t:'acc',k:'hanakan',s:'head',n:'มงกุฎดอกไม้',jp:'はなかんむり',p:150,src:'bag'},
+ {id:'acc:suzu',t:'acc',k:'suzu',s:'neck',n:'ปลอกคอกระดิ่ง',jp:'すずのくびわ',p:100},{id:'acc:yodare',t:'acc',k:'yodare',s:'neck',n:'ผ้ากันเปื้อนแดง',jp:'まえかけ',p:120},
+ {id:'acc:bowtie',t:'acc',k:'bowtie',s:'neck',n:'หูกระต่ายผูกคอ',jp:'ちょうネクタイ',p:120},{id:'acc:muffler',t:'acc',k:'muffler',s:'neck',n:'ผ้าพันคอไหมพรมลายทาง',jp:'しまもようのマフラー',p:150,src:'season',sea:'winter'},
+ {id:'acc:tenugui',t:'acc',k:'tenugui',s:'neck',n:'ผ้าโพกคอลายคลื่น',jp:'てぬぐい',p:120,src:'bag'},{id:'acc:tag',t:'acc',k:'tag',s:'neck',n:'ปลอกคอป้ายชื่อรูปปลา',jp:'さかなのなふだ',p:100},
+ {id:'acc:hanten',t:'acc',k:'hanten',s:'body',n:'เสื้อฮันเต็น',jp:'はんてん',p:200,src:'season',sea:'winter'},{id:'acc:yukata',t:'acc',k:'yukata',s:'body',n:'ชุดยูกาตะ',jp:'ゆかた',p:200,src:'season',sea:'summer'},
+ {id:'acc:rain',t:'acc',k:'rain',s:'body',n:'เสื้อกันฝนสีเหลือง',jp:'レインコート',p:180},{id:'acc:happi',t:'acc',k:'happi',s:'body',n:'เสื้อฮัปปิเทศกาล',jp:'はっぴ',p:200,src:'bag'},
+ {id:'acc:randoseru',t:'acc',k:'randoseru',s:'body',n:'กระเป๋านักเรียน',jp:'ランドセル',goal:600},{id:'acc:mant',t:'acc',k:'mant',s:'body',n:'ผ้าคลุมฮีโร่',jp:'マント',p:180}];
 const KBT={coat:'ลายขน',acc:'เครื่องประดับ',room:'ของแต่งห้อง',toy:'ของเล่น'};
+// เครื่องประดับที่ใส่อยู่ M.pet.acc = สตริงคั่นด้วย , เรียงช่อง หัว คอ ตัว (เช่น 'straw,oma-gaku,hanten') · 'none' = ไม่ใส่ · ข้อมูลเก่าใส่ชิ้นเดียว ('bow') อ่านได้เหมือนเดิม
+const ACC_SLOTS=['head','neck','body'],ACC_SLOT_N={head:'หัว',neck:'คอ',body:'ตัว'},ACC_SEA={spring:'ใบไม้ผลิ',summer:'ร้อน',autumn:'ใบไม้ร่วง',winter:'หนาว'};
+const accSlot=k=>(KBI.find(x=>x.t==='acc'&&x.k===k)||{}).s;
+const accList=a=>String(a||'none').split(',').filter(k=>k&&k!=='none'&&accSlot(k));
+const accStr=L=>{const o=ACC_SLOTS.map(s=>L.find(k=>accSlot(k)===s)).filter(Boolean);return o.length?o.join(','):'none'};
+// ใส่ k แทนชิ้นเดิมในช่องเดียวกัน · off = ถอด k ถ้าใส่อยู่
+const accWith=(a,k,off)=>{const L=accList(a).filter(x=>accSlot(x)!==accSlot(k));return accStr(off?L:[...L,k])};
+const accToggle=(a,k)=>accWith(a,k,accList(a).includes(k));
+const kbSea=()=>window.PixelCat?PixelCat._t.season():['spring','summer','autumn','winter'][((new Date().getMonth()+10)%12)/3|0];
+// วิธีได้ของ (บอกในคลังสะสม ห้องแต่งตัว)
+const kbHow=it=>it.goal?'แม่น '+it.goal+' ข้อ':it.src==='bag'?'สุ่มจากถุงโชคดี':it.src==='season'?'ฤดู'+ACC_SEA[it.sea]+' · '+it.p+' โคบัง':it.src==='shrine'?'ศาลเจ้า · '+it.p+' โคบัง':it.p+' โคบัง';
 // อาหาร: e = ราคา Energy · b = ความสนิทที่ได้ · h = ความหิวที่ลด · รูปพิกเซลอยู่ใน FOODART (js/shop.js)
 const FOOD=[{k:'milk',n:'นมอุ่นๆ',e:15,b:4,h:20,map:'onsen',me:12,mjp:'ぎゅうにゅう'},{k:'katsuo',n:'ข้าวโรยปลาโอแห้ง',e:20,b:6,h:25,map:'market',me:16,mjp:'ねこまんま'},{k:'dango',n:'ดังโงะ 3 สี',e:20,b:6,h:20,map:'onsen',me:16,mjp:'だんご'},{k:'tamago',n:'ไข่ม้วนทามาโกะยากิ',e:25,b:8,h:30,map:'station',me:20,mjp:'たまごやき'},{k:'onigiri',n:'ข้าวปั้นปลา',e:30,b:10,h:40,map:'station',me:25,mjp:'おにぎり'},{k:'fish',n:'ปลาย่าง',e:45,b:16,h:60,map:'market',me:36,mjp:'やきざかな'},{k:'udon',n:'อุด้งร้อน',e:55,b:20,h:80,map:'station',me:45,mjp:'うどん'},{k:'sushi',n:'ซูชิมื้อพิเศษ',e:70,b:26,h:100,map:'station',me:60,mjp:'すし'},
  // ร้านสะดวกซื้อในแมพ (js/konbini.js): src = ที่ขาย · c = หมวด · fresh = ของสด ลดราคาตอนดึกได้ · warm = ให้พนักงานอุ่นได้ · art = ใช้รูปของชนิดอื่น
@@ -65,7 +88,7 @@ function kbCheck(){const p=M.pet;if(!p||!p.name)return;kbCompact();kbMast();kbSt
 const kbMapOpen=at=>typeof plState==='function'&&plState().got.includes(at);
 const kbShrine=()=>typeof plState==='function'&&plState().got.includes('shrine');
 // ถุงโชคดี: ลายขน เครื่องประดับ ของเล่น ของแต่งบ้าน วาดได้เฉพาะแมวพิกเซล (เจ้าของเลือก 2026-12-04: ของเล่น/ของแต่งบ้านขายเฉพาะแมว) · สัตว์อื่นไม่มีถุงโชคดี
-const kbPool=()=>!kbCat()?[]:KBI.filter(it=>it.p&&!it.soon&&!it.src&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
+const kbPool=()=>!kbCat()?[]:KBI.filter(it=>it.p&&!it.soon&&(!it.src||it.src==='bag')&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
 function kbBagPrice(){const pool=kbPool();if(!pool.length)return 0;return Math.min(KB.bag,Math.floor(pool.reduce((a,it)=>a+it.p,0)/pool.length*.9))}
 function kbBag(){const pool=kbPool(),c=kbBagPrice();if(!pool.length||c>kbBal())return null;const it=pool[Math.floor(Math.random()*pool.length)];return kbSpend(it.id,c,'bag')?it:null}
 // ---------- ความหิว 0 (อิ่ม) – 100 (หิวมาก) เพิ่มชั่วโมงละ 4 · ไม่ทำให้ความสนิทลด · หิวน้อยกว่า 10 = อิ่มแล้วไม่กิน ----------

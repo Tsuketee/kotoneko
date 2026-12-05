@@ -2,7 +2,6 @@
 // v76 ตามตัวอย่างที่เจ้าของส่งมา 2026-11-19 · meView: card | menu | acct | backup | credits · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
 // อายุนับจาก M.pet.rv (สัตว์เลี้ยงรุ่นเก่าที่ไม่มี rv ใช้วันแรกที่มีใน M.days) · ความสนิทและร่าง · นิสัย · การ์ดสตรีค · คลังสะสม (เหรียญ ลายขน เครื่องประดับ)
 // ลายขนและเครื่องประดับ: สั่งที่ร้านออนไลน์ (js/netshop.js) ได้ของตอนเปิดกล่องพัสดุ แล้วมาใส่ที่นี่ (colWear) · ของที่มีคำนวณจากสมุดโคบัง (js/koban.js kbOwns)
-const PACC=[['scarf','ผ้าพันคอ'],['bow','โบว์'],['oma-gaku','เครื่องราง 学業'],['oma-ken','เครื่องราง 健康'],['oma-kotsu','เครื่องราง 交通安全'],['oma-en','เครื่องราง 縁結び']];
 let meView='menu';
 function goMe(v){tab='me';meView=v||'menu';render();window.scrollTo(0,0)}
 // ธีมของแอป (v123 เจ้าของถามหาปุ่มสลับ): auto ตามเครื่อง | light | dark · เก็บใน localStorage kn_theme (ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์)
@@ -18,7 +17,7 @@ function goProf(){goMe('card')} // บัตรโปรไฟล์ (จาก�
 // ของในห้อง (ของเล่น ของแต่งบ้าน โคมกระดาษ): แตะเพื่อเก็บ แตะอีกครั้งวาง · เก็บไว้ใน M.pet.stow (รหัสของ เช่น toy:ball · lamp) (เจ้าของเลือก 2026-12-04)
 const pStow=()=>Array.isArray(M.pet.stow)?M.pet.stow:[];
 function colStow(id){if(id!=='lamp'&&(!kbOwns(id)||nsTransit(id)))return;const s=pStow();M.pet.stow=s.includes(id)?s.filter(x=>x!==id):[...s,id];saveM();nsSync();render()}
-function colWear(id){const it=kbItem(id),p=M.pet;if(!it||!kbOwns(id)||nsTransit(id))return;if(it.t==='coat')p.coat=it.k;else if(it.t==='acc')p.acc=p.acc===it.k?'none':it.k;saveM();render()}
+function colWear(id){const it=kbItem(id),p=M.pet;if(!it||!kbOwns(id)||nsTransit(id))return;if(it.t==='coat')p.coat=it.k;else if(it.t==='acc')p.acc=accToggle(p.acc,it.k);saveM();render()}
 function goCol(){goMe('card');setTimeout(()=>{const e=document.getElementById('pfcol');if(e)e.scrollIntoView({block:'start'})},30)} // ไปที่คลังสะสม
 // วันที่ 'YYYY-MM-DD' (เวลาท้องถิ่น) → จำนวนวันที่อยู่ด้วยกัน นับวันแรกเป็นวันที่ 1
 function pdays(rv){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(rv||'');if(!m)return 1;const a=new Date(+m[1],m[2]-1,+m[3]),b=new Date(),t=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.max(1,Math.round((t-a)/864e5)+1)}
@@ -40,7 +39,7 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
  const trait=`<div class="idtr"><span class="pmi">${icx(tr.i,24)}</span><div><b>${tr.n}</b><div class="st">${PTD[p.trait]||''}</div></div></div><div class="idq"><span>ชอบพูดว่า</span><p>“${pline(p,'pat')}”</p><p>“${pline(p,'goal')}”</p></div>`;
  let h=`<div class="top"><button class="bk" onclick="goMe()" aria-label="กลับหน้าโปรไฟล์">‹</button><b>บัตรของ${p.name}</b></div>
 <div class="idc"><span class="idclip" aria-hidden="true"></span><svg class="idst" viewBox="0 0 120 80" aria-hidden="true"><circle cx="84" cy="40" r="30"/><circle cx="84" cy="40" r="23" stroke-dasharray="3 4"/><path d="M4 26c8-6 16 6 24 0s16 6 24 0M4 40c8-6 16 6 24 0s16 6 24 0M4 54c8-6 16 6 24 0s16 6 24 0"/><g transform="translate(74 30) scale(.85)">${P.paw}</g></svg>
-<div class="idtop"><div class="idph">${cat?'<canvas class="pfc" id="pfcv" width="48" height="48" role="img" aria-label="'+p.name+'"></canvas>':`<div class="pfe" aria-hidden="true">${sp[0]}</div>`}</div><div class="idrc"><div class="idact"><button class="ida" onclick="pfShare()" aria-label="แชร์">${icx('share',20)}</button><button class="ida" onclick="pfEdit()" aria-label="แก้ชื่อ">${icx('edit',20)}</button></div><div class="idnm"><b>${p.name}</b><span>${sp[1]} · ${dd?'เรียนด้วยกัน '+dd+' วัน':'เพิ่งเริ่มเรียนด้วยกัน'}</span></div></div></div>
+<div class="idtop"><div class="idph">${cat?'<canvas class="pfc" id="pfcv" width="48" height="48" role="img" aria-label="'+p.name+'"></canvas>':`<div class="pfe" aria-hidden="true">${sp[0]}</div>`}</div><div class="idrc"><div class="idact"><button class="ida" onclick="pfShare()" aria-label="แชร์">${icx('share',20)}</button><button class="ida" onclick="pfEdit()" aria-label="แก้ชื่อ">${icx('edit',20)}</button>${cat?`<button class="accdr" data-testid="pf-dress" onclick="dressOpen()">แต่งตัว</button>`:''}</div><div class="idnm"><b>${p.name}</b><span>${sp[1]} · ${dd?'เรียนด้วยกัน '+dd+' วัน':'เพิ่งเริ่มเรียนด้วยกัน'}</span></div></div></div>
 <div class="idbd" role="tabpanel">${pfTab==='trait'?trait:about}</div>
 <div class="idtb" role="tablist">${[['about','เกี่ยวกับ'],['trait','นิสัย']].map(([k,t])=>`<button role="tab" aria-selected="${pfTab===k}" class="${pfTab===k?'on':''}" onclick="pfT('${k}')">${t}</button>`).join('')}</div></div>
 <h2 id="pfcol">คลังสะสม</h2><div class="pfk">เหรียญ</div><div class="pfg">`;
@@ -52,7 +51,10 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
   const how=id=>{const it=KBI.find(x=>x.id===id);return it&&it.goal?'แม่น '+it.goal+' ข้อ':it?it.p+' โคบัง':''};
   const tile=(id,nm,coat,acc,on,lbl)=>{const own=kbOwns(id)&&!nsTransit(id),ship=kbOwns(id)&&!own;return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colWear('${id}')"`:''} aria-label="${lbl} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังล็อกอยู่'}"><span class="pft3"><canvas class="pfth" data-coat="${coat}" data-acc="${acc}" width="48" height="48" aria-hidden="true"></canvas>${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?(id.startsWith('acc:')?'ใส่อยู่ แตะเพื่อถอด':'ใส่อยู่'):own?'แตะเพื่อใส่':ship?'กำลังส่ง':how(id)}</span></${own?'button':'div'}>`};
   h+='<div class="pfk">ลายขน</div><div class="pfg">'+Object.keys(co).map(k=>tile('coat:'+k,co[k].name,k,'none',k===on,'ลาย'+co[k].name)).join('')+'</div>';
-  h+='<div class="pfk">เครื่องประดับ</div><div class="pfg">'+PACC.map(([k,nm])=>tile('acc:'+k,nm,on,k,p.acc===k,nm)).join('')+'</div>';
+  // เครื่องประดับ: ไอคอนเฉพาะชิ้นของ (ไม่มีแมว · เจ้าของขอ 2026-12-04) แบ่งช่อง หัว/คอ/ตัว · แตะ = ใส่แทนชิ้นเดิมในช่องนั้น แตะอีกครั้ง = ถอด
+  const W=accList(p.acc),at=it=>{const own=kbOwns(it.id)&&!nsTransit(it.id),ship=kbOwns(it.id)&&!own,on=W.includes(it.k);
+   return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${it.id}" onclick="colWear('${it.id}')"`:''} aria-label="${it.n} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังไม่มี'}">${accIc(it.k,'accbig')}<b>${it.n}</b><span>${on?'ใส่อยู่':own?'มีแล้ว':ship?'กำลังส่ง':kbHow(it)}</span></${own?'button':'div'}>`};
+  h+=`<div class="pfk acchd"><span>เครื่องประดับ</span><button class="accdr" data-testid="col-dress" onclick="dressOpen()">แต่งตัว</button></div>`+ACC_SLOTS.map(s=>`<div class="accsl">${ACC_SLOT_N[s]}</div><div class="pfg">`+KBI.filter(x=>x.t==='acc'&&x.s===s).map(at).join('')+'</div>').join('');
   const st=pStow(),rt=(id,nm,ic)=>{const it=KBI.find(x=>x.id===id),own=id==='lamp'||(kbOwns(id)&&!nsTransit(id)),ship=!own&&kbOwns(id),on=own&&!st.includes(id);
    return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colStow('${id}')"`:''} aria-label="${nm} ${on?'วางอยู่ในห้อง':own?'เก็บไว้':ship?'กำลังส่ง':'ยังไม่มี'}"><span class="pft3">${icx(ic,30,'pfr')}${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?'วางอยู่ แตะเพื่อเก็บ':own?'เก็บไว้ แตะเพื่อวาง':ship?'กำลังส่ง':it.p+' โคบัง'}</span></${own?'button':'div'}>`};
   h+='<div class="pfk">ของเล่น</div><div class="pfg">'+KBI.filter(x=>x.t==='toy').map(x=>rt(x.id,x.n,'paw')).join('')+'</div>';
@@ -64,7 +66,19 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
 function profMount(){if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'dark':'light',p=M.pet,on=T.COATS[p.coat]?p.coat:'cream';
  const dw=(c,coat,acc)=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,coat,acc||'none'))}catch(e){console.warn('วาดตัวอย่างลายขนไม่ได้',coat,acc,e)}};
  const hc=document.getElementById('pfcv');if(hc){dw(hc,on,p.acc);const n=onsDustN(onsDirt());if(n)PixelCat.dust(hc.getContext('2d'),T.frame('sit',0,tm,on,p.acc||'none'),n,0,0)} // ฝุ่นบนขนแบบเดียวกับฉากหน้าแรก
- document.querySelectorAll('.pfth').forEach(c=>dw(c,c.dataset.coat,c.dataset.acc))}
+ document.querySelectorAll('.pfth').forEach(c=>dw(c,c.dataset.coat,c.dataset.acc));accIcons()}
+// ห้องแต่งตัว (แบบ ข · เจ้าของเลือก 2026-12-05): แมวตัวใหญ่ตรงกลาง · 3 แถวเลื่อนข้าง หัว/คอ/ตัว เริ่มด้วย "ไม่ใส่" · ของที่มีก่อน ของที่ยังไม่มีจางท้ายแถวบอกวิธีได้
+// แตะแล้วใส่และบันทึกทันที แมวเปลี่ยนทันที (dressSync แก้ในที่ ไม่สร้างหน้าต่างใหม่ แถวไม่เลื่อนกลับ)
+function dressOpen(){const p=M.pet,own=it=>kbOwns(it.id)&&!nsTransit(it.id);
+ const chip=(s,it)=>{if(!it)return `<button class="accch" data-testid="dress-${s}-none" data-s="${s}" data-k="" aria-pressed="false" onclick="dressSet('${s}','')"><span class="accno">ไม่ใส่</span><small></small></button>`;const ok=own(it);
+  return `<button class="accch${ok?'':' accoff'}" data-testid="dress-${it.k}" data-s="${s}" data-k="${it.k}" aria-pressed="false" aria-label="${it.n}${ok?'':' ยังไม่มี '+kbHow(it)}"${ok?` onclick="dressSet('${s}','${it.k}')"`:' disabled'}>${accIc(it.k,'accbig')}${ok?'':icx('lock',14,'acclk')}<small>${ok?it.n:kbHow(it)}</small></button>`};
+ const rows=ACC_SLOTS.map(s=>{const L=KBI.filter(x=>x.t==='acc'&&x.s===s),mine=L.filter(own);return `<div class="accrw"><span class="accsl">${ACC_SLOT_N[s]}</span><div class="accx" data-testid="dress-row-${s}">${chip(s)}${[...mine,...L.filter(x=>!own(x))].map(it=>chip(s,it)).join('')}</div></div>`}).join('');
+ const o=shOpen(`<h2>แต่งตัวให้${p.name}</h2><div class="accst"><canvas class="acccat" data-testid="dress-cat" data-coat="${p.coat||'cream'}" data-acc="${p.acc||'none'}" width="48" height="48" role="img" aria-label="${p.name}"></canvas></div>${rows}
+ <div class="btns"><button class="sec" data-testid="dress-clear" onclick="dressSet('all','')">ถอดทั้งหมด</button><button data-testid="dress-done" data-x="1">เสร็จ</button></div>`,{tid:'dress'});dressSync(o)}
+function dressSet(s,k){const p=M.pet;p.acc=s==='all'?'none':k?accWith(p.acc,k):accStr(accList(p.acc).filter(x=>accSlot(x)!==s));saveM();render();dressSync()}
+function dressSync(o){o=o||document.querySelector('.shov');if(!o)return;const W=accList(M.pet.acc),c=o.querySelector('.acccat');
+ o.querySelectorAll('.accch').forEach(b=>{const on=b.dataset.k?W.includes(b.dataset.k):!W.some(k=>accSlot(k)===b.dataset.s);b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)});
+ if(c){c.dataset.acc=M.pet.acc||'none';shDraw(o)}}
 // แก้ชื่อสัตว์เลี้ยง (ปุ่มดินสอบนบัตร) · ตัดอักขระ HTML แบบเดียวกับตอนตั้งชื่อครั้งแรก (obt() ใน js/pet.js)
 function pfEdit(){if(document.querySelector('.cov'))return;const o=document.createElement('div'),f='width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:16px';o.className='cov';
  o.innerHTML=`<div class="cdl" role="dialog" aria-modal="true"><h2 style="margin-top:0">แก้ไขชื่อ</h2><label class="pfl2">ชื่อ${SPC[M.pet.sp||0][1]}<input id="pfnm" maxlength="12" value="${M.pet.name}" style="${f}"></label><label class="pfl2">ชื่อของเธอ (เจ้าของ)<input id="pfow" maxlength="20" value="${esc(M.me&&M.me.name)}" placeholder="ใส่ชื่อเล่นก็ได้" style="${f}"></label><div class="btns" style="margin-top:12px"><button class="sec" data-x="1">ยกเลิก</button><button class="g" data-s="1">บันทึก</button></div></div>`;
