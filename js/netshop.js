@@ -19,7 +19,7 @@ function nsItems(c){const cat=kbCat();
  if(NS_CAT_ONLY.includes(c)&&!cat)return[];
  if(c==='toy')return KBI.filter(x=>x.t==='toy');
  if(c==='home')return KBI.filter(x=>x.t==='room');
- if(c==='acc')return KBI.filter(x=>x.t==='acc'&&!x.src);
+ if(c==='acc')return KBI.filter(x=>x.t==='acc'&&(!x.src||x.src==='season'&&x.sea===kbSea()));
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
  return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src&&!(f.map&&kbMapOpen(f.map)))]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)
@@ -28,11 +28,11 @@ function nsSum(sh=nsShip){let kb=0,en=0;for(const[id,n]of Object.entries(nsCart)
 // ตู้กับข้าวชนิดละไม่เกิน FMAX นับของในตู้ + กำลังส่ง + ในตะกร้า
 const nsRoom=k=>FMAX-((M.pet.food||{})[k]||0)-nsOrd().reduce((a,o)=>a+(o.it[k]||0),0)-(nsCart[k]||0);
 // สถานะของ KBI ในร้าน: soon goal ship (จ่ายแล้วรอส่ง) on own cart buy
-function nsState(it){if(it.soon)return'soon';if(kbOwns(it.id)){if(nsTransit(it.id))return'ship';const p=M.pet;return(it.t==='coat'?(p.coat||'cream')===it.k:it.t==='acc'&&p.acc===it.k)?'on':'own'}if(it.goal)return'goal';return nsCart[it.id]?'cart':'buy'}
+function nsState(it){if(it.soon)return'soon';if(kbOwns(it.id)){if(nsTransit(it.id))return'ship';const p=M.pet;return(it.t==='coat'?(p.coat||'cream')===it.k:it.t==='acc'&&accList(p.acc).includes(it.k))?'on':'own'}if(it.goal)return'goal';return nsCart[it.id]?'cart':'buy'}
 const NS_TRUCK=`<svg viewBox="0 0 44 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="2" width="28" height="16" class="nst1"/><rect x="28" y="8" width="12" height="10" class="nst2"/><rect x="31" y="10" width="6" height="4" class="nst3"/><rect x="4" y="18" width="8" height="6" class="nst4"/><rect x="28" y="18" width="8" height="6" class="nst4"/><rect x="4" y="6" width="18" height="3" class="nst3"/></svg>`;
 const NS_BOX=`<svg viewBox="0 0 24 20" shape-rendering="crispEdges" aria-hidden="true"><path class="nsb1" d="M2 6h20v13H2z"/><path class="nsb2" d="M12 6h10v13H12z"/><path class="nsb3" d="M2 4h20v3H2z"/><path class="nsb4" d="M10 4h4v15h-4z"/></svg>`;
 const nsCur=(c,n)=>c==='en'?`${n} ${icx('bolt',14,'hl-i')}`:`${n} ${icx('koban',14,'kb-i')}`;
-function nsThumb(it){if(it.t==='coat'||it.t==='acc')return shCv(it,'pfth');if(it.t)return `<span class="shic">${icx(it.t==='toy'?'paw':'home',26)}</span>`;return foodImg(it,'fdth')}
+function nsThumb(it){if(it.t==='acc')return accIc(it.k,'accbig');if(it.t==='coat')return shCv(it,'pfth');if(it.t)return `<span class="shic">${icx(it.t==='toy'?'paw':'home',26)}</span>`;return foodImg(it,'fdth')}
 function nsRow(it){const food=!it.t,id=food?it.k:it.id;
  if(food){const room=nsRoom(it.k),have=(M.pet.food||{})[it.k]||0,c=nsCart[it.k]||0;
   return `<div class="nsrow"><button class="nsrb" data-testid="food-item-${it.k}" onclick="nsDetail('${id}')" aria-label="${it.n} ${it.e} Energy ในตู้ ${have}${c?' ในตะกร้า '+c:''}"><span class="nsth">${nsThumb(it)}</span><span class="nsnm"><b>${it.n}</b><span class="nssub">${it.from?it.from+' ไม่ปรุงรส':'<span class="nsmv">ย้ายไปแมพเร็วๆ นี้</span>'}${c?` · ในตะกร้า ${c}`:''}</span></span><span class="nspr">${nsCur('en',it.e)}</span></button><button class="nsbtn" data-testid="ns-add-${id}" ${room>0?'':'disabled'} aria-label="ใส่${it.n}ลงตะกร้า" onclick="nsAdd('${id}')">+ ตะกร้า</button></div>`}

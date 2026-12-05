@@ -536,3 +536,16 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 /* ฉาก SVG ออนเซ็น (o · กระต่าย/หมา) */
 .f-o-sky{fill:var(--o-sky)}.f-o-sky2{fill:var(--o-sky2)}.f-o-sun{fill:var(--o-sun)}.f-o-moon{fill:var(--o-moon)}.f-o-mtn{fill:var(--o-mtn)}.f-o-mtn2{fill:var(--o-mtn2)}.f-o-stone{fill:var(--o-stone)}.f-o-roof{fill:var(--o-roof)}.f-o-wall{fill:var(--o-wall)}.f-o-wood{fill:var(--o-wood)}.f-o-brick{fill:var(--o-brick)}.f-o-dark{fill:var(--o-dark)}.f-o-nor{fill:var(--o-nor)}.f-o-nort{fill:var(--o-nort)}.f-o-water{fill:var(--o-water)}.f-o-steam{fill:var(--o-steam);opacity:.6}.f-o-red{fill:var(--o-red)}
 .s-o-line{stroke:var(--o-line);stroke-width:3}
+/* เครื่องประดับ: ไอคอนพิกเซลเฉพาะชิ้นของ (js/accicon.js) · คลังสะสมแบ่งช่อง หัว/คอ/ตัว · ห้องแต่งตัวแบบ ข (dressOpen ใน js/profile.js) */
+.accic{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px}.accic.accbig{width:48px;height:48px;margin:4px auto}
+.pfi.pfo .accic{opacity:.45;filter:grayscale(.6)}
+.acchd{display:flex;justify-content:space-between;align-items:center}.acchd span{float:none;font-size:13.5px}
+.accsl{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--ac);border-radius:8px;padding:1px 9px;margin:8px 0 6px}
+.accdr{padding:5px 14px;border-radius:999px;border:1.5px solid var(--ac);background:var(--card);color:var(--ac);font-size:13.5px;font-weight:600}
+.accst{display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,var(--card),var(--bg));border-radius:16px;padding:8px}
+.acccat{width:192px;height:192px;image-rendering:pixelated;image-rendering:crisp-edges}@media(min-width:600px){.acccat{width:240px;height:240px}}
+.accrw{margin-top:8px}.accrw .accsl{margin:0 0 2px}
+.accx{display:flex;gap:8px;overflow-x:auto;padding:6px 2px;-webkit-overflow-scrolling:touch}
+.accch{flex:none;width:84px;display:grid;justify-items:center;align-content:start;gap:2px;border:2px solid var(--bd);border-radius:12px;background:var(--card);padding:4px;position:relative;color:var(--fg)}
+.accch small{font-size:11px;line-height:1.25;text-align:center}.accch.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
+.accch.accoff{opacity:.5}.accch .acclk{position:absolute;top:4px;right:4px}.accno{display:grid;place-items:center;width:48px;height:48px;margin:4px 0;font-size:13px}

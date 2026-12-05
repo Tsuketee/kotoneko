@@ -2,7 +2,7 @@
 // ถุงโชคดี: หน้าต่างบอกรายชื่อและโอกาสก่อนจ่าย → อนิเมชันเปิดถุง → หน้าต่างโชว์ของที่ได้ (ได้ทันที ไม่ต้องรอส่ง) · ห้ามมีราคาเงินจริง
 // กติกาและราคา: js/koban.js · FEATURE_MAP.md ข้อ 15
 let shLog=false;
-const shCv=(it,cls,tid)=>`<canvas class="${cls}"${tid?` data-testid="${tid}"`:''} data-coat="${it.t==='coat'?it.k:(M.pet.coat||'cream')}" data-acc="${it.t==='acc'?it.k:(tid?(M.pet.acc||'none'):'none')}" width="48" height="48" ${tid?`role="img" aria-label="${M.pet.name}ลองใส่${kbName(it)}"`:'aria-hidden="true"'}></canvas>`;
+const shCv=(it,cls,tid)=>`<canvas class="${cls}"${tid?` data-testid="${tid}"`:''} data-coat="${it.t==='coat'?it.k:(M.pet.coat||'cream')}" data-acc="${it.t==='acc'?(tid?accWith(M.pet.acc,it.k):it.k):(tid?(M.pet.acc||'none'):'none')}" width="48" height="48" ${tid?`role="img" aria-label="${M.pet.name}ลองใส่${kbName(it)}"`:'aria-hidden="true"'}></canvas>`;
 const foodImg=(f,cls,tid)=>`<canvas class="${cls}" data-food="${f.k}"${tid?` data-testid="${tid}"`:''} width="32" height="32" role="img" aria-label="${f.n}"></canvas>`;
 // รูปอาหารแบบพิกเซล 32×32 (ออกแบบ 2026-11-24 · เส้นขอบโทนเดียวกับแมว แสงจากซ้ายบน): ตารางละ 32 แถว อักษรละ 1 พิกเซลตามชุดสี FPAL · '.' = โปร่งใส
 // แก้รูป: เปลี่ยนอักษรในตาราง หรือเพิ่มสีใน FPAL (อักษรใหม่ 1 ตัว) · ทุกชนิดใน FOOD ต้องมีตาราง 32×32 (test "อาหาร: รูปพิกเซล")
@@ -715,7 +715,7 @@ const FOODART={niboshi:[
 const FOODPX=Object.fromEntries(Object.entries(FOODART).map(([k,rows])=>[k,g=>rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.'){g.fillStyle=FPAL[ch];g.fillRect(x,y,1,1)}}))]));
 function foodDraw(c){const g=c.getContext('2d'),f=FOOD.find(x=>x.k===c.dataset.food),k=f&&f.art||c.dataset.food;g.clearRect(0,0,32,32);if(FOODPX[k])FOODPX[k](g)}
 function shDraw(root){(root||document).querySelectorAll('canvas[data-food]').forEach(foodDraw);if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'dark':'light';
- (root||document).querySelectorAll('canvas[data-coat]').forEach(c=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,c.dataset.coat,c.dataset.acc||'none'))}catch(e){console.warn('วาดตัวอย่างไม่ได้',c.dataset.coat,e)}})}
+ (root||document).querySelectorAll('canvas[data-coat]').forEach(c=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,c.dataset.coat,c.dataset.acc||'none'))}catch(e){console.warn('วาดตัวอย่างไม่ได้',c.dataset.coat,e)}});accIcons(root)}
 function shopMount(){shDraw()}
 // หน้าต่างกลางจอ (ถุงโชคดี · ของที่ได้ · ให้อาหาร) และแผ่นล่าง (ของในร้าน) ใช้ตัวเดียวกัน · คลิกพื้นหลังหรือปุ่มปิด = ปิด
 function shOpen(html,{sheet,tid}={}){document.querySelectorAll('.shov').forEach(x=>x.remove());const o=document.createElement('div');o.className='cov shov'+(sheet?' shsh':'');
