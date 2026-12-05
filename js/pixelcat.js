@@ -179,7 +179,7 @@ const POSES={
   if(AH(ACC,'scarf'))parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,20.6,31.6,21.6,40.4,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]});
   if(omaK(ACC))parts.push(...omaP(20.6,31.6,21.6,40.4,omaK(ACC)));
   if(AH(ACC,'bow'))parts.push(H.bow());
-  parts.push(...accWear(ACC,{H:{T:(x,y)=>{const[u,v]=H.T(x,y);return[u-12.8,v-33.2]},sc:.86},N:{a:[20.6,31.6],b:[21.6,40.4],short:1},
+  parts.push(...accWear(ACC,{H:{T:(x,y)=>{const[u,v]=H.T(x,y);return[u-12.8,v-33.2]},sc:.86,eyes:[[-6.6,2.5],[5.5,2.6]]},N:{a:[20.6,31.6],b:[21.6,40.4],short:1},
    B:{S:body.sdf,top:0,bot:41.6,cx:30,view:'lie',pack:[33,31.4,9,6],cape:[[22,31.6],[36,30.6],[41.4,36],[24,35.6]]}}));
   return{parts,decals:a,shadow:[28,44,19,2.2],ground:43}},
 
@@ -433,8 +433,8 @@ const WEAR_HEAD={
   return[HP(H,3.2,(u,v)=>smin(face(u,v),ears(u,v)-.4,1),'acwhite',{R:3,mat:(u,v)=>{if(ears(u,v)<-.5)return'acred';if(Math.abs(v-cy+.6)<.7&&Math.abs(Math.abs(u-cx)-2.1)<1.2)return'acred';if(Math.hypot(u-cx,v-cy-2.6)<.8)return'acblack';return'acwhite'}})]},
  hachimaki:H=>{const band=(u,v)=>Math.max(sdEll(u,v,H.side?-.4:0,0,13,10.6),Math.abs(v+6.6)-1.5),tx=H.side?-12.6:-12.4;
   return[HP(H,3.2,band,'acwhite',{R:1.6,mat:(u,v)=>Math.hypot(u-(H.side?6:0),v+6.6)<1.7?'acred':'acwhite'}),HP(H,3.15,(u,v)=>Math.min(sdEll(u,v,tx+1,-6.5,1.9,1.5),sdCap(u,v,tx,-6.8,tx-4.2,-9.8,1,.8),sdCap(u,v,tx,-6.2,tx-3.8,-2.8,1,.8)),'acwhite',{R:1})]},
- megane:H=>{const L=H.side?[[5.5,1.8,3]]:[[-5.5,2,3.5],[5.5,2,3.5]];
-  const f=(u,v)=>Math.min(...L.map(([x,y,r])=>Math.abs(Math.hypot(u-x,v-y)-r)-.55),H.side?sdCap(u,v,2.4,1.2,-4,-.4,.45,.45):Math.min(sdCap(u,v,-2,1.4,2,1.4,.45,.45),sdCap(u,v,-9,1.2,-12,0,.45,.45),sdCap(u,v,9,1.2,12,0,.45,.45)));
+ megane:H=>{const L=H.side?[[5.5,1.8,3]]:(H.eyes||[[-5.5,2],[5.5,2]]).map(([x,y])=>[x,y,3.5]),[[lx,ly,r],[rx,ry]=[]]=L; // H.eyes = กลางตาของหน้าท่านั้น (ท่านอนตะแคงโชว์พุงใช้หน้าอิ่มใจที่ตาห่างกว่าท่านั่ง)
+  const f=(u,v)=>Math.min(...L.map(([x,y,r])=>Math.abs(Math.hypot(u-x,v-y)-r)-.55),H.side?sdCap(u,v,2.4,1.2,-4,-.4,.45,.45):Math.min(sdCap(u,v,lx+r,(ly+ry)/2-.6,rx-r,(ly+ry)/2-.6,.45,.45),sdCap(u,v,lx-r,ly-.8,-12,ly-2,.45,.45),sdCap(u,v,rx+r,ry-.8,12,ry-2,.45,.45)));
   return[HP(H,3.2,f,'acframe',{R:.8,shade:false,contour:false})]},
  hanakan:H=>{const C=['acpink','acyel','acwhite','acpink','acsky','acyel','acwhite','acpink'],F=C.map((_,i)=>H.side?[-9+i*2.2,-10.4+Math.abs(i-3.5)*.35]:[-10.5+i*3,-10.6+Math.abs(i-3.5)*.5]);
   const near=(u,v)=>{let b=0,d=Infinity;F.forEach(([x,y],i)=>{const e=Math.hypot(u-x,v-y);if(e<d){d=e;b=i}});return b};

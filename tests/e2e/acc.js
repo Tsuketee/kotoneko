@@ -108,13 +108,15 @@ test('ของตกแต่ง: ลายขนดำโหมดมืดเ
     const s0 = T.frame('sit', 0, 'light', 'cream', 'none');
     for (const a of NEW.head) { const g = T.frame('sit', 0, 'light', 'cream', a);
       for (const [x0, x1] of [[17, 20], [28, 31]]) for (let y = 23; y <= 26; y++) for (let x = x0; x <= x1; x++) if (g[y][x] !== s0[y][x]) out.eye.push([a, x, y].join()) }
+    for (let f = 0; f < 4; f++) { const b0 = T.frame('belly', f, 'light', 'cream', 'none'), g = T.frame('belly', f, 'light', 'cream', 'megane');
+      b0.forEach((row, y) => row.forEach((v, x) => { if (v === T.lib.EYE && g[y][x] !== v) out.eye.push(['megane belly', f, x, y].join()) })) }
     for (const k of Object.keys(T.POSES)) for (const a of ['straw', 'knit', 'mant', 'randoseru', 'muffler']) { const g = T.frame(k, 0, 'light', 'cream', a), g0 = T.frame(k, 0, 'light', 'cream', 'none');
       g.forEach((row, y) => row.forEach((v, x) => { if (v && !g0[y][x] && (x === 0 || y === 0 || x === 47)) out.edge.push([a, k, x, y].join()) })) }
     return out }, { ALL, GARB, NEW });
   assert.deepStrictEqual(r.dark, [], 'ลายขนดำโหมดมืดไม่เห็นของ');
   assert.deepStrictEqual(r.out, [], 'เสื้อยื่นนอกทรงแมว');
   assert.deepStrictEqual(r.paw, [], 'ชายเสื้อทับอุ้งเท้า (ท่านั่งและนั่งสัปหงกแถว 41 ลงไป · แอปใช้ doze แทน loaf ตั้งแต่ v86)');
-  assert.deepStrictEqual(r.eye, [], 'ของบนหัวบังตา (แว่นต้องเห็นตาในเลนส์)');
+  assert.deepStrictEqual(r.eye, [], 'ของบนหัวบังตา (แว่นต้องเห็นตาในเลนส์ · ท่าโชว์พุงตาห่างกว่าท่านั่ง เลนส์ตาม H.eyes)');
   assert.deepStrictEqual(r.edge, [], 'ของชนขอบภาพ 48 px (ถูกตัด)');
   assert.deepStrictEqual(p.errors, []);
 });
