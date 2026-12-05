@@ -252,7 +252,7 @@ function sitCat(o={}){
   eyes.forEach(e=>{if(!e.length)return;const xs=e.map(p=>p[0]),ys=e.map(p=>p[1]),y=Math.max(...ys)-.6,x0=Math.min(...xs)-1;put(f,x0,y,[[0,0],[1,0],[2,0],[3,0]],EYE)})}
  f.forEach(([x,y,c])=>{const s=Math.sin(th),cc=Math.cos(th),X=x+.5-hx,Y=y+.5-hyF;a.push([hx+X*cc-Y*s-.5,hyF+X*s+Y*cc-.5,c])});
  (o.fx||(()=>{}))(a,by);
- {const sy=hy+10.4,nA=[hx-8.6,sy-.4],nB=[hx+8.6,sy-.4];parts.push(...accWear(acc,{H:{T:(x,y)=>{const[u,v]=R(x,y);return[u-hx,v-hy]},sc:1},N:{a:nA,b:nB},B:{S:body.sdf,top:sy-1.4,bot:39.6+by,cx:24,view:'front',a:nA,b:nB,pack:[24,sy+1.4,29,10]}}))}
+ {const sy=hy+10.4,sb=32.9+by+sq*.8,nA=[hx-8.6,sy-.4],nB=[hx+8.6,sy-.4];parts.push(...accWear(acc,{H:{T:(x,y)=>{const[u,v]=R(x,y);return[u-hx,v-hy]},sc:1},N:{a:nA,b:nB},B:{S:body.sdf,top:sb-1.4,bot:39.6+by,cx:24,view:'front',a:nA,b:nB,pack:[24,sb+1.4,29,10]}}))} // เสื้อกับกระเป๋ายึดกับตัว (sb) ไม่เลื่อนตามหัวที่ก้ม/สัปหงก
  const lifted=Math.max(0,-by);return{parts,decals:a,shadow:[24,44.4,15-lifted*1.1,2.4-lifted*.15],ground:lifted?0:44}}
 // ท่าถูกหิ้วหนังคอ (v203 · เจ้าของเลือกแบบ ก รอบสอง 2026-12-04 ตามภาพตัวอย่าง "จับที่หนังคอ"): จุดจับที่หนังคอหลัง (HANG_X, HANG_Y) เยื้องขวาของหัว
 // คงสัดส่วนแมวในแอป: หัวเท่าท่านั่ง · ลำตัวกลมกว้างเกือบเท่าท่านั่ง หย่อนลงเล็กน้อยตามน้ำหนัก · แขนสั้นห้อยหน้าอก ข้อมืองอ · ขาหลังเป็นตอสั้นใต้สะโพกกลม · หางโค้งออกด้านหลัง
@@ -417,7 +417,8 @@ const sdPoly=(px,py,P)=>{let d=Infinity,s=1;for(let i=0,j=P.length-1;i<P.length;
 // ชิ้นของ: ไม่ชนขอบภาพ (ถูกตัดเรียบที่ระยะ 1.6 px จากขอบ แทนการล้นกรอบ) · ไม่ทิ้งเงาลงชิ้นข้างล่าง 2 แถว (ชายเสื้อไม่ทำให้อุ้งเท้าเข้ม)
 const EDGE=(f,x,y)=>Math.max(f,1.6-x,x-46.4,1.6-y,y-46.6);
 const AP=(z,sdf,ramp,o={})=>({z,ac:1,R:o.R||2,ground:false,cast:o.cast??false,shade:o.shade,skipUp:o.skipUp,sdf:(x,y)=>EDGE(sdf(x,y),x,y),ramp,mat:o.mat,contour:o.contour!==undefined?o.contour:RAMP[ramp][4]});
-const HP=(H,z,f,ramp,o={})=>AP(z,(x,y)=>{const[u,v]=H.T(x,y);return H.sc*f(u,v)},ramp,{...o,mat:o.mat&&((x,y)=>{const[u,v]=H.T(x,y);return o.mat(u,v)})});
+// ของบนหัว: z ที่ส่งมา 3.1–3.3 ลดลง .95 → 2.15–2.35 อยู่เหนือหัว (z 2) แต่หลังอุ้งเท้า ขา และของที่ถือไว้หน้าหัว (z 2.4–2.7)
+const HP=(H,z,f,ramp,o={})=>AP(z-.95,(x,y)=>{const[u,v]=H.T(x,y);return H.sc*f(u,v)},ramp,{...o,mat:o.mat&&((x,y)=>{const[u,v]=H.T(x,y);return o.mat(u,v)})});
 const flower=(u,v,cx,cy,r)=>{let d=Infinity;for(let i=0;i<5;i++){const q=i/5*Math.PI*2-Math.PI/2;d=Math.min(d,sdEll(u,v,cx+Math.cos(q)*r*1.3,cy+Math.sin(q)*r*1.3,r,r))}return d};
 const MAPLE=[[0,-4],[1.5,-1],[4,-2],[2.5,1],[3,3],[0,2],[-3,3],[-2.5,1],[-4,-2],[-1.5,-1]];
 const WEAR_HEAD={
@@ -427,11 +428,11 @@ const WEAR_HEAD={
   return[HP(H,3.2,dome,'acknit',{mat:u=>fr((u-c)/3+.5)<.34?'acknitD':'acknit'}),HP(H,3.25,rim,'acwhite'),HP(H,3.3,(u,v)=>sdEll(u,v,c,-17.4,2.4,2.2),'acwhite')]},
  sakura:H=>{const P=H.side?[[-2.6,-9.4,1.2],[-6.2,-7.2,.95]]:[[7,-8.6,1.2],[10.6,-5.8,.95]];
   return[HP(H,3.2,(u,v)=>Math.min(...P.map(([x,y,r])=>flower(u,v,x,y,r))),'acpink',{R:1.4,mat:(u,v)=>P.some(([x,y,r])=>Math.hypot(u-x,v-y)<r*.7)?'acyel':'acpink'})]},
- momiji:H=>{const[cx,cy]=H.side?[-5.6,-8.4]:[-8,-8.6];return[HP(H,3.2,(u,v)=>sdPoly(u,v,MAPLE.map(([x,y])=>[cx+x*.95,cy+y*.95]))-.15,'acmaple',{R:1.6})]},
+ momiji:H=>{const[cx,cy]=H.side?[-5.6,-8.4]:[-8,-8.6];return[HP(H,3.2,(u,v)=>sdPoly(u,v,MAPLE.map(([x,y])=>[cx+x*.95,cy+y*.95]))-.4,'acmaple',{R:1.6})]},
  kitsune:H=>{const[cx,cy]=H.side?[-7.6,-9.4]:[9.6,-10.6],face=(u,v)=>sdEll(u,v,cx,cy,4.8,4.4),ears=(u,v)=>Math.min(sdTri(u,v,[cx-4.4,cy-2],[cx-2.8,cy-7.2],[cx-.6,cy-3.6]),sdTri(u,v,[cx+.6,cy-3.6],[cx+2.8,cy-7.2],[cx+4.4,cy-2]));
-  return[HP(H,3.2,(u,v)=>smin(face(u,v),ears(u,v)-.2,1),'acwhite',{R:3,mat:(u,v)=>{if(ears(u,v)<-.5)return'acred';if(Math.abs(v-cy+.6)<.7&&Math.abs(Math.abs(u-cx)-2.1)<1.2)return'acred';if(Math.hypot(u-cx,v-cy-2.6)<.8)return'acblack';return'acwhite'}})]},
+  return[HP(H,3.2,(u,v)=>smin(face(u,v),ears(u,v)-.4,1),'acwhite',{R:3,mat:(u,v)=>{if(ears(u,v)<-.5)return'acred';if(Math.abs(v-cy+.6)<.7&&Math.abs(Math.abs(u-cx)-2.1)<1.2)return'acred';if(Math.hypot(u-cx,v-cy-2.6)<.8)return'acblack';return'acwhite'}})]},
  hachimaki:H=>{const band=(u,v)=>Math.max(sdEll(u,v,H.side?-.4:0,0,13,10.6),Math.abs(v+6.6)-1.5),tx=H.side?-12.6:-12.4;
-  return[HP(H,3.2,band,'acwhite',{R:1.6,mat:(u,v)=>Math.hypot(u-(H.side?6:0),v+6.6)<1.7?'acred':'acwhite'}),HP(H,3.15,(u,v)=>Math.min(sdCap(u,v,tx,-6.8,tx-4.2,-9.8,1,.8),sdCap(u,v,tx,-6.2,tx-3.8,-2.8,1,.8)),'acwhite',{R:1})]},
+  return[HP(H,3.2,band,'acwhite',{R:1.6,mat:(u,v)=>Math.hypot(u-(H.side?6:0),v+6.6)<1.7?'acred':'acwhite'}),HP(H,3.15,(u,v)=>Math.min(sdEll(u,v,tx+1,-6.5,1.9,1.5),sdCap(u,v,tx,-6.8,tx-4.2,-9.8,1,.8),sdCap(u,v,tx,-6.2,tx-3.8,-2.8,1,.8)),'acwhite',{R:1})]},
  megane:H=>{const L=H.side?[[5.5,1.8,3]]:[[-5.5,2,3.5],[5.5,2,3.5]];
   const f=(u,v)=>Math.min(...L.map(([x,y,r])=>Math.abs(Math.hypot(u-x,v-y)-r)-.55),H.side?sdCap(u,v,2.4,1.2,-4,-.4,.45,.45):Math.min(sdCap(u,v,-2,1.4,2,1.4,.45,.45),sdCap(u,v,-9,1.2,-12,0,.45,.45),sdCap(u,v,9,1.2,12,0,.45,.45)));
   return[HP(H,3.2,f,'acframe',{R:.8,shade:false,contour:false})]},
@@ -526,13 +527,13 @@ function sideCat(o){
   tl=tail([[tb,31.6+ty],[tb-4,29.4+ty],[tb-6.4+w(.2,0),24.6+ty],[tb-5.8+w(.6,.1),19.6+ty+w(.2,.15)],[tb-3.4+w(1.2,.22)+fl*2.4,16.6+ty+w(.5,.3)-fl*1.4]],2.1,1.15,-.5,{tip:.8})}
  const parts=[body,haunch,head,farEar,...legs,tl];
  const acc=o.acc||ACC;
- if(omaK(acc)){const sy=hy-sn*5.4-hs*.6;parts.push(...omaP(hx-6.4-sn*1.4,sy+6.6,hx+.4-sn*2,sy+8.8,omaK(acc)))}
  if(AH(acc,'scarf')){const fw=run?.6+[0,.4,.8,1.2,.8,.3][f]:walk?.5+.5*Math.sin(2*Math.PI*ph):0,fu=run?1:0; // ชายผ้าปลิวไปด้านหลังตอนวิ่ง
   const sy=hy-sn*5.4-hs*.6; // ดม: ผ้าพันคออยู่ที่คอระหว่างอกกับหัว ไม่ห้อยลงใต้พื้น
   parts.push({z:1.9,R:2.4,ground:false,sdf:(x,y)=>sdCap(x,y,hx-6.4-sn*1.4,sy+6.6,hx+.4-sn*2,sy+8.8,2.4,2.4),ramp:'scarf',contour:RAMP.scarf[4]},
    {z:1.95,R:2,ground:false,skipUp:true,sdf:(x,y)=>sdCap(x,y,hx-5-sn*1.6,sy+9,hx-8.4-fw-fu-bw*1.8-sn*1.6,sy+13.4-fu-bw*2.6-sn*2.4,1.9,1.5),ramp:'scarf',contour:RAMP.scarf[4]})}
  if(AH(acc,'bow'))parts.push(N==='R'?bowPart(hx-4.8-eb*.4,hy-6.6,-.39):back?bowPart(hx-7.4,hy-6.4,-.5,1.85,.85):bowPart(hx+4.6,hy-8,.55,1.85,.85)); // โบว์อยู่หูซ้ายของแมวเสมอ: หันซ้ายอยู่หูใกล้ หันขวาอยู่หูไกล
  {const sy=hy-sn*5.4-hs*.6,lp=(p,q)=>[p[0]+(q[0]-p[0])*sn,p[1]+(q[1]-p[1])*sn],bk2=o.bat?2.6:0,nA=lp([hx-6.4-bk2,sy+6.6-bk2*.6],[hx-13,hy-5.4]),nB=lp([hx+.4-bk2,sy+8.8-bk2*.6],[hx-10.4,hy+4.2]),bt=33.8+by+rb-bry,bk=bx-brx;
+  if(omaK(acc))parts.push(...omaP(...nA,...nB,omaK(acc)));
   parts.push(...accWear(acc,{H:{T:(x,y)=>[x-hx,y-hy],sc:1,side:1},N:{a:nA,b:nB},B:{S:bodyS,top:0,bot:39.4+by,cx:ccx+5,view:'side',pack:[bx+1.6,bt+1.4,11,8],
    cape:[[nA[0]-1.6,nA[1]-1.6],[nB[0]-.6,nB[1]+1],[bk+2.4,38.4+by+rb],[bk+1.4,bt+3.4]]}}))}
  const a=[];
