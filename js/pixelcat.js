@@ -99,7 +99,7 @@ function render(pose){
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H||top[Y][X]<0)continue;if(dy===1||dx===1)lit=true;else dark=true}
   if(lit||dark)out[y][x]=dark?INK:SOFT}
  const base=out.map(r=>r.slice());
- (pose.decals||[]).forEach(([x,y,c])=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;const dk=lumHex(base[y][x])<.09;
+ (pose.decals||[]).forEach(([x,y,c])=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;const dk=lumHex(base[y][x])<.09&&!(top[y][x]>=0&&parts[top[y][x]].ac); // ขนเข้ม: ตาเป็นเส้นสีอ่อน · บนของตกแต่ง (กรอบแว่น) ตาคงสีเดิม ไม่เป็นจุดสีอ่อน
   if(c===IRIS)c=CO.eye||(dk?LINE_L:EYE);else if(c===EYE&&dk)c=LINE_L;out[y][x]=c});
  return out}
 // ---------- หน้าตา ----------
@@ -252,7 +252,7 @@ function sitCat(o={}){
   eyes.forEach(e=>{if(!e.length)return;const xs=e.map(p=>p[0]),ys=e.map(p=>p[1]),y=Math.max(...ys)-.6,x0=Math.min(...xs)-1;put(f,x0,y,[[0,0],[1,0],[2,0],[3,0]],EYE)})}
  f.forEach(([x,y,c])=>{const s=Math.sin(th),cc=Math.cos(th),X=x+.5-hx,Y=y+.5-hyF;a.push([hx+X*cc-Y*s-.5,hyF+X*s+Y*cc-.5,c])});
  (o.fx||(()=>{}))(a,by);
- {const sy=hy+10.4,sb=32.9+by+sq*.8,nA=[hx-8.6,sy-.4],nB=[hx+8.6,sy-.4];parts.push(...accWear(acc,{H:{T:(x,y)=>{const[u,v]=R(x,y);return[u-hx,v-hy]},sc:1},N:{a:nA,b:nB},B:{S:body.sdf,top:sb-1.4,bot:39.6+by,cx:24,view:'front',a:nA,b:nB,pack:[24,sb+1.4,29,10]}}))} // เสื้อกับกระเป๋ายึดกับตัว (sb) ไม่เลื่อนตามหัวที่ก้ม/สัปหงก
+ {const sy=hy+10.4,sb=32.9+by+sq*.8,nA=[hx-8.6,sy-.4],nB=[hx+8.6,sy-.4];parts.push(...accWear(acc,{H:{T:(x,y)=>{const[u,v]=R(x,y);return[u-hx,v-hy]},sc:1,eyes:o.eyes},N:{a:nA,b:nB},B:{S:body.sdf,top:sb-1.4,bot:39.6+by,cx:24,view:'front',a:nA,b:nB,pack:[24,sb+1.4,29,10]}}))} // เสื้อกับกระเป๋ายึดกับตัว (sb) ไม่เลื่อนตามหัวที่ก้ม/สัปหงก
  const lifted=Math.max(0,-by);return{parts,decals:a,shadow:[24,44.4,15-lifted*1.1,2.4-lifted*.15],ground:lifted?0:44}}
 // ท่าถูกหิ้วหนังคอ (v203 · เจ้าของเลือกแบบ ก รอบสอง 2026-12-04 ตามภาพตัวอย่าง "จับที่หนังคอ"): จุดจับที่หนังคอหลัง (HANG_X, HANG_Y) เยื้องขวาของหัว
 // คงสัดส่วนแมวในแอป: หัวเท่าท่านั่ง · ลำตัวกลมกว้างเกือบเท่าท่านั่ง หย่อนลงเล็กน้อยตามน้ำหนัก · แขนสั้นห้อยหน้าอก ข้อมืองอ · ขาหลังเป็นตอสั้นใต้สะโพกกลม · หางโค้งออกด้านหลัง
@@ -297,7 +297,7 @@ Object.assign(POSES,{
   face:(a,hx,hy)=>{bean(a,17.6,hy+.4,4);bean(a,28.6,hy+.4,4)
    mouth(a,22,hy+4.6);blush(a,13,hy+3.4);blush(a,32,hy+3.4)}})},
  // คิด: เอียงหัวนิดๆ ตามองขึ้นขวา จุดความคิดโผล่ทีละจุด (ระหว่างรอคำตอบควิซ)
- think(f){const n=[1,2,3,3][f];return sitCat({tilt:.1,earL:0,earR:.12,
+ think(f){const n=[1,2,3,3][f];return sitCat({tilt:.1,earL:0,earR:.12,eyes:[[-5,1],[6,1]],
   tail:[[33,40.6],[39,41.6],[42,36.6],[41.4+(f%2)*.4,31.4]],
   face:(a,hx,hy)=>{bean(a,19,hy-1,4,true);bean(a,30,hy-1,4,true);a.push([24,hy+3.6,NOSE]);put(a,23.6,hy+4.8,[[0,0],[1,0]],EYE);blush(a,12.6,hy+3.6);blush(a,32.4,hy+3.6)},
   fx:(a)=>{for(let i=0;i<n;i++)put(a,[40,42.6,44.6][i],[15,11.4,7.6][i],[[1,0],[0,1],[1,1],[2,1],[1,2]],i===2&&f===3?GOLD:FX)}})}, // จุดความคิดทรงกลม 3×3
@@ -338,7 +338,7 @@ Object.assign(POSES,{
   face:(a,hx,hy)=>{bean(a,18,hy-.2,4,true);bean(a,29,hy-.2,4,true);a.push([24,hy+3.6,NOSE]);put(a,23.6,hy+4.8,[[0,0],[1,0]],EYE);blush(a,12.6,hy+3.6);blush(a,32.4,hy+3.6)},
   fx:(a)=>{put(a,38,4+bob,[[1,0],[2,0],[0,1],[3,1],[3,2],[2,3],[2,5]],GOLD)}})},
  // มองนก (ห้อง · v97): เงยหน้ามองหน้าต่างขวาบน ตาเม็ดถั่วเหลือบขึ้น หูตั้งไปหน้า ปากสั่นแกะๆ (เปิดปิดเล็กๆ) (chattering ตอนเห็นเหยื่อที่เอื้อมไม่ถึง) ปลายหางกระตุก
- birdwatch(f){const ch=f%2,tw=[0,1,0,-1][f];return sitCat({hy:-2.2,ear:-.15,
+ birdwatch(f){const ch=f%2,tw=[0,1,0,-1][f];return sitCat({hy:-2.2,ear:-.15,eyes:[[-5,1],[6,1]],
   tail:[[33,40.6],[39.4,42.2],[44.2,41.6],[47.2+tw*.4,39.6-tw*1.2]],
   face:(a,hx,hy)=>{bean(a,19,hy-1.2,4,true);bean(a,30,hy-1.2,4,true);a.push([24,hy+3.6,NOSE]); // ตาเม็ดถั่วแบบท่าอื่น เหลือบมองขึ้นขวา (เจ้าของบอกตากลมโตดูแปลก)
    if(ch)put(a,23,hy+4.8,[[0,0],[1,0],[2,0],[1,1]],EYE);else put(a,23.6,hy+4.8,[[0,0],[1,0]],EYE);blush(a,12.6,hy+3.6);blush(a,32.4,hy+3.6)}})},
@@ -433,8 +433,8 @@ const WEAR_HEAD={
   return[HP(H,3.2,(u,v)=>smin(face(u,v),ears(u,v)-.4,1),'acwhite',{R:3,mat:(u,v)=>{if(ears(u,v)<-.5)return'acred';if(Math.abs(v-cy+.6)<.7&&Math.abs(Math.abs(u-cx)-2.1)<1.2)return'acred';if(Math.hypot(u-cx,v-cy-2.6)<.8)return'acblack';return'acwhite'}})]},
  hachimaki:H=>{const band=(u,v)=>Math.max(sdEll(u,v,H.side?-.4:0,0,13,10.6),Math.abs(v+6.6)-1.5),tx=H.side?-12.6:-12.4;
   return[HP(H,3.2,band,'acwhite',{R:1.6,mat:(u,v)=>Math.hypot(u-(H.side?6:0),v+6.6)<1.7?'acred':'acwhite'}),HP(H,3.15,(u,v)=>Math.min(sdEll(u,v,tx+1,-6.5,1.9,1.5),sdCap(u,v,tx,-6.8,tx-4.2,-9.8,1,.8),sdCap(u,v,tx,-6.2,tx-3.8,-2.8,1,.8)),'acwhite',{R:1})]},
- megane:H=>{const L=H.side?[[5.5,1.8,3]]:(H.eyes||[[-5.5,2],[5.5,2]]).map(([x,y])=>[x,y,3.5]),[[lx,ly,r],[rx,ry]=[]]=L; // H.eyes = กลางตาของหน้าท่านั้น (ท่านอนตะแคงโชว์พุงใช้หน้าอิ่มใจที่ตาห่างกว่าท่านั่ง)
-  const f=(u,v)=>Math.min(...L.map(([x,y,r])=>Math.abs(Math.hypot(u-x,v-y)-r)-.55),H.side?sdCap(u,v,2.4,1.2,-4,-.4,.45,.45):Math.min(sdCap(u,v,lx+r,(ly+ry)/2-.6,rx-r,(ly+ry)/2-.6,.45,.45),sdCap(u,v,lx-r,ly-.8,-12,ly-2,.45,.45),sdCap(u,v,rx+r,ry-.8,12,ry-2,.45,.45)));
+ megane:H=>{const L=H.side?[[...(H.eyes?H.eyes[0]:[5.5,1.8]),3]]:(H.eyes||[[-5.5,2],[5.5,2]]).map(([x,y])=>[x,y,3.5]),[[lx,ly,r],[rx,ry]=[]]=L; // H.eyes = กลางตาของหน้าท่านั้น (ท่าโชว์พุงตาห่างกว่าท่านั่ง · ท่าเงยมองบน ก้มสัปหงก ยืดตัว ตา/ปากเลื่อนจากที่เดิม)
+  const f=(u,v)=>Math.min(...L.map(([x,y,r])=>Math.abs(Math.hypot(u-x,v-y)-r)-.55),H.side?sdCap(u,v,lx-3.1,ly-.6,lx-9.5,ly-2.2,.45,.45):Math.min(sdCap(u,v,lx+r,(ly+ry)/2-.6,rx-r,(ly+ry)/2-.6,.45,.45),sdCap(u,v,lx-r,ly-.8,-12,ly-2,.45,.45),sdCap(u,v,rx+r,ry-.8,12,ry-2,.45,.45)));
   return[HP(H,3.2,f,'acframe',{R:.8,shade:false,contour:false})]},
  hanakan:H=>{const C=['acpink','acyel','acwhite','acpink','acsky','acyel','acwhite','acpink'],F=C.map((_,i)=>H.side?[-9+i*2.2,-10.4+Math.abs(i-3.5)*.35]:[-10.5+i*3,-10.6+Math.abs(i-3.5)*.5]);
   const near=(u,v)=>{let b=0,d=Infinity;F.forEach(([x,y],i)=>{const e=Math.hypot(u-x,v-y);if(e<d){d=e;b=i}});return b};
@@ -534,7 +534,7 @@ function sideCat(o){
  if(AH(acc,'bow'))parts.push(N==='R'?bowPart(hx-4.8-eb*.4,hy-6.6,-.39):back?bowPart(hx-7.4,hy-6.4,-.5,1.85,.85):bowPart(hx+4.6,hy-8,.55,1.85,.85)); // โบว์อยู่หูซ้ายของแมวเสมอ: หันซ้ายอยู่หูใกล้ หันขวาอยู่หูไกล
  {const sy=hy-sn*5.4-hs*.6,lp=(p,q)=>[p[0]+(q[0]-p[0])*sn,p[1]+(q[1]-p[1])*sn],bk2=o.bat?2.6:0,nA=lp([hx-6.4-bk2,sy+6.6-bk2*.6],[hx-13,hy-5.4]),nB=lp([hx+.4-bk2,sy+8.8-bk2*.6],[hx-10.4,hy+4.2]),bt=33.8+by+rb-bry,bk=bx-brx;
   if(omaK(acc))parts.push(...omaP(...nA,...nB,omaK(acc)));
-  parts.push(...accWear(acc,{H:{T:(x,y)=>[x-hx,y-hy],sc:1,side:1},N:{a:nA,b:nB},B:{S:bodyS,top:0,bot:39.4+by,cx:ccx+5,view:'side',pack:[bx+1.6,bt+1.4,11,8],
+  parts.push(...accWear(acc,{H:{T:(x,y)=>[x-hx,y-hy],sc:1,side:1,eyes:o.eyes},N:{a:nA,b:nB},B:{S:bodyS,top:0,bot:39.4+by,cx:ccx+5,view:'side',pack:[bx+1.6,bt+1.4,11,8],
    cape:[[nA[0]-1.6,nA[1]-1.6],[nB[0]-.6,nB[1]+1],[bk+2.4,38.4+by+rb],[bk+1.4,bt+3.4]]}}))}
  const a=[];
  if(run||o.wide)put(a,hx+4.4,hyF-.4,[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[1,3]],IRIS),a.push([hx+4.4,hyF-.4,'#ffffff']); // ตาโตตื่นเต้น (วิ่ง ซุ่ม กระโจน)
@@ -656,14 +656,14 @@ Object.assign(POSES,{
 // หัวไม่เอียง (เอียงแล้วหน้าที่หมุนทำให้ปากเบี้ยวที่ขนาดพิกเซลนี้) · ตาเล็ก 3 px (ตาปรือเดิมกว้าง 4 px หนา 2 แถวดูใหญ่)
 const lid3=(a,x,y,o=1)=>{put(a,x,y,[[0,0],[1,0],[2,0]],EYE);if(o)put(a,x+1,y+1,[[0,0]],IRIS)},shut3=(a,x,y)=>put(a,x,y,[[0,0],[1,1],[2,0]],EYE);
 const DOZE=[{hy:0,e:1,ear:.04},{hy:.4,e:1,ear:.06},{hy:.9,e:0,ear:.09},{hy:1.4,e:-1,ear:.12,z:1},{hy:1.9,e:-1,ear:.15,z:2},{hy:2.2,e:-1,ear:.17,z:3},{hy:-.4,e:2,ear:0},{hy:0,e:1,ear:.03}];
-POSES.doze=f=>{const D=DOZE[f],sw=[0,.2,.4,.6,.8,.6,0,-.2][f];return sitCat({hy:D.hy,ear:D.ear,tailFront:true,
+POSES.doze=f=>{const D=DOZE[f],sw=[0,.2,.4,.6,.8,.6,0,-.2][f];return sitCat({hy:D.hy,ear:D.ear,tailFront:true,eyes:[[-5.5,1.2],[5.5,1.2]],
   tail:[[35.4,41],[37.4,42.6],[37.2,44.4],[34.6,45.5],[29.6,45.8],[24.6+sw*.3,45.4],[20.8+sw*.6,44.6-sw*.3]],tr0:2,tr1:1.25, // โผล่จากหลังสะโพกที่ระดับพื้น โค้งมนเป็นเส้นเดียว ไม่หักที่โคน
   face:(a,hx,y)=>{[17,28].forEach(x=>D.e===2?bean(a,x+.6,y+.4,3):D.e<0?shut3(a,x,y+1.6):lid3(a,x,y+1,D.e)); // สะดุ้ง = ตาเม็ดถั่วสั้น
    mouth(a,22,y+4.6);blush(a,13,y+3.4);blush(a,32,y+3.4)},
   fx:a=>{if(D.z)zz(a,38+(D.z>2?1:0),10-D.z*1.6,D.z>2)}})};
 // ยืดตัวโค้งคำนับ: จากท่ายืนหันข้าง ค่อยๆ ก้มอกลงแนบพื้น เหยียดขาหน้า สะโพกยก หลับตา (หาวไปด้วยตอนสุด) แล้วกลับมายืน · ต่อด้วยเดินได้เลย
 const STRETCH=[0,.55,1,1,.55,0];
-const stretchCat=(dir,f)=>{const b=STRETCH[f];return sideCat({dir,f:f+2,bow:b,shut:b>.9})}; // ส่ง dir ให้ sideCat เลือกช่องลายตามข้างจริง (หันซ้ายลายไม่สลับข้าง)
+const stretchCat=(dir,f)=>{const b=STRETCH[f];return sideCat({dir,f:f+2,bow:b,shut:b>.9,eyes:[[5.5,2.6]]})}; // ส่ง dir ให้ sideCat เลือกช่องลายตามข้างจริง (หันซ้ายลายไม่สลับข้าง)
 Object.assign(POSES,{stretchR:f=>stretchCat(1,f),stretchL:f=>stretchCat(-1,f)});
 // ยืดขาหลัง (v117 · ต่อจากโค้งคำนับ · รายงานข้อ 6): ตัวโน้มไปหน้า เหยียดขาหลังทีละข้างตรงไปด้านหลัง ปลายเท้าชี้ เห็นอุ้งเท้าชมพู หลับตาตอนยืดสุด หางยกเหยียด · ขาใกล้ก่อนแล้วขาไกล
 const HIND=[[.4,0],[.8,0],[1,0],[1,0],[.3,0],[.6,1],[1,1],[.4,1]];
