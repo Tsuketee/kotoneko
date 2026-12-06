@@ -121,6 +121,23 @@ test('ของตกแต่ง: ลายขนดำโหมดมืดเ
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ของตกแต่ง: แว่นตากลมทุกท่าทุกเฟรม ตา คิ้ว ปาก ที่อยู่บนกรอบคงสีเดิม (ไม่เป็นจุดสีอ่อน) · ท่าเงยมอง สัปหงก ยืดตัว โชว์พุง ตาและปากไม่อยู่บนกรอบ', async (b, base) => {
+  const p = await open(b, base);
+  const r = await p.evaluate(() => { const T = PixelCat._t, E = T.lib.EYE, out = { color: [], on: [] }, nf = k => T.DUR[k] ? T.DUR[k].length : 1;
+    for (const k of Object.keys(T.POSES)) for (let f = 0; f < nf(k); f++) { const g0 = T.frame(k, f, 'light', 'cream', 'none'), g = T.frame(k, f, 'light', 'cream', 'megane');
+      g0.forEach((row, y) => row.forEach((v, x) => { if (v === E && g[y][x] !== v) out.color.push([k, f, x, y].join()) })) }
+    // กรอบแว่น = พิกเซลที่แว่นเปลี่ยนเมื่อวาดแมวแบบไม่มีหน้า (ตัด decals ออก)
+    for (const k of ['think', 'birdwatch', 'doze', 'stretchR', 'stretchL', 'belly']) { const orig = T.POSES[k];
+      for (let f = 0; f < nf(k); f++) { const g0 = T.frame(k, f, 'light', 'cream', 'none'); let b0, b1;
+        T.POSES[k] = ff => ({ ...orig(ff), decals: [] });
+        try { b0 = T.frame(k, f, 'light', 'cream', 'none', 'noface'); b1 = T.frame(k, f, 'light', 'cream', 'megane', 'noface') } finally { T.POSES[k] = orig }
+        g0.forEach((row, y) => row.forEach((v, x) => { if (v === E && v !== b0[y][x] && b1[y][x] !== b0[y][x]) out.on.push([k, f, x, y].join()) })) } }
+    return out });
+  assert.deepStrictEqual(r.color, [], 'ตา/คิ้ว/ปากบนกรอบแว่นเปลี่ยนเป็นสีอ่อน (สีอ่อนใช้เฉพาะบนขนเข้ม)');
+  assert.deepStrictEqual(r.on, [], 'ตาหรือปากอยู่บนกรอบแว่น (เลนส์ตาม H.eyes ของท่านั้น)');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ของตกแต่ง: คลังสะสมเป็นไอคอนพิกเซลเฉพาะชิ้นของ ไม่มีแมว · ไอคอนไม่ซ้ำกัน · ของที่ยังไม่มีบอกวิธีได้', async (b, base) => {
   const p = await open(b, base, { meta: { kbl: [['test:seed', 0, 1, 'ทดสอบ'], ['buy:acc:straw', 0, 1, 'ทดสอบ'], ['buy:acc:suzu', 0, 1, 'ทดสอบ']] } });
   await p.evaluate(() => goCol()); await p.getByTestId('col-acc:straw').waitFor();

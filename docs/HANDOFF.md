@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-05 (main = v205 หลัง PR #52 · branch `claude/hopeful-johnson-h8crde` = v206 ของตกแต่งแมว 26 ชิ้น + แว่นท่าโชว์พุง · เปิด PR เข้า main แล้ว)
+# ส่งต่องาน · ถึง 2026-12-05 (main = v206 หลัง PR #53 · branch `claude/hopeful-johnson-h8crde` = v207 แว่นอีก 10 ท่า)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -8,10 +8,14 @@
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
 
+## ทำแล้ว session 2026-12-05 ต่อ (`hopeful-johnson` · หลัง PR #53 merge) · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main
+- v207 แว่นอีก 10 ท่า (เจ้าของสั่ง): ตา/คิ้ว/ปากบนกรอบคงสีเดิม (เดิมเป็นจุดสีอ่อน) · เลื่อนเลนส์ think birdwatch doze stretchR/L ตาม `eyes` ของท่า · เทียบ 12,096 เฟรม (ทุกท่า × ทุกเฟรม × 24 ชุดของ × 2 โหมด) เปลี่ยนเฉพาะภาพที่ใส่แว่นใน 10 ท่านี้ · test `e2e.js "แว่นตากลมทุกท่า"` ล้มกับโค้ดเดิมทั้งสองข้อตรวจ · รายละเอียดใน `docs/PET_PIXEL.md`
+- **งานถัดไป**: เจ้าของดูของบนแมวจริงแล้วบอกชิ้นที่อยากแก้ · คิ้วท่าเศร้ากลืนกับกรอบแว่น (ถ้าเจ้าของอยากเห็นคิ้ว ต้องออกแบบหน้าท่าเศร้าตอนใส่แว่นใหม่)
+
 ## ทำแล้ว session 2026-12-05 (`hopeful-johnson`) · branch `claude/hopeful-johnson-h8crde` (ต่อจาก `7636354` ของ `inspiring-johnson`)
 - ย้ายมาจาก session `inspiring-johnson` เพราะ session นั้นถูกจำกัดหน้าต่างบริบทที่ 400K (ระบบทดลองฝั่งเซิร์ฟเวอร์ ไม่ใช่การตั้งค่าใน repo) · CI รอบ push ของ `7636354` ผ่าน
 - แว่นท่าโชว์พุง (belly) ตรงตา (เจ้าของสั่ง): `megane` รับกลางตาจาก `H.eyes` · ท่าอื่นภาพเหมือนเดิมทุกเฟรม (เทียบ 2,864 เฟรม 2 โหมด 4 ชุดของ) · test `e2e.js "ไม่บังตา"` ล้มกับโค้ดเดิม ผ่านกับโค้ดใหม่
-- เปิด PR v206 เข้า main จาก branch นี้ (เจ้าของสั่ง) · **งานถัดไป**: ดู CI รอบ PR · เจ้าของดูของบนแมวจริงแล้วบอกชิ้นที่อยากแก้ · ท่าอื่นที่แว่นแตะพิกเซลตา (think read happy sad birdwatch bask lash doze stretch) ยังไม่ได้ตรวจว่าตั้งใจหรือไม่ (เช่น คิ้ว น้ำตา)
+- เปิด PR v206 เข้า main จาก branch นี้ (เจ้าของสั่ง) · **งานถัดไป**: ดู CI รอบ PR · เจ้าของดูของบนแมวจริงแล้วบอกชิ้นที่อยากแก้ 
 
 ## ทำแล้ว session 2026-12-05 (`inspiring-johnson` ต่อ) · branch `claude/inspiring-johnson-q9p4rf` (เริ่มใหม่จาก main หลัง PR #52 merge)
 | เวอร์ชัน | งาน |
