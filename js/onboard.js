@@ -7,7 +7,7 @@ let ob=0,obl=[],tp={};
 function obn(v){obl.push([OBQ[ob],v]);if(ob===0)tp.sp=Math.max(0,SPC.findIndex(s=>v.startsWith(s[0])));if(ob===1)tp.name=v;if(ob===2)tp.owner=v===OBSKIP?'':v;if(ob===3)tp.lv=v;if(ob===4)tp.goal=v;
  if(ob===5){M.goal=goalOk(parseInt(v))||M.goal;const{owner,...pt}=tp;M.pet={...pt,energy:0,bond:0,d:null,trait:Math.floor(Math.random()*TR.length),rv:dstr(new Date())};if(owner||!(M.me&&M.me.name))M.me={...(M.me||{}),name:owner||''};saveM();obl=[];ob=0;tab='home';return render()}ob++;render()}
 const OBSKIP='ขอข้ามไปก่อนนะ';
-function obt(){const v=document.getElementById('nm').value.replace(/[<>&"']/g,'').trim();if(v)obn(v)}
+function obt(){const v=cleanName(document.getElementById('nm').value);if(v)obn(v)}
 function obHtml(){let h='<h1>ยินดีต้อนรับ</h1><div class="st">ตั้งค่าครั้งแรก ใช้เวลาไม่ถึงนาที</div>';
  obl.forEach(([q,a])=>{h+=`<div class="pzb">${q}</div><div class="pzb me">${a}</div>`});
  h+=`<div class="pzb">${SPC[tp.sp||0][0]} ${OBQ[ob]}</div>`;

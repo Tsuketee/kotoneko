@@ -18,6 +18,8 @@ const API_LAYER = ['js/cloud.js'];
 const NO_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(name => ({ name, message: 'เข้าถึงที่เก็บข้อมูลได้เฉพาะไฟล์ชั้นเก็บข้อมูล (' + STORAGE_LAYER.join(' ') + ') ให้เรียกผ่าน readJSON/writeJSON/readStr/writeStr ใน js/level.js' }));
 const NO_NET = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map(name => ({ name, message: 'เรียกเน็ตได้เฉพาะชั้น API (' + API_LAYER.join(' ') + ')' }));
 const NO_DOM = ['document', 'window', 'navigator', 'location'].map(name => ({ name, message: 'ไฟล์ข้อมูล (js/data) ต้องเป็นข้อมูลล้วน ไม่แตะหน้าจอหรือเบราว์เซอร์' }));
+// ตัวล้างชื่อมีตัวเดียวคือ cleanName ใน js/core.js (test: e2e.js "ล้างชื่อด้วย cleanName")
+const NO_NAME_REGEX = f => f === 'js/core.js' ? [] : [{ selector: "Literal[regex.pattern=\"[<>&\\\"']\"]", message: 'ล้างชื่อด้วย cleanName() ใน js/core.js แทนการเขียน regex ใหม่' }];
 const NO_WINDOW_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(property => ({ object: 'window', property, message: NO_STORAGE[0].message }));
 
 // ไฟล์ของแอปตามลำดับใน index.html และชื่อระดับบนสุดที่แต่ละไฟล์ประกาศ (const/function = readonly · let/var = writable)
@@ -55,6 +57,7 @@ export default tseslint.config(
         ...(STORAGE_LAYER.includes(f) ? [] : NO_STORAGE),
         ...(API_LAYER.includes(f) ? [] : NO_NET)])],
       'no-restricted-properties': ['error', ...(STORAGE_LAYER.includes(f) ? [] : NO_WINDOW_STORAGE)],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f)],
     },
   })),
   // ไฟล์ใน js/ ที่ยังไม่อยู่ใน index.html (เช่นไฟล์ใหม่) ใช้กฎเดียวกับแอป เห็นชื่อ global ของทุกไฟล์ และห้ามแตะที่เก็บข้อมูล/เน็ตเหมือนไฟล์ทั่วไป
@@ -69,6 +72,7 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-restricted-globals': ['error', ...NO_STORAGE, ...NO_NET],
       'no-restricted-properties': ['error', ...NO_WINDOW_STORAGE],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX('')],
     },
   },
   {

@@ -174,3 +174,19 @@ test('โครงสร้าง: ทุก class ใน css/style.css มี H
   // ตัวตรวจต้องจับได้จริง: class ที่ไม่มีใครใช้ · ไม่นับคำใน comment/url() · ชื่อที่ประกอบด้วยคำนำหน้า + ${…} หรือ ' + นับว่ามีที่ใช้
   assert.deepStrictEqual(unusedCssClasses('/* .qqc */.qqa,.qqb .qqz{x:1}@font-face{src:url(a.woff2)}.qqd-on{} .qqe-x{}', ['<b class="qqa qqb">', '`qqd-${m}`', "'qqe-' + k"]), ['qqz']);
 });
+
+test('ความปลอดภัย: ล้างชื่อด้วย cleanName ใน js/core.js ตัวเดียว · ตั้งค่าครั้งแรกกับแก้ชื่อได้ผลเท่ากัน', async (b, base) => {
+  const others = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && f !== 'core.js' && fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').includes(`/[<>&"']/`));
+  assert.deepStrictEqual(others, [], 'ตัวล้างชื่อต้องมีตัวเดียวคือ cleanName ใน js/core.js');
+  const raw = ' ม<a>"&\'ะลิ'; // ไม่เกิน maxlength ของช่องชื่อ (12)
+  const p = await fresh(b, base, { seed: false });
+  assert.deepStrictEqual(await p.evaluate(() => [cleanName('  ม<a>"&\'ะลิ  '), cleanName(null), cleanName(undefined), cleanName(' <b>เจ้าเหมียวตัวใหญ่</b> ', 5)]), ['มaะลิ', '', '', 'bเจ้า']);
+  await p.evaluate(r => { obn('🐱 แมว'); document.getElementById('nm').value = r; obt(); }, raw);
+  await p.evaluate(r => { document.getElementById('nm').value = r; obt(); obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); }, raw);
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, M.me.name]), ['มaะลิ', 'มaะลิ']);
+  await p.evaluate(() => { M.pet.name = 'ทดสอบ'; M.me.name = ''; saveM(); goProf(); });
+  await p.locator('.ida[aria-label="แก้ชื่อ"]').click();
+  await p.fill('#pfnm', raw); await p.fill('#pfow', raw); await p.locator('.cov button:text-is("บันทึก")').click();
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, M.me.name]), ['มaะลิ', 'มaะลิ']);
+  assert.deepStrictEqual(p.errors, []);
+});

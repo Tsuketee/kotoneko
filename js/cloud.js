@@ -50,7 +50,7 @@ async function cloudOAuthBack() {
     toast('เข้าสู่ระบบแล้วค่ะ'); render();
     const r = await cloudSync(true, { loud: true });
     if (r === 'empty' && cloudOb) { cloudOb = false; toast('ยังไม่มีข้อมูลบนคลาวด์ เริ่มตั้งค่าใหม่ได้เลยค่ะ') }
-    const um = (j.user && j.user.user_metadata) || {}, nm = String(um.full_name || um.name || '').replace(/[<>&"']/g, '').trim().slice(0, 20);
+    const um = (j.user && j.user.user_metadata) || {}, nm = cleanName(um.full_name || um.name, 20);
     if (nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
   } catch (e) { CU.busy = false; toast('เข้าสู่ระบบไม่สำเร็จ: ' + esc(e.message)); render() }
   return true;

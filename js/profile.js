@@ -79,11 +79,10 @@ function dressSet(s,k){const p=M.pet;p.acc=s==='all'?'none':k?accWith(p.acc,k):a
 function dressSync(o){o=o||document.querySelector('.shov');if(!o)return;const W=accList(M.pet.acc),c=o.querySelector('.acccat');
  o.querySelectorAll('.accch').forEach(b=>{const on=b.dataset.k?W.includes(b.dataset.k):!W.some(k=>accSlot(k)===b.dataset.s);b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)});
  if(c){c.dataset.acc=M.pet.acc||'none';shDraw(o)}}
-// แก้ชื่อสัตว์เลี้ยง (ปุ่มดินสอบนบัตร) · ตัดอักขระ HTML แบบเดียวกับตอนตั้งชื่อครั้งแรก (obt() ใน js/pet.js)
+// แก้ชื่อสัตว์เลี้ยง (ปุ่มดินสอบนบัตร) · ล้างชื่อด้วย cleanName
 function pfEdit(){if(document.querySelector('.cov'))return;const o=document.createElement('div'),f='width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:16px';o.className='cov';
  o.innerHTML=`<div class="cdl" role="dialog" aria-modal="true"><h2 style="margin-top:0">แก้ไขชื่อ</h2><label class="pfl2">ชื่อ${SPC[M.pet.sp||0][1]}<input id="pfnm" maxlength="12" value="${M.pet.name}" style="${f}"></label><label class="pfl2">ชื่อของเธอ (เจ้าของ)<input id="pfow" maxlength="20" value="${esc(M.me&&M.me.name)}" placeholder="ใส่ชื่อเล่นก็ได้" style="${f}"></label><div class="btns" style="margin-top:12px"><button class="sec" data-x="1">ยกเลิก</button><button class="g" data-s="1">บันทึก</button></div></div>`;
- const cl=v=>v.replace(/[<>&"']/g,'').trim();
- const ok=()=>{const v=cl(o.querySelector('#pfnm').value),w=cl(o.querySelector('#pfow').value);if(!v)return;const ch=v!==M.pet.name;M.pet.name=v;M.me={...(M.me||{}),name:w};saveM();o.remove();render();toast(icx('paw',16)+(ch?' ต่อไปนี้เรียกว่า'+v+'นะ':' บันทึกแล้ว'+(w?' ยินดีที่ได้รู้จักนะ '+w:'')))};
+ const ok=()=>{const v=cleanName(o.querySelector('#pfnm').value),w=cleanName(o.querySelector('#pfow').value);if(!v)return;const ch=v!==M.pet.name;M.pet.name=v;M.me={...(M.me||{}),name:w};saveM();o.remove();render();toast(icx('paw',16)+(ch?' ต่อไปนี้เรียกว่า'+v+'นะ':' บันทึกแล้ว'+(w?' ยินดีที่ได้รู้จักนะ '+w:'')))};
  o.onclick=e=>{const b=e.target.closest('button');if(e.target===o||(b&&b.dataset.x))return o.remove();if(b&&b.dataset.s)ok()};
  o.querySelectorAll('input').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')ok()});document.body.appendChild(o);o.querySelector('#pfnm').focus()}
 // แชร์บัตร (ตอนนี้เป็นข้อความ ยังไม่มีภาพบัตร) · ไม่มี Web Share ให้คัดลอกแทน

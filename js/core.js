@@ -8,6 +8,8 @@ let S=load(),st=[],tool='pen',esz=14,ep=null,wi=0,ci=0,guide=2,cat='ทั้ง
 document.onselectstart=e=>e.preventDefault();const MK='kn_meta';let M=readJSON(MK,{});M.goal=M.goal||20;M.days=M.days||{};
 // แปลงข้อความเป็น HTML ที่ปลอดภัย: ตัวเดียวทั้งแอป (null/undefined = ว่าง)
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// ล้างชื่อที่ผู้ใช้พิมพ์หรือได้จากบัญชี: ตัดอักขระ HTML <>&"' และช่องว่างหัวท้าย · max = ยาวสุด (ไม่ส่ง = ไม่ตัด) · ตัวเดียวทั้งแอป
+const cleanName=(v,max)=>{const s=String(v==null?'':v).replace(/[<>&"']/g,'').trim();return max?s.slice(0,max):s};
 const dstr=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 function saveM(){writeJSON(MK,M)}
 // ข้อความเด้ง: ถ้ามีหลายข้อความพร้อมกันให้ต่อคิวทีละอัน (ข้อความเดี่ยวแสดงทันทีเหมือนเดิม)
