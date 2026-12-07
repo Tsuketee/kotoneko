@@ -269,7 +269,7 @@
 | 17 | ✅ `town.js` เหลือแค่แผนที่ `TownMap` · `placeAsk()` ย้ายไป `js/place.js` · v185 · `style.css` ไม่แยก (เจ้าของยืนยัน · ใช้ร่วมกับ about/privacy/terms · ลำดับกฎ CSS ผูกกันทั้งไฟล์) | กลาง |
 
 ## ข้อควรระวังที่เจอใน session นี้
-- **ข้อมูล (`js/data/`)**: ห้ามแก้เพื่อให้ validate:data ผ่าน และห้ามแต่งคำอ่าน/ความหมาย/คำแปลเอง ต้องถามเจ้าของทุกครั้ง · ร่างใส่ไฟล์แยกให้ตรวจก่อน (แบบ `docs/dialogue-translations-draft.md`)
+- **ข้อมูล (`js/data/`)**: ห้ามแก้เพื่อให้ validate:data ผ่าน และห้ามแต่งคำอ่าน/ความหมาย/คำแปลเอง ต้องถามเจ้าของทุกครั้ง · ร่างใส่ไฟล์แยกให้ตรวจก่อน (แบบ `docs/dialogue-translations-draft.md` เดิม · ดูได้จาก git `f622043^`)
 - zod ไม่รันกฎระดับทั้งระเบียน (`superRefine`) ถ้าช่องอื่นผิดอยู่ → กฎคันจิเกินชุดจึงแยกเป็น `VocabLevel`
 - Node 22 อ่าน `.ts` แบบตัด type อย่างเดียว ห้ามใช้ parameter property (`constructor(readonly x)`) · `tests/payment.mjs` จะล้ม
 - ESLint ไม่มี formatter `unix` ในตัวแล้ว (grep ผลจะว่างเงียบ) ใช้ `--format json` หรือค่าเริ่มต้น

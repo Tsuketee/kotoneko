@@ -36,7 +36,7 @@ function report(text) {
   const body = lines.length > MAX_LINES ? lines.slice(0, MAX_LINES).concat(`… อีก ${lines.length - MAX_LINES} บรรทัด (รัน npx eslint ${rel} ดูทั้งหมด)`).join('\n') : text;
   process.stdout.write(JSON.stringify({
     decision: 'block',
-    reason: `ไฟล์ที่เพิ่งแก้ยังผิดกฎตรวจอัตโนมัติ แก้ให้ผ่านก่อนทำต่อ (แผนแก้ของโค้ดเดิมอยู่ใน docs/LINT_PLAN.md):\n${body}`,
+    reason: `ไฟล์ที่เพิ่งแก้ยังผิดกฎตรวจอัตโนมัติ แก้ให้ผ่านก่อนทำต่อ:\n${body}`,
   }));
   process.exit(0);
 }
