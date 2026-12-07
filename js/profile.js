@@ -1,5 +1,5 @@
 // แท็บโปรไฟล์ (tab='me'): หน้าแรกของแท็บคือเมนู (v123 เจ้าของขอสลับ 2026-11-22 · เดิมเป็นบัตร) กด "ดูโปรไฟล์" ไปบัตรโปรไฟล์สัตว์เลี้ยง + คลังสะสม · เมนูมีรายการ (บัญชีและซิงก์ สำรองข้อมูล เครดิต นโยบาย เวอร์ชัน)
-// v76 ตามตัวอย่างที่เจ้าของส่งมา 2026-11-19 · meView: card | menu | acct | backup | credits · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
+// v76 ตามตัวอย่างที่เจ้าของส่งมา 2026-11-19 · meView: card | menu | acct | backup | credits | sound · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
 // อายุนับจาก M.pet.rv (สัตว์เลี้ยงรุ่นเก่าที่ไม่มี rv ใช้วันแรกที่มีใน M.days) · ความสนิทและร่าง · นิสัย · การ์ดสตรีค · คลังสะสม (เหรียญ ลายขน เครื่องประดับ)
 // ลายขนและเครื่องประดับ: สั่งที่ร้านออนไลน์ (js/netshop.js) ได้ของตอนเปิดกล่องพัสดุ แล้วมาใส่ที่นี่ (colWear) · ของที่มีคำนวณจากสมุดโคบัง (js/koban.js kbOwns)
 let meView='menu';
@@ -99,11 +99,22 @@ function menuHtml(){const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!window.Pi
 <div class="mnqs">${on?tile('cloud','ซิงก์ข้อมูล',"goMe('acct')"):tile('download','สำรองข้อมูล',"goMe('backup')")}${tile('gift','ร้านค้า',"goTab('shop')")}${tile('medal','คลังสะสม','goCol()')}</div>
 <h2>บัญชีและข้อมูล</h2><div class="mng">${on?mnRow('user','บัญชีและซิงก์',"goMe('acct')",inn?esc(CS.email):'ยังไม่เข้าสู่ระบบ'):''}${mnRow('download','สำรองข้อมูล',"goMe('backup')")}${mnRow('book','ระดับที่เรียน',"goTab('learn')",LEVELS[LV].n)}${mnRow('flame','เป้าหมายต่อวัน','setGoal()',M.goal+' ข้อ')}</div>
 <h2>การแสดงผล</h2><div class="mng"><div class="mnr mnth"><span class="mni">${icx('moon',22)}</span><span class="mnt">ธีม</span><span class="seg2" role="group" aria-label="ธีม">${Object.entries(THN).map(([k,t])=>`<button aria-pressed="${thGet()===k}" onclick="thSet('${k}')">${t}</button>`).join('')}</span></div></div>
+<h2>เสียง</h2><div class="mng">${mnRow('vol','เพลงและเสียงอ่าน',"goMe('sound')",sndOn()?'เพลงเปิด':'เพลงปิด')}</div>
 <h2>ช่วยเหลือและข้อมูล</h2><div class="mng">${mnRow('info','แนะนำแอป','about.html')}${mnRow('sparkle','ลิขสิทธิ์และเครดิต',"goMe('credits')")}${mnRow('shield','นโยบายความเป็นส่วนตัว','privacy.html')}${mnRow('doc','ข้อกำหนดการใช้งาน','terms.html')}</div>
 <div class="mnv" id="mnv"></div>${inn?`<button class="mno" onclick="cloudLogout()">${icx('logout',20)} ออกจากระบบ</button>`:''}`}
 // เวอร์ชันอ่านจากชื่อแคชของ service worker (ไม่ต้องจำเลขไว้สองที่) · ไม่มี service worker ก็ไม่แสดง
 function mnVer(){try{if(!window.caches)return;caches.keys().then(k=>{const v=(k.find(x=>/^kotoneko-v\d+$/.test(x))||'').slice(9),e=document.getElementById('mnv');if(v&&e)e.textContent='เวอร์ชัน '+v}).catch(()=>{})}catch(err){console.warn('อ่านเลขเวอร์ชันจากแคชไม่ได้',err)}}
+// หน้า "เพลงและเสียงอ่าน" (v208 · เจ้าของเลือก 2026-12-07 · ตัวเล่นและค่าตั้งอยู่ js/sound.js)
+function soundHtml(){const on=sndOn(),r=sndRate(),vs=sndVoices(),cur=sndVoice(),best=vs.length?Math.max(...vs.map(v=>sndQ(v)[0])):-9;
+ const seg=(lab,items)=>`<span class="seg2" role="group" aria-label="${lab}">${items.map(([id,t,pr,go])=>`<button data-testid="${id}" aria-pressed="${pr}" onclick="${go}">${t}</button>`).join('')}</span>`;
+ return `<div class="mng"><div class="mnr mnth"><span class="mni">${icx('vol',22)}</span><span class="mnt">เพลงพื้นหลัง</span>${seg('เพลงพื้นหลัง',[['snd-bgm-off','ปิด',!on,'sndSet(false)'],['snd-bgm-on','เปิด',on,'sndSet(true)']])}</div>
+<label class="mnr mnth"><span class="mnt">ระดับเพลง</span><input class="mnrg" type="range" min="0" max="1" step="0.05" value="${sndVol()}" data-testid="snd-vol" aria-label="ระดับเพลง" oninput="sndSetVol(+this.value)"></label></div>
+<div class="st" style="margin:8px 4px 0">เพลงเปลี่ยนตามที่ที่${esc(M.pet.name)}อยู่ · ตอนเรียนและตอนอ่านออกเสียงเพลงเบาลง</div>
+<h2>เสียงอ่านภาษาญี่ปุ่น</h2><div class="mng"><div class="mnr mnth"><span class="mnt">ความเร็ว</span>${seg('ความเร็วเสียงอ่าน',SND_RATES.map(([v,t])=>['snd-rate-'+v,t,v===r,`sndSetRate(${v})`]))}</div>
+${vs.map(v=>{const q=sndQ(v)[1];return `<button class="mnr" data-testid="snd-voice" data-v="${esc(v.voiceURI)}" aria-pressed="${v===cur}" onclick="sndSetVoice(this.dataset.v)"><span class="mni">${v===cur?icx('check',20):icx('vol',20)}</span><span class="mnt">${esc(v.name)}</span>${q?`<span class="mnx">${q}</span>`:''}</button>`}).join('')}
+<button class="mnr" data-testid="snd-test" onclick="speak('おはようございます')"><span class="mni">${icx('vol',20)}</span><span class="mnt">ทดลองฟัง</span><span class="mnx">おはようございます</span></button></div>
+${best<3?`<div class="st" data-testid="snd-hint" style="margin:8px 4px 0">${vs.length?'เสียงที่เครื่องนี้มีเป็นแบบธรรมดา':'เครื่องนี้ยังไม่มีเสียงภาษาญี่ปุ่น'} ดาวน์โหลดเสียงที่ชัดกว่าได้ฟรี: การตั้งค่า › การช่วยการเข้าถึง › เนื้อหาที่พูด › เสียง › ญี่ปุ่น › O-ren หรือ Kyoko (คุณภาพสูง) แล้วเปิดหน้านี้ใหม่</div>`:''}`}
 function meHtml(){if(meView==='menu')return menuHtml();if(meView==='card')return profHtml();
- const T={acct:'บัญชีและซิงก์',backup:'สำรองข้อมูล',credits:'ลิขสิทธิ์และเครดิต'},b={acct:()=>cloudHtml().replace(/^<h2>[^<]*<\/h2>/,'')||'<div class="st">ยังไม่ได้ตั้งค่าการซิงก์</div>',backup:backupHtml,credits:()=>creditsHtml().replace(/^<h2>[^<]*<\/h2>/,'').replace('<details class="card" id="credits"','<details open class="card" id="credits"')}[meView];
+ const T={acct:'บัญชีและซิงก์',backup:'สำรองข้อมูล',credits:'ลิขสิทธิ์และเครดิต',sound:'เพลงและเสียงอ่าน'},b={sound:soundHtml,acct:()=>cloudHtml().replace(/^<h2>[^<]*<\/h2>/,'')||'<div class="st">ยังไม่ได้ตั้งค่าการซิงก์</div>',backup:backupHtml,credits:()=>creditsHtml().replace(/^<h2>[^<]*<\/h2>/,'').replace('<details class="card" id="credits"','<details open class="card" id="credits"')}[meView];
  if(!b){meView='card';return profHtml()}
  return `<div class="top"><button class="bk" onclick="goMe('menu')" aria-label="กลับเมนู">‹</button><b>${T[meView]}</b></div>${b()}`}
