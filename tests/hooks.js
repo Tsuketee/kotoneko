@@ -195,6 +195,21 @@ test('ก่อนจบ session: แก้ docs/HANDOFF.md แต่ไม่�
   fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n'); fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบสาม\n');
   assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
 });
+test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
+  fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
+  hook('session-base.js', { source: 'startup' }); turnStart('จบ session'); check(true);
+  const b0 = fs.readFileSync(path.join(tmp, BASE), 'utf8');
+  fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน สรุปแล้ว\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว | 2 |\n');
+  hook('session-base.js', { source: 'resume' });
+  assert.strictEqual(fs.readFileSync(path.join(tmp, BASE), 'utf8'), b0, 'resume ต้องไม่ทับจุดเริ่ม session เดิม');
+  fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน จัดเอกสารต่อ\n');
+  assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null, 'สรุป corrections-log ไปแล้วใน session นี้ ไม่ต้องขอซ้ำ');
+  hook('session-base.js', { source: 'startup' });
+  assert.notStrictEqual(fs.readFileSync(path.join(tmp, BASE), 'utf8'), b0, 'startup ต้องจำใหม่');
+  fs.rmSync(path.join(tmp, BASE));
+  hook('session-base.js', { source: 'resume' });
+  assert(fs.existsSync(path.join(tmp, BASE)), 'resume บนเครื่องที่ยังไม่มีไฟล์ต้องจำใหม่');
+});
 test('skill session-wrapup มีครบ 4 ขั้นที่เจ้าของสั่งท้าย session (corrections-log · กฎอัตโนมัติ · SKILL · CLAUDE.md) และรออนุมัติก่อนแก้', () => {
   const sk = fs.readFileSync(path.join(ROOT, '.claude/skills/session-wrapup/SKILL.md'), 'utf8');
   for (const w of ['corrections-log', '3 ครั้ง', 'SKILL.md', 'CLAUDE.md', 'อนุมัติ']) assert(sk.includes(w), 'SKILL.md ต้องมี ' + w);
