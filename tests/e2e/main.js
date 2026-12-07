@@ -395,7 +395,9 @@ test('ที่เก็บข้อมูลในเครื่องเข�
   await p.evaluate(() => { window.__toasts = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.dataset && n.dataset.testid === 'toast') window.__toasts.push(n.textContent) }))).observe(document.body, { childList: true }); });
   const shown = async s => { await p.waitForFunction(() => Date.now() > toastFree, null, { timeout: 15000 }); return p.evaluate(s => window.__toasts.filter(m => m.includes(s)).length, s) };
   // ปุ่มฟังเสียง: เบราว์เซอร์เล่นไม่ได้ → แจ้ง ไม่เงียบ
+  // speak รอรายชื่อเสียงไม่เกิน 0.6 วิ (Safari โหลดช้า · js/sound.js) ข้อความจึงขึ้นหลังจากนั้น
   await p.evaluate(() => { speechSynthesis.speak = () => { throw new Error('ทดสอบ: เล่นไม่ได้') }; speak('ねこ'); });
+  await p.waitForFunction(() => window.__toasts.some(m => m.includes('เล่นเสียงไม่ได้ค่ะ')), null, { timeout: 5000 });
   assert.strictEqual(await shown('เล่นเสียงไม่ได้ค่ะ'), 1);
   // เขียนไม่ได้: บันทึกหลายครั้งแจ้งแค่ครั้งเดียว แอปยังทำงานต่อด้วยข้อมูลในหน่วยความจำ
   await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('ทดสอบ: เต็ม', 'QuotaExceededError') }; M.goal = 30; saveM(); save(); saveM(); render(); });

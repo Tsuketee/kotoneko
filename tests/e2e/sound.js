@@ -1,0 +1,135 @@
+// e2e: เสียงของแอป (js/sound.js · หน้า "เพลงและเสียงอ่าน" ใน js/profile.js)
+// คำตัดสินของเจ้าของ 2026-12-07: docs/SOUND.md (หน้าเทียบ https://claude.ai/artifact/3trGeRxzovNSdmoNy5q69L)
+// เสียงอ่านใช้ speechSynthesis จำลอง (รายชื่อเสียงแบบ iPad: Kyoko แบบย่อ · O-ren คุณภาพสูง · Eddy เสียงเล่น) เพราะ Chromium ที่ทดสอบไม่มีเสียงญี่ปุ่น
+const { assert, test, SEED, snap } = require('./harness');
+
+const IPAD = [
+  { name: 'Kyoko', lang: 'ja-JP', voiceURI: 'com.apple.voice.compact.ja-JP.Kyoko', localService: true },
+  { name: 'O-ren', lang: 'ja-JP', voiceURI: 'com.apple.voice.enhanced.ja-JP.O-ren', localService: true },
+  { name: 'Eddy', lang: 'ja-JP', voiceURI: 'com.apple.eloquence.ja-JP.Eddy', localService: true },
+  { name: 'Samantha', lang: 'en-US', voiceURI: 'com.apple.voice.compact.en-US.Samantha', localService: true }];
+
+async function open(b, base, { at = 'room', got = [], store = {}, voices = IPAD, late = false } = {}) {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
+  const p = await ctx.newPage(); p.errors = [];
+  p.on('pageerror', e => p.errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  await p.addInitScript(([seed, at, got, store, voices, late]) => {
+    if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify({ ...seed, place: { at, got } })); for (const k in store) localStorage.setItem(k, store[k]); }
+    // speechSynthesis จำลอง: บันทึกทุกประโยคที่พูดใน window.__said · พูดนาน 0.5 วิ · late = รายชื่อเสียงมาหลังเรียก __giveVoices() (แบบ Safari)
+    let list = late ? [] : voices; const ls = [];
+    window.__said = []; window.__giveVoices = () => { list = voices; ls.forEach(f => f()) };
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => list, cancel() {}, addEventListener: (t, f) => { if (t === 'voiceschanged') ls.push(f) }, removeEventListener: (t, f) => { const i = ls.indexOf(f); if (i >= 0) ls.splice(i, 1) },
+      speak(u) { window.__said.push({ text: u.text, rate: u.rate, lang: u.lang, voice: u.voice ? u.voice.name : null }); setTimeout(() => { u.onstart && u.onstart(); setTimeout(() => u.onend && u.onend(), 500) }, 10) } } });
+  }, [SEED, at, got, store, voices, late]);
+  await p.goto(base);
+  return p;
+}
+const st = p => p.evaluate(() => sndState());
+const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
+const toSound = async p => { await p.locator('#nav button:has-text("โปรไฟล์")').click(); await p.getByRole('button', { name: /เพลงและเสียงอ่าน/ }).click(); await p.getByTestId('snd-bgm-on').waitFor() };
+
+test('เสียง: ติดตั้งใหม่เพลงปิด · เปิดในหน้า "เพลงและเสียงอ่าน" แล้วเล่นเพลงของห้อง (เปียโน) · เปิดแอปใหม่จำค่า เริ่มเล่นเมื่อแตะครั้งแรก · ซ่อนแอปแล้วหยุด · ปิดแล้วหยุด', async (b, base) => {
+  const p = await open(b, base);
+  await p.locator('#nav button:has-text("หน้าแรก")').click();
+  assert.deepStrictEqual(await st(p), { song: null, level: 0, ctx: 'none', talk: false }, 'ติดตั้งใหม่ยังไม่เล่นเพลง');
+  await p.locator('#nav button:has-text("โปรไฟล์")').click();
+  assert.match(await p.getByRole('button', { name: /เพลงและเสียงอ่าน/ }).innerText(), /เพลงปิด/);
+  await toSound(p);
+  assert.strictEqual(await p.getByTestId('snd-bgm-off').getAttribute('aria-pressed'), 'true');
+  await p.getByTestId('snd-bgm-on').click();
+  await until(p, () => sndState().song === 'piano' && sndState().ctx === 'running');
+  assert.strictEqual(await p.getByTestId('snd-bgm-on').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm')), 'on');
+  await snap(p, 'sound-page');
+  await p.reload();
+  assert.strictEqual((await st(p)).ctx, 'none', 'ก่อนแตะยังไม่สร้างเสียง (Safari ไม่ให้เล่นก่อนผู้ใช้แตะ)');
+  await p.locator('#nav button:has-text("หน้าแรก")').click();
+  await until(p, () => sndState().song === 'piano' && sndState().ctx === 'running');
+  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')) });
+  await until(p, () => sndState().ctx === 'suspended' && sndState().song === null);
+  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')) });
+  await until(p, () => sndState().ctx === 'running' && sndState().song === 'piano');
+  await toSound(p); await p.getByTestId('snd-bgm-off').click();
+  await until(p, () => sndState().song === null);
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm')), null);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('เสียง: เพลงเปลี่ยนตามสถานที่ (ห้อง เปียโน · ศาลเจ้า โคโตะ · สถานี ชิปจูน) · ทุกสถานที่มีเพลง · ย้ายที่แล้วเพลงเปลี่ยนตาม', async (b, base) => {
+  const p = await open(b, base, { at: 'shrine', got: ['shrine', 'station'], store: { kn_bgm: 'on' } });
+  assert.deepStrictEqual(await p.evaluate(() => PLACES.map(x => x.id).filter(id => !SND_PLACE[id] || !SND_SONG[SND_PLACE[id]])), [], 'ทุกสถานที่ต้องมีเพลง');
+  await p.locator('#nav button:has-text("หน้าแรก")').click();
+  await until(p, () => sndState().song === 'koto');
+  await p.evaluate(() => { plSave({ ...plState(), at: 'station' }); render() });
+  await until(p, () => sndState().song === 'chip');
+  await p.evaluate(() => { plSave({ ...plState(), at: 'room' }); render() });
+  await until(p, () => sndState().song === 'piano');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('เสียง: เพลงทั้ง 3 แบบมีเสียง ไม่แตก (เรนเดอร์ 8 วินาที ค่าสูงสุดไม่ถึงขีดตัด) · ไม่มีไฟล์เพลง', async (b, base) => {
+  const p = await open(b, base);
+  const r = await p.evaluate(async () => { const out = {};
+    for (const k of Object.keys(SND_SONG)) { const d = (await sndRender(k, 8, 22050)).getChannelData(0); let pk = 0, ss = 0, nan = 0;
+      for (const v of d) { if (Number.isNaN(v)) nan++; pk = Math.max(pk, Math.abs(v)); ss += v * v }
+      out[k] = { loud: Math.sqrt(ss / d.length) > .005, clip: pk >= .99, nan } }
+    return out });
+  assert.deepStrictEqual(r, { piano: { loud: true, clip: false, nan: 0 }, chip: { loud: true, clip: false, nan: 0 }, koto: { loud: true, clip: false, nan: 0 } });
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('เสียง: หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเบาลงอีกแล้วกลับ · ระดับเพลงที่ตั้งจำไว้', async (b, base) => {
+  const p = await open(b, base, { store: { kn_bgm: 'on' } });
+  await p.locator('#nav button:has-text("หน้าแรก")').click();
+  await until(p, () => sndState().song === 'piano');
+  const home = (await st(p)).level;
+  await p.locator('#nav button:has-text("เรียน")').click();
+  const learn = (await st(p)).level;
+  assert.ok(learn > 0 && learn < home * .5, `หน้าเรียนเบาลง (หน้าแรก ${home} หน้าเรียน ${learn})`);
+  await p.evaluate(() => speak('ねこ'));
+  await until(p, () => sndState().talk);
+  const talk = (await st(p)).level;
+  assert.ok(talk > 0 && talk < learn * .3, `ตอนพูดเบาลงอีก (${learn} → ${talk})`);
+  await until(p, () => !sndState().talk);
+  assert.strictEqual((await st(p)).level, learn);
+  await toSound(p);
+  await p.getByTestId('snd-vol').fill('0.8');
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm_vol')), '0.8');
+  assert.ok(Math.abs((await st(p)).level - .72) < .001, 'ระดับเพลงตามที่ตั้ง');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นช้า 0.75 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
+  const p = await open(b, base);
+  await p.evaluate(() => speak('ねこ'));
+  await until(p, () => window.__said.length === 1);
+  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'ねこ', rate: .75, lang: 'ja-JP', voice: 'O-ren' });
+  await toSound(p);
+  const rows = await p.getByTestId('snd-voice').evaluateAll(es => es.map(e => [e.innerText.replace(/\s+/g, ' ').trim(), e.getAttribute('aria-pressed')]));
+  assert.deepStrictEqual(rows, [['Kyoko แบบย่อ', 'false'], ['O-ren คุณภาพสูง', 'true'], ['Eddy เสียงเล่น', 'false']], 'แสดงเฉพาะเสียงญี่ปุ่น บอกคุณภาพ');
+  assert.strictEqual(await p.getByTestId('snd-hint').count(), 0);
+  await p.getByTestId('snd-rate-0.6').click();
+  await p.getByTestId('snd-voice').filter({ hasText: 'Kyoko' }).click();
+  await p.getByTestId('snd-test').click();
+  await until(p, () => window.__said.at(-1).text === 'おはようございます');
+  assert.deepStrictEqual(await p.evaluate(() => window.__said.at(-1)), { text: 'おはようございます', rate: .6, lang: 'ja-JP', voice: 'Kyoko' });
+  await p.reload(); await p.evaluate(() => speak('いぬ'));
+  await until(p, () => window.__said.length === 1);
+  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'いぬ', rate: .6, lang: 'ja-JP', voice: 'Kyoko' }, 'จำเสียงและความเร็วที่เลือก');
+  const q = await open(b, base, { voices: IPAD.slice(0, 1) });
+  await toSound(q);
+  assert.match(await q.getByTestId('snd-hint').innerText(), /ดาวน์โหลดเสียงที่ชัดกว่า.*คุณภาพสูง/);
+  await snap(q, 'sound-hint');
+  assert.deepStrictEqual(p.errors, []); assert.deepStrictEqual(q.errors, []);
+});
+
+test('เสียงอ่าน: รายชื่อเสียงมาช้า (แบบ Safari) รอแล้วใช้เสียงที่ดีที่สุด ไม่ใช่เสียงเริ่มต้นของระบบ', async (b, base) => {
+  const p = await open(b, base, { late: true });
+  await p.evaluate(() => { speak('ねこ'); setTimeout(() => window.__giveVoices(), 150) });
+  await until(p, () => window.__said.length === 1);
+  assert.strictEqual(await p.evaluate(() => window.__said[0].voice), 'O-ren');
+  assert.deepStrictEqual(p.errors, []);
+});
