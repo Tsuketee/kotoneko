@@ -138,6 +138,26 @@ test('ของตกแต่ง: แว่นตากลมทุกท่า
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ของตกแต่ง: ท่าเศร้าใส่แว่น ดันแว่นขึ้นหน้าผาก (แบบ ข) · ตา คิ้ว ปาก น้ำตา ไม่อยู่บนกรอบ · กรอบอยู่เหนือคิ้ว · ไม่ล้นหัว ทุกลายทุกเฟรม', async (b, base) => {
+  const p = await open(b, base);
+  const r = await p.evaluate(() => { const T = PixelCat._t, k = 'sad', orig = T.POSES[k], out = { on: [], low: [], out: [], none: 0 };
+    for (const co of Object.keys(T.COATS)) for (const m of ['light', 'dark']) for (let f = 0; f < T.DUR[k].length; f++) {
+      const g0 = T.frame(k, f, m, co, 'none'); let b0, b1;
+      T.POSES[k] = ff => ({ ...orig(ff), decals: [] });
+      try { b0 = T.frame(k, f, m, co, 'none', 'noface'); b1 = T.frame(k, f, m, co, 'megane', 'noface') } finally { T.POSES[k] = orig }
+      let top = 99, fr = 0;
+      g0.forEach((row, y) => row.forEach((v, x) => { if (v !== b0[y][x]) top = Math.min(top, y) }));
+      b1.forEach((row, y) => row.forEach((v, x) => { if (v === b0[y][x]) return; fr++; const id = [co, m, f, x, y].join();
+        if (g0[y][x] !== b0[y][x]) out.on.push(id); if (y >= top) out.low.push(id); if (b0[y][x] == null) out.out.push(id) }));
+      if (!fr) out.none++ }
+    return out });
+  assert.strictEqual(r.none, 0, 'ทุกเฟรมเห็นแว่น');
+  assert.deepStrictEqual(r.on, [], 'หน้า (ตา คิ้ว ปาก น้ำตา) อยู่บนกรอบแว่น');
+  assert.deepStrictEqual(r.low, [], 'กรอบแว่นต้องอยู่เหนือคิ้วทั้งหมด (ดันขึ้นหน้าผาก)');
+  assert.deepStrictEqual(r.out, [], 'แว่นยื่นออกนอกหัวแมว');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ของตกแต่ง: คลังสะสมเป็นไอคอนพิกเซลเฉพาะชิ้นของ ไม่มีแมว · ไอคอนไม่ซ้ำกัน · ของที่ยังไม่มีบอกวิธีได้', async (b, base) => {
   const p = await open(b, base, { meta: { kbl: [['test:seed', 0, 1, 'ทดสอบ'], ['buy:acc:straw', 0, 1, 'ทดสอบ'], ['buy:acc:suzu', 0, 1, 'ทดสอบ']] } });
   await p.evaluate(() => goCol()); await p.getByTestId('col-acc:straw').waitFor();
