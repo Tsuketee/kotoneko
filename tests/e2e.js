@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const { recorder } = require('./artifacts');
 const { server, tests, setRec } = require('./e2e/harness');
-for (const f of ['data', 'main', 'pet', 'carry', 'shop', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'cloud', 'packs', 'device']) require('./e2e/' + f);
+for (const f of ['data', 'main', 'pet', 'carry', 'shop', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device']) require('./e2e/' + f);
 
 (async () => {
   await new Promise(r => server.listen(0, r));
