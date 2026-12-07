@@ -5,7 +5,6 @@
 // จ่ายแล้วยังไม่เสร็จเก็บใน M.onsP = {t เวลาจ่าย, n จำนวนจุดฝุ่น, g เลขจุดที่ปัดแล้ว} ปิดกลางทางกลับมาแปรงต่อได้ไม่ต้องจ่ายซ้ำ
 // นมอุ่นๆ/ดังโงะ: ราคาในแมพ = FOOD ช่อง me (js/koban.js) ออกจากหมวดของเดิมในร้านออนไลน์เมื่อปลดล็อกออนเซ็น (kbMapOpen)
 const ONS_FEE=20,ONS_BOND=5,ONS_DAYS=3,ONS_MIN=50;
-const ONS_SHOP=['milk','dango'];
 const onsOn=()=>!!(M.pet&&M.pet.name&&(M.pet.sp||0)===0&&plState().got.includes('onsen'));
 function onsDirt(){if(!onsOn())return null;const p=M.pet;if(p.cl==null){p.cl=Date.now();saveM()}return Math.max(0,Math.min(100,Math.round((Date.now()-p.cl)/(ONS_DAYS*864e5)*100)))}
 const onsDustN=d=>d==null||d<ONS_MIN?0:Math.round(5+(d-ONS_MIN)/(100-ONS_MIN)*9);

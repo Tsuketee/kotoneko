@@ -4,7 +4,7 @@ const DS={a:{n:'ฮิระงะนะ・คะตะคะนะ',d:KA,key:'k
 let ks='h',tab='home',ds='k',view='s',fur=true,dl=1,CATS=['ทั้งหมด',...new Set(K.map(x=>x.c))];
 function load(){return readJSON(DS[ds].key,{})}
 function save(){writeJSON(DS[ds].key,S)}
-let S=load(),st=[],lc=0,tool='pen',esz=14,ep=null,wi=0,ci=0,guide=2,cat='ทั้งหมด',mode='card',qt='read',prac=0,cur=null,ch=null,ans=null,fl=false;
+let S=load(),st=[],tool='pen',esz=14,ep=null,wi=0,ci=0,guide=2,cat='ทั้งหมด',mode='card',qt='read',prac=0,cur=null,ch=null,ans=null,fl=false;
 document.onselectstart=e=>e.preventDefault();const MK='kn_meta';let M=readJSON(MK,{});M.goal=M.goal||20;M.days=M.days||{};
 // แปลงข้อความเป็น HTML ที่ปลอดภัย: ตัวเดียวทั้งแอป (null/undefined = ว่าง)
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
