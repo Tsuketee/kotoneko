@@ -28,8 +28,7 @@ select{flex:1;padding:9px;border-radius:10px;border:1px solid var(--bd);backgrou
 .ch .w{background:var(--err);color:var(--onac);border-color:var(--err)}
 .q{color:var(--mut);font-size:14px}
 .ft{color:var(--mut);font-size:12px;text-align:center;margin-top:16px}
-.tn{margin:8px 0;line-height:2.1;font-size:17px}rt{font-size:.55em;color:var(--mut)}.lk{background:none;border:0;color:var(--ac);font-size:15px;margin-top:12px;text-decoration:underline}
-.wr{position:relative;width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;border:1px dashed var(--bd);border-radius:12px;background:linear-gradient(var(--bd),var(--bd)) center/1px 100% no-repeat,linear-gradient(var(--bd),var(--bd)) center/100% 1px no-repeat}
+rt{font-size:.55em;color:var(--mut)}.lk{background:none;border:0;color:var(--ac);font-size:15px;margin-top:12px;text-decoration:underline}
 .gd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;pointer-events:none}
 #cv{display:none}
 .sheet{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--grid);border-radius:6px;overflow:hidden;background:var(--card)}
@@ -64,10 +63,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .hs{font-size:14px;color:var(--mut);line-height:1.6}
 .big{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:var(--ac);color:var(--onac);font-size:17px;font-weight:600;margin:14px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dc{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px}
-.dc b{display:block;font-size:15px;margin:4px 0}
 .di{font-size:30px;color:var(--ac);font-family:"Hiragino Mincho ProN","Noto Serif JP",serif}
-.dc .bar{margin:8px 0 0}
 .tb{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .tb input{flex:1;min-width:0}
 .tb .seg button{padding:8px 18px}.seg button svg{width:24px;height:24px;display:block}
@@ -84,7 +80,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ok);color:var(--onac);padding:10px 18px;border-radius:20px;font-size:15px;z-index:10;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:fd .3s ease both}
 @keyframes fd{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-#app .card:not(.nw),.dc,.hero{animation:up .25s ease both}
+#app .card:not(.nw),.hero{animation:up .25s ease both}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ex{text-align:left;margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
 .exh{font-size:12px;color:var(--mut);margin-bottom:6px}
@@ -137,7 +133,6 @@ h2{font-size:16px;margin:20px 0 10px}
 #nav button>span{position:relative}.nb{position:absolute;top:-4px;right:-10px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--err);color:var(--onac);font:700 11px/18px var(--ff);font-style:normal;text-align:center}.pzp{background:var(--bg);border-radius:20px;padding:4px 10px;font-size:12px;white-space:nowrap}
 
 .dimg{border-radius:18px;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 14%,transparent),color-mix(in srgb,var(--ok) 14%,transparent)),var(--card);border:1px solid var(--bd);margin:12px 0}.dimg img{width:100%;display:block}
-.dph{display:flex;flex-direction:column;align-items:center;justify-content:center;height:150px;color:var(--mut);font-size:13px;gap:4px}
 .dcast{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px;font-size:12px;color:var(--mut)}.dcast span{display:flex;align-items:center;gap:5px}
 .av{flex:none;width:38px;height:38px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;font-style:normal}.av.s{width:20px;height:20px;font-size:11px}
 .dr{display:flex;gap:8px;margin:12px 0;align-items:flex-start}.dr.r{flex-direction:row-reverse}.dr>div:last-child{min-width:0;max-width:78%}.dr.r>div:last-child{display:flex;flex-direction:column;align-items:flex-end}
@@ -166,7 +161,7 @@ h2{font-size:16px;margin:20px 0 10px}
 @media(min-width:560px){.ch2{grid-template-columns:1fr 1fr}}
 @media(max-width:380px){.mtab button{flex-direction:column;gap:1px;font-size:13px}}
 .ok-i{color:var(--ok)}.no-i{color:var(--err)}.hl-i{color:var(--hl)}.m1{color:var(--m1)}.m2{color:var(--m2)}.m3{color:var(--m3)}
-.ic2.big{display:block;margin:0 auto 6px}.ico-t{display:inline-flex;align-items:center;gap:5px}
+.ic2.big{display:block;margin:0 auto 6px}
 
 /* บัญชีและซิงก์ */
 .cer{color:var(--err);font-size:14px;margin-top:8px}
@@ -236,11 +231,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .pfd span{font-weight:400;font-size:12.5px}.pfd:active{transform:scale(.97)}.pfd.lo{border-color:var(--bd);color:var(--mut)}
 /* หน้าโปรไฟล์สัตว์เลี้ยง (js/profile.js · v72): ปุ่มเปิดบนการ์ด ภาพแมวพิกเซลขยายเป็นจำนวนเต็มเท่า การ์ดย่อย และคลังสะสมแบบตาราง */
 .ppf{min-height:36px;padding:4px 12px;color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd));font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}.ppf:active{transform:scale(.97)}
-.card.pfh{min-height:0;padding:18px 16px 16px;display:grid;justify-items:center;gap:6px}
 .pfc{width:144px;height:144px;image-rendering:pixelated;image-rendering:crisp-edges}.pfe{font-size:88px;line-height:1.2}
-.card.pfx{min-height:0;padding:14px 16px;text-align:left}.pfx .pbd{margin-top:0}
-.pft2{display:flex;align-items:center;gap:12px}.pft2 b{font-size:16px}.pft2 .st{margin-top:3px;line-height:1.55}
-.pfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:10px}.pfs b{display:block;font-size:22px;font-family:var(--fd);font-variant-numeric:tabular-nums}.pfs span{font-size:12px;color:var(--mut)}.pfs .ic2{display:block;margin:0 auto -2px}
 .pfk{font-size:13.5px;color:var(--mut);margin:12px 0 6px}
 .pfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .pfi{display:grid;justify-items:center;align-content:start;gap:2px;padding:10px 6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;text-align:center}.pfi b{font-size:12.5px;font-weight:600;line-height:1.3}.pfi>span:last-child{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -278,7 +269,6 @@ h2{font-size:16px;margin:20px 0 10px}
 .pfl2{display:grid;gap:6px;margin-top:10px;font-size:13.5px;color:var(--mut);text-align:left}
 /* แท็บโปรไฟล์ (v76): หัวหน้ามีปุ่มเมนู · หน้าเมนู = การ์ดหัว ปุ่มลัด 3 ช่อง กลุ่มรายการ เวอร์ชัน ออกจากระบบ */
 .mehd{display:flex;align-items:center;justify-content:space-between;gap:10px}.mehd h1{margin:0}
-.mnb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.mnb:active{transform:scale(.97)}
 .mnh{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:14px}
 .idph.sm{width:72px;height:72px;border-radius:18px}.idph.sm .pfc{width:48px;height:48px}.idph.sm .pfe{font-size:40px}
 .mnl{align-self:flex-start;border:0;background:none;padding:2px 0;color:var(--ac);font:inherit;font-size:14px;cursor:pointer}
@@ -295,18 +285,14 @@ h2{font-size:16px;margin:20px 0 10px}
 /* แถบล่าง 5 หมวด (v74): ป้ายสั้นพอดีจอมือถือ · หัวความคืบหน้าสลับภาพรวม/ผิดบ่อย · แถวลิงก์ในหน้าโปรไฟล์/ร้านค้า · หน้าร้านค้าเร็วๆ นี้ */
 #nav button{min-width:0;font-size:11.5px;letter-spacing:-.01em;white-space:nowrap}
 .seg.pgs{display:flex;margin:10px 0 4px}.seg.pgs button{flex:1;min-height:44px}
-.mer{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin:14px 0 4px;color:var(--fg);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.mer:active{transform:scale(.99)}
-.mrt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.mrt b{font-family:var(--fd);font-weight:600;font-size:15px}.mer>span:last-child{font-size:22px;color:var(--mut)}
-.card.shc{min-height:0;margin-top:14px;padding:18px 16px;display:grid;justify-items:center;gap:6px}.shc>b{font-family:var(--fd);font-size:17px}.shc .bd{margin:0}
-.shb{display:flex;align-items:center;gap:12px;background:var(--card);border:1px dashed var(--bd);border-radius:16px;padding:12px 14px;margin-top:10px}.shb b{display:block;font-family:var(--fd);font-weight:600;line-height:1.5}.shb .st{margin-top:1px}
-.shl{display:grid;gap:10px;font-size:14.5px}.shl .ic2{color:var(--ac);vertical-align:-4px;margin-right:6px}
+.mrt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.mrt b{font-family:var(--fd);font-weight:600;font-size:15px}
 /* ปุ่มรอง (สำรองข้อมูล): ไม่แย่งความเด่นกับปุ่มหลัก */
 .btns button.sec{background:transparent;color:var(--ac);border:1.5px solid var(--ac)}
 /* หมายเหตุใต้การ์ดเรียน: พับไว้ เปิดดูได้ */
 details.ft summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px}details.ft summary::-webkit-details-marker{display:none}
 details.ft summary::after{content:'▾';font-size:10px}details.ft[open] summary::after{content:'▴'}details.ft p{margin:6px 0 0;line-height:1.6}
 /* iPad: ใช้พื้นที่จอมากขึ้น ตัวอักษรรองใหญ่ขึ้น ช่องเขียนด้วย Apple Pencil กว้างขึ้น */
-@media(min-width:700px){main{max-width:620px;padding:24px 20px}.st{font-size:14px}.scb{font-size:15px}.wr{max-width:380px}.pch{font-size:13px}}
+@media(min-width:700px){main{max-width:620px;padding:24px 20px}.st{font-size:14px}.scb{font-size:15px}.pch{font-size:13px}}
 /* มือถือ: แถว Energy + ปุ่มให้อาหารอยู่บรรทัดเดียว (ซ่อนรายละเอียดราคา) · กล่องคำพูดกว้างขึ้นให้เหลือไม่เกิน 3 บรรทัด ไม่บังหัวแมว */
 @media(max-width:480px){.pfd span{display:none}.pft{flex-wrap:nowrap}.scn.px .scb{max-width:60%;font-size:12.5px;padding:8px 11px}}
 
@@ -326,15 +312,10 @@ h1,h2,.hi,.big,.btns button,.pnm b,.pzm b,.rt b,.kp b,.pfd,.scgo,.cdl h2,#nav bu
 h1,h2,.hi{font-weight:700;letter-spacing:.005em}.pfd span{font-family:var(--ff)}.pzm b,.pnm b,.big,.btns button{font-weight:600}
 /* ร้านค้าโคบัง (js/shop.js) · หน้าต่างให้อาหาร · หลอดความหิว */
 .kb-i{color:var(--m3)}
-.card.shwal{min-height:0;padding:14px 16px;text-align:left;margin:12px 0}.shwt{display:flex;align-items:center;gap:12px}.shwt>div{flex:1;min-width:0}
-.shkb{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--m3) 14%,var(--card));flex:none}
-.shbal{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.shbal b{font-family:var(--fd);font-size:28px;font-variant-numeric:tabular-nums}.shen{margin-left:auto;font-size:13.5px;color:var(--mut);display:inline-flex;align-items:center;gap:3px}
+.card.shwal{min-height:0;padding:14px 16px;text-align:left;margin:12px 0}
 .shlog{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:14px}.shlog li{display:flex;justify-content:space-between;gap:10px}.shlog b{color:var(--ok);font-variant-numeric:tabular-nums}.shlog b.neg{color:var(--err)}
 .pfk span{float:right;font-size:12.5px}
 button.pfi{font:inherit;color:var(--fg);cursor:pointer}button.pfi:disabled{cursor:default;opacity:.55}
-.shbag{display:flex;width:100%;align-items:center;gap:12px;padding:12px 14px;margin:2px 0 6px;border-radius:16px;border:2px dashed var(--m3);background:color-mix(in srgb,var(--m3) 8%,var(--card));color:var(--fg);font:inherit;text-align:left;cursor:pointer}.shbag:disabled{opacity:.6;cursor:default}
-.shbi{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--m3);background:var(--card);flex:none}.shbt{flex:1;min-width:0;display:grid}.shbt b{font-family:var(--fd)}
-.shbp{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--ok);color:var(--onac);font-weight:700;font-variant-numeric:tabular-nums}
 .shic{display:grid;place-items:center;width:64px;height:64px;color:var(--ac)}.shic.big{width:144px;height:144px;flex:none}
 .fdth{width:64px;height:64px;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .shov .cdl h2{margin:4px 0}

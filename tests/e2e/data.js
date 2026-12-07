@@ -158,3 +158,19 @@ test('โครงสร้าง: ชื่อระดับบนสุดท
   // ตัวตรวจต้องจับได้จริง: ชื่อที่ประกาศแล้วไม่มีใครเรียก · การเข้าถึงแบบ obj.ชื่อ ไม่นับว่าเรียก · ...ชื่อ และการเรียกจากไฟล์อื่นนับ
   assert.deepStrictEqual(unusedTopLevel([['a.js', 'const qqa = 1, qqb = 2;\nfunction qqf(){ return qqa }\nlet qqc = 0, qqd = [];'], ['b.js', 'o.qqb = qqf(); x(...qqd);']], []), ['qqb (a.js:1) ไม่มีที่ใช้ · ลบทิ้ง', 'qqc (a.js:3) ไม่มีที่ใช้ · ลบทิ้ง']);
 });
+
+// class ใน css/style.css ที่ไม่มี HTML หรือ JS ไหนใช้ = กฎตาย · class ที่ประกอบชื่อตอนทำงาน (เช่น `sho-${k}` หรือ 'kbs-' + โหมด) นับจากคำนำหน้าที่เห็นในโค้ด
+function unusedCssClasses(css, srcs) {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, '').replace(/"[^"]*"|'[^']*'/g, '""');
+  const classes = [...new Set([...body.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].map(m => m[1]))];
+  const src = srcs.join('\n');
+  const prefixes = [...new Set([...src.matchAll(/([A-Za-z_][\w-]*-)(?:\$\{|['"`]\s*\+)/g)].map(m => m[1]))];
+  return classes.filter(c => !new RegExp('(?<![\\w-])' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(src) && !prefixes.some(p => c.startsWith(p)));
+}
+test('โครงสร้าง: ทุก class ใน css/style.css มี HTML หรือ JS ที่ใช้ (ไม่มีกฎ CSS ตาย)', async () => {
+  const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.js') ? [d + '/' + e.name] : []);
+  const srcs = ['index.html', 'about.html', 'privacy.html', 'terms.html', ...walk('js')].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  assert.deepStrictEqual(unusedCssClasses(fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8'), srcs), []);
+  // ตัวตรวจต้องจับได้จริง: class ที่ไม่มีใครใช้ · ไม่นับคำใน comment/url() · ชื่อที่ประกอบด้วยคำนำหน้า + ${…} หรือ ' + นับว่ามีที่ใช้
+  assert.deepStrictEqual(unusedCssClasses('/* .qqc */.qqa,.qqb .qqz{x:1}@font-face{src:url(a.woff2)}.qqd-on{} .qqe-x{}', ['<b class="qqa qqb">', '`qqd-${m}`', "'qqe-' + k"]), ['qqz']);
+});
