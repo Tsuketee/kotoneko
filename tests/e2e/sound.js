@@ -102,6 +102,37 @@ test('เสียง: หน้าเรียนเพลงเบาลง ·
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('เสียง: ชวนเปิดเพลงในหน้าแรกครั้งเดียว (เจ้าของเลือก 2026-12-08) · "เปิดเพลง" เล่นทันที · "ไม่เป็นไร" บอกที่เปิดทีหลัง · กดแล้วไม่ขึ้นอีก · เปิดเพลงไว้แล้วไม่ชวน · แค่เปิดหน้าแรกไม่เขียนค่า', async (b, base) => {
+  const home = async p => { await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('home-greeting').waitFor() };
+  const ask = p => p.getByTestId('bgm-ask');
+  const p = await open(b, base); await home(p);
+  assert.match(await ask(p).innerText(), /เปิดเพลงพื้นหลังไหม/);
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm_ask')), null, 'แค่เห็นแถบยังไม่จำ');
+  await snap(p, 'bgm-ask');
+  await p.locator('#nav button:has-text("เรียน")').click();
+  assert.strictEqual(await ask(p).count(), 0, 'ชวนเฉพาะหน้าแรก');
+  await home(p); await p.getByTestId('bgm-ask-on').click();
+  await until(p, () => sndState().song === 'piano' && sndState().ctx === 'running');
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm')), 'on');
+  assert.strictEqual(await ask(p).count(), 0);
+  await p.reload(); await home(p);
+  assert.strictEqual(await ask(p).count(), 0, 'กดเปิดแล้วไม่ชวนอีก');
+
+  const q = await open(b, base); await home(q);
+  await q.getByTestId('bgm-ask-off').click();
+  assert.strictEqual(await ask(q).count(), 0);
+  assert.match(await q.getByTestId('toast').last().innerText(), /โปรไฟล์ › เพลงและเสียงอ่าน/);
+  assert.deepStrictEqual(await st(q), { song: null, level: 0, ctx: 'none', talk: false }, 'ไม่เป็นไร = ไม่เล่นเพลง');
+  assert.strictEqual(await q.evaluate(() => localStorage.getItem('kn_bgm')), null);
+  await toSound(q); await q.getByTestId('snd-bgm-on').click(); await q.getByTestId('snd-bgm-off').click();
+  await q.reload(); await home(q);
+  assert.strictEqual(await ask(q).count(), 0, 'กดไม่เป็นไรแล้ว ปิดเพลงทีหลังก็ไม่ชวนอีก');
+
+  const r = await open(b, base, { store: { kn_bgm: 'on' } }); await home(r);
+  assert.strictEqual(await ask(r).count(), 0, 'เปิดเพลงไว้แล้วไม่ชวน');
+  assert.deepStrictEqual(p.errors, []); assert.deepStrictEqual(q.errors, []); assert.deepStrictEqual(r.errors, []);
+});
+
 test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นปกติ 1.0 (เจ้าของเลือก 2026-12-08) · ค่า 0.9 ที่เคยเลือกเป็นปกติ → ปกติ 1.0 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
   const p = await open(b, base);
   await p.evaluate(() => speak('ねこ'));
