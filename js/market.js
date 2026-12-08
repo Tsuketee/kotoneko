@@ -6,7 +6,6 @@ const MKT_OPEN = 5, MKT_CLOSE = 12;
 const mktOpen = (ms = Date.now()) => { const h = new Date(ms).getHours(); return h >= MKT_OPEN && h < MKT_CLOSE; };
 // นาทีที่เหลือจนปิด (ตอนเปิด) หรือจนเปิดครั้งหน้า (ตอนปิด)
 const mktLeft = (ms = Date.now()) => { const d = new Date(ms), m = d.getHours() * 60 + d.getMinutes(), o = MKT_OPEN * 60, c = MKT_CLOSE * 60, w = m < o ? o - m : m < c ? c - m : 1440 - m + o; return { h: w / 60 | 0, m: w % 60 }; };
-const MKT_SEASON = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 const MKT_SEA_TH = { spring: 'ฤดูใบไม้ผลิ', summer: 'ฤดูร้อน', autumn: 'ฤดูใบไม้ร่วง', winter: 'ฤดูหนาว' };
 // ของตามฤดู: [รหัส, ชื่อคะนะ, ชื่อไทย, ทรง, [สีหลัก, สีรอง, สีใบ]] · ไม่มีตระกูลหอม/กระเทียม องุ่น อาหารทะเลดิบ (e2e ตรวจ)
 const MKT_VEG = {
@@ -17,7 +16,7 @@ const MKT_VEG = {
 };
 // วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน)
 function mktToday(ms = Date.now()) {
-  const d = new Date(ms), L = MKT_VEG[MKT_SEASON[d.getMonth()]].slice();
+  const d = new Date(ms), L = MKT_VEG[PixelCat.season(ms)].slice();
   const r = seedRng(d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate()); r(); r();
   for (let i = L.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; }
   return L.slice(0, 3).map(([k, jp, th, sh, c]) => ({ k, jp, th, sh, c }));
@@ -110,7 +109,7 @@ function mktShop(k) { const f = mktFood(k), why = mktWhy(f), [h, d, art] = MKT_T
 ${mktHours()}<button class="mkt-buy" data-testid="mkt-buy-${k}" ${why ? 'disabled' : ''} onclick="mktBuy('${k}')">${why || 'ซื้อ'}</button>
 <p class="st mkt-sub">Energy ${M.pet.energy}${n ? ` · ในตู้กับข้าว ${n} ชิ้น` : ''}</p>`); }
 function mktBuy(k) { const p = M.pet, f = mktFood(k); if (!f || mktWhy(f)) return; p.energy -= f.me; p.food = p.food || {}; p.food[k] = (p.food[k] || 0) + 1; saveM(); render(); mktShop(k); toast(IC.rice + ' ได้' + f.n + 'แล้ว · เข้าตู้กับข้าว'); }
-function mktVeg() { const se = MKT_SEASON[new Date().getMonth()];
+function mktVeg() { const se = PixelCat.season();
   mktView(`${mktOpen() ? '' : `<div class="mkt-hero">${mktCv('closed')}${mktChip()}</div>`}<div class="mkt-head"><span class="st">แผงผักผลไม้</span><h2>ของสด${MKT_SEA_TH[se]}วันนี้</h2><p class="st">เปลี่ยนทุกเช้า</p></div>
 ${mktOpen() ? `<div class="mkt-veg">${mktToday().map(v => `<div class="mkt-vc" data-testid="mkt-veg-${v.k}"><img src="${mktTile(v)}" width="40" height="30" alt=""><b lang="ja">${v.jp}</b><span>${v.th}</span></div>`).join('')}</div>` : ''}
 ${mktHours()}<p class="st mkt-sub">ดูอย่างเดียว · ไว้ใช้ทำอาหาร เร็วๆ นี้</p>`); }

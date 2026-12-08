@@ -96,6 +96,6 @@ function placeAsk() {
   const st = plState(), sp = (M.pet && M.pet.sp) || 0;
   TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc, dust: onsDustN(onsDirt()) } : null, emoji: SPC[sp][0],
-    season: () => window.PixelCat ? PixelCat.season() : ['spring', 'summer', 'autumn', 'winter'][((new Date().getMonth() + 10) % 12) / 3 | 0], tod: plTod, date: () => new Date(),
+    season: () => PixelCat.season(), tod: plTod, date: () => new Date(),
     go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }

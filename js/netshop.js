@@ -19,7 +19,7 @@ function nsItems(c){const cat=kbCat();
  if(NS_CAT_ONLY.includes(c)&&!cat)return[];
  if(c==='toy')return KBI.filter(x=>x.t==='toy');
  if(c==='home')return KBI.filter(x=>x.t==='room');
- if(c==='acc')return KBI.filter(x=>x.t==='acc'&&(!x.src||x.src==='season'&&x.sea===kbSea()));
+ if(c==='acc')return KBI.filter(x=>x.t==='acc'&&(!x.src||x.src==='season'&&x.sea===PixelCat.season()));
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
  return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src&&!(f.map&&kbMapOpen(f.map)))]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)

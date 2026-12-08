@@ -36,7 +36,6 @@ const accStr=L=>{const o=ACC_SLOTS.map(s=>L.find(k=>accSlot(k)===s)).filter(Bool
 // ใส่ k แทนชิ้นเดิมในช่องเดียวกัน · off = ถอด k ถ้าใส่อยู่
 const accWith=(a,k,off)=>{const L=accList(a).filter(x=>accSlot(x)!==accSlot(k));return accStr(off?L:[...L,k])};
 const accToggle=(a,k)=>accWith(a,k,accList(a).includes(k));
-const kbSea=()=>window.PixelCat?PixelCat._t.season():['spring','summer','autumn','winter'][((new Date().getMonth()+10)%12)/3|0];
 // วิธีได้ของ (บอกในคลังสะสม ห้องแต่งตัว)
 const kbHow=it=>it.goal?'แม่น '+it.goal+' ข้อ':it.src==='bag'?'สุ่มจากถุงโชคดี':it.src==='season'?'ฤดู'+ACC_SEA[it.sea]+' · '+it.p+' โคบัง':it.src==='shrine'?'ศาลเจ้า · '+it.p+' โคบัง':it.p+' โคบัง';
 // อาหาร: e = ราคา Energy · b = ความสนิทที่ได้ · h = ความหิวที่ลด · รูปพิกเซลอยู่ใน FOODART (js/shop.js)

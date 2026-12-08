@@ -28,8 +28,7 @@ function psay(p,dn){const k=dstr(new Date()),hr=new Date().getHours();ptr(p);psa
  if(dn>0)return pline(p,'partial');
  return pgen(p,hr)}
 // ประโยคทั่วไป (ไม่มีเหตุการณ์): ตามช่วงเวลา · ชั่วโมง 05 09 13 17 21 ใช้ประโยคตามฤดูแบบญี่ปุ่นแทน ไม่ชนกับประโยคประจำสถานที่ที่ใช้ชั่วโมงคู่ (plSay)
-const pseason=()=>window.PixelCat&&PixelCat.season?PixelCat.season():['spring','summer','autumn','winter'][((new Date().getMonth()+10)%12)/3|0];
-function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,pseason());if(l){psayG=false;return l}}
+function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,PixelCat.season());if(l){psayG=false;return l}}
  psayG=true;return pline(p,hr<5?'late':hr<11?'morning':hr<15?'noon':hr<21?'evening':'night')}
 // หลอดความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว)
 function pclean(){const d=onsDirt();if(d==null)return'';return `<div class="pel">${icx('sparkle',16,'hl-i')} ความสะอาด <b>${onsDirtN(d)}</b><span>${100-d}/100 · ทำความสะอาดที่ออนเซ็น</span></div><div class="bar cbar" data-testid="pet-clean" role="progressbar" aria-label="ความสะอาด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${100-d}"><i style="width:${100-d}%"></i></div>`}

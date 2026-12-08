@@ -260,3 +260,27 @@ test('แผนที่เมือง: ที่ที่ยังล็อก
   await snap(p, 'study-cat');
   assert.deepStrictEqual(p.errors, []);
 });
+
+test('ฤดู: ทุกที่ใช้ PixelCat.season/seasonOf ตัวเดียว · 12 เดือนตามญี่ปุ่น · ตั้งฤดูทดสอบแล้วฉาก ตลาดเช้า ร้านออนไลน์ บทพูด ตรงกัน', async (b, base) => {
+  const dup = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && f !== 'pixelcat.js').filter(f => { const s = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); return /getMonth\(\)\s*\+\s*10\)\s*%\s*12/.test(s) || /'winter',\s*'winter',\s*'spring'/.test(s); });
+  assert.deepStrictEqual(dup, [], 'สูตร/ตารางฤดูต้องอยู่ที่ js/pixelcat.js ที่เดียว');
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const T = PixelCat._t, out = { months: Array.from({ length: 12 }, (_, m) => PixelCat.seasonOf(new Date(2026, m, 15).getTime())) };
+    out.stamp = ['2026-01-05', '2026-04-05', '2026-07-05', '2026-10-05'].map(d => staSea(d));
+    const alt = ['spring', 'summer', 'autumn', 'winter'].find(s => s !== PixelCat.seasonOf(Date.now())); out.alt = alt; // ฤดูที่ไม่ใช่ฤดูจริงวันนี้
+    T.setNow(new Date('2026-07-15T10:00:00').getTime()); T.setSeason(alt);
+    const altVeg = MKT_VEG[alt].map(v => v[0]), seaAcc = KBI.filter(x => x.src === 'season');
+    out.scene = PixelCat.season(); out.market = mktToday(Date.now()).every(v => altVeg.includes(v.k));
+    out.shop = nsItems('acc').filter(x => x.src === 'season').map(x => x.sea); out.shopHas = seaAcc.some(x => x.sea === alt);
+    out.stampAfter = staSea('2026-07-05');
+    T.setSeason(null); T.setNow(null); return out;
+  });
+  assert.deepStrictEqual(r.months, ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']);
+  assert.deepStrictEqual(r.stamp, ['winter', 'spring', 'summer', 'autumn'], 'ตราประทับใช้ฤดูจริงของวันนั้น');
+  assert.strictEqual(r.scene, r.alt);
+  assert(r.market, 'ตลาดเช้าต้องขายของฤดูเดียวกับฉาก');
+  assert(r.shopHas && r.shop.length && r.shop.every(s => s === r.alt), 'ร้านออนไลน์ต้องขายของฤดูเดียวกับฉาก ' + JSON.stringify(r.shop));
+  assert.strictEqual(r.stampAfter, 'summer', 'ตราประทับย้อนหลังไม่ตามฤดูที่ตั้งทดสอบ');
+  assert.deepStrictEqual(p.errors, []);
+});
