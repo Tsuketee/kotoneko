@@ -18,12 +18,12 @@ const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, 
 };
 // เพลงของแต่ละสถานที่ (js/data/places.js) · สถานที่ใหม่ต้องเพิ่มที่นี่ (e2e.js "เสียง: เพลงเปลี่ยนตามสถานที่" ตรวจครบทุกที่)
 const SND_PLACE = { room: 'piano', cafe: 'piano', classroom: 'piano', garden: 'koto', shrine: 'koto', onsen: 'koto', station: 'chip', konbini: 'chip', market: 'chip' };
-const SND_RATES = [[.6, 'ช้ามาก'], [.75, 'ช้า'], [.9, 'ปกติ']];
+const SND_RATES = [[.6, 'ช้ามาก'], [.75, 'ช้า'], [1, 'ปกติ']];
 const SND_STUDY = .45, SND_DUCK = .25; // หน้าเรียน/ผิดบ่อย เพลงเหลือ 45% · ระหว่างอ่านออกเสียง เหลือ 25% ของระดับนั้น
 
 const sndOn = () => readStr('kn_bgm') === 'on';
 const sndVol = () => { const v = parseFloat(readStr('kn_bgm_vol')); return v >= 0 && v <= 1 ? v : .5 };
-const sndRate = () => { const v = parseFloat(readStr('kn_tts_rate')); return SND_RATES.some(r => r[0] === v) ? v : .75 };
+const sndRate = () => { const v = parseFloat(readStr('kn_tts_rate')); return SND_RATES.some(r => r[0] === v) ? v : 1 };
 const sndMidi = m => 440 * 2 ** ((m - 69) / 12);
 
 // ---------- เครื่องดนตรี (dst = ปลายทางของเพลงที่กำลังเล่น) ----------
