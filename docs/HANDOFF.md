@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-08 (main = v208 หลัง PR #56 · branch `claude/handoff-main-ci-review-657ycv` = ถอนวัชพืชรอบสอง v209–v218 ยังไม่เปิด PR)
+# ส่งต่องาน · ถึง 2026-12-08 (main = v218 หลัง PR #57 · PR #58 ยังเปิด · branch `claude/check-main-ci-status-q60oda` = v219–v221 + รวม PR #58 แล้ว · ยังไม่เปิด PR)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -8,7 +8,7 @@
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
 
-## ทำแล้ว session 2026-12-08 ช่วงหลัง (`check-main-ci-status`) · branch `claude/check-main-ci-status-q60oda` (เริ่มจาก main หลัง PR #57 · ยังไม่มีงานของ PR #58 · ยังไม่เปิด PR)
+## ทำแล้ว session 2026-12-08 ช่วงหลัง (`check-main-ci-status`) · branch `claude/check-main-ci-status-q60oda` (เริ่มจาก main หลัง PR #57 · merge branch ของ PR #58 เข้ามาแล้วเพราะแก้บรรทัดเดียวกันใน corrections-log และ session-wrapup · ยังไม่เปิด PR)
 - เจ้าของตัดสิน 2026-12-08 (แต่ละข้อ test ก่อน แล้วโค้ด · `npm run check` ผ่านทุกข้อ):
   | # | สิ่งที่ทำ | test |
   |---|---|---|
@@ -18,7 +18,7 @@
   | test | ตัวช่วย e2e ซ้ำรวมไว้ `harness.js`: `newPage` (หน้า iPad + p.errors + นาฬิกา) `kmeta` `rich` · 10 ไฟล์ · `open` ของแต่ละไฟล์ยังอยู่เพราะข้อมูลตั้งต้นต่างกัน · packs.js cloud.js ไม่ย้าย (ไม่ฟัง console error · ขนาดจอเดิม) | ชื่อข้อครบ 166 ข้อเดิม |
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริง (แถบชวนเปิดเพลง เพลงเริ่มทันทีเมื่อกด · ความเร็ว 1.0 ฟังชัดไหม) · จอโทรศัพท์แคบ แถบชวนเปิดเพลงขึ้นบรรทัดใหม่หรือไม่
 - ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-08): A1 corrections-log สถานะแถว "ทำทีละข้อ" "ก่อนจบ session" (ไม่บวกจำนวน) · C1 C2 verify-app: รายงานต้องมีบรรทัดผล `npm run check` · แก้ HANDOFF ตอน PR อื่นค้างตรวจด้วย `git merge-tree` · C3 session-wrapup: `/autocompact 1m` · รีสตาร์ต 1 ครั้ง
-- **งานถัดไป**: รอ PR #58 merge แล้วดึง main เข้า branch นี้ (`npm run check` ใหม่) · เปิด PR เมื่อเจ้าของสั่ง
+- **งานถัดไป**: เปิด PR เมื่อเจ้าของสั่ง (merge ได้ทั้งก่อนและหลัง PR #58 · ถ้า PR #58 merge ก่อน PR นี้จะเหลือแค่งานของ session นี้)
 
 ## ทำแล้ว session 2026-12-07 → 08 (ถอนวัชพืชรอบสอง · เจ้าของอนุมัติทั้งหมด) · branch `claude/handoff-main-ci-review-657ycv` (เริ่มจาก main หลัง PR #56)
 - ระหว่าง session ก่อนหน้า (`hopeful-johnson`) PR #55 #56 merge แล้ว: v208 เพลงพื้นหลังตามสถานที่ · เสียงอ่านเลือกเสียงคุณภาพสูง · ท่าเศร้าดันแว่นขึ้นหน้าผาก (แบบ ข) · รายละเอียด `docs/SOUND.md` `docs/PET_PIXEL.md`
@@ -41,7 +41,9 @@
 - เครื่องมือตรวจที่ใช้ย้ายมาเป็น `tools/same-output.js` แล้ว (styles · app · cmp · moved · code · วิธีใช้ใน skill verify-app ข้อ 2.7)
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริงทุกข้อ (หน้าต่างกลางจอ ฉาก ฤดู) · `node tools/make-icons.js` เขียนไฟล์จริง (test เทียบผลกับ icons/ ทุกไบต์แทน)
 - ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-08): A1 corrections-log "ทำทีละข้อ" 2 → 3 · A2 แถวใหม่ "อนุมัติแล้วเริ่มข้อแรกทันที" · A3 A4 สถานะ · **B1 hook ก่อน `git commit` ใน repo แอป ถามถ้ายังไม่ได้รัน `npm run check` กับโค้ดชุดนั้นหรือรันแล้วไม่ผ่าน** (แก้แค่ .md commit ได้ · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ) · C1 `tools/same-output.js` · C2 ห้าม `git checkout -- <ไฟล์>` ตอนแก้ค้าง · C3 เครื่องรีสตาร์ตกลางงาน (4 ครั้งใน session นี้)
-- **งานถัดไป**: PR ถอนวัชพืชรอบสอง (เปิด 2026-12-08 ตามที่เจ้าของสั่ง) · ดู CI แยกรอบ push/PR · รอเจ้าของ merge
+- PR #57 (v218) merged 2026-12-08 · CI รอบ push และ PR ผ่าน · main หลัง merge check build deploy ผ่าน
+- ก่อนจบ session รอบสอง (เจ้าของอนุมัติทั้งหมด 2026-12-08): A5 corrections-log "ก่อนจบ session" 5 → 6 · **B2 hook Stop ข้อ 9: turn ที่เปิด PR ต้องสรุปท้าย session** · C4 session-wrapup สรุปรอบสองเสนอเฉพาะเรื่องใหม่ · C5 verify-app CI ที่ถูกยกเลิกเพราะ push ตามทันที
+- **งานถัดไป**: branch `claude/handoff-main-ci-review-657ycv` เริ่มใหม่จาก main หลัง PR #57 (งานก่อนจบ session รอบสอง ยังไม่เปิด PR) · เปิด PR เมื่อเจ้าของสั่ง
 
 ## ทำแล้ว session 2026-12-05 ต่อ (`hopeful-johnson` · หลัง PR #53 merge) · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main
 - v207 แว่นอีก 10 ท่า (เจ้าของสั่ง): ตา/คิ้ว/ปากบนกรอบคงสีเดิม (เดิมเป็นจุดสีอ่อน) · เลื่อนเลนส์ think birdwatch doze stretchR/L ตาม `eyes` ของท่า · เทียบ 12,096 เฟรม (ทุกท่า × ทุกเฟรม × 24 ชุดของ × 2 โหมด) เปลี่ยนเฉพาะภาพที่ใส่แว่นใน 10 ท่านี้ · test `e2e.js "แว่นตากลมทุกท่า"` ล้มกับโค้ดเดิมทั้งสองข้อตรวจ · รายละเอียดใน `docs/PET_PIXEL.md`
