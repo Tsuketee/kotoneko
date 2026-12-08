@@ -26,8 +26,9 @@
   | 11 v218 | แยก `scenes.js` → `scenes-home.js` `scenes-town.js` `scenes-hill.js` | ภาพฉาก 297 ค่าตรงเดิม |
   | 12 | แยก test: pet → pet cat cat-room · main → main progress · shop → shop shop-room + `shop-kit.js` | ชื่อข้อครบ 49 ข้อ |
 - **ข้อ 10 (แยก `pixelcat.js`) ยังไม่ได้ทำ รอเจ้าของตัดสิน**: ย้ายบรรทัดตรงๆ แบบ scenes ไม่ได้ เพราะท่าทาง/เครื่องประดับอ่านตัวแปรสถานะการวาด (`bx` `by` `bw` `INK` `ACC` `IDLE`) และฟ้า/พฤติกรรมมีตัวแปรที่ไฟล์หลักเปลี่ยนค่า 10–15 ตัว · ทางเลือก: ก) ไม่แยก ข) ย้ายสถานะไปวัตถุกลางแล้วแยก (เขียนใหม่ เสี่ยงสูง ตรวจด้วยเทียบเฟรมทุกท่า)
-- เครื่องมือตรวจที่ใช้ (อยู่ใน scratchpad ของ session ไม่ได้ commit): เทียบ computed style ทุก element · ลายนิ้วมือแอป (ฉาก เฟรมแมว แผนที่ ตลาด คอนบินิ บทพูด จำลองพฤติกรรม เสียง ภาพอาหาร) · ตรวจบรรทัดย้ายครบ
+- เครื่องมือตรวจที่ใช้ย้ายมาเป็น `tools/same-output.js` แล้ว (styles · app · cmp · moved · code · วิธีใช้ใน skill verify-app ข้อ 2.7)
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริงทุกข้อ (หน้าต่างกลางจอ ฉาก ฤดู) · `node tools/make-icons.js` เขียนไฟล์จริง (test เทียบผลกับ icons/ ทุกไบต์แทน)
+- ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-08): A1 corrections-log "ทำทีละข้อ" 2 → 3 · A2 แถวใหม่ "อนุมัติแล้วเริ่มข้อแรกทันที" · A3 A4 สถานะ · **B1 hook ก่อน `git commit` ใน repo แอป ถามถ้ายังไม่ได้รัน `npm run check` กับโค้ดชุดนั้นหรือรันแล้วไม่ผ่าน** (แก้แค่ .md commit ได้ · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ) · C1 `tools/same-output.js` · C2 ห้าม `git checkout -- <ไฟล์>` ตอนแก้ค้าง · C3 เครื่องรีสตาร์ตกลางงาน (4 ครั้งใน session นี้)
 - **งานถัดไป**: เปิด PR เมื่อเจ้าของสั่ง · ดู CI แยกรอบ push/PR
 
 ## ทำแล้ว session 2026-12-05 ต่อ (`hopeful-johnson` · หลัง PR #53 merge) · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main
