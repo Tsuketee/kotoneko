@@ -61,13 +61,19 @@ const kbName=it=>it.t==='coat'?(window.PixelCat&&PixelCat._t.COATS[it.k]?PixelCa
 const kbL=()=>Array.isArray(M.kbl)?M.kbl:(M.kbl=[]);
 const kbBal=()=>kbL().reduce((a,r)=>a+(+r[1]||0),0);
 const kbHas=key=>kbL().some(r=>r[0]===key);
-function kbOwns(id){if(id==='coat:cream')return true;const it=KBI.find(x=>x.id===id);if(!it)return false;return it.goal?pmast()>=it.goal:kbHas('buy:'+id)||kbHas('bag:'+id)||kbHas('kuji:'+id)}
+function kbOwns(id){if(id==='coat:cream')return true;const it=KBI.find(x=>x.id===id);if(!it)return false;return it.goal?kbMastTop()>=it.goal:kbHas('buy:'+id)||kbHas('bag:'+id)||kbHas('kuji:'+id)}
 function kbAdd(key,n,why,quiet){if(kbHas(key))return 0;kbL().push([key,n,Date.now(),why]);saveM();if(!quiet)toast(icx('koban',16,'kb-i')+' +'+n+' โคบัง · '+why);return n}
 function kbSpend(id,n,how,why){const it=KBI.find(x=>x.id===id);if(!it||n>kbBal()||kbOwns(id))return false;kbL().push([how+':'+id,-n,Date.now(),(why||(how==='bag'?'ถุงโชคดีได้':'แลก'))+kbName(it)]);saveM();return true}
 // ---------- ได้โคบัง ----------
-// จำได้แม่นเพิ่ม: เทียบกับจุดสูงสุดที่เคยให้ของระดับนั้น (ลืมแล้วจำได้ใหม่ไม่ได้ซ้ำ) · ครั้งแรกให้ย้อนหลังตามที่จำได้แม่นอยู่แล้ว
+// จำได้แม่นเพิ่ม: นับรวมทุกระดับ (คะนะ ka1 ใช้ร่วมทุกระดับ นับครั้งเดียว) เทียบกับยอดที่เคยจ่ายแล้ว (ลืมแล้วจำได้ใหม่ไม่ได้ซ้ำ · เปิดระดับใหม่คะนะไม่ได้ซ้ำ) · ครั้งแรกให้ย้อนหลัง
+// คีย์ mast:all:<ยอดรวมที่จ่ายแล้ว> · คีย์เดิม mast:<ระดับ>:<n> (ก่อน v222 นับคะนะซ้ำทุกระดับ) รวมเป็นยอดที่จ่ายแล้ว ไม่หักคืน · e2e.js "ร้านโคบัง: เปิดระดับ N4"
 const kbMastAt=lv=>kbL().reduce((a,r)=>{const m=/^mast:([^:]+):(\d+)$/.exec(r[0]);return m&&m[1]===lv?Math.max(a,+m[2]):a},0);
-function kbMast(quiet){const n=pmast(),lv=LEVELS[LV].n,was=kbMastAt(lv);return n>was?kbAdd('mast:'+lv+':'+n,(n-was)*KB.mast,'จำได้แม่นเพิ่ม '+(n-was)+' ข้อ',quiet):0}
+const kbMcnt=key=>Object.values(readJSON(key,{})||{}).filter(v=>v&&v.b>=MASTERY).length;
+const kbMastAll=()=>kbMcnt('ka1')+Object.values(LKEY).reduce((a,K)=>a+kbMcnt(K.k)+kbMcnt(K.w)+kbMcnt(K.v),0);
+const kbMastPaid=()=>{const old=new Set(kbL().map(r=>(/^mast:([^:]+):\d+$/.exec(r[0])||[])[1]).filter(l=>l&&l!=='all'));return Math.max(kbMastAt('all'),[...old].reduce((a,l)=>a+kbMastAt(l),0))};
+// ของเป้าการเรียน (goal) นับจากยอดสูงสุดที่เคยถึง จึงไม่หายเมื่อเปลี่ยนระดับหรือลืม
+const kbMastTop=()=>Math.max(kbMastAll(),kbMastPaid(),...kbL().map(r=>+(/^mast:[^:]+:(\d+)$/.exec(r[0])||[0,0])[1]));
+function kbMast(quiet){const n=kbMastAll(),was=kbMastPaid();return n>was?kbAdd('mast:all:'+n,(n-was)*KB.mast,'จำได้แม่นเพิ่ม '+(n-was)+' ข้อ',quiet):0}
 // รับภารกิจ: คืนจำนวนโคบังที่ได้ ให้ข้อความเด้งตอนกดรับรวมไว้ในข้อความเดียว
 function kbClaim(id){const d=M.pet.d;return kbAdd('m:'+d.date+':'+id,KB.claim,'รับภารกิจ',1)+(PM.every(m=>d.cl[m.id])?kbAdd('m3:'+d.date,KB.all3,'ภารกิจครบ 3 อย่าง',1):0)}
 // สตรีค: คีย์ตามวันแรกของรอบ จึงได้ครั้งเดียวต่อรอบ · ขาดแล้วเริ่มรอบใหม่ถึง 7/30 วันก็ได้อีก
