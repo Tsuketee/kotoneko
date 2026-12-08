@@ -195,6 +195,21 @@ test('ก่อนจบ session: แก้ docs/HANDOFF.md แต่ไม่�
   fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n'); fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบสาม\n');
   assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
 });
+test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได้สรุปท้าย session → บล็อก บอกให้ใช้ /session-wrapup · เสนอรายการรออนุมัติ หรือแก้ corrections-log หลังเปิด PR → จบได้ · ไม่ได้เปิด PR → ไม่ตรวจ', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const bashRow = command => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+  const PR = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md';
+  const opened = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult]);
+  const r = stop({ last_assistant_message: 'เปิด PR #9 แล้วค่ะ', transcript_path: opened });
+  assert.strictEqual(r && r.decision, 'block', 'เปิด PR แล้วยังไม่ได้สรุป'); assert.match(r.reason, /session-wrapup/);
+  assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว · A1 … อนุมัติข้อไหนบ้างคะ', transcript_path: opened }), null, 'เสนอรายการรออนุมัติ');
+  const logged = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path.join(tmp, 'docs/corrections-log.md') } }] } }, toolResult]);
+  assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: logged }), null, 'แก้ corrections-log หลังเปิด PR');
+  const earlier = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, prompt('ขอบคุณ')]);
+  assert.strictEqual(stop({ last_assistant_message: 'ยินดีค่ะ', transcript_path: earlier }), null, 'PR เปิดใน turn ก่อน');
+  const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
+  assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
+});
 test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
   fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
   hook('session-base.js', { source: 'startup' }); turnStart('จบ session'); check(true);
