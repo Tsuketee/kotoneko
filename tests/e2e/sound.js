@@ -102,12 +102,14 @@ test('เสียง: หน้าเรียนเพลงเบาลง ·
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นช้า 0.75 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
+test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นปกติ 1.0 (เจ้าของเลือก 2026-12-08) · ค่า 0.9 ที่เคยเลือกเป็นปกติ → ปกติ 1.0 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
   const p = await open(b, base);
   await p.evaluate(() => speak('ねこ'));
   await until(p, () => window.__said.length === 1);
-  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'ねこ', rate: .75, lang: 'ja-JP', voice: 'O-ren' });
+  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'ねこ', rate: 1, lang: 'ja-JP', voice: 'O-ren' });
   await toSound(p);
+  assert.deepStrictEqual(await p.locator('[data-testid^="snd-rate-"]').evaluateAll(es => es.map(e => [e.dataset.testid, e.innerText.trim(), e.getAttribute('aria-pressed')])),
+    [['snd-rate-0.6', 'ช้ามาก', 'false'], ['snd-rate-0.75', 'ช้า', 'false'], ['snd-rate-1', 'ปกติ', 'true']], 'ตัวเลือกความเร็ว เริ่มที่ปกติ');
   const rows = await p.getByTestId('snd-voice').evaluateAll(es => es.map(e => [e.innerText.replace(/\s+/g, ' ').trim(), e.getAttribute('aria-pressed')]));
   assert.deepStrictEqual(rows, [['Kyoko แบบย่อ', 'false'], ['O-ren คุณภาพสูง', 'true'], ['Eddy เสียงเล่น', 'false']], 'แสดงเฉพาะเสียงญี่ปุ่น บอกคุณภาพ');
   assert.strictEqual(await p.getByTestId('snd-hint').count(), 0);
@@ -119,6 +121,9 @@ test('เสียงอ่าน: เลือกเสียงคุณภา
   await p.reload(); await p.evaluate(() => speak('いぬ'));
   await until(p, () => window.__said.length === 1);
   assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'いぬ', rate: .6, lang: 'ja-JP', voice: 'Kyoko' }, 'จำเสียงและความเร็วที่เลือก');
+  await p.evaluate(() => localStorage.setItem('kn_tts_rate', '0.9')); await p.reload(); await p.evaluate(() => speak('うみ'));
+  await until(p, () => window.__said.length === 1);
+  assert.strictEqual(await p.evaluate(() => window.__said[0].rate), 1, 'ค่าปกติเดิม 0.9 ใช้ปกติใหม่ 1.0');
   const q = await open(b, base, { voices: IPAD.slice(0, 1) });
   await toSound(q);
   assert.match(await q.getByTestId('snd-hint').innerText(), /ดาวน์โหลดเสียงที่ชัดกว่า.*คุณภาพสูง/);
