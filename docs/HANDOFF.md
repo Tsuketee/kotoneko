@@ -1,12 +1,34 @@
-# ส่งต่องาน · ถึง 2026-12-06 (main = v207 หลัง PR #54 · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main)
+# ส่งต่องาน · ถึง 2026-12-08 (main = v208 หลัง PR #56 · branch `claude/handoff-main-ci-review-657ycv` = ถอนวัชพืชรอบสอง v209–v218 ยังไม่เปิด PR)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
-1. `git fetch origin main` · ดู PR #52 (v205 · branch `claude/inspiring-johnson-q9p4rf`) ว่า merge แล้วหรือยัง (`gh api repos/Tsuketee/kotoneko/pulls?head=Tsuketee:claude/inspiring-johnson-q9p4rf --jq '.[] | [.number,.state,.mergeable_state]'` · merged ดูที่ `pulls/<n> --jq .merged`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
+1. `git fetch origin main` · ดู PR ล่าสุดของ branch ใน session ก่อนว่า merge แล้วหรือยัง (`gh api "repos/Tsuketee/kotoneko/pulls?state=all&per_page=5&sort=updated&direction=desc" --jq '.[] | [.number,.state,.merged_at,.head.ref] | @tsv'`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
 3. hook: `node kotoneko/tools/hooks/install-parent.js --check` (จาก `/home/user`) ต้องผ่าน · ฟอนต์ `fc-match "serif:lang=ja"` = Noto Serif CJK JP (ยืนยันแล้ว 2026-12-01 บนเครื่องใหม่ setup script ทำงาน)
 4. ท้าย session พิมพ์ `/session-wrapup`
+
+## ทำแล้ว session 2026-12-07 → 08 (ถอนวัชพืชรอบสอง · เจ้าของอนุมัติทั้งหมด) · branch `claude/handoff-main-ci-review-657ycv` (เริ่มจาก main หลัง PR #56)
+- ระหว่าง session ก่อนหน้า (`hopeful-johnson`) PR #55 #56 merge แล้ว: v208 เพลงพื้นหลังตามสถานที่ · เสียงอ่านเลือกเสียงคุณภาพสูง · ท่าเศร้าดันแว่นขึ้นหน้าผาก (แบบ ข) · รายละเอียด `docs/SOUND.md` `docs/PET_PIXEL.md`
+- ถอนวัชพืชรอบสอง (แต่ละข้อ commit แยก · `npm run check` ผ่านทุกข้อ):
+  | # | สิ่งที่ทำ | หลักฐานว่าไม่พัง |
+  |---|---|---|
+  | 1 v209 | ลบโค้ดตาย `lc` `ONS_SHOP` · e2e "ไม่มีโค้ดตาย" | test ล้มกับโค้ดเดิมตรง 2 ชื่อ |
+  | 1b | ลบ `docs/LINT_PLAN.md` `docs/dialogue-translations-draft.md` (ดูได้จาก git `f622043^`) · NOTICE อ้าง `tests/verify-strokes.py` | ไม่มีไฟล์แอปเปลี่ยน |
+  | 2 v210 | ลบกฎ CSS ตาย 22 class · e2e "ไม่มีกฎ CSS ตาย" | computed style ทุก element 16 หน้า × สว่าง/มืด ตรงเดิม |
+  | 3 v211 | `cleanName` ใน core.js ตัวเดียว · ESLint ห้าม regex ล้างชื่อนอก core.js | e2e "ล้างชื่อด้วย cleanName" |
+  | 4 v212 | ตัด comment ประวัติ 188 จุด | โค้ดที่ไม่รวม comment เหมือนเดิมทุกไฟล์ |
+  | 5 v213 | comment "ห้าม/ไม่งั้น" → e2e "PWA: คำขอไปคลาวด์" "ซิงก์: แค่เปิดแอปใหม่" + ESLint ห้าม Math.random ใน market konbini | test ล้มเมื่อถอดกฎ |
+  | 6 v214 | `seedRng` `strHash` ใน `js/rand.js` · **แก้ `tools/icon.html` ที่พังตั้งแต่แยก scenes.js (make-icons ใช้ไม่ได้)** · e2e "ไอคอน: tools/icon.html เปิดได้" | ลายนิ้วมือแอป 615 ค่าตรงเดิม |
+  | 7 v215 | ฤดูจาก `PixelCat.season` / `PixelCat.seasonOf` ที่เดียว · ตั้งฤดูทดสอบแล้วตลาดเช้า ร้านออนไลน์ ตรงกับฉาก | e2e "ฤดู: ทุกที่ใช้" |
+  | 8 v216 | ภาพอาหาร `FPAL` `FOODART` ย้ายไป `js/foodart.js` | ภาพอาหารทุกชิ้นตรงเดิม |
+  | 9 v217 | หน้าต่างกลางจอ `openDlg` ใน core.js ตัวเดียว (9 จุด) · `confirm()` 4 จุดคงไว้ | e2e "หน้าต่าง: ทุกหน้าต่าง" · computed style ตรงเดิม |
+  | 11 v218 | แยก `scenes.js` → `scenes-home.js` `scenes-town.js` `scenes-hill.js` | ภาพฉาก 297 ค่าตรงเดิม |
+  | 12 | แยก test: pet → pet cat cat-room · main → main progress · shop → shop shop-room + `shop-kit.js` | ชื่อข้อครบ 49 ข้อ |
+- **ข้อ 10 (แยก `pixelcat.js`) ยังไม่ได้ทำ รอเจ้าของตัดสิน**: ย้ายบรรทัดตรงๆ แบบ scenes ไม่ได้ เพราะท่าทาง/เครื่องประดับอ่านตัวแปรสถานะการวาด (`bx` `by` `bw` `INK` `ACC` `IDLE`) และฟ้า/พฤติกรรมมีตัวแปรที่ไฟล์หลักเปลี่ยนค่า 10–15 ตัว · ทางเลือก: ก) ไม่แยก ข) ย้ายสถานะไปวัตถุกลางแล้วแยก (เขียนใหม่ เสี่ยงสูง ตรวจด้วยเทียบเฟรมทุกท่า)
+- เครื่องมือตรวจที่ใช้ (อยู่ใน scratchpad ของ session ไม่ได้ commit): เทียบ computed style ทุก element · ลายนิ้วมือแอป (ฉาก เฟรมแมว แผนที่ ตลาด คอนบินิ บทพูด จำลองพฤติกรรม เสียง ภาพอาหาร) · ตรวจบรรทัดย้ายครบ
+- **ยังไม่ได้ทดสอบ**: iPad Safari จริงทุกข้อ (หน้าต่างกลางจอ ฉาก ฤดู) · `node tools/make-icons.js` เขียนไฟล์จริง (test เทียบผลกับ icons/ ทุกไบต์แทน)
+- **งานถัดไป**: เปิด PR เมื่อเจ้าของสั่ง · ดู CI แยกรอบ push/PR
 
 ## ทำแล้ว session 2026-12-05 ต่อ (`hopeful-johnson` · หลัง PR #53 merge) · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main
 - v207 แว่นอีก 10 ท่า (เจ้าของสั่ง): ตา/คิ้ว/ปากบนกรอบคงสีเดิม (เดิมเป็นจุดสีอ่อน) · เลื่อนเลนส์ think birdwatch doze stretchR/L ตาม `eyes` ของท่า · เทียบ 12,096 เฟรม (ทุกท่า × ทุกเฟรม × 24 ชุดของ × 2 โหมด) เปลี่ยนเฉพาะภาพที่ใส่แว่นใน 10 ท่านี้ · test `e2e.js "แว่นตากลมทุกท่า"` ล้มกับโค้ดเดิมทั้งสองข้อตรวจ · รายละเอียดใน `docs/PET_PIXEL.md`
@@ -130,9 +152,10 @@
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริง (แตะดารุมะ · ขนาดของที่แตะในฉากศาลเจ้า/สถานี · ไอคอนตะกร้า · ปุ่มในตู้กดตั๋ว) · ยังไม่ได้บันทึกอนิเมชันตั๋วเลื่อนออกจากตู้ (0.45 วิ) เป็นหน้าเล่น
 - branch ต้นแบบ 12 อัน (`claude/determined-sagan-ixwfp4-decor-a/b/c` `-shrine-a/b/c` `-shrtap-a/b/c` `-station-a/b/c`) อยู่แค่ในเครื่องเดิม ไม่ได้ push · ภาพอยู่ในหน้าเทียบทุกหน้า
 
-## รอเจ้าของตัดสิน (สถานะ 2026-12-06 หลัง PR #54)
+## รอเจ้าของตัดสิน (สถานะ 2026-12-08)
 - เจ้าของดูของตกแต่ง 26 ชิ้นบนแมวในแอปจริงแล้วบอกชิ้นที่อยากแก้
-- คิ้วท่าเศร้าตอนใส่แว่นกลืนกับกรอบ: ถ้าอยากเห็นคิ้ว ต้องออกแบบหน้าท่าเศร้าใหม่ (ทำภาพให้เลือกก่อน)
+- ข้อ 10 ถอนวัชพืช: แยก `pixelcat.js` แบบเขียนสถานะใหม่ หรือไม่แยก (ดูหัวข้อ session 2026-12-07 → 08)
+- เสียง (v208 · `docs/SOUND.md`): ปุ่มชวนเปิดเพลงครั้งเดียว · ความเร็วเสียงอ่านเริ่มต้น (AI เลือก 0.75)
 - ที่ AI ตัดสินเองตอนทำ v206 (ท่าดม/ตะปบย้ายแนวคอ · ผ้าคลุมท่าหันหน้า ฯลฯ) ยังไม่ได้ถามเจ้าของ: ดู `docs/PET_PIXEL.md` หัวข้อ "AI ตัดสินเอง"
 
 ## งานถัดไป
@@ -141,6 +164,7 @@
 - เริ่มฟีเจอร์ใหม่ด้วย skill `prototype-compare` · ถามคำถามที่เปลี่ยนเนื้อหา (ราคา เวลา) ก่อนด้วย AskUserQuestion
 
 ## ควรปรับปรุง (AI เสนอ · ยังไม่ได้ทำ)
+- (เจอระหว่างถอนวัชพืชรอบสอง) ชุด e2e มีตัวช่วยซ้ำกันหลายไฟล์: `kmeta` 6 ไฟล์ · `rich` 3 ไฟล์ · `open(b, base, …)` คนละแบบในแทบทุกไฟล์สถานที่ · ควรรวมไว้ `harness.js` · ตัวแปลงสีอวตาร `avc` ใน `js/dialogue.js` ใช้แฮชคนละสูตร (รวมแล้วสีผู้พูดจะเปลี่ยน ต้องถามก่อน)
 - ข้อที่ทำแล้ว (v204–v205) ดูประวัติ git ของไฟล์นี้
 - แผงผักผลไม้ตลาดเช้ายังซื้อไม่ได้ รอฟีเจอร์ทำอาหาร
 - ~~test คัตซีนเซียมซีใช้ 18–28 วิ ใกล้เพดาน 30 วิต่อข้อ~~ แยกเป็น 3 ข้อแล้ว 2026-12-06 (เจ้าของสั่ง): ช็อตและความยาว (≈9.5 วิ) · ลางไม่หลอก (≈1.6 วิ) · แตะข้าม/ไม่มีลาง/เซียมซีวันนี้ (≈9 วิ) · เงื่อนไขเดิมครบทุกข้อ (`e2e.js "คัตซีนเซียมซี"` ยังเรียกได้ทั้งชุด)
