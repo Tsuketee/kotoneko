@@ -2,14 +2,10 @@
 // แบบที่เจ้าของเลือก (2026-11-29 · ทางเข้าเปลี่ยน 2026-11-30 เป็นแตะของในฉากศาลเจ้าได้เลย แบบ ค หน้าเทียบ https://claude.ai/artifact/8bYxTgeFceJGwWxByqykmq) · เซียมซีวันนี้ ก (ใบเซียมซีตัวตั้ง) · เอมะ ค (แผ่นเอมะใหญ่ + ประโยคขอพร + เลื่อนเลือกลาย)
 // เซียมซีลายขน ค (รูปทุกลาย + โอกาสเป็น %) · เครื่องราง ก (ตาราง 4 ช่อง) · หน้าเทียบ https://claude.ai/artifact/SQgDKpFd3pN2ZT5Md66sm5
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid · ผลสุ่มบังคับด้วย Math.random ใน addInitScript
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta, rich } = require('./harness');
 
 async function open(b, base, { pet = {}, meta = {}, at = 'shrine', got = ['shrine'], clock = '2026-11-29T10:00:00', rand, reduce } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  await p.clock.install({ time: new Date(clock).getTime() });
+  const p = await newPage(b, { reduce, clock: new Date(clock).getTime() });
   await p.addInitScript(([seed, pet, meta, at, got, rand]) => {
     if (rand != null) Math.random = () => rand;
     if (localStorage.getItem('kn_meta')) return;
@@ -19,8 +15,6 @@ async function open(b, base, { pet = {}, meta = {}, at = 'shrine', got = ['shrin
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
-const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] });
 const bal = async p => (await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0);
 // แตะของในฉากศาลเจ้า (แบบ ค 2026-11-30): ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบของบนผืนผ้าใบ
 const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });

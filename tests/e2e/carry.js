@@ -1,13 +1,9 @@
 // e2e: กดค้างที่ตัวเพื่อหยิบย้ายแมว (เจ้าของเลือกแบบ ก ลากเอง + รอบสองท่าห้อยจากหนังคอ · ใช้ได้ 2026-12-04)
 // หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · คำตัดสินและค่าใน docs/PET_PIXEL.md หัวข้อ "กดค้างที่ตัวเพื่อหยิบย้ายแมว"
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage } = require('./harness');
 
 async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  await p.clock.install({ time: new Date('2026-11-29T10:00:00').getTime() });
+  const p = await newPage(b, { reduce, clock: new Date('2026-11-29T10:00:00').getTime() });
   await p.addInitScript(([seed, pet, at]) => {
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, tips: { shrine: 1, station: 1, onsen: 1, market: 1 }, place: { at, got: ['shrine'] }, pet: { ...seed.pet, ...pet } }));

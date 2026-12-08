@@ -1,14 +1,10 @@
 // e2e: สถานีรถไฟ ねこまち (เจ้าของตอบ 2026-11-30 · หน้าเทียบ https://claude.ai/artifact/27Anuo4R3A5bHejqWZqdtf)
 // แตะของในฉากเหมือนศาลเจ้าแบบ ค · ข้าวกล่องสถานีแบบ ข ตู้กดตั๋วอาหาร 食券機 (หน้าตาเหมือนตู้จริง) · ตู้ตั๋วโตเกียว/โอซาก้า "เร็วๆ นี้" · ตราประทับฟรีวันละครั้งเก็บในสมุด
 // ข้าวกล่อง 4 อย่างย้ายมาจากหมวดของเดิมในร้านออนไลน์เมื่อปลดล็อกสถานีแล้ว (ยังไม่ปลดล็อก = ยังอยู่ในร้าน ไม่ให้ผู้เล่นไม่มีที่ซื้อ)
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
 
 async function open(b, base, { pet = {}, meta = {}, at = 'station', got = ['station'], clock = '2026-11-29T10:00:00' } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  await p.clock.install({ time: new Date(clock).getTime() });
+  const p = await newPage(b, { clock: new Date(clock).getTime() });
   await p.addInitScript(([seed, pet, meta, at, got]) => {
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, ...meta, place: { at, got }, pet: { ...seed.pet, food: {}, ...pet } }));
@@ -17,7 +13,6 @@ async function open(b, base, { pet = {}, meta = {}, at = 'station', got = ['stat
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
 // แตะของในฉากสถานี: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบของบนผืนผ้าใบ
 const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.station[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };

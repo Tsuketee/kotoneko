@@ -1,14 +1,11 @@
 // e2e: ตลาดเช้า あさいち หน้าสถานี (เจ้าของเลือกแบบ ก รอบสอง + แถบเวลาเปิดแบบ ค 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/Gz26jpXBA9b3ZZK4A1Vd3H)
 // แตะแผงในฉาก (ข้าว ปลาย่าง ผักผลไม้) · ข้าวโรยปลาโอแห้ง 16 · ปลาย่าง 36 Energy (ร้านออนไลน์ 20/45) · เปิด 5:00–12:00 · ของตามฤดูวันละ 3 อย่าง ดูอย่างเดียว
 // ปลดล็อกด้วยคำหมวดอาหารและของกิน + อาหาร + ซื้อของและเงิน 10 คำ · อาคารบนแผนที่แทนแปลงว่าง s1
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
 
 const T = s => new Date('2026-12-01T' + s).getTime();
 async function open(b, base, { pet = {}, at = 'market', got = ['market'], tips = { market: 1 }, time = T('07:30:00') } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  const p = await newPage(b);
   await p.clock.install({ time });
   await p.addInitScript(([seed, pet, at, got, tips]) => {
     if (localStorage.getItem('kn_meta')) return;
@@ -18,7 +15,6 @@ async function open(b, base, { pet = {}, at = 'market', got = ['market'], tips =
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
 // แตะแผงในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ
 const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.market[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };

@@ -1,5 +1,5 @@
 // e2e: สถานที่ แผนที่เมือง ฉากตามฤดูและกลางคืน · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, test, fresh, travel, home, FAKE_PACK, snap } = require('./harness');
+const { assert, fs, path, ROOT, test, fresh, newPage, travel, home, FAKE_PACK, snap } = require('./harness');
 
 test('สถานที่: เริ่มที่ห้อง ไปสวน/คาเฟ่ได้ทันที สถานีล็อกจนจำคำหมวดสถานที่ได้แม่น 10 คำ แล้วทบทวนคำหมวดของที่นั้นก่อน', async (b, base) => {
   const p = await fresh(b, base);
@@ -212,8 +212,7 @@ test('ฉากกลางคืน: พระจันทร์เฟสแล
 // แพ็ก N4 ปลอมที่มีคำหมวด "ซื้อของและเงิน" 10 คำ (ชื่อหมวดเดียวกับแพ็ก N4 จริง) ไว้ทดสอบการปลดล็อกข้ามระดับ
 const PACK_SHOP = { ...FAKE_PACK, vocabW: Array.from({ length: 10 }, (_, i) => `買${i}|かい${i}|ซื้อ${i}|ซื้อของและเงิน`).join('\n') + '\n試す|ためす|ลอง|หมวดทดสอบ' };
 async function asN4(b, base, progress) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  const p = await newPage(b);
   await p.addInitScript(([pack, progress]) => {
     if (localStorage.getItem('kn_level')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } }));

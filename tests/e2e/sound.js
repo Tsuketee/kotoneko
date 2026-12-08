@@ -1,7 +1,7 @@
 // e2e: เสียงของแอป (js/sound.js · หน้า "เพลงและเสียงอ่าน" ใน js/profile.js)
 // คำตัดสินของเจ้าของ 2026-12-07: docs/SOUND.md (หน้าเทียบ https://claude.ai/artifact/3trGeRxzovNSdmoNy5q69L)
 // เสียงอ่านใช้ speechSynthesis จำลอง (รายชื่อเสียงแบบ iPad: Kyoko แบบย่อ · O-ren คุณภาพสูง · Eddy เสียงเล่น) เพราะ Chromium ที่ทดสอบไม่มีเสียงญี่ปุ่น
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage } = require('./harness');
 
 const IPAD = [
   { name: 'Kyoko', lang: 'ja-JP', voiceURI: 'com.apple.voice.compact.ja-JP.Kyoko', localService: true },
@@ -10,10 +10,7 @@ const IPAD = [
   { name: 'Samantha', lang: 'en-US', voiceURI: 'com.apple.voice.compact.en-US.Samantha', localService: true }];
 
 async function open(b, base, { at = 'room', got = [], store = {}, voices = IPAD, late = false } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  const p = await newPage(b);
   await p.addInitScript(([seed, at, got, store, voices, late]) => {
     if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify({ ...seed, place: { at, got } })); for (const k in store) localStorage.setItem(k, store[k]); }
     // speechSynthesis จำลอง: บันทึกทุกประโยคที่พูดใน window.__said · พูดนาน 0.5 วิ · late = รายชื่อเสียงมาหลังเรียก __giveVoices() (แบบ Safari)

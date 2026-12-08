@@ -1,14 +1,10 @@
 // e2e: ของตกแต่งแมว (เครื่องประดับ) 26 ชิ้น ใส่ได้ช่องละชิ้น หัว/คอ/ตัว · คลังสะสมเป็นไอคอนเฉพาะชิ้นของ · ห้องแต่งตัวแบบ ข
 // คำตัดสินของเจ้าของ 2026-12-04 → 05: docs/PET_PIXEL.md หัวข้อ "เจ้าของตัดสินของตกแต่งแมวใหม่" (หน้าเทียบ https://claude.ai/artifact/TK32qe84rNv98wGW2rdgh4)
 // M.pet.acc เก็บของที่ใส่เป็นสตริงคั่นด้วย , เรียงหัว คอ ตัว (เช่น 'straw,oma-gaku,hanten') · 'none' = ไม่ใส่ · ข้อมูลเก่าที่ใส่ชิ้นเดียว ('bow') ใช้ได้เหมือนเดิม
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
 
 async function open(b, base, { pet = {}, meta = {}, store = {}, clock, viewport } = {}) {
-  const ctx = await b.newContext({ viewport: viewport || { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  if (clock) await p.clock.install({ time: clock });
+  const p = await newPage(b, { viewport, clock });
   await p.addInitScript(([seed, pet, meta, store]) => {
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, ...meta, pet: { ...seed.pet, ...pet }, days: {} }));
@@ -17,7 +13,6 @@ async function open(b, base, { pet = {}, meta = {}, store = {}, clock, viewport 
   await p.goto(base);
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
 const NEW = { head: ['straw', 'knit', 'sakura', 'momiji', 'kitsune', 'hachimaki', 'megane', 'hanakan'], neck: ['suzu', 'yodare', 'bowtie', 'muffler', 'tenugui', 'tag'], body: ['hanten', 'yukata', 'rain', 'happi', 'randoseru', 'mant'] };
 const ALL = [...NEW.head, ...NEW.neck, ...NEW.body];
 const GARB = ['hanten', 'yukata', 'rain', 'happi']; // ของสวมตัวที่ต้องอยู่ในทรงแมว (ผ้าคลุมกับกระเป๋าอยู่หลังตัว ยื่นออกได้)
