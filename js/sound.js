@@ -1,5 +1,5 @@
 // เสียงของแอป: เพลงพื้นหลังสังเคราะห์สด (Web Audio · ไม่มีไฟล์เพลง) เปลี่ยนตามสถานที่ · เสียงอ่านภาษาญี่ปุ่น (Web Speech) · ค่าตั้งของหน้า "เสียง" (js/profile.js)
-// เจ้าของเลือก 2026-12-07 (หน้าเทียบ https://claude.ai/artifact/3trGeRxzovNSdmoNy5q69L · docs/SOUND.md): เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
+// docs/SOUND.md: เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
 // ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
 // test: e2e.js "เสียง:" · e2e.js "เสียงอ่าน:"
 const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, ยาวกี่ 16th] · 8 ห้องมีทำนอง แล้ว 8 ห้องพักทำนอง วนรอบละ 16 ห้อง
@@ -140,7 +140,7 @@ function sndSetVoice(id) { writeStr('kn_tts_voice', id); render(); speak('ねこ
 const sndState = () => ({ song: SND.song, level: SND.song ? +sndLevel().toFixed(3) : 0, ctx: SND.c ? SND.c.state : 'none', talk: SND.talk });
 
 // ---------- เสียงอ่าน ----------
-// คุณภาพจาก voiceURI และชื่อ (Safari: com.apple.voice.premium/enhanced/compact.ja-JP.<ชื่อ> · เสียงตลก Eloquence) · เดิมใช้เสียงญี่ปุ่นตัวแรก ซึ่งบน iPad มักเป็นแบบย่อ ฟังยาก
+// คุณภาพจาก voiceURI และชื่อ (Safari: com.apple.voice.premium/enhanced/compact.ja-JP.<ชื่อ> · เสียงตลก Eloquence) · เสียงญี่ปุ่นตัวแรกบน iPad มักเป็นแบบย่อ ฟังยาก
 function sndQ(v) {
   const s = (v.voiceURI || '') + ' ' + v.name;
   if (/premium|プレミアム|พรีเมียม/i.test(s)) return [4, 'พรีเมียม'];

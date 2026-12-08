@@ -1,7 +1,7 @@
 // โคบัง (小判) เหรียญทองรูปไข่สมัยเอโดะ: สกุลเงินซื้อของแต่งสัตว์เลี้ยงและห้อง · ได้จากผลการเรียนเท่านั้น ไม่ได้จากการกดตอบ · ห้ามผูกเงินจริง
 // Energy (จากภารกิจรายวัน) ซื้ออาหารเข้าตู้กับข้าว M.pet.food = {ชนิด: จำนวน} · ป้อนจากหน้าต่างให้อาหารที่หน้าแรก: ความสนิทเพิ่ม ความหิวลด
 // สมุดโคบัง M.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · ยอดคงเหลือและของที่มี (คีย์ buy:/bag:<รหัส>) คำนวณจากสมุด · คีย์ซ้ำไม่บันทึก จึงไม่มีทางได้ซ้ำ
-// กติกาที่เจ้าของเลือก 2026-11-23: FEATURE_MAP.md ข้อ 15 และ docs/PET_PIXEL.md หัวข้อ "กติกาการออกแบบที่ test ตรวจไม่ได้"
+// กติกา: FEATURE_MAP.md ข้อ 15 และ docs/PET_PIXEL.md หัวข้อ "กติกาการออกแบบที่ test ตรวจไม่ได้"
 const KB={mast:2,claim:5,all3:5,s7:30,s30:100,bag:150,keep:300,days:40};
 // t = ชนิด (coat ลายขน · acc เครื่องประดับ · room ของแต่งห้อง · toy ของเล่นวางในห้อง) · p = ราคาโคบัง · goal = ได้เมื่อจำได้แม่นครบ (ซื้อไม่ได้) · r = หายาก · soon = ยังไม่ได้วาดในฉาก ซื้อไม่ได้
 const KBI=[
@@ -12,10 +12,10 @@ const KBI=[
  {id:'room:daruma',t:'room',k:'daruma',n:'ตุ๊กตาดารุมะ',p:80},{id:'room:poster',t:'room',k:'poster',n:'โปสเตอร์ภูเขา',p:100},
  {id:'room:plant',t:'room',k:'plant',n:'ต้นไม้กระถางใหญ่',p:120},{id:'room:rug',t:'room',k:'rug',n:'พรมลายคลื่น',p:150},
  {id:'toy:ball',t:'toy',k:'ball',n:'ลูกบอลกระดิ่ง',p:60},{id:'toy:wand',t:'toy',k:'wand',n:'ไม้ตกแมวขนนก',p:80},{id:'toy:tower',t:'toy',k:'tower',n:'คอนโดแมวไม้',p:220},
- // เครื่องราง お守り รับที่ศาลเจ้า (js/shrine.js · src:'shrine' ไม่อยู่ในร้านออนไลน์และถุงโชคดี) · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ (เจ้าของตอบ 2026-11-29)
+ // เครื่องราง お守り รับที่ศาลเจ้า (js/shrine.js · src:'shrine' ไม่อยู่ในร้านออนไลน์และถุงโชคดี) · แต่งตัวอย่างเดียว ใส่ช่องเดียวกับเครื่องประดับ
  {id:'acc:oma-gaku',t:'acc',k:'oma-gaku',s:'neck',n:'เครื่องรางการเรียน',jp:'学業',rd:'がくぎょう',p:100,src:'shrine'},{id:'acc:oma-ken',t:'acc',k:'oma-ken',s:'neck',n:'เครื่องรางสุขภาพ',jp:'健康',rd:'けんこう',p:100,src:'shrine'},
  {id:'acc:oma-kotsu',t:'acc',k:'oma-kotsu',s:'neck',n:'เครื่องรางเดินทางปลอดภัย',jp:'交通安全',rd:'こうつうあんぜん',p:100,src:'shrine'},{id:'acc:oma-en',t:'acc',k:'oma-en',s:'neck',n:'เครื่องรางผูกมิตร',jp:'縁結び',rd:'えんむすび',p:100,src:'shrine'},
- // เครื่องประดับใหม่ 20 ชิ้น (เจ้าของเลือก 2026-12-05 · docs/PET_PIXEL.md "ของตกแต่งแมวใหม่") · s = ช่องที่ใส่ head/neck/body (ใส่ได้ช่องละ 1 ชิ้น)
+ // เครื่องประดับใหม่ 20 ชิ้น (docs/PET_PIXEL.md "ของตกแต่งแมวใหม่") · s = ช่องที่ใส่ head/neck/body (ใส่ได้ช่องละ 1 ชิ้น)
  // src:'season' + sea = ขายในร้านออนไลน์เฉพาะฤดูนั้น (ฤดูเดียวกับฉาก) · src:'bag' = สุ่มได้จากถุงโชคดีเท่านั้น (p ใช้คิดราคาถุง) · goal = ได้เมื่อจำได้แม่นครบ
  {id:'acc:straw',t:'acc',k:'straw',s:'head',n:'หมวกฟาง',jp:'むぎわらぼうし',p:150,src:'season',sea:'summer'},{id:'acc:knit',t:'acc',k:'knit',s:'head',n:'หมวกไหมพรมปอมปอม',jp:'ニットぼう',p:150,src:'season',sea:'winter'},
  {id:'acc:sakura',t:'acc',k:'sakura',s:'head',n:'กิ๊บดอกซากุระ',jp:'さくらのかみかざり',p:120,src:'season',sea:'spring'},{id:'acc:momiji',t:'acc',k:'momiji',s:'head',n:'กิ๊บใบเมเปิล',jp:'もみじのかみかざり',p:120,src:'season',sea:'autumn'},
@@ -50,7 +50,7 @@ const FOOD=[{k:'milk',n:'นมอุ่นๆ',e:15,b:4,h:20,map:'onsen',me:12,
  {k:'bento',jp:'さけべんとう',n:'ข้าวกล่องแซลมอน',e:55,b:20,h:80,src:'konbini',c:'frozen',warm:1,fresh:1},
  {k:'kmilk',jp:'ねこようミルク',n:'นม',e:15,b:4,h:20,src:'konbini',c:'sweet',art:'milk'},{k:'pudding',jp:'ねこようプリン',n:'พุดดิ้ง',e:20,b:6,h:15,src:'konbini',c:'sweet',fresh:1},
  {k:'ice',jp:'ねこようアイス',n:'ไอติม',e:20,b:5,h:10,src:'konbini',c:'sweet'},
- // ร้านออนไลน์ (js/netshop.js): อาหารแมวสูตรต่างประเทศ ไม่ปรุงรส · from = สูตรของประเทศ · ราคารวมค่าส่งจึงแพงกว่าอาหารในแมพ (เจ้าของตอบ 2026-11-24)
+ // ร้านออนไลน์ (js/netshop.js): อาหารแมวสูตรต่างประเทศ ไม่ปรุงรส · from = สูตรของประเทศ · ราคารวมค่าส่งจึงแพงกว่าอาหารในแมพ
  {k:'jerky',n:'อกไก่อบแห้ง',from:'สูตรอเมริกา',e:25,b:6,h:15,src:'net'},{k:'pate',n:'ปาเต้ทูน่า',from:'สูตรฝรั่งเศส',e:35,b:10,h:35,src:'net'},
  {k:'stew',n:'สตูว์ไก่ฟักทอง',from:'สูตรอิตาลี',e:40,b:12,h:45,src:'net'},{k:'lamb',n:'เนื้อแกะบด',from:'สูตรนิวซีแลนด์',e:50,b:16,h:55,src:'net'},
  {k:'salmon',n:'แซลมอนนึ่ง',from:'สูตรนอร์เวย์',e:60,b:20,h:70,src:'net'}];
@@ -87,7 +87,7 @@ function kbCheck(){const p=M.pet;if(!p||!p.name)return;kbCompact();kbMast();kbSt
 // map = แมพที่ขาย (สถานี ออนเซ็น ตลาดเช้า) · me = ราคาในแมพ (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · mjp = ชื่อญี่ปุ่นบนตู้ · ปลดล็อกที่นั้นแล้วออกจากหมวดของเดิม (kbMapOpen)
 const kbMapOpen=at=>typeof plState==='function'&&plState().got.includes(at);
 const kbShrine=()=>typeof plState==='function'&&plState().got.includes('shrine');
-// ถุงโชคดี: ลายขน เครื่องประดับ ของเล่น ของแต่งบ้าน วาดได้เฉพาะแมวพิกเซล (เจ้าของเลือก 2026-12-04: ของเล่น/ของแต่งบ้านขายเฉพาะแมว) · สัตว์อื่นไม่มีถุงโชคดี
+// ถุงโชคดี: ลายขน เครื่องประดับ ของเล่น ของแต่งบ้าน วาดได้เฉพาะแมวพิกเซล (ของเล่น/ของแต่งบ้านขายเฉพาะแมว) · สัตว์อื่นไม่มีถุงโชคดี
 const kbPool=()=>!kbCat()?[]:KBI.filter(it=>it.p&&!it.soon&&(!it.src||it.src==='bag')&&!kbOwns(it.id)&&!(it.t==='coat'&&kbShrine()));
 function kbBagPrice(){const pool=kbPool();if(!pool.length)return 0;return Math.min(KB.bag,Math.floor(pool.reduce((a,it)=>a+it.p,0)/pool.length*.9))}
 function kbBag(){const pool=kbPool(),c=kbBagPrice();if(!pool.length||c>kbBal())return null;const it=pool[Math.floor(Math.random()*pool.length)];return kbSpend(it.id,c,'bag')?it:null}

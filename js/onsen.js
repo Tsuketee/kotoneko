@@ -1,4 +1,4 @@
-// ออนเซ็นบนเขา 温泉 (เจ้าของเลือกแบบ ข 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/WVb4Sj2jZcZx11EYFfFT3r · คำตัดสินใน docs/PET_PIXEL.md)
+// ออนเซ็นบนเขา 温泉 (คำตัดสินใน docs/PET_PIXEL.md)
 // แตะของในฉาก (กรอบ SPOTS.onsen ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js): มุมสัตว์เลี้ยง · ตู้นมขวด · แผงย่างดังโงะ · บ่อแช่เท้า (ฟรี ไม่ช่วยทำความสะอาด)
 // ความสกปรก: M.pet.cl = เวลาทำความสะอาดล่าสุด · เต็มใน ONS_DAYS วัน · เริ่มนับหลังปลดล็อกออนเซ็น · เฉพาะแมว · ไม่ลงโทษ (ความสนิท/ความหิวไม่เปลี่ยน)
 // ทำความสะอาด (แบบ ข ลงมือเอง): สกปรกถึง ONS_MIN (เห็นฝุ่น) แล้วจ่าย ONS_FEE โคบัง → ลากแปรงบนตัวแมวปัดฝุ่นออกทีละจุด → แตะผ้าอุ่น → เงางาม สนิท +ONS_BOND
@@ -47,5 +47,5 @@ function onsShop(k){const f=onsFood(k),why=onsWhy(f),milk=k==='milk';
 <p class="st onsnote">Energy ที่มี ${M.pet.energy} · ในตู้กับข้าว ${(M.pet.food||{})[k]||0} ชิ้น</p>`);shDraw()}
 function onsBuy(k){const p=M.pet,f=onsFood(k);if(!f||onsWhy(f))return;p.energy-=f.me;p.food=p.food||{};p.food[k]=(p.food[k]||0)+1;saveM();onsShop(k);toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
 // ---------- บ่อแช่เท้า (ฟรี) ----------
-// บ่อแช่เท้า (v205 เจ้าของเลือก 2026-12-04): ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
+// บ่อแช่เท้า: ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
 function onsFoot(){PixelCat.footGo();const t=document.querySelector('.sctip');if(t){t.dataset.testid='ons-foot-note';t.textContent='บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง'}}

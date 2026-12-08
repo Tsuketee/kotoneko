@@ -1,10 +1,10 @@
-// แท็บโปรไฟล์ (tab='me'): หน้าแรกของแท็บคือเมนู (v123 เจ้าของขอสลับ 2026-11-22 · เดิมเป็นบัตร) กด "ดูโปรไฟล์" ไปบัตรโปรไฟล์สัตว์เลี้ยง + คลังสะสม · เมนูมีรายการ (บัญชีและซิงก์ สำรองข้อมูล เครดิต นโยบาย เวอร์ชัน)
-// v76 ตามตัวอย่างที่เจ้าของส่งมา 2026-11-19 · meView: card | menu | acct | backup | credits | sound · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
+// แท็บโปรไฟล์ (tab='me'): หน้าแรกของแท็บคือเมนู กด "ดูโปรไฟล์" ไปบัตรโปรไฟล์สัตว์เลี้ยง + คลังสะสม · เมนูมีรายการ (บัญชีและซิงก์ สำรองข้อมูล เครดิต นโยบาย เวอร์ชัน)
+// meView: card | menu | acct | backup | credits | sound · ปุ่มโปรไฟล์บนการ์ดหน้าแรกพามาที่นี่
 // อายุนับจาก M.pet.rv (สัตว์เลี้ยงรุ่นเก่าที่ไม่มี rv ใช้วันแรกที่มีใน M.days) · ความสนิทและร่าง · นิสัย · การ์ดสตรีค · คลังสะสม (เหรียญ ลายขน เครื่องประดับ)
 // ลายขนและเครื่องประดับ: สั่งที่ร้านออนไลน์ (js/netshop.js) ได้ของตอนเปิดกล่องพัสดุ แล้วมาใส่ที่นี่ (colWear) · ของที่มีคำนวณจากสมุดโคบัง (js/koban.js kbOwns)
 let meView='menu';
 function goMe(v){tab='me';meView=v||'menu';render();window.scrollTo(0,0)}
-// ธีมของแอป (v123 เจ้าของถามหาปุ่มสลับ): auto ตามเครื่อง | light | dark · เก็บใน localStorage kn_theme (ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์)
+// ธีมของแอป: auto ตามเครื่อง | light | dark · เก็บใน localStorage kn_theme (ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์)
 // ใส่ data-theme บน <html> ซึ่ง css/style.css และแมวพิกเซลอ่านอยู่แล้ว · ใช้ทันทีตอนโหลดไฟล์ จะได้ไม่กะพริบเป็นอีกธีมก่อน
 const THN={auto:'ตามเครื่อง',light:'สว่าง',dark:'มืด'};
 const thGet=()=>{const v=readStr('kn_theme');return v==='light'||v==='dark'?v:'auto'};
@@ -14,14 +14,14 @@ function thSet(v){writeStr('kn_theme',v==='auto'?null:v);thApply();render()}
 thApply();
 function goProf(){goMe('card')} // บัตรโปรไฟล์ (จากปุ่มบนการ์ดหน้าแรก และ "ดูโปรไฟล์" ในเมนู)
 // ใส่ลายขน หรือใส่/ถอดเครื่องประดับ (แตะของที่มีแล้วในคลังสะสม)
-// ของในห้อง (ของเล่น ของแต่งบ้าน โคมกระดาษ): แตะเพื่อเก็บ แตะอีกครั้งวาง · เก็บไว้ใน M.pet.stow (รหัสของ เช่น toy:ball · lamp) (เจ้าของเลือก 2026-12-04)
+// ของในห้อง (ของเล่น ของแต่งบ้าน โคมกระดาษ): แตะเพื่อเก็บ แตะอีกครั้งวาง · เก็บไว้ใน M.pet.stow (รหัสของ เช่น toy:ball · lamp)
 const pStow=()=>Array.isArray(M.pet.stow)?M.pet.stow:[];
 function colStow(id){if(id!=='lamp'&&(!kbOwns(id)||nsTransit(id)))return;const s=pStow();M.pet.stow=s.includes(id)?s.filter(x=>x!==id):[...s,id];saveM();nsSync();render()}
 function colWear(id){const it=kbItem(id),p=M.pet;if(!it||!kbOwns(id)||nsTransit(id))return;if(it.t==='coat')p.coat=it.k;else if(it.t==='acc')p.acc=accToggle(p.acc,it.k);saveM();render()}
 function goCol(){goMe('card');setTimeout(()=>{const e=document.getElementById('pfcol');if(e)e.scrollIntoView({block:'start'})},30)} // ไปที่คลังสะสม
 // วันที่ 'YYYY-MM-DD' (เวลาท้องถิ่น) → จำนวนวันที่อยู่ด้วยกัน นับวันแรกเป็นวันที่ 1
 function pdays(rv){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(rv||'');if(!m)return 1;const a=new Date(+m[1],m[2]-1,+m[3]),b=new Date(),t=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.max(1,Math.round((t-a)/864e5)+1)}
-// ร่าง v75 (เจ้าของส่งตัวอย่างบัตรโปรไฟล์ 2026-11-19 "ลองร่างมาก่อน"): บัตรประจำตัวมีคลิปหนีบ ภาพในกรอบ ชื่อ + ปุ่มแชร์/แก้ชื่อ แถวข้อมูล และแท็บ เกี่ยวกับ/นิสัย
+// บัตรโปรไฟล์: บัตรประจำตัวมีคลิปหนีบ ภาพในกรอบ ชื่อ + ปุ่มแชร์/แก้ชื่อ แถวข้อมูล และแท็บ เกี่ยวกับ/นิสัย
 //  หยิบแค่รูปแบบ ไม่ลอกภาพ · ช่องที่แอปไม่มีข้อมูล (ชื่อเจ้าของ friend code น้ำหนัก/ส่วนสูง) ใช้ข้อมูลที่มีจริงแทน: วันเกิด ความสนิท เรียนเพื่อ ระดับ Energy สตรีค จำได้แม่น
 const PFL=[[0,'เพิ่งรู้จัก'],[20,'เริ่มคุ้นเคย'],[40,'เพื่อนกัน'],[80,'เพื่อนสนิท'],[120,'คู่หูรู้ใจ']]; // ระดับความสนิท (ขั้น 40 และ 120 ตรงกับร่าง 2 และ 3)
 const PTD=['ตื่นเต้นกับทุกข้อใหม่ เชียร์เสียงดัง พร้อมลุยตลอดเวลา','พูดน้อยแต่ตั้งใจฟัง อยู่ข้างๆ เงียบๆ ให้เรียนได้สบายใจ','พูดไม่ค่อยเก่ง แต่อยากเป็นกำลังใจให้มากที่สุด','ทำเป็นไม่สนใจ แต่แอบดีใจทุกครั้งที่เธอมาเรียน','ไม่รีบ ไม่กดดัน เรียนไปพักไปตามสบาย','ชอบแหย่ให้หัวเราะ แต่เชียร์จริงจังตอนสำคัญ','ชอบถามว่าคำนี้มาจากไหน อยากรู้ไปพร้อมกับเธอ','พูดจานุ่มนวล ใส่ใจรายละเอียด ให้กำลังใจอย่างสุภาพ','ชอบเกร็ดความรู้ จำเก่ง ชวนทบทวนอย่างมีหลักการ','ตัวเล็กแต่ใจสู้ ค่อยๆ เก็บทีละข้อไปด้วยกัน']; // คำอธิบายนิสัยตามลำดับ TR (เขียนเอง)
@@ -51,7 +51,7 @@ function profHtml(){pens();const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!wi
   const how=id=>{const it=KBI.find(x=>x.id===id);return it&&it.goal?'แม่น '+it.goal+' ข้อ':it?it.p+' โคบัง':''};
   const tile=(id,nm,coat,acc,on,lbl)=>{const own=kbOwns(id)&&!nsTransit(id),ship=kbOwns(id)&&!own;return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${id}" onclick="colWear('${id}')"`:''} aria-label="${lbl} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังล็อกอยู่'}"><span class="pft3"><canvas class="pfth" data-coat="${coat}" data-acc="${acc}" width="48" height="48" aria-hidden="true"></canvas>${own?'':icx('lock',16,'pfl')}</span><b>${nm}</b><span>${on?(id.startsWith('acc:')?'ใส่อยู่ แตะเพื่อถอด':'ใส่อยู่'):own?'แตะเพื่อใส่':ship?'กำลังส่ง':how(id)}</span></${own?'button':'div'}>`};
   h+='<div class="pfk">ลายขน</div><div class="pfg">'+Object.keys(co).map(k=>tile('coat:'+k,co[k].name,k,'none',k===on,'ลาย'+co[k].name)).join('')+'</div>';
-  // เครื่องประดับ: ไอคอนเฉพาะชิ้นของ (ไม่มีแมว · เจ้าของขอ 2026-12-04) แบ่งช่อง หัว/คอ/ตัว · แตะ = ใส่แทนชิ้นเดิมในช่องนั้น แตะอีกครั้ง = ถอด
+  // เครื่องประดับ: ไอคอนเฉพาะชิ้นของ (ไม่มีแมว) แบ่งช่อง หัว/คอ/ตัว · แตะ = ใส่แทนชิ้นเดิมในช่องนั้น แตะอีกครั้ง = ถอด
   const W=accList(p.acc),at=it=>{const own=kbOwns(it.id)&&!nsTransit(it.id),ship=kbOwns(it.id)&&!own,on=W.includes(it.k);
    return `<${own?'button':'div'} class="pfi${on?' on':own?'':' pfo'}"${own?` data-testid="col-${it.id}" onclick="colWear('${it.id}')"`:''} aria-label="${it.n} ${on?'ใส่อยู่':own?'มีแล้ว แตะเพื่อใส่':ship?'กำลังส่ง':'ยังไม่มี'}">${accIc(it.k,'accbig')}<b>${it.n}</b><span>${on?'ใส่อยู่':own?'มีแล้ว':ship?'กำลังส่ง':kbHow(it)}</span></${own?'button':'div'}>`};
   h+=`<div class="pfk acchd"><span>เครื่องประดับ</span><button class="accdr" data-testid="col-dress" onclick="dressOpen()">แต่งตัว</button></div>`+ACC_SLOTS.map(s=>`<div class="accsl">${ACC_SLOT_N[s]}</div><div class="pfg">`+KBI.filter(x=>x.t==='acc'&&x.s===s).map(at).join('')+'</div>').join('');
@@ -67,7 +67,7 @@ function profMount(){if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'
  const dw=(c,coat,acc)=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,coat,acc||'none'))}catch(e){console.warn('วาดตัวอย่างลายขนไม่ได้',coat,acc,e)}};
  const hc=document.getElementById('pfcv');if(hc){dw(hc,on,p.acc);const n=onsDustN(onsDirt());if(n)PixelCat.dust(hc.getContext('2d'),T.frame('sit',0,tm,on,p.acc||'none'),n,0,0)} // ฝุ่นบนขนแบบเดียวกับฉากหน้าแรก
  document.querySelectorAll('.pfth').forEach(c=>dw(c,c.dataset.coat,c.dataset.acc));accIcons()}
-// ห้องแต่งตัว (แบบ ข · เจ้าของเลือก 2026-12-05): แมวตัวใหญ่ตรงกลาง · 3 แถวเลื่อนข้าง หัว/คอ/ตัว เริ่มด้วย "ไม่ใส่" · ของที่มีก่อน ของที่ยังไม่มีจางท้ายแถวบอกวิธีได้
+// ห้องแต่งตัว : แมวตัวใหญ่ตรงกลาง · 3 แถวเลื่อนข้าง หัว/คอ/ตัว เริ่มด้วย "ไม่ใส่" · ของที่มีก่อน ของที่ยังไม่มีจางท้ายแถวบอกวิธีได้
 // แตะแล้วใส่และบันทึกทันที แมวเปลี่ยนทันที (dressSync แก้ในที่ ไม่สร้างหน้าต่างใหม่ แถวไม่เลื่อนกลับ)
 function dressOpen(){const p=M.pet,own=it=>kbOwns(it.id)&&!nsTransit(it.id);
  const chip=(s,it)=>{if(!it)return `<button class="accch" data-testid="dress-${s}-none" data-s="${s}" data-k="" aria-pressed="false" onclick="dressSet('${s}','')"><span class="accno">ไม่ใส่</span><small></small></button>`;const ok=own(it);
@@ -103,7 +103,7 @@ function menuHtml(){const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!window.Pi
 <div class="mnv" id="mnv"></div>${inn?`<button class="mno" onclick="cloudLogout()">${icx('logout',20)} ออกจากระบบ</button>`:''}`}
 // เวอร์ชันอ่านจากชื่อแคชของ service worker (ไม่ต้องจำเลขไว้สองที่) · ไม่มี service worker ก็ไม่แสดง
 function mnVer(){try{if(!window.caches)return;caches.keys().then(k=>{const v=(k.find(x=>/^kotoneko-v\d+$/.test(x))||'').slice(9),e=document.getElementById('mnv');if(v&&e)e.textContent='เวอร์ชัน '+v}).catch(()=>{})}catch(err){console.warn('อ่านเลขเวอร์ชันจากแคชไม่ได้',err)}}
-// หน้า "เพลงและเสียงอ่าน" (v208 · เจ้าของเลือก 2026-12-07 · ตัวเล่นและค่าตั้งอยู่ js/sound.js)
+// หน้า "เพลงและเสียงอ่าน" (ตัวเล่นและค่าตั้งอยู่ js/sound.js)
 function soundHtml(){const on=sndOn(),r=sndRate(),vs=sndVoices(),cur=sndVoice(),best=vs.length?Math.max(...vs.map(v=>sndQ(v)[0])):-9;
  const seg=(lab,items)=>`<span class="seg2" role="group" aria-label="${lab}">${items.map(([id,t,pr,go])=>`<button data-testid="${id}" aria-pressed="${pr}" onclick="${go}">${t}</button>`).join('')}</span>`;
  return `<div class="mng"><div class="mnr mnth"><span class="mni">${icx('vol',22)}</span><span class="mnt">เพลงพื้นหลัง</span>${seg('เพลงพื้นหลัง',[['snd-bgm-off','ปิด',!on,'sndSet(false)'],['snd-bgm-on','เปิด',on,'sndSet(true)']])}</div>

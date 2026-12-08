@@ -7,7 +7,7 @@ const placeOf = id => PLACES.find(p => p.id === id) || PLACES[0];
 function plState() { const m = M.place && typeof M.place === 'object' ? M.place : {}, st = { at: PLACES.some(p => p.id === m.at) ? m.at : 'room', got: Array.isArray(m.got) ? m.got.filter(id => PLACES.some(p => p.id === id)) : [] }; if (m.fam && typeof m.fam === 'object') st.fam = m.fam; return st }
 function plSave(st) { M.place = st; saveM() }
 const plHas = p => !!p.free || plState().got.includes(p.id);
-// นับวันที่แมวอยู่ที่นั้น (เรียกจาก petMount ตอนวาดหน้าแรก เขียนลง M วันละครั้งต่อที่) คืนจำนวนวันรวมวันนี้ ให้แมวพิกเซลระวังตัวในที่ใหม่ช่วงไม่กี่วันแรก (รายงานพฤติกรรมข้อ 10 · v83)
+// นับวันที่แมวอยู่ที่นั้น (เรียกจาก petMount ตอนวาดหน้าแรก เขียนลง M วันละครั้งต่อที่) คืนจำนวนวันรวมวันนี้ ให้แมวพิกเซลระวังตัวในที่ใหม่ช่วงไม่กี่วันแรก (รายงานพฤติกรรมข้อ 10)
 // ห้องอ่านหนังสือคือบ้าน ไม่นับ · ผู้ใช้เดิมที่อยู่ที่อื่นอยู่แล้วตอนอัปเดต (ยังไม่มี fam) ถือว่าคุ้นแล้ว แมวจะได้ไม่กลับมาระวังตัวในที่ที่อยู่มาเป็นเดือน
 function plVisit() {
   const st = plState();
@@ -63,7 +63,7 @@ function plSay(say, generic) {
   if (!L || !generic || new Date().getHours() % 2) return say;
   return rb(L[(new Date().getDate() + new Date().getHours()) % L.length]);
 }
-// แตะของในฉาก (ศาลเจ้า สถานี ออนเซ็น ตลาดเช้า ร้านสะดวกซื้อ · เจ้าของเลือกแบบ ค 2026-11-30): โมดูลของแต่ละที่ลงทะเบียน SPOT_UI[ที่] = {pre คำนำหน้า data-testid, lab ชื่อป้าย, go(id), tip บรรทัดใต้ฉาก, hint ชื่อปุ่ม ?, leave() ตอนไปที่อื่น (ไม่บังคับ)}
+// แตะของในฉาก (ศาลเจ้า สถานี ออนเซ็น ตลาดเช้า ร้านสะดวกซื้อ): โมดูลของแต่ละที่ลงทะเบียน SPOT_UI[ที่] = {pre คำนำหน้า data-testid, lab ชื่อป้าย, go(id), tip บรรทัดใต้ฉาก, hint ชื่อปุ่ม ?, leave() ตอนไปที่อื่น (ไม่บังคับ)}
 // กรอบแตะอยู่ที่ SPOTS ใน js/pixelcat.js · ปุ่ม ? ป้ายชื่อขึ้น 4 วินาที (ซ่อนกล่องคำพูดแมวระหว่างนั้น) · มาที่นั้นครั้งแรกป้ายขึ้นเองครั้งเดียว (M.tips[ที่])
 const SPOT_UI = {}; let spotT = 0;
 function spotGo(id) { const u = SPOT_UI[plState().at]; if (u && u.lab[id]) u.go(id); }
@@ -74,7 +74,7 @@ function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.q
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
   scn.insertAdjacentHTML('afterend', `<p class="sctip">${u.tip}</p>`);
   M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }
-// วิธียกแมว (v204 เจ้าของอนุมัติ 2026-12-04): บรรทัดใต้ฉาก (ใต้คำแนะนำของฉาก ถ้ามี) จนกว่าจะยกครั้งแรก · ยกแล้ว ptip('carry') ลบออกและจำไว้ใน M.pet.tip.carry
+// วิธียกแมว: บรรทัดใต้ฉาก (ใต้คำแนะนำของฉาก ถ้ามี) จนกว่าจะยกครั้งแรก · ยกแล้ว ptip('carry') ลบออกและจำไว้ใน M.pet.tip.carry
 function carryTip() { const p = M.pet, scn = document.querySelector('.scn.px'); if (!scn || (p.tip && p.tip.carry) || document.querySelector('[data-testid="carry-hint"]')) return;
   const nx = scn.nextElementSibling, at = nx && nx.classList.contains('sctip') ? nx : scn; at.insertAdjacentHTML('afterend', '<p class="cthint" data-testid="carry-hint">กดค้างที่ตัวน้องเพื่อยกย้าย</p>'); }
 // px = แมวพิกเซล: ใช้ฉากพิกเซล 160×90 ของสถานที่นั้น (SCENES ใน js/pixelcat.js) แทนภาพ SVG กับอิโมจิ ผืนผ้าใบ #petcv ถูกใส่แมวใน petMount()

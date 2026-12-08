@@ -27,7 +27,7 @@ function psay(p,dn){const k=dstr(new Date()),hr=new Date().getHours();ptr(p);psa
  if(dn>=3)return pline(p,'done');if(dn===0){if(p.rv===k)return pline(p,'first');if(p.back===k)return pline(p,'back')}
  if(dn>0)return pline(p,'partial');
  return pgen(p,hr)}
-// ประโยคทั่วไป (ไม่มีเหตุการณ์): ตามช่วงเวลา · ชั่วโมง 05 09 13 17 21 ใช้ประโยคตามฤดูแบบญี่ปุ่นแทน (v116 · ROADMAP เฟส 3) ไม่ชนกับประโยคประจำสถานที่ที่ใช้ชั่วโมงคู่ (plSay)
+// ประโยคทั่วไป (ไม่มีเหตุการณ์): ตามช่วงเวลา · ชั่วโมง 05 09 13 17 21 ใช้ประโยคตามฤดูแบบญี่ปุ่นแทน ไม่ชนกับประโยคประจำสถานที่ที่ใช้ชั่วโมงคู่ (plSay)
 const pseason=()=>window.PixelCat&&PixelCat.season?PixelCat.season():['spring','summer','autumn','winter'][((new Date().getMonth()+10)%12)/3|0];
 function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,pseason());if(l){psayG=false;return l}}
  psayG=true;return pline(p,hr<5?'late':hr<11?'morning':hr<15?'noon':hr<21?'evening':'night')}
@@ -39,7 +39,7 @@ function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.p
  let h=`<div class="card pz" style="text-align:center">${placeHero(plSay(say,psayG),sp[0],28+st*14,(p.sp||0)===0&&!!window.PixelCat)}${nsParcelBtn()}<div class="pin"><div class="pnm"><b>${p.name}</b><span class="pch">ร่าง ${st}</span><span class="pch">${icx(ptr(p).i,14)} ${ptr(p).n}</span><button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div><div class="st">${md}</div>
 <div class="pbd" data-testid="pet-bond"><span>ความสนิท</span><span>${p.bond} / 120</span></div><div class="bar pbar"><i style="width:${Math.min(100,p.bond/1.2)}%;background:var(--ac)"></i></div>
 <div class="pft"><div class="pen"><div class="pel">${icx('bolt',16,'hl-i')} Energy <b>${p.energy}</b><span>ใช้ซื้ออาหารที่ร้านค้า</span></div><div class="bar ebar" data-testid="pet-energy" role="progressbar" aria-label="Energy" aria-valuemin="0" aria-valuemax="70" aria-valuenow="${Math.min(70,p.energy)}"><i style="width:${Math.min(100,p.energy/70*100)}%"></i></div><div class="pel">${icx('rice',16,'hl-i')} ความหิว <b>${phgN(hg)}</b><span>${hg}/100</span></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div>${pclean()}</div><button class="pfd${fn?'':' lo'}" data-testid="pet-feed" onclick="pfeed()">${icx('rice',18)} ให้อาหาร <span>ในตู้ ${fn} ชิ้น</span></button></div></div></div>${cta}<div class="pzw">${wk}</div><h2>ภารกิจวันนี้</h2>`;
- // การ์ดภารกิจ: ไอคอน หลอดความคืบหน้า และปุ่ม "รับ" เมื่อทำครบ (v71 · แนวจากตัวอย่าง UI ที่เจ้าของส่งมา) · ยังไม่ครบ แตะการ์ด = ไปทำ
+ // การ์ดภารกิจ: ไอคอน หลอดความคืบหน้า และปุ่ม "รับ" เมื่อทำครบ · ยังไม่ครบ แตะการ์ด = ไปทำ
  const PMI={rev:'check',neu:'sprout',dlg:'book'},cl=p.d.cl||{};
  PM.forEach(m=>{const t=m.t(),c=Math.min(p.d[m.id],t),ok=p.d.done[m.id],got=ok&&cl[m.id];
   const end=got?`<span class="pzp pzg">${icx('ok',14)} รับแล้ว</span>`:ok?`<button class="pcl" data-testid="mission-claim-${m.id}" onclick="pclaim('${m.id}')">รับ +${m.e}</button>`:`<span class="pzp">+${m.e} Energy</span>`;
@@ -53,7 +53,7 @@ let pAway=null,pHid=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pHid=Date.now();return}if(!pHid)return;const g=Date.now()-pHid;pHid=0;if(window.PixelCat&&M.pet&&(M.pet.sp||0)===0)PixelCat.greet(g)});
 // คำแนะนำครั้งเดียว (เก็บใน M.pet.tip): ลูบหัวครบ 3 ครั้งแล้วบอกว่ากดค้างที่หัวได้ (แมวกะพริบตาช้าตอบ)
 function ptip(k){const p=M.pet;if(k==='carry'){const h=document.querySelector('[data-testid="carry-hint"]');if(h)h.remove()}if(!p||(p.tip&&p.tip[k]))return;p.tip={...(p.tip||{}),[k]:1};saveM();if(k==='blink')toast(IC.paw+' ลองกดค้างที่หัว'+p.name+'ดูสิ แมวจะกะพริบตาช้าๆ ตอบ แปลว่าไว้ใจเธอนะ')}
-// นาฬิกาชีวิตประจำตัว (v119 · รายงานพฤติกรรมข้อ 13 นิสัยประจำตัว): -1 ตื่นเช้า · 0 ตามปกติ · 1 นอนดึก คิดจากวันเกิด (rv) กับนิสัย จึงคงที่ ไม่ต้องเก็บข้อมูลเพิ่ม
+// นาฬิกาชีวิตประจำตัว (รายงานพฤติกรรมข้อ 13 นิสัยประจำตัว): -1 ตื่นเช้า · 0 ตามปกติ · 1 นอนดึก คิดจากวันเกิด (rv) กับนิสัย จึงคงที่ ไม่ต้องเก็บข้อมูลเพิ่ม
 // แมวพิกเซลเลื่อนช่วงคึก/ง่วงของวันไป 2 ชม. (ตื่นเช้า: คึกตอนตี 3–7 ง่วงตั้งแต่ 1 ทุ่ม · นอนดึก: คึกถึง 5 ทุ่ม ง่วงถึง 7 โมง) · โอกาส (ตื่นเช้า, นอนดึก) ตามนิสัย ค่าของเกม
 const PCT={0:[.4,.15],4:[.1,.45],8:[.15,.4],9:[.35,.15]},PCTN=['ตื่นเช้า','ตามเวลาปกติ','นอนดึก'],PCTS=['คึกตอนเช้ามืด ง่วงเร็วตั้งแต่หัวค่ำ','คึกตอนเช้ากับตอนเย็น งีบตอนเที่ยง','ตื่นสาย คึกยาวถึงสี่ห้าทุ่ม'];
 function pchrono(p){const[e,l]=PCT[p.trait]||[.25,.25];let x=7;for(const c of String(p.rv||'')+'|'+p.trait)x=(x*31+c.charCodeAt(0))>>>0;const r=(x%1000)/1000;return r<e?-1:r<e+l?1:0}

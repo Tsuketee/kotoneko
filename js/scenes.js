@@ -20,7 +20,7 @@ function roomBg(c,k){
  rect(c,67,23,10,9,k.cork2);rect(c,66,22,10,9,k.note);rect(c,67,23,8,5,k.sky);rect(c,67,27,8,2,k.leaf);blob(c,72.5,25,1.2,1.2,k.cloud||k.moon);rect(c,70,22,1,1,k.b1); // รูปถ่าย
  // หน้าต่าง + วิวเนินกับหลังคาบ้านไกลๆ (กลางคืนบ้านเปิดไฟ)
  rect(c,92,8,40,32,k.frame2);rect(c,93,9,38,30,k.frame);rect(c,95,11,34,26,k.sky);rect(c,95,11,34,7,k.sky2);
- if(k.moon)moonSky(c,[[99,14],[104,24],[117,27],[100,20],[126,26]],moonXY(121,17,116,128,16),k.moon) // อยู่ในบานขวาตลอด (v105 ไม่ให้หายหลังเสากลางนานๆ) สูงสุดกลางบานบน ขึ้น-ตกหลังเนิน
+ if(k.moon)moonSky(c,[[99,14],[104,24],[117,27],[100,20],[126,26]],moonXY(121,17,116,128,16),k.moon) // อยู่ในบานขวาตลอด (ไม่ให้หายหลังเสากลางนานๆ) สูงสุดกลางบานบน ขึ้น-ตกหลังเนิน
  else if(k.sunY){blob(c,106,k.sunY-4,4.5,4.5,k.sun);c.drawImage(cloudImg(k,12,5,4),114,13)} // รุ่งเช้า/พลบค่ำ: พระอาทิตย์ต่ำใกล้หลังคา
  else{c.drawImage(cloudImg(k,13,6,4),96,12);c.drawImage(cloudImg(k,10,4,6),117,16)}
  roomFuji(c,k);poly(c,[[95,34],[103,32],[110,33.5],[117,31.5],[124,33],[129,32],[129,37],[95,37]],k.hill);
@@ -53,7 +53,7 @@ function roomBg(c,k){
  if(toyOn('tower'))roomTower(c,k); // คอนโดอยู่หลังเบาะ
  blob(c,38,84.4,24,4.6,k.cush2);blob(c,38,83.4,23.4,4,k.cush);blob(c,33,81.8,12,1.3,k.cush3);[[14,83],[61,83]].forEach(([x,y])=>rect(c,x,y,1,2,k.cush2)); // เบาะนอน (ซาบุตง) กว้างพอให้ท่าขดนอนอยู่บนเบาะ
  blob(c,111,71.6,24,1.2,k.shade);blob(c,147,88.6,10,1.6,k.shade);if(boxOn())boxBack(c,k)}
-// ของเล่นในห้อง (v195 · เจ้าของเลือกแบบ ก ชิดผนัง 2026-11-30 · ตำแหน่งใน TOY ของ js/pixelcat.js)
+// ของเล่นในห้อง (ชิดผนัง · ตำแหน่งใน TOY ของ js/pixelcat.js)
 // คอนโดแมวไม้สีอ่อน (ไม่ใช้สีไม้เข้มของเฟอร์นิเจอร์ จะกลืนกับชั้นหนังสือ): ฐาน กล่องมีรูกลม เสาพันเชือก ชั้นกลาง ชั้นบนมีเบาะ · กว้าง 30 สูง 36
 function roomTower(c,k){const{x:x0,b}=TOY.tower,post=(x,y0,y1)=>{for(let y=y0;y<y1;y++){rect(c,x,y,4,1,y%2?k.rope:k.rope2);rect(c,x+3,y,1,1,k.rope2)}};
  blob(c,x0+15,b,17,1.4,k.shade);rect(c,x0,b-3,30,3,k.tw2);rect(c,x0,b-3,30,1,k.tw);
@@ -75,7 +75,7 @@ function roomBall(c,k,B){const cx=Math.round(B.x),b=B.b,cy=b-3.4,o=B.roll%2;blob
  c.fillStyle=k.toyB;for(let y=Math.floor(cy-3.4);y<=cy+3.4;y++)for(let x=cx-4;x<=cx+4;x++){const u=(x+.5-cx)/3.4,v=(y+.5-cy)/3.4;if(u*u+v*v<=1){c.fillStyle=u+v>.75?k.toyB2:k.toyB;c.fillRect(x,y,1,1)}}
  [[-1,-1],[1,1],[1,-2],[-2,1],[2,-1+o],[-1,2-o]].forEach(([x,y])=>dot(c,cx+x+o,cy+y,k.toyB2));rect(c,cx-1+o,Math.floor(cy),2,2,k.bell);dot(c,cx+o,cy+1,k.bell2);dot(c,cx-2,cy-2,k.toyBH);dot(c,cx-1,cy-3,k.toyBH)}
 function roomToys(c,k,A){const T=A.toy;if(!T)return;if(T.dar)roomDaruma(c,k,T.dar);if(T.wand)roomWand(c,k,T.wand);if(T.ball)roomBall(c,k,T.ball)}
-// ของแต่งบ้าน (v196 · เจ้าของเลือกแบบ ข 2026-11-30 · หน้าเทียบ https://claude.ai/artifact/HdvMjg44mF2u3xt1o63tYK · ตำแหน่งใน DEC ของ js/pixelcat.js)
+// ของแต่งบ้าน (ตำแหน่งใน DEC ของ js/pixelcat.js)
 // พรมลายคลื่นหน้าชั้นหนังสือ (แดดจากหน้าต่างตกทับ): พื้นครีม คลื่นคราม 2 เฉดเป็นแถว ขอบครามเข้ม ชายครุยสองข้าง
 function roomRug(c,k){const{x0,x1,y0,y1}=DEC.rug;rect(c,x0,y0+1,x1-x0,y1-y0,k.shade);rect(c,x0,y0,x1-x0,y1-y0,k.rug);
  for(let y=y0+2,r=0;y<y1-2;y+=3,r++)for(let x=x0+2;x<x1-2;x++){const p=(x+r*3)%8,wy=p<4?(p===0||p===3?1:0):(p===4||p===7?1:2);if(y+wy<y1-2)rect(c,x,y+wy,1,1,wy===2?k.rugW2:k.rugW)}
@@ -100,7 +100,7 @@ function roomDaruma(c,k,D){const{x:cx,b,h,a}=D,rx=h*.43,ry=h/2,ca=Math.cos(-a),s
    if(d<er)col=u>0||d>er*.33?k.darInk:k.darF;if(Math.abs(ey+ry*.2)<.55&&Math.abs(u)>rx*.12&&Math.abs(u)<rx*.5)col=k.darInk;if(Math.abs(v-ry*.02)<.5&&Math.abs(u)<rx*.38&&Math.abs(u)>.6)col=k.darInk}
   else if(v>ry*.45&&Math.abs(u)<rx*.42&&(Math.round(u)+Math.round(v))%3===0)col=k.darG;
   rect(c,x,y,1,1,col)}}
-// โคมกระดาษตั้งพื้น (อันด้ง) ข้างเบาะ (เจ้าของขอ 2026-11-19 · ของตกแต่งชิ้นแรก) ไฟติดตอนรุ่งเช้า พลบค่ำ และกลางคืน (k.lit) · เก็บได้ที่คลังสะสม (lampOn · v205)
+// โคมกระดาษตั้งพื้น (อันด้ง) ข้างเบาะ ไฟติดตอนรุ่งเช้า พลบค่ำ และกลางคืน (k.lit) · เก็บได้ที่คลังสะสม (lampOn)
 // แสงบนผนัง/พื้นวาดในฉากหลัง ส่วนแสงที่ตกบนตัวแมววาดทับทีหลังใน roomLight()
 function roomLamp(c,k){const L=k.lit;if(L){blob(c,72,62,30,22,'rgba(255,200,120,.10)');blob(c,72,62,19,14,'rgba(255,205,130,.12)');blob(c,72,79,26,4,'rgba(255,200,120,.16)')}
  rect(c,66,50,13,2,k.frame2);rect(c,67,52,11,19,k.frame2);rect(c,68,53,9,17,L||k.paper);if(L)rect(c,69,55,7,13,'#fff2c8'); // โครงไม้ + กระดาษ (ติดไฟ = กลางสว่างกว่า)
@@ -112,7 +112,7 @@ const figLeaf=(c,cx,cy,a,L,W,C)=>{const ca=Math.cos(a),sa=Math.sin(a),M=Math.cei
  const dx=x+.5-cx,dy=y+.5-cy,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,e=(u/(L/2))**2+(v/(W/2*(u>0?1:.72)))**2;if(e>1)continue;const lit=v*ca-v*sa*.3<0;
  c.fillStyle=Math.abs(v)<.5&&L>=4.4&&Math.abs(u)<L*.36?C[2]:e>.68&&!lit?C[3]:lit?C[1]:C[0];c.fillRect(x,y,1,1)}};
 function roomFg(c,k){
- // ต้นไทรใบสัก: ลำต้นตรงแตกกิ่งสองข้าง (เจ้าของขอ 2026-11-18) ใบใหญ่รูปไข่กลับมีเส้นกลางใบ ใบหลังเข้ม ใบหน้าสว่าง (v95 เจ้าของขอให้สมจริงขึ้น)
+ // ต้นไทรใบสัก: ลำต้นตรงแตกกิ่งสองข้าง ใบใหญ่รูปไข่กลับมีเส้นกลางใบ ใบหลังเข้ม ใบหน้าสว่าง
  rect(c,146,48,2,24,k.trunk);rect(c,146,48,1,24,k.trunk2);rect(c,145,70,4,2,k.trunk);limb(c,[[146,64],[143,60],[140,56]],1,k.trunk);limb(c,[[148,62],[151,58],[154,54]],1,k.trunk);
  const BK=[k.leaf4,k.leaf2,k.leaf2,k.leaf4],FR=[k.leaf2,k.leaf,k.leaf3,k.leaf4];
  [[143.5,43,-2.3,5,3.2],[150.5,43,-.8,5,3.2],[141,51,-1.9,4.6,3],[153,49.5,-1.2,4.6,3],[146,47,-2.8,4.6,2.8],[149,47.5,-.3,4.6,2.8],[144.5,63,2.7,4,2.6]].forEach(([x,y,a,L,W])=>figLeaf(c,x,y,a,L,W,BK));
@@ -120,7 +120,7 @@ function roomFg(c,k){
  for(let y=72;y<=88;y++){const h=y<75?8:7-(y-75)*.2;rect(c,Math.round(147-h),y,Math.round(h*2),1,y<75?k.pot3:k.pot)}rect(c,141,76,1,10,k.pot3);rect(c,152,77,2,10,k.pot2);rect(c,141,72,12,1,k.soil);rect(c,139,74,16,1,k.pot2); // กระถาง ดิน ขอบปาก
  if(boxOn())boxFront(c,k);
 }
-// กล่องกระดาษ (v118): ฝาหลังกับด้านในอยู่ฉากหลัง (หลังแมว) · ด้านหน้า ฝาข้าง เทปกาว อยู่ฉากหน้า (บังตัวแมวตอนนั่งในกล่อง เห็นแค่หัว)
+// กล่องกระดาษ: ฝาหลังกับด้านในอยู่ฉากหลัง (หลังแมว) · ด้านหน้า ฝาข้าง เทปกาว อยู่ฉากหน้า (บังตัวแมวตอนนั่งในกล่อง เห็นแค่หัว)
 function boxBack(c,k){const{x0,x1,top}=BOX;rect(c,x0-1,86,x1-x0+3,1,k.shade);poly(c,[[x0+1,top-1],[x0+3,top-7],[x1-3,top-7],[x1-1,top-1]],k.box3);rect(c,x0+3,top-7,x1-x0-6,1,k.box);
  rect(c,x0+1,top-2,x1-x0-2,2,k.box4);rect(c,x0+1,top-2,1,2,k.box2)}
 function boxFront(c,k){const{x0,x1,top}=BOX;rect(c,x0,top,x1-x0,86-top,k.box);rect(c,x0,top,x1-x0,1,k.box3);rect(c,x1-2,top+1,2,85-top,k.box2);rect(c,x0,85,x1-x0,1,k.box2);
@@ -135,15 +135,15 @@ function roomClock(c,k,d,sw){rect(c,37,4,5,2,k.frame2);rect(c,30,6,19,2,k.frame2
  const m=d.getMinutes(),h=d.getHours()%12+m/60;hand(c,h/12*2*Math.PI,3,k.hand,1);hand(c,m/60*2*Math.PI,4.8,k.hand);rect(c,39,17,1,1,k.hand);
  rect(c,35,27,9,13,k.glass);const a=sw*.32,ex=39.5+Math.sin(a)*8,ey=27+Math.cos(a)*8;c.fillStyle=k.frame2;for(let t=0;t<=8;t+=.5)c.fillRect(Math.floor(39.5+Math.sin(a)*t),Math.floor(27+Math.cos(a)*t),1,1);blob(c,ex,ey,1.7,1.7,k.bob)}
 // แดดจากหน้าต่างตกบนพื้นเป็นสี่ช่องตามกรอบหน้าต่าง เอียงตามชั่วโมง (เช้าเอียงซ้าย บ่ายเอียงขวา) · รุ่งเช้า/พลบค่ำเป็นแสงส้มยาว · กลางคืนแสงจันทร์จางๆ
-// (รายงานพฤติกรรมข้อ 9 "แสงแดดตามนาฬิกา": ภาพทำแล้ว v92 ส่วนแมวไปนอนอาบแดดยังไม่ทำ · ตำแหน่งแดด sunX())
+// (รายงานพฤติกรรมข้อ 9 "แสงแดดตามนาฬิกา" · ตำแหน่งแดด sunX())
 const sunSkew=(td,d)=>td==='dawn'?-17:td==='dusk'?17:td==='night'?-5:clamp((d.getHours()+d.getMinutes()/60-12)*2.6,-14,14);
-// กลางคืน = แสงจันทร์ (v105 เจ้าของขอ): สว่างตามเฟส (เต็มดวงชัดสุด เสี้ยวจางมาก) เอียงตามตำแหน่งดวง · พระจันทร์ยังไม่ขึ้น/ตกแล้ว/ดับ = ไม่มีแสงบนพื้น
+// กลางคืน = แสงจันทร์: สว่างตามเฟส (เต็มดวงชัดสุด เสี้ยวจางมาก) เอียงตามตำแหน่งดวง · พระจันทร์ยังไม่ขึ้น/ตกแล้ว/ดับ = ไม่มีแสงบนพื้น
 const moonGlow=ms=>{const M=moonAt(ms);return M.up&&moonIdx(M.p)?{a:clamp(M.ha*2.6,-14,14),al:+(.02+.11*M.lit).toFixed(3)}:null}; // ความเอียง + ความทึบแสงจันทร์บนพื้น (null = ไม่มีแสง)
 function roomSun(c,k,A){let a=sunSkew(A.td,A.d),col=A.td==='day'?'rgba(255,250,222,.34)':'rgba(255,196,140,.26)';
  if(A.td==='night'){const g=moonGlow(A.ms);if(!g)return;a=g.a;col='rgba(190,205,255,'+g.al+')'}
  const TL=[96+a*.15,72],TR=[128+a*.15,72],BL=[93+a,89],BR=[131+a,89],P=(u,v)=>[TL[0]+(TR[0]-TL[0])*u+(BL[0]-TL[0])*v+(BR[0]-BL[0]-TR[0]+TL[0])*u*v,TL[1]+(BL[1]-TL[1])*v];
  [[0,.46,0,.42],[.54,1,0,.42],[0,.46,.54,1],[.54,1,.54,1]].forEach(([u0,u1,v0,v1])=>poly(c,[P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],col))}
-// ชิมะเอนางะ (นกติ๊ดหางยาวฮอกไกโด · v95 เจ้าของขอ): ตัวกลมฟูสีขาว ตาดำเม็ดเล็ก ปากจิ๋ว แถบดำกับขนชมพูน้ำตาลข้างปีก หางดำยาว
+// ชิมะเอนางะ (นกติ๊ดหางยาวฮอกไกโด): ตัวกลมฟูสีขาว ตาดำเม็ดเล็ก ปากจิ๋ว แถบดำกับขนชมพูน้ำตาลข้างปีก หางดำยาว
 // มาเกาะขอบหน้าต่างด้านนอก 21 วิ ทุก 170 วิ (กลางวัน รุ่งเช้า พลบค่ำ): บินเข้า นั่ง พองขน เอียงคอ กระโดดหนึ่งที แล้วบินออก (ไว้ทำท่าแมวมองนกต่อ)
 const BIRD_T=170000,BIRD_ON=21000,birdAt=A=>{if(!A.P||A.td==='night')return null;const o=A.ms%BIRD_T;return o<BIRD_ON?o:null};
 const birdPose=o=>{if(o<600){const p=o/600;return{x:137-15*p,y:21+10.5*p,fly:1,up:(o/70|0)%2,dir:-1}}if(o>BIRD_ON-600){const p=(o-BIRD_ON+600)/600;return{x:118+20*p,y:31.5-11*p,fly:1,up:(o/70|0)%2,dir:1}}
@@ -187,7 +187,7 @@ function gardenBg(c,k){
  FAR.forEach(([x,y,a,b])=>blob(c,x,y,a,b,k.far));if(wi)FAR.forEach(([x,y,a,b])=>blob(c,x-.5,y-b*.55,a*.75,1.2,k.sn));                                   // แนวไม้หลังรั้ว (หนาว: หิมะบนยอด)
  // เมเปิลหลังรั้ว: ลำต้นเรียวแตกกิ่งเป็นง่าม ใบเป็นกอโปร่งหลายชั้น · สีใบตามฤดู (ซากุระชมพู เขียว แดง) หนาวเป็นกิ่งโล่งมีหิมะเกาะ
  const MB=[k.bark,k.bark2,k.bark3],MP=[k.mp0,k.mp2,k.mp1,k.mp3];
- // ลำต้นกับกิ่งหลักวาดเป็นเนื้อเดียว กิ่งยื่นไปถึงใต้กอใบทุกกอ (v110 เจ้าของบอกว่าลำต้นขาด: เดิมกิ่ง 1 px ถูกกอใบบังจนกอใบดูลอย)
+ // ลำต้นกับกิ่งหลักวาดเป็นเนื้อเดียว กิ่งยื่นไปถึงใต้กอใบทุกกอ (กิ่ง 1 px ถูกกอใบบังจนกอใบดูลอย)
  const MW=[[[[16,47],[15,42],[17,37],[16,31],[16,26]],3.4,1.8],[[[15,42],[11,39],[7,35]],2.2,1.3],[[[17,37],[21,34],[25,30]],2.1,1.3],[[[16,40],[23,39],[30,37]],2,1.3],[[[16,34],[11,33],[7,32]],1.7,1.2],[[[16,31],[20,29],[23,27]],1.5,1.1]];
  if(wi)MW.push(...[[[16,26],[15,23]],[[16,30],[11,27],[8,25]],[[17,29],[22,26],[24,24]],[[7,35],[4,32]],[[7,35],[6,31]],[[25,30],[27,27]],[[25,30],[29,29]],[[30,37],[32,34]],[[11,39],[9,42]],[[21,34],[20,31]],[[7,32],[4,30]]].map(P=>[P,1.4,1]));  // หนาว: กิ่งฝอยปลายกิ่ง
  wood(c,MW,MB,7);
@@ -213,12 +213,12 @@ function gardenBg(c,k){
  // ต้นสนดำตัดแต่ง (นิวากิ): โคนบานมีราก ลำต้นคดเอียง ลายเปลือกเป็นเกล็ด กิ่งยื่นออกไปรับพุ่มเข็มทรงก้อนเมฆ 5 ก้อน
  const PB=[k.bark,k.bark2,k.bark3],PN=[k.pn1,k.pn2,k.pn3,k.pn4];
  rect(c,119,65,12,1,k.bark3);rect(c,120,64,10,1,k.bark);dot(c,118,65,k.bark3);dot(c,131,65,k.bark3);                                                  // รากแผ่
- // ลำต้นคดและกิ่งวาดเป็นเนื้อเดียว (v110 เจ้าของบอกว่าลำต้นขาด: เดิมวาดทีละแถว ช่วงที่เอียงและเรียวแถวไม่ต่อกัน กิ่งเป็นขั้นบันได)
+ // ลำต้นคดและกิ่งวาดเป็นเนื้อเดียว (วาดทีละแถวแล้วช่วงที่เอียงและเรียวแถวไม่ต่อกัน)
  wood(c,[[[[125,65],[123.5,58],[125.5,50],[122.5,43],[121.5,36],[124,29],[127,22]],6.2,2.4],[[[123,46],[118,43.5],[113,42],[109,41]],2.6,1.6],[[[121.8,38],[117.5,34.5],[114.5,31]],2.4,1.5],
   [[[123.5,31],[129,29],[134,27],[138,26.5]],2.4,1.5],[[[125,53],[130,50.5],[134,49]],2,1.3],[[[118,43.5],[116,45.5]],1.4,1.1]],PB,3);
  [[108,39,6,2.8,21],[115,29,8,3.2,23],[137,25,8,3.2,29],[134,47,4,2,31],[127,19,9,4,37]].forEach(([x,y,w,h,sd])=>{clumpPad(c,x,y,w,h,PN,sd);if(wi){blob(c,x,y-h*.62,w*.82,1.3,k.sn2);blob(c,x-.4,y-h*.72,w*.7,1,k.sn)}}); // หนาว: หิมะบนพุ่มสน
  blob(c,124,66.4,6,1.2,k.shade);blob(c,105,72.4,9,1,k.shade);blob(c,147,88.6,11,1.6,k.shade)}
-// พุ่มอาซาเลีย (v110 เจ้าของขอให้ดูดีขึ้น): พุ่มนูนจากกอใบกลมหลายกอซ้อนกัน แสงจากบนซ้าย ใต้พุ่มเงาเข้ม มีขีดใบเล็กๆ
+// พุ่มอาซาเลีย: พุ่มนูนจากกอใบกลมหลายกอซ้อนกัน แสงจากบนซ้าย ใต้พุ่มเงาเข้ม มีขีดใบเล็กๆ
 // ใบไม้ผลิดอกเต็มพุ่ม (ดอก 2×2 มีไฮไลต์) · ร้อนเหลือไม่กี่ดอก · ใบไม้ร่วงใบแดงแซมเป็นหย่อม · หนาวหิมะคลุมยอดกอ
 const AZ=[[147,77.5,8.5,5.6],[137.5,80.5,6.5,4.6],[157,79.5,6.5,4.8],[142,84,7.5,4.6],[152.5,84,8,4.6],[133,85.5,5,3.4],[161,85,4.5,3.6]];
 function gardenFg(c,k){const se=k.season,R=rng(41);
@@ -271,7 +271,7 @@ const KCOL={light:{wall:'#f1dcc0',wall2:'#e5caa6',trim:'#b9875c',wains:'#cfa274'
   glow2:'rgba(255,190,120,.055)',lampH:'#f6b48a',bulb:'#fff6d6',shelfH:'#94745a',beans2:'#3a2418',kraft:'#7d6448',kraft2:'#6a543b',tin:'#8f7a45',tin2:'#4f6a62',syrup:'#8a5a2a',sponge:'#a8925e',mont:'#8a6a44',mug3:'#5f7a5e',flame:'#fff1a8',flame2:'#ff9a4a',flameG:'rgba(255,170,90,.18)',glassT:'#55666b',foam:'#7d6448',
   mon:'#4a7040',mon2:'#3a5a33',mon3:'#5f8c52',mon4:'#2a4628',stem:'#3e5e35',pot:'#86533a',potR:'#9c6444',pot2:'#68402a',cac1:'#33553a',cac2:'#477146',cac3:'#618e5a',spine:'#c4bfb0',flw:'#b05f72',flw2:'#c9a656',metal:'#7a7e83',metal2:'#5e6267',steam:'#e8e2d8'}};
 function cafeBg(c,k){rect(c,0,0,SW,52,k.wall);for(let x=9;x<SW;x+=10)rect(c,x,0,1,51,k.wall2);
- // หน้าต่างร้าน: ฟ้าตามเวลา ตึกฝั่งตรงข้ามมีกันสาดลายทาง (กลางคืนเปิดไฟ · เจ้าของให้เอาเสาไฟถนนออก) · ม่านคาเฟ่ครึ่งล่าง
+ // หน้าต่างร้าน: ฟ้าตามเวลา ตึกฝั่งตรงข้ามมีกันสาดลายทาง (กลางคืนเปิดไฟ · ไม่มีเสาไฟถนน) · ม่านคาเฟ่ครึ่งล่าง
  rect(c,3,6,40,43,k.frame);rect(c,5,8,36,39,k.sky);rect(c,5,28,36,19,k.sky2);
  if(k.moon)moonSky(c,[[9,11],[16,15],[27,10],[31,18]],moonXY(13,14,2,38,16),k.moon);else{c.drawImage(cloudImg(k,13,5,4),6,10);c.drawImage(cloudImg(k,9,4,6),29,14)} // พระจันทร์สูงสุดกลางบานบนซ้าย ตกหลังตึกฝั่งตรงข้าม
  rect(c,5,24,19,23,k.bldg);rect(c,26,19,15,28,k.bldg2);[[7,26],[12,26],[17,26]].forEach(([x,y])=>rect(c,x,y,3,3,k.bwin));[[28,22],[33,22],[28,28],[33,28]].forEach(([x,y],i)=>rect(c,x,y,3,3,i===2&&!k.moon?k.bldg:k.bwin));
@@ -346,7 +346,7 @@ function cafeFront(c,k,A){if(!A.P)return;for(let i=0;i<3;i++){const p=(A.ms/2100
 const cafeTick=A=>A.P?''+(A.ms/120|0):'';
 
 // ===== สถานีรถไฟ (駅): หลังคาชานชาลามีไฟ เมืองไกล ชานชาลาฝั่งตรงข้าม รางรถไฟ เสาไฟฟ้าเหนือราง ป้ายสถานีรูปอุ้งเท้า ตู้กดน้ำ ม้านั่ง แถบเบรลล์สีเหลือง · ฉากหน้า: เสาชานชาลากับนาฬิกา
-// ขยับ: เมฆลอย รถไฟสามตู้วิ่งผ่านทุก 120 วินาที (เจ้าของเลือก 2026-11-20 วิ่งผ่านเฉยๆ ไม่จอด) (ใช้เวลาราว 4 วินาที วิ่งหลังม้านั่งกับตู้กดน้ำ) เข็มนาฬิกาบนเสาเดินตามเวลาจริง
+// ขยับ: เมฆลอย รถไฟสามตู้วิ่งผ่านทุก 120 วินาที (วิ่งผ่านเฉยๆ ไม่จอด) (ใช้เวลาราว 4 วินาที วิ่งหลังม้านั่งกับตู้กดน้ำ) เข็มนาฬิกาบนเสาเดินตามเวลาจริง
 const TCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',city:'#b8c6d4',city2:'#a6b5c4',cwin:null,roof:'#6f6a73',roof2:'#5a5660',beam:'#8b8590',sign:'#ffffff',signb:'#4f8fd6',ink:'#3b3540',
   wall:'#ddd8cf',wall2:'#cbc5bb',vm:'#d9625c',vm2:'#b84c47',vmg:'#eef4f6',vglow:null,d1:'#5b9bd6',d2:'#f0bb55',d3:'#86c49b',bench:'#c49a73',bench2:'#a97e58',plat:'#d8d3cb',plat2:'#c4beb4',edge:'#f0c84a',edge2:'#d4a92c',
   mat:'#7fb0d8',mat2:'#5f93c0',mat3:'#a9cbe8',pil:'#9aa0a8',pil2:'#80868f',pil3:'#b8bec5',clock:'#ffffff',line:'#5a5660',shade:'rgba(60,60,70,.16)',moon:null,
@@ -361,8 +361,8 @@ const TCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cl
   c1:'#2f3748',c2:'#28303f',c3:'#333a4b',c4:'#2a3342',btop:'#3d4659',bsh:'rgba(0,0,0,.22)',win:'#1c2232',win2:'#1c2232',balc:'#3f4859',haze:'#222a3a',haze2:'#283044',tank:'#3a4050',ac:'#3a4050',sgn1:'#d0644f',sgn2:'#d9ad48',sgn3:'#4f86c0',
   led0:'#141317',ledO:'#ffb347',ledG:'#8ff07a',ledR:'#ff7a68',ledGl:'rgba(255,190,90,.10)',vmw:'#f6f4dc',d4:'#c0604c',d5:'#e8e4d4',d6:'#5e3c28',cap:'#9aa0a7',btn1:'#8fe0ff',btn2:'#ffa898',lcd:'#22301f',bin1:'#3f6a96',bin2:'#5e8f6c',seat:'#3f6a96',seat2:'#335a82',seat3:'#5a86b4',mark:'#4f9a6a',
   trn:'#b9bec4',trn2:'#9aa0a7',trn3:'#7d838a',tst:'#3b6aa0',tst2:'#2d5280',twin:'#f2e2a8',twin2:'#fff4cc',tun:'#2f3236',wheel:'#232528',head:'#fff6c0',pax:'#8a7a5a'}};
-function stationFar(c,k){sky(c,k,48,[79,16,58,102,9])} // พระจันทร์: อยู่ในช่องฟ้าระหว่างป้ายไฟกับป้ายสถานี (v105 เดิมไปค้างหลังเสานาฬิกา) ขึ้น-ตกหลังป้ายและตึก
-// เมืองอยู่หน้าเมฆ (v95 เจ้าของบอกว่าตึกรก: ลดเหลือ 7 หลัง เว้นช่องให้เห็นฟ้า ตึกสูงไกลเหลือ 2 หลัง)
+function stationFar(c,k){sky(c,k,48,[79,16,58,102,9])} // พระจันทร์: อยู่ในช่องฟ้าระหว่างป้ายไฟกับป้ายสถานี (ไม่ค้างหลังเสานาฬิกา) ขึ้น-ตกหลังป้ายและตึก
+// เมืองอยู่หน้าเมฆ (7 หลัง เว้นช่องให้เห็นฟ้า ตึกสูงไกล 2 หลัง)
 function stationCity(c,k){const R=rng(41),win=()=>k.cwin?(R()<.42?k.cwin:k.win):(R()<.14?k.win2:k.win);
  [[38,23,8],[95,19,7]].forEach(([x,y,w],i)=>{rect(c,x,y,w,47-y,k.haze);if(i){rect(c,x+3,y-6,1,6,k.haze);dot(c,x+3,y-7,k.sgn1)}
   for(let wy=y+2;wy<40;wy+=3)for(let wx=x+1;wx<x+w-1;wx+=2)if(R()<.4)dot(c,wx,wy,k.cwin&&R()<.5?k.cwin:k.haze2)});                           // ตึกสูงไกลๆ (จางในหมอก)
@@ -426,7 +426,7 @@ function stationBg(c,k){rect(c,0,0,SW,6,k.roof);rect(c,0,6,SW,1,k.roof2);rect(c,
  for(let i=0;i<4;i++){const x=96+i*8;rect(c,x,63,7,6,k.seat);dot(c,x,63,k.plat);dot(c,x+6,63,k.plat);rect(c,x+1,64,1,4,k.seat3);rect(c,x+6,64,1,5,k.seat2);rect(c,x,69,7,2,k.seat2);rect(c,x,69,7,1,k.seat3)}
  rect(c,95,71,36,1,k.pil2);rect(c,97,72,1,8,k.pil2);rect(c,128,72,1,8,k.pil2);rect(c,112,72,1,8,k.pil2);rect(c,96,79,3,1,k.pil2);rect(c,127,79,3,1,k.pil2);
  blob(c,112,80.4,17,1,k.shade);blob(c,12,80.4,11,1,k.shade);blob(c,27,80.4,6,.8,k.shade);blob(c,150,88.6,7,1.4,k.shade);stationStalls(c,k)}
-// ของที่แตะได้ในฉากสถานี (เจ้าของตอบ 2026-11-30 · กรอบแตะ SPOTS.station ใน js/pixelcat.js · js/station.js)
+// ของที่แตะได้ในฉากสถานี (กรอบแตะ SPOTS.station ใน js/pixelcat.js · js/station.js)
 // แผงขายข้าวกล่อง: ผ้าโนเรนแดง เคาน์เตอร์ไม้ กล่องข้าวเรียงบนเคาน์เตอร์ · ตู้ขายตั๋ว: จอฟ้า ปุ่ม ช่องเหรียญ ช่องตั๋ว · โต๊ะปั๊มตรา: ป้ายวงกลมแดง ตรายางกับแท่นหมึก
 function stationStalls(c,k){const L=k.line;
  rect(c,36,47,38,3,L);rect(c,37,48,36,1,k.roof);for(let i=0;i<6;i++){rect(c,37+i*6,50,5,6,k.sgn1);rect(c,37+i*6,55,5,1,k.vm2);rect(c,39+i*6,52,1,2,k.white)}
@@ -455,7 +455,7 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
   winter:{light:{hill:'#eef3f7',roof:'#f7f9fc',...SNOW.light},dark:{hill:'#2f3a50',roof:'#535d72',...SNOW.dark}}},
  KSEA={winter:{light:{...SNOW.light},dark:{...SNOW.dark}}},
  TSEA={winter:{light:{btop:'#f7f9fc',...SNOW.light},dark:{btop:'#8d99ad',...SNOW.dark}}};
-// ===== ร้านสะดวกซื้อ (コンビニ · v120 · แตะของในฉาก v204): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารกับชั้นขนมแมวใต้หน้าต่าง
+// ===== ร้านสะดวกซื้อ (コンビニ · แตะของในฉาก): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารกับชั้นขนมแมวใต้หน้าต่าง
 // ชั้นข้าวปั้นแบบเปิด ตู้แช่สองบาน (กลางคืนไฟในตู้สว่าง) · ป้ายแคชเชียร์ห้อยเพดาน · เคาน์เตอร์: หม้อโอเด้ง ตู้ของทอดอุ่น เครื่องคิดเงิน เครื่องชงกาแฟ · ฉากหน้า: ตะกร้าซ้อนกัน
 // ขยับ: ไอโอเด้ง ป้ายโปรโมชันห้อยแกว่ง (สีตามฤดู) · ป้าย/ฉลากเป็นแถบสี
 const KBCOL={light:{hillF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a',house:'#f3e8d6',roofD:'#5f6a74',pole:'#7a6a5a',wire:'#5a5048',wall:'#f6f4ef',wall2:'#ebe7de',band:'#3fa7a0',band2:'#f2c14e',band3:'#2f7f7a',floor:'#e9e7e1',floor2:'#dcd9d1',frame:'#b9bec4',frame2:'#8f959c',
@@ -547,7 +547,7 @@ function kbLive(c,k,A){const se=season(A.ms);if(se!=='summer')fallIn(c,k,A,se,[4
  rect(c,69,8+(sw>0?1:0),14,1,k.pop2);rect(c,71,10,9,1,k.pop2+'aa');
  if(!A.P)return;for(let i=0;i<3;i++){const p=(A.ms/1900+i/3)%1,y=43-p*10,x=114+i*4+Math.sin(p*6+i*2)*1.2;c.globalAlpha=(1-p)*.7;rect(c,Math.round(x),Math.round(y),1,2,k.steam)}c.globalAlpha=1}
 const kbTick=A=>A.P?''+(A.ms/120|0):'';
-// ===== ห้องเรียน (きょうしつ · v120): หน้าต่างซ้ายเห็นสนามโรงเรียนกับต้นไม้ตามฤดู ม่านขาวไหวตามลม · กระดานดำ (เส้นชอล์กแทนตัวหนังสือ + รูปแมวชอล์ก)
+// ===== ห้องเรียน (きょうしつ): หน้าต่างซ้ายเห็นสนามโรงเรียนกับต้นไม้ตามฤดู ม่านขาวไหวตามลม · กระดานดำ (เส้นชอล์กแทนตัวหนังสือ + รูปแมวชอล์ก)
 // โต๊ะครู · นาฬิกาเหนือกระดาน (เวลาจริง) · บอร์ดประกาศ ช่องเก็บของมีกระเป๋า · ฉากหน้า: โต๊ะนักเรียนกับเก้าอี้ (แมวแอบได้)
 const CLCOL={light:{fj:'#a9bfd6',fjs:'#f6f9fc',mtnF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a',wall:'#f3ead9',wall2:'#e8dcc6',trim:'#b98c5e',wains:'#d9c3a0',wains2:'#c9b08a',board:'#3f6b55',board2:'#355c49',boardF:'#9c7650',boardF2:'#7d5b3a',
   chalk:'#f3efe4',chalkY:'#f2d36b',chalkP:'#f2a0b4',tray:'#8a6a4a',er:'#5b6aa0',er2:'#ece6da',floor:'#d9b48a',floor2:'#c89f73',seam:'#b88d62',
@@ -612,7 +612,7 @@ function clLive(c,k,A){const se=season(A.ms);if(se!=='summer')fallIn(c,k,A,se,[3
  const d=A.d,cx=124,cy=7;blob(c,cx+.5,cy+.5,4.6,4.6,k.boardF2);blob(c,cx+.5,cy+.5,3.8,3.8,k.clk);[[cx,cy-3],[cx+3,cy],[cx,cy+3],[cx-3,cy]].forEach(([x,y])=>dot(c,x,y,k.boardF2));
  handAt(c,cx+.5,cy+.5,(d.getHours()%12+d.getMinutes()/60)/12*Math.PI*2,2,k.hand,1);handAt(c,cx+.5,cy+.5,d.getMinutes()/60*Math.PI*2,3.2,k.hand)}
 const clTick=A=>A.d.getHours()*60+A.d.getMinutes()+'|'+(A.P?(A.ms/120|0):'');
-// ===== ศาลเจ้า (じんじゃ · v120): ฟ้า เมฆลอย ป่าไม้ด้านหลังตามฤดู · โทริอิสีชาด · โคมหิน · แผงเอมะ · หอสักการะ (หลังคาโค้ง เชือกชิเมนาวะกับกระดาษชิเดะ กระดิ่ง กล่องรับเงินทำบุญ บันได)
+// ===== ศาลเจ้า (じんじゃ): ฟ้า เมฆลอย ป่าไม้ด้านหลังตามฤดู · โทริอิสีชาด · โคมหิน · แผงเอมะ · หอสักการะ (หลังคาโค้ง เชือกชิเมนาวะกับกระดาษชิเดะ กระดิ่ง กล่องรับเงินทำบุญ บันได)
 // ทางเดินหิน + กรวด · ฉากหน้า: สิงโตหิน (โคมะอินุ) บนแท่น แมวแอบได้ · ขยับ: เชือกกระดิ่งแกว่ง แผ่นเอมะไหว · กลีบ/ใบ/หิมะตกทั้งฉาก
 const JNCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',moon:null,for0:'#4f7f47',for1:'#64995a',for2:'#82b86c',for3:'#a9d48c',far:'#97bc9f',
   tor:'#d9503c',tor2:'#a8382a',tor3:'#ef7a62',torK:'#3a3434',torK2:'#575050',roof:'#6fa898',roof2:'#4f8a7a',roof3:'#8fc2b2',eave:'#3d6b5f',wood:'#c79b6b',wood2:'#a37a50',wood3:'#dcb688',dark:'#5e4630',wall:'#f3eee4',
@@ -660,7 +660,7 @@ function jnBg(c,k){const wi=k.season==='winter';
  rect(c,66,69,12,3,k.stone2);rect(c,70,60,4,9,k.stone);rect(c,67,58,10,2,k.stone2);rect(c,68,52,8,6,k.stone);rect(c,70,54,4,3,k.lwin);poly(c,[[65,53],[72,48],[79,53]],k.stone2);rect(c,71,46,2,2,k.stone2);rect(c,68,52,1,6,k.stone3);
  if(wi){poly(c,[[66,52.6],[72,47.6],[78,52.6],[72,50]],k.sn);rect(c,67,57,10,1,k.sn)}
  blob(c,72,72.2,8,1,k.shade);blob(c,126,72.4,34,1.2,k.shade);blob(c,31,72.2,22,1,k.shade);blob(c,150,88.6,11,1.6,k.shade);jnStalls(c,k,wi)}
-// ของที่แตะได้ในฉากศาลเจ้า (เจ้าของเลือกแบบ ค 2026-11-30 · กรอบแตะ SPOTS.shrine ใน js/pixelcat.js · แผงเอมะคือแผงเดิมด้านบน)
+// ของที่แตะได้ในฉากศาลเจ้า (กรอบแตะ SPOTS.shrine ใน js/pixelcat.js · แผงเอมะคือแผงเดิมด้านบน)
 // แมวกวักเซียมซีบนแท่น + ราวผูกกระดาษระหว่างเสาโทริอิ · โต๊ะผ้าแดงกับกล่องเซียมซีหกเหลี่ยม · ซุ้มรับเครื่องราง おまもり หน้าหอ (เครื่องรางสีต่างๆ บนเคาน์เตอร์)
 function jnStalls(c,k,wi){const L=k.line;
  rect(c,21,61,1,11,k.wood2);rect(c,41,61,1,11,k.wood2);rect(c,20,60,23,2,k.wood);for(const ly of[64,68]){rect(c,22,ly,19,1,k.rope2);for(let x=23;x<40;x+=2)if((x+ly)%3&&(x<27||x>34))rect(c,x,ly-1,1,2,k.shide)}
@@ -682,7 +682,7 @@ function jnLive(c,k,A){const sw=A.P?Math.sin(A.ms/1700)*1.6+Math.sin(A.ms/610)*.
  for(let i=0;i<6;i++){const x=65+(i%3)*7,y=i<3?50:59,r=A.P?Math.round(Math.sin(A.ms/(900+i*170)+i*1.7)*.6):0;rect(c,x+r+2,y,1,1,k.rope2);poly(c,[[x+r,y+2],[x+r+2.5,y+1],[x+r+5,y+2],[x+r+5,y+6],[x+r,y+6]],k.ema);rect(c,x+r,y+5,5,1,k.ema2);dot(c,x+r+2,y+3,i%2?k.emaR:k.ema2)}}
 function jnFront(c,k,A){const se=season(A.ms);if(se!=='summer')fall(c,A,se,se==='winter'?[0,-3,SW,93]:[0,10,SW,80],se==='winter'?28:10)}
 const jnTick=A=>A.P?cloudKey(A)+'|'+(A.ms/120|0):'';
-// ===== ออนเซ็นบนเขา (温泉 · เจ้าของเลือกแบบ ข 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/WVb4Sj2jZcZx11EYFfFT3r) =====
+// ===== ออนเซ็นบนเขา (温泉) =====
 // โรงอาบน้ำผ้าม่านโนเรน ゆ ปล่องไฟอิฐ ตู้ขายตั๋ว · ศาลาบ่อแช่เท้า 足湯 · มุมสัตว์เลี้ยง (กันสาดส้ม ป้ายอุ้งเท้า แปรง ผ้า อ่างไม้) · ร่มแดง 野点傘 ม้านั่งแดง ดังโงะ ตู้นมขวด
 // ของที่แตะได้: กรอบ SPOTS.onsen ใน js/pixelcat.js · js/onsen.js · ขยับ: ไอน้ำจากบ่อ อ่างไม้ ปล่องไฟ ผ้าม่านไหว · ใบไม้แดง/หิมะตามฤดู
 const ONSCOL={light:{sky:'#cfe6f5',sky2:'#e8f3fa',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',moon:null,mtn:'#9fb8a8',mtn2:'#86a592',mtn3:'#b9cfc0',for0:'#4f7f47',for1:'#64995a',for2:'#82b86c',for3:'#a9d48c',
@@ -746,7 +746,7 @@ function onsLive(c,k,A){const t=A.P?A.ms/1000:0,puff=(x0,y0,n,h,sp)=>{for(let i=
  const sw=A.P?Math.round(Math.sin(t*1.3)):0;rect(c,13+sw,46,11,1,k.nor2);rect(c,26-sw,46,11,1,k.nor2)}
 function onsFront(c,k,A){const se=season(A.ms);if(se==='winter'||se==='autumn')fall(c,A,se,se==='winter'?[0,-3,SW,93]:[0,10,SW,80],se==='winter'?24:8)}
 const onsTick=A=>A.P?cloudKey(A)+'|'+(A.ms/120|0):'';
-// ---------- ตลาดเช้า あさいち หน้าสถานี (เจ้าของเลือกแบบ ก รอบสอง 2026-12-01 · js/market.js) ----------
+// ---------- ตลาดเช้า あさいち หน้าสถานี (js/market.js) ----------
 // ฉากหลังไกล/เมืองใช้ของสถานี · หน้าอาคารสถานีประตูกระจกตรงกลาง (แมวนั่งระหว่างธง) · แผงข้าว (ครามขาว) แผงปลาย่าง (แดงขาว) แผงผักผลไม้ (เขียวขาว)
 // เปิด/ปิดและของตามฤดูวันนี้มาจาก mktOpen mktToday mktVegPx (js/market.js) · ตอนเช้า: นกกระจอกบนหลังคา ลำแสงแดดเฉียง หมอกตอนรุ่งสาง · โคมแดงเรืองแสงตอนฟ้ามืด/รุ่งสาง
 const MKCOL = {
