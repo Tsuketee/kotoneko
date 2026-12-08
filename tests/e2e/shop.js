@@ -3,7 +3,7 @@
 // ส่งปกติ 4 ชม. · ส่งด่วน 1 ชม. (+10 Energy ถ้ามีอาหาร · +20 โคบัง ถ้ามีของอื่น) · จ่ายตอนสั่ง ได้ของตอนเปิดกล่อง · ถุงโชคดียังได้ของทันทีเหมือนเดิม
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid เท่านั้น
 // สมุดโคบัง kn_meta.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · คีย์ buy:<รหัส> / bag:<รหัส> = ของที่มี
-const { assert, test, snap } = require('./harness');
+const { assert, test, snap, FAKE_PACK } = require('./harness');
 const { open, kmeta, koban, shop, mastered, rich, T0, cat, add, pay, arrive } = require('./shop-kit');
 
 test('ร้านโคบัง: ได้โคบังจากผลการเรียน (จำได้แม่นย้อนหลัง +2/ข้อ · รับภารกิจ +5 · ครบ 3 อย่าง +5 · สตรีค 7/30 วัน) · ไม่ได้ซ้ำ · ลืมแล้วจำได้ใหม่ไม่ได้อีก', async (b, base) => {
@@ -277,6 +277,30 @@ test('ร้านออนไลน์: อาหารแมวต่างป
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ร้านโคบัง: เปิดระดับ N4 คะนะไม่ได้โคบังซ้ำ · ของเป้าการเรียนได้แล้วไม่หายเมื่อเปลี่ยนระดับ · ผู้ใช้ที่ได้ซ้ำไปแล้วไม่ถูกหัก (เจ้าของอนุมัติ 2026-12-08 E1 E2)', async (b, base) => {
+  const kana = (n, pre = 'ka') => Object.fromEntries(Array.from({ length: n }, (_, i) => [pre + i, { b: 4, d: '2026-01-01' }]));
+  const lv = async (p, l) => { await p.evaluate(([l, pack]) => { localStorage.setItem('kn_level', l); if (l === 'n4') localStorage.setItem('kn_pack_n4', JSON.stringify(pack)); }, [l, FAKE_PACK]); await p.reload(); };
+  const own = p => p.evaluate(() => kbOwns('coat:calico'));
+  const p = await open(b, base, { store: { ka1: kana(208), kn5: kana(50, 'k') } });
+  await shop(p);
+  assert.strictEqual(await koban(p), 516, 'คะนะ 208 + คันจิ 50 = 258 ข้อ');
+  assert.strictEqual(await own(p), true, 'จำได้แม่น 258 ข้อ ได้ลายสามสี (250)');
+  await lv(p, 'n4'); await shop(p);
+  assert.strictEqual(await p.evaluate(() => LEVELS[LV].n), 'N4');
+  assert.strictEqual(await koban(p), 516, 'เปิด N4 แล้วคะนะต้องไม่ได้โคบังซ้ำ');
+  assert.strictEqual(await own(p), true, 'ลายสามสียังอยู่ตอนเรียน N4');
+  await p.evaluate(k => localStorage.setItem('kn4', JSON.stringify(k)), { 試: { b: 4, d: '2026-01-01' }, 験: { b: 4, d: '2026-01-01' } });
+  await p.reload(); await shop(p);
+  assert.strictEqual(await koban(p), 520, 'จำคันจิ N4 ได้แม่นข้อใหม่ 2 ข้อ +4');
+  await lv(p, 'n5'); await shop(p);
+  assert.strictEqual(await koban(p), 520, 'กลับ N5 ไม่ได้ซ้ำ');
+  assert.strictEqual(await own(p), true);
+  const old = new Date('2026-11-01T10:00:00').getTime();
+  const q = await open(b, base, { meta: { kbl: [['mast:N5:258', 516, old, 'จำได้แม่นเพิ่ม 258 ข้อ'], ['mast:N4:208', 416, old, 'จำได้แม่นเพิ่ม 208 ข้อ']] }, store: { ka1: kana(208), kn5: kana(51, 'k') } });
+  await shop(q);
+  assert.strictEqual(await koban(q), 932, 'ผู้ใช้ที่ได้คะนะซ้ำไปแล้วไม่ถูกหักคืน และยังไม่ได้เพิ่มจนกว่าจะจำได้แม่นเกินยอดที่ได้ไป');
+  assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
 test('สมุดโคบัง: ยาวเกิน 300 รายการแล้วย่อ · ยอดคงเหลือ ของที่มี และรายการกันได้ซ้ำยังอยู่', async (b, base) => {
   const old = Date.now() - 200 * 864e5;
   const rows = [['buy:acc:bow', -120, old, 'แลกโบว์'], ['mast:N5:10', 20, old, 'จำได้แม่นเพิ่ม 10 ข้อ'], ['s7:2026-01-01', 30, old, 'เรียนติดกัน 7 วัน']];
