@@ -104,7 +104,7 @@ const SND = { c: null, G: null, master: null, song: null, dst: null, next: 0, ba
 const sndWant = () => { if (!sndOn() || document.hidden || !(M.pet && M.pet.name)) return null; const at = typeof plState === 'function' ? plState().at : 'room'; return SND_PLACE[at] || 'piano' };
 const sndLevel = () => sndVol() * .9 * (tab === 'learn' || tab === 'mis' ? SND_STUDY : 1) * (SND.talk ? SND_DUCK : 1);
 function sndRamp(sec) { const { c, master } = SND; if (!c) return; const t = c.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(SND.song ? sndLevel() : 0, t + sec) }
-function sndStart() { // ต้องเรียกจากการแตะของผู้ใช้ครั้งแรก (Safari ไม่ให้เล่นเสียงก่อนผู้ใช้แตะ)
+function sndStart() { // เรียกตอนผู้ใช้แตะครั้งแรก · test e2e.js "เสียง: ติดตั้งใหม่เพลงปิด"
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) { toast('เครื่องนี้เล่นเพลงพื้นหลังไม่ได้ค่ะ'); return false }
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch (e) { console.warn('ตั้งประเภทเสียงของ Safari ไม่ได้', e) } // ambient = เคารพปุ่มปิดเสียงของเครื่อง และเล่นพร้อมเพลงแอปอื่นได้
@@ -152,7 +152,7 @@ function sndQ(v) {
 function sndVoices() { try { return speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) } catch { return [] } }
 const sndBest = vs => vs.slice().sort((a, b) => sndQ(b)[0] - sndQ(a)[0])[0] || null;
 function sndVoice() { const vs = sndVoices(), id = readStr('kn_tts_voice'); return vs.find(v => v.voiceURI === id) || sndBest(vs) }
-// Safari โหลดรายชื่อเสียงช้า: ครั้งแรกรอ voiceschanged ไม่เกิน 0.6 วิ ไม่งั้นได้เสียงเริ่มต้นของระบบแทนเสียงที่ดีที่สุด
+// ครั้งแรกรอรายชื่อเสียง (voiceschanged) ไม่เกิน 0.6 วิ · test e2e.js "เสียงอ่าน: รายชื่อเสียงมาช้า"
 function sndVoicesReady() {
   if (sndVoices().length) return Promise.resolve();
   return new Promise(r => { const done = () => { speechSynthesis.removeEventListener('voiceschanged', done); clearTimeout(tm); r() }, tm = setTimeout(done, 600); speechSynthesis.addEventListener('voiceschanged', done) });

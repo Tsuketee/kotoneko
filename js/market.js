@@ -15,7 +15,7 @@ const MKT_VEG = {
   autumn: [['satsumaimo', 'さつまいも', 'มันหวาน', 'long', ['#a8405a', '#d9708a', '#f2d9a0']], ['kabocha', 'かぼちゃ', 'ฟักทอง', 'squash', ['#3f6a3a', '#f2a541', '#5f8a4f']], ['kuri', 'くり', 'เกาลัด', 'nut', ['#7a4a2a', '#a8703a', '#e8c48a']], ['shiitake', 'しいたけ', 'เห็ดหอม', 'shroom', ['#8a5a3a', '#f2e6d0', '#5a3a26']], ['kaki', 'かき', 'ลูกพลับ', 'round', ['#f28a2e', '#ffb35c', '#4f6a35']], ['nashi', 'なし', 'สาลี่ญี่ปุ่น', 'round', ['#d9c06a', '#f2df9a', '#8a6a3a']]],
   winter: [['daikon', 'だいこん', 'หัวไชเท้า', 'long', ['#f4f1e6', '#d8d2c0', '#6aa05a']], ['hakusai', 'はくさい', 'ผักกาดขาว', 'leafy', ['#f2efd8', '#a9d48c', '#7fb36a']], ['mikan', 'みかん', 'ส้มมิกัง', 'round', ['#f29a2e', '#ffc05a', '#4f8a45']], ['ringo', 'りんご', 'แอปเปิล', 'round', ['#d9383a', '#ff7a6a', '#6a4a2a']], ['hourensou', 'ほうれんそう', 'ผักโขม', 'leafy', ['#3f7f3f', '#6aa05a', '#d9708a']], ['kabu', 'かぶ', 'หัวผักกาดคะบุ', 'ball', ['#f6f3ea', '#e0dccf', '#6aa05a']]]
 };
-// วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน · ไม่ใช้ Math.random)
+// วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน)
 function mktToday(ms = Date.now()) {
   const d = new Date(ms), L = MKT_VEG[MKT_SEASON[d.getMonth()]].slice(); let s = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
   const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r();

@@ -203,3 +203,20 @@ test('เข้าสู่ระบบด้วย Google (PKCE): ปุ่ม�
   assert.strictEqual(await p.evaluate(() => location.search), '');
   assert.deepStrictEqual(p.errors, []);
 });
+
+test('ซิงก์: แค่เปิดแอปใหม่ (pet.lastTs เวลาเปิดหน้าแรกล่าสุดเปลี่ยน) ไม่นับว่ามีของใหม่ ไม่ส่งขึ้นคลาวด์', async (b, base) => {
+  const db = mockCloud(), p = await cloudPage(b, base, db);
+  await p.evaluate(() => goMe('acct'));
+  await login(p);
+  await p.waitForSelector('button:text-is("ออกจากระบบ")');
+  await p.waitForFunction(() => !cloudBusy);
+  const rev = db.row.rev, ts = await p.evaluate(() => M.pet.lastTs);
+  await p.waitForTimeout(20);
+  await p.reload();
+  await p.evaluate(() => goTab('home'));
+  await p.waitForFunction(() => !cloudBusy);
+  assert.notStrictEqual(await p.evaluate(() => M.pet.lastTs), ts, 'เปิดหน้าแรกแล้ว lastTs ต้องเปลี่ยน');
+  assert.strictEqual(await p.evaluate(() => cloudSync(false)), 'clean');
+  assert.strictEqual(db.row.rev, rev, 'ต้องไม่ส่งรุ่นใหม่ขึ้นคลาวด์');
+  assert.deepStrictEqual(p.errors, []);
+});

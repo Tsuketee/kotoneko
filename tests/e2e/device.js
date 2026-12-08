@@ -51,3 +51,22 @@ test('PWA: manifest ถูกต้องและ service worker ติดต�
   assert((await p.locator('#app').innerText()).length > 10, 'ออฟไลน์แล้วเปิดหน้าแอปที่มี ?… ต่อท้าย (เช่นกลับจากหน้าชำระเงิน ?paid=n4) ไม่ได้ · sw.js ต้องใช้ index.html ในแคชตัวเดียวกัน (ignoreSearch)');
   await ctx.setOffline(false);
 });
+
+test('PWA: คำขอไปคลาวด์ (ต่างโดเมน) ได้ของสดจากเน็ตเสมอ แม้มีของเก่าในแคช · ไฟล์ของแอป (โดเมนเดียวกัน) ตอบจากแคช', async (b, base) => {
+  const ctx = await b.newContext();
+  await ctx.route('https://sb.test/**', r => r.fulfill({ status: 200, body: 'สด', headers: { 'access-control-allow-origin': '*', 'content-type': 'text/plain; charset=utf-8' } }));
+  const p = await ctx.newPage();
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(s)); }, SEED);
+  await p.goto(base);
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload();
+  assert(await p.evaluate(() => !!navigator.serviceWorker.controller), 'service worker ต้องคุมหน้าแล้ว');
+  const got = await p.evaluate(async () => {
+    const c = await caches.open((await caches.keys()).find(k => k.startsWith('kotoneko-')));
+    await c.put('https://sb.test/rest/v1/progress', new Response('เก่า'));
+    await c.put(location.origin + '/zz-cache-probe.txt', new Response('เก่า'));
+    return [await fetch('https://sb.test/rest/v1/progress').then(r => r.text()), await fetch('/zz-cache-probe.txt').then(r => r.text())];
+  });
+  assert.deepStrictEqual(got, ['สด', 'เก่า'], 'คำขอไปคลาวด์ต้องไม่ตอบจากแคช · ไฟล์โดเมนเดียวกันที่อยู่ในแคชตอบจากแคช');
+  await ctx.close();
+});

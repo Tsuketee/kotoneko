@@ -1,7 +1,7 @@
 // ซิงก์ความคืบหน้ากับคลาวด์: ลายนิ้วมือข้อมูล ส่งขึ้น/ดึงลง ถามเมื่อแก้พร้อมกัน · แยกจาก js/cloud.js (ถอนวัชพืชข้อ 15)
 // เรียง key ก่อนแปลงเป็นข้อความ เพื่อให้ข้อมูลเดียวกันได้ค่าเดียวกันเสมอ (ฐานข้อมูล jsonb สลับลำดับ key ได้)
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
-// ไม่นับ pet.lastTs (เวลาที่เปิดหน้าแรกล่าสุด เปลี่ยนทุกครั้งที่เปิดแอป) ไม่งั้นแค่เปิดแอปก็กลายเป็น "มีของใหม่" แล้วส่งขึ้น/ถามซ้ำไม่จบ
+// ลายนิ้วมือข้อมูล ไม่นับ pet.lastTs (เวลาเปิดหน้าแรกล่าสุด) · test e2e.js "ซิงก์: แค่เปิดแอปใหม่"
 function chash(o) { let x = o; if (o && o[MK] && o[MK].pet && 'lastTs' in o[MK].pet) { const pet = { ...o[MK].pet }; delete pet.lastTs; x = { ...o, [MK]: { ...o[MK], pet } } } const s = canon(x); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return (h >>> 0).toString(36) + '.' + s.length }
 const hasPet = d => !!(d && d[MK] && d[MK].pet && d[MK].pet.name);
 function sumOf(d) {
