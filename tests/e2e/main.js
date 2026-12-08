@@ -77,6 +77,26 @@ test('บทสนทนา: ไล่ทุกบทได้ สลับฟ�
   assert(await p.evaluate(() => M.pet.d.r.length) === 1);
   assert.deepStrictEqual(p.errors, []);
 });
+test('บทสนทนา: สีวงกลมผู้พูดคงที่ต่อตัวละคร (เจ้าของเลือก 2026-12-08: คงสีเดิม แก้แค่ けん เป็นสีเขียว) · ในบทเดียวกันไม่มีสีซ้ำ รวมผู้พูดที่ไม่มีในตาราง (แพ็ก N4/N3)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.evaluate(() => openDs('d'));
+  const cast = () => p.locator('.dcast span').evaluateAll(es => es.map(e => [e.innerText.slice(1).trim(), e.querySelector('.av').getAttribute('style').replace('background:', '')]));
+  const seen = {};
+  for (let i = 0, n = await p.evaluate(() => D.length); i < n; i++) {
+    await p.evaluate(i => dgo(i), i);
+    const c = await cast(), cols = c.map(x => x[1]);
+    assert.strictEqual(new Set(cols).size, cols.length, 'บทที่ ' + (i + 1) + ' สีซ้ำ ' + JSON.stringify(c));
+    for (const [n, col] of c) { assert(!seen[n] || seen[n] === col, n + ' สีไม่คงที่'); seen[n] = col; }
+    const bub = await p.locator('.dr > .av').evaluateAll(es => es.map(e => e.getAttribute('style')));
+    assert(bub.every(st => cols.some(col => st === 'background:' + col)), 'วงกลมในบทพูดสีเดียวกับรายชื่อ');
+  }
+  assert.deepStrictEqual(seen, { さくら: '#c98a2c', けん: '#5c8f70', ゆい: '#b9708c', たくや: '#5a82a6', ミナ: '#8a77a8', ジョン: '#c9674f', てんいん: '#8a77a8', おきゃくさん: '#c9674f', たなか: '#a07a56', おかあさん: '#4f9494' });
+  await p.evaluate(() => { D[0].turns = [['あう', 'はい。'], ['あて', 'はい。'], ['さくら', 'はい。'], ['{今日|きょう}', 'はい。']]; dgo(0); });
+  const c = await cast();
+  assert.strictEqual(new Set(c.map(x => x[1])).size, 4, 'ชื่อที่แฮชได้สีเดียวกับ さくら ยังได้สีไม่ซ้ำ ' + JSON.stringify(c));
+  assert.strictEqual(c.find(x => x[0] === 'さくら')[1], '#c98a2c', 'ตัวละครในตารางได้สีของตัวเองก่อน');
+  assert.deepStrictEqual(p.errors, []);
+});
 test('บทสนทนา: คำแปลรายบรรทัด ผู้พูด|ประโยค|คำแปล อ่านถูกแม้มีฟุริงะนะ · ปุ่ม "คำแปล" ขึ้นเฉพาะบทที่มีคำแปล ปิดไว้ก่อน กดแล้วเห็นใต้ทุกบรรทัด', async (b, base) => {
   const p = await fresh(b, base);
   // รูปแบบข้อมูล: | ในฟุริงะนะไม่ถูกตัดเป็นคำแปล · ไม่มีคำแปลได้
