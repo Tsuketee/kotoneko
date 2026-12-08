@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-08 (main = v208 หลัง PR #56 · branch `claude/handoff-main-ci-review-657ycv` = ถอนวัชพืชรอบสอง v209–v218 ยังไม่เปิด PR)
+# ส่งต่องาน · ถึง 2026-12-08 (main = v218 หลัง PR #57 · branch `claude/handoff-main-ci-review-657ycv` เริ่มใหม่จาก main)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -29,7 +29,9 @@
 - เครื่องมือตรวจที่ใช้ย้ายมาเป็น `tools/same-output.js` แล้ว (styles · app · cmp · moved · code · วิธีใช้ใน skill verify-app ข้อ 2.7)
 - **ยังไม่ได้ทดสอบ**: iPad Safari จริงทุกข้อ (หน้าต่างกลางจอ ฉาก ฤดู) · `node tools/make-icons.js` เขียนไฟล์จริง (test เทียบผลกับ icons/ ทุกไบต์แทน)
 - ก่อนจบ session (เจ้าของอนุมัติทั้งหมด 2026-12-08): A1 corrections-log "ทำทีละข้อ" 2 → 3 · A2 แถวใหม่ "อนุมัติแล้วเริ่มข้อแรกทันที" · A3 A4 สถานะ · **B1 hook ก่อน `git commit` ใน repo แอป ถามถ้ายังไม่ได้รัน `npm run check` กับโค้ดชุดนั้นหรือรันแล้วไม่ผ่าน** (แก้แค่ .md commit ได้ · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ) · C1 `tools/same-output.js` · C2 ห้าม `git checkout -- <ไฟล์>` ตอนแก้ค้าง · C3 เครื่องรีสตาร์ตกลางงาน (4 ครั้งใน session นี้)
-- **งานถัดไป**: PR ถอนวัชพืชรอบสอง (เปิด 2026-12-08 ตามที่เจ้าของสั่ง) · ดู CI แยกรอบ push/PR · รอเจ้าของ merge
+- PR #57 (v218) merged 2026-12-08 · CI รอบ push และ PR ผ่าน · main หลัง merge check build deploy ผ่าน
+- ก่อนจบ session รอบสอง (เจ้าของอนุมัติทั้งหมด 2026-12-08): A5 corrections-log "ก่อนจบ session" 5 → 6 · **B2 hook Stop ข้อ 9: turn ที่เปิด PR ต้องสรุปท้าย session** · C4 session-wrapup สรุปรอบสองเสนอเฉพาะเรื่องใหม่ · C5 verify-app CI ที่ถูกยกเลิกเพราะ push ตามทันที
+- **งานถัดไป**: branch `claude/handoff-main-ci-review-657ycv` เริ่มใหม่จาก main หลัง PR #57 (งานก่อนจบ session รอบสอง ยังไม่เปิด PR) · เปิด PR เมื่อเจ้าของสั่ง
 
 ## ทำแล้ว session 2026-12-05 ต่อ (`hopeful-johnson` · หลัง PR #53 merge) · branch `claude/hopeful-johnson-h8crde` เริ่มใหม่จาก main
 - v207 แว่นอีก 10 ท่า (เจ้าของสั่ง): ตา/คิ้ว/ปากบนกรอบคงสีเดิม (เดิมเป็นจุดสีอ่อน) · เลื่อนเลนส์ think birdwatch doze stretchR/L ตาม `eyes` ของท่า · เทียบ 12,096 เฟรม (ทุกท่า × ทุกเฟรม × 24 ชุดของ × 2 โหมด) เปลี่ยนเฉพาะภาพที่ใส่แว่นใน 10 ท่านี้ · test `e2e.js "แว่นตากลมทุกท่า"` ล้มกับโค้ดเดิมทั้งสองข้อตรวจ · รายละเอียดใน `docs/PET_PIXEL.md`
