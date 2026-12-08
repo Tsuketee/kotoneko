@@ -265,8 +265,8 @@ function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) 
 // a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
 function ask(a, host) {
-  if (!host && document.querySelector('.cov')) return;
-  const ov = host ? null : document.createElement('div'), d = document.createElement('div'); d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'ไปเที่ยวที่ไหนดี'); if (ov) { ov.className = 'cov'; d.setAttribute('aria-modal', 'true') }
+  const ov = host ? null : openDlg('', { box: 'tmd', label: 'ไปเที่ยวที่ไหนดี', close: false }); if (!host && !ov) return;
+  const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'ไปเที่ยวที่ไหนดี') }
   const pl = a.places.filter(p => p.map), locked = pl.filter(p => !a.has(p)).map(p => p.id), lk = a.icon ? a.icon('lock', 13) : '';
   d.innerHTML = `<h2>ไปเที่ยวที่ไหนดี</h2><div class="st">แตะป้ายบนแผนที่ อยู่ที่ไหน ปุ่มทบทวนจะเอาคำในหมวดของที่นั้นขึ้นก่อน ที่ที่มีกุญแจปลดล็อกได้ด้วยการเรียน</div>
 <div class="tmw"><div class="tmc"><canvas width="${W}" height="${H}" role="img" aria-label="แผนที่เมืองเนโกะมาจิ ฟูจิอยู่ทางเหนือ แม่น้ำไหลผ่านกลางเมือง"></canvas><svg class="tml" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -310,7 +310,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (o.trip) { if (b && b.dataset.x) return close(); if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur; return }
     if (b && b.dataset.x) return close(); if (b && b.dataset.p) return info(pl.find(p => p.id === b.dataset.p)); if (b && b.dataset.s) return info(null);
     if (!e.target.closest('.tmi')) { const i = d.querySelector('.tmi'); if (i) i.remove() } });
-  if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }); ov.appendChild(d); document.body.appendChild(ov) } else host.appendChild(d);
+  if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }) } else host.appendChild(d);
   m = mount(cv, o); addEventListener('resize', onResize); pins(); layout();
   // เปิดมาแล้วเลื่อนไปตรงที่แมวอยู่ (แผนที่สูงราว 1,000 พิกเซลที่ 3 เท่า)
   const q = pl.find(p => p.id === o.here); if (q) wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2);

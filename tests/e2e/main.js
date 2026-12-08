@@ -501,3 +501,33 @@ test('หลักฐาน: snap(p, ชื่อ, { animations: true }) ถ่�
   const img = f => fs.readFileSync(path.join(ROOT, 'test-results/e2e', f));
   assert(!img(mid).equals(img(end)), 'ภาพกลางอนิเมชัน (ยังจางเกือบขาว) ต้องต่างจากภาพที่รอให้อนิเมชันจบ (แดงเต็ม)');
 });
+
+test('หน้าต่าง: ทุกหน้าต่างกลางจอสร้างด้วย openDlg ใน js/core.js · role=dialog aria-modal · ปิดด้วย Escape/พื้นหลังเฉพาะที่ปิดได้ · ไม่เปิดซ้อน', async (b, base) => {
+  const own = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && f !== 'core.js' && /className\s*=\s*['"`]cov\b|class="cov[\s"]/.test(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')));
+  assert.deepStrictEqual(own, [], 'สร้างหน้าต่างกลางจอด้วย openDlg ใน js/core.js แทนการสร้าง .cov เอง');
+  const p = await fresh(b, base);
+  const st = () => p.evaluate(() => [...document.querySelectorAll('.cov')].map(o => { const d = o.querySelector('.cdl'); return d ? [d.getAttribute('role'), d.getAttribute('aria-modal')].join() : 'bare' }));
+  // หน้าต่างตั้งเป้า: ปิดได้ด้วย Escape · เปิดแก้ชื่อซ้อนไม่ได้
+  await p.evaluate(() => setGoal());
+  assert.deepStrictEqual(await st(), ['dialog,true']);
+  assert.strictEqual(await p.evaluate(() => document.querySelector('.cdl').getAttribute('aria-labelledby')), 'glh');
+  await p.evaluate(() => pfEdit()); assert.strictEqual((await st()).length, 1, 'ห้ามเปิดซ้อน');
+  await p.keyboard.press('Escape'); assert.deepStrictEqual(await st(), []);
+  // แตะพื้นหลังปิดได้
+  await p.evaluate(() => setGoal()); await p.mouse.click(5, 5); assert.deepStrictEqual(await st(), []);
+  // close:false: พื้นหลังและ Escape ไม่ปิด ต้องกดปุ่มเอง
+  await p.evaluate(() => { const o = openDlg('<button data-p="1">ตกลง</button>', { close: false }); o.querySelector('button').onclick = () => o.remove(); o.querySelector('button').focus(); });
+  await p.mouse.click(5, 5); await p.keyboard.press('Escape'); assert.strictEqual((await st()).length, 1, 'close:false ต้องไม่ปิดเอง');
+  await p.locator('.cov button:text-is("ตกลง")').click(); assert.deepStrictEqual(await st(), []);
+  // ถามตอนซิงก์ชนกัน: เปิดซ้อนหน้าต่างอื่นได้ และต้องเลือกเอง
+  await p.evaluate(() => { setGoal(); cloudAsk({}, { data: {}, updated_at: null }, k => { window.__pick = k }) });
+  assert.strictEqual((await st()).length, 2);
+  await p.mouse.click(5, 5); await p.keyboard.press('Escape');
+  await p.evaluate(() => [...document.querySelectorAll('.cov')].pop().querySelector('button[data-p="cloud"]').click());
+  assert.strictEqual(await p.evaluate(() => window.__pick), 'cloud');
+  await p.evaluate(() => document.querySelectorAll('.cov').forEach(o => o.remove()));
+  // ร้านค้า: หน้าต่างใหม่แทนอันเดิม
+  await p.evaluate(() => { feedOpen(); shOpen('<p>ทดสอบ</p>', { tid: 'x-test' }) });
+  assert.strictEqual(await p.locator('.shov').count(), 1); assert.strictEqual(await p.getByTestId('x-test').count(), 1);
+  assert.deepStrictEqual(p.errors, []);
+});

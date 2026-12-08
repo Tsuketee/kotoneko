@@ -10,9 +10,7 @@ function shDraw(root){(root||document).querySelectorAll('canvas[data-food]').for
  (root||document).querySelectorAll('canvas[data-coat]').forEach(c=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,c.dataset.coat,c.dataset.acc||'none'))}catch(e){console.warn('วาดตัวอย่างไม่ได้',c.dataset.coat,e)}});accIcons(root)}
 function shopMount(){shDraw()}
 // หน้าต่างกลางจอ (ถุงโชคดี · ของที่ได้ · ให้อาหาร) และแผ่นล่าง (ของในร้าน) ใช้ตัวเดียวกัน · คลิกพื้นหลังหรือปุ่มปิด = ปิด
-function shOpen(html,{sheet,tid}={}){document.querySelectorAll('.shov').forEach(x=>x.remove());const o=document.createElement('div');o.className='cov shov'+(sheet?' shsh':'');
- o.innerHTML=`<div class="cdl${sheet?' shsd':''}" role="dialog" aria-modal="true" data-testid="${tid}">${sheet?'<span class="shgrab" aria-hidden="true"></span>':''}${html}</div>`;
- o.onclick=e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()};o.onkeydown=e=>{if(e.key==='Escape')o.remove()};document.body.appendChild(o);shDraw(o);return o}
+function shOpen(html,{sheet,tid}={}){const o=openDlg((sheet?'<span class="shgrab" aria-hidden="true"></span>':'')+html,{cls:'shov'+(sheet?' shsh':''),box:sheet?'shsd':'',tid,replace:'.shov',stack:true});shDraw(o);return o}
 const shClose=()=>document.querySelectorAll('.shov').forEach(x=>x.remove());
 // ---------- ถุงโชคดี ----------
 function shBagAsk(){const pool=kbPool(),c=kbBagPrice(),bal=kbBal();if(!pool.length)return;
@@ -22,8 +20,7 @@ function shBagGo(){const it=kbBag();shClose();if(!it)return;render();
  const room=it.t==='room'||it.t==='toy',show=()=>{const big=it.t==='room'?`<span class="shic big">${icx('home',60)}</span>`:shCv(it,'shcv shpop');
   shOpen(`<div class="shrev">${big}<h2>ได้<span data-testid="bag-reveal-name">${kbName(it)}</span>!</h2><div class="st">${KBT[it.t]}${it.r?' · หายาก':''} · ${room?'วางในห้องแมวแล้ว':'ใส่ได้ที่คลังสะสม'}</div></div><div class="btns">${room?'<button class="g" data-x="1" data-testid="bag-reveal-close">ปิด</button>':'<button class="sec" data-x="1" data-testid="bag-reveal-close">เก็บไว้ก่อน</button><button class="g" onclick="shClose();goCol()">ไปใส่ที่คลังสะสม</button>'}</div>`,{tid:'bag-reveal'})};
  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return show();
- const a=document.createElement('div');a.className='cov shov bganim';a.dataset.testid='bag-anim';a.setAttribute('aria-label','กำลังเปิดถุงโชคดี');a.innerHTML=`<div class="bgw">${BAGSVG}<span class="bgf" aria-hidden="true"></span></div>`;
- document.body.appendChild(a);setTimeout(()=>{a.remove();show()},1500)}
+ const a=openDlg(`<div class="bgw">${BAGSVG}<span class="bgf" aria-hidden="true"></span></div>`,{bare:true,cls:'shov bganim',tid:'bag-anim',label:'กำลังเปิดถุงโชคดี',close:false,stack:true});setTimeout(()=>{a.remove();show()},1500)}
 // ---------- หน้าต่างให้อาหาร (ปุ่ม "ให้อาหาร" บนการ์ดหน้าแรก) ----------
 function feedOpen(){const p=M.pet,fd=p.food||{},none=!pfoodN(p),h=phg(p);if(none){pcue('beg');toast(IC.rice+' '+pline(p,'hungry',false))}
  shOpen(`<h2>ให้อาหาร${p.name}</h2><div class="st">${p.name}${phgN(h)} · ความหิว ${h}/100</div>${none?'<p class="shnote">ตู้กับข้าวว่าง สั่งอาหารด้วย Energy ที่ร้านออนไลน์ หรือซื้อที่ร้านสะดวกซื้อในแมพ</p>':''}<div class="fdg">`+FOOD.flatMap(f=>['','^','~','~^'].map(x=>[f,f.k+x])).filter(([f,key])=>(!f.src&&key===f.k)||(fd[key]||0)>0).map(([f,key])=>{const n=fd[key]||0,tag=(key.includes('~')?' <span class="kbst">ลดราคา</span>':'')+(key.includes('^')?' <span class="kbst warm">อุ่นแล้ว</span>':'');

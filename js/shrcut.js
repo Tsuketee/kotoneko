@@ -312,11 +312,8 @@ function shrCutFrame(kind, t, res) { const [v, g] = shcCv(SHC_W, SHC_H); shcDraw
 const shcCap = (s, res) => s === 1 ? 'มิโกะแมวกวักร่ายรำกระดิ่งคางุระ' : s === 2 ? 'เขย่ากล่องเซียมซี' : s === 3 ? `ไม้เลข ${SHC_NUM[res.no]} (${SHC_NUMR[res.no]})` : res.coat ? `ได้ลาย${res.name || res.coat}${res.rare ? ' · หายาก!' : ''}` : `${res.luck.jp} (${res.luck.rd}) ${res.luck.n}`;
 function shrCut(kind, res, done) {
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  const o = document.createElement('div'), K = shcPal();
-  o.className = 'cov shov shr-cut'; o.dataset.testid = 'shr-anim'; o.dataset.rare = res.rare ? '1' : '0'; o.dataset.shot = '1'; o.tabIndex = 0;
-  o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'คัตซีนเสี่ยงเซียมซี แตะเพื่อข้าม');
-  o.innerHTML = `<canvas class="shr-cutc" data-testid="shr-cut" width="${SHC_W}" height="${SHC_H}" aria-hidden="true"></canvas><p class="shr-cutcap" data-testid="shr-cut-cap" aria-live="polite"></p><span class="shr-cutsk">แตะเพื่อข้าม</span>`;
-  document.body.appendChild(o); o.focus();
+  const K = shcPal(), o = openDlg(`<canvas class="shr-cutc" data-testid="shr-cut" width="${SHC_W}" height="${SHC_H}" aria-hidden="true"></canvas><p class="shr-cutcap" data-testid="shr-cut-cap" aria-live="polite"></p><span class="shr-cutsk">แตะเพื่อข้าม</span>`, { bare: true, cls: 'shov shr-cut', tid: 'shr-anim', label: 'คัตซีนเสี่ยงเซียมซี แตะเพื่อข้าม', close: false, stack: true });
+  o.dataset.rare = res.rare ? '1' : '0'; o.dataset.shot = '1'; o.tabIndex = 0; o.setAttribute('role', 'dialog'); o.focus();
   const g = o.querySelector('canvas').getContext('2d'), cap = o.querySelector('p');
   let t0 = 0, end = false, last = 0;
   const fin = () => { if (end) return; end = true; o.remove(); done(); };
