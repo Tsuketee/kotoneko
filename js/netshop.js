@@ -1,4 +1,4 @@
-// ร้านออนไลน์ ネット通販 (tab shop): หน้าเว็บย้อนยุคในจอคอมพิวเตอร์ในห้องแมว · แบบ ค ที่เจ้าของเลือก 2026-11-24 (หน้าเทียบ https://claude.ai/artifact/VSacbYufXmsaBRnhJGAqLN)
+// ร้านออนไลน์ ネット通販 (tab shop): หน้าเว็บย้อนยุคในจอคอมพิวเตอร์ในห้องแมว
 // ตะกร้า → เลือกการส่ง → จ่ายตอนสั่ง → รอส่งตามเวลาจริง → ถึงแล้วกล่องพัสดุโผล่ในฉากห้อง (PixelCat.parcel) และปุ่มเปิดกล่องบนการ์ดหน้าแรก → ได้ของ
 // สกุลตามชนิดของ: อาหาร = Energy · ของอื่น = โคบัง (สมุดโคบังคีย์ buy:<รหัส> จ่ายตอนสั่ง จึงนับว่ามีแล้ว แต่ใส่ได้หลังเปิดกล่อง) · ห้ามมีราคาเงินจริง
 // คำสั่งซื้อ M.ord = [{id, it:{รหัส: จำนวน}, sh:'std'|'exp', at, eta}] เปิดกล่องแล้วลบออก · รหัสที่มี ':' = ของใน KBI · ไม่มี = ชนิดอาหารใน FOOD
@@ -19,7 +19,7 @@ function nsItems(c){const cat=kbCat();
  if(NS_CAT_ONLY.includes(c)&&!cat)return[];
  if(c==='toy')return KBI.filter(x=>x.t==='toy');
  if(c==='home')return KBI.filter(x=>x.t==='room');
- if(c==='acc')return KBI.filter(x=>x.t==='acc'&&(!x.src||x.src==='season'&&x.sea===kbSea()));
+ if(c==='acc')return KBI.filter(x=>x.t==='acc'&&(!x.src||x.src==='season'&&x.sea===PixelCat.season()));
  if(c==='ffood')return FOOD.filter(f=>f.src==='net');
  return [...(cat&&!kbShrine()?KBI.filter(x=>x.t==='coat'):[]),...FOOD.filter(f=>!f.src&&!(f.map&&kbMapOpen(f.map)))]}
 // ยอดรวมแยกสกุล · ค่าส่งด่วนจ่ายสกุลเดียวกับของในกล่อง (มีอาหาร +Energy · มีของอื่น +โคบัง)
@@ -62,7 +62,7 @@ function nsPay(){const s=nsSum(),p=M.pet,ids=Object.keys(nsCart);if(!ids.length|
 // ตั้งเวลา render ตอนกล่องถัดไปถึง (เปิดแอปค้างไว้ก็เห็นกล่องโผล่)
 function nsArm(){clearTimeout(nsTimer);const next=nsOrd().filter(o=>!nsDue(o)).reduce((a,o)=>Math.min(a,o.eta),Infinity);if(next<Infinity)nsTimer=setTimeout(()=>{render();nsArm()},next-Date.now()+50)}
 // ฉากห้อง: มีกล่องที่ถึงแล้ว = กล่องพัสดุวางในห้อง (แมวเดินไปดม/นั่งในกล่องเหมือนกล่องกระดาษปกติ)
-function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);const st=pStow(),got=t=>KBI.filter(it=>it.t===t&&kbOwns(it.id)&&!nsTransit(it.id)&&!st.includes(it.id)).map(it=>it.k);PixelCat.toys(got('toy'));PixelCat.decor(got('room'));PixelCat.lamp(!st.includes('lamp'))} // ของเล่นและของแต่งบ้านที่เปิดกล่องแล้ววางในห้องเอง · ยกเว้นที่เก็บไว้ในคลังสะสม (M.pet.stow · v205)
+function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);const st=pStow(),got=t=>KBI.filter(it=>it.t===t&&kbOwns(it.id)&&!nsTransit(it.id)&&!st.includes(it.id)).map(it=>it.k);PixelCat.toys(got('toy'));PixelCat.decor(got('room'));PixelCat.lamp(!st.includes('lamp'))} // ของเล่นและของแต่งบ้านที่เปิดกล่องแล้ววางในห้องเอง · ยกเว้นที่เก็บไว้ในคลังสะสม (M.pet.stow)
 const nsParcelBtn=()=>{const a=nsArrived();return a.length?`<button class="nspop" data-testid="parcel-open" onclick="nsOpenBox()">${NS_BOX}<span>พัสดุ ${a[0].id} มาถึงแล้ว! แตะเพื่อเปิดกล่อง${a.length>1?` (อีก ${a.length-1} กล่อง)`:''}</span></button>`:''};
 const nsList=o=>Object.entries(o.it).map(([id,n])=>{const it=nsIsFood(id)?nsFood(id):kbItem(id);return `<span class="nsbx">${nsThumb(it)}<b>${it.t?kbName(it):it.n}</b><span>×${n}</span></span>`}).join('');
 function nsOpenBox(){const o=nsArrived()[0];if(!o)return;
@@ -72,7 +72,7 @@ function nsTake(id){const o=nsOrd().find(x=>x.id===id);if(!o||!nsDue(o))return;c
  M.ord=nsOrd().filter(x=>x!==o);saveM();shClose();render();
  toast(icx('gift',16)+' เปิดกล่องแล้ว · '+(wear?'ใส่ได้ที่คลังสะสม':'อาหารเข้าตู้กับข้าวแล้ว'))}
 // ---------- หน้าร้าน: จอคอมพิวเตอร์ · แถบหมวดซ้าย · รายการ / ตะกร้า / ติดตามพัสดุ ----------
-// ไอคอนตะกร้ามุมขวาบน (เจ้าของขอ 2026-11-30 ตามแอปช้อปปิ้ง): เลขจำนวนชิ้นติดมุมขวาบนของไอคอน แตะแล้วไปหน้าคำสั่งซื้อ
+// ไอคอนตะกร้ามุมขวาบน (แบบแอปช้อปปิ้ง): เลขจำนวนชิ้นติดมุมขวาบนของไอคอน แตะแล้วไปหน้าคำสั่งซื้อ
 function nsCartBtn(){const n=nsN();return `<button class="nscart" data-testid="ns-cart-open" onclick="nsGo('cart')" aria-pressed="${nsView==='cart'}" aria-label="ตะกร้า ${n?n+' ชิ้น':'ว่าง'}">${icx('cart',26)}${n?`<b class="nsbadge" data-testid="ns-cart-count" aria-hidden="true">${n>99?'99+':n}</b>`:''}</button>`}
 function nsSide(){const pool=kbPool(),orders=nsOrd(),tabs=NS_CATS.filter(([c])=>nsTabOk(c));
  return `<div class="nsside" role="tablist">${tabs.map(([c,n])=>`<button role="tab" data-testid="shop-tab-${c}" aria-selected="${nsView==='list'&&nsCat===c}" class="${nsView==='list'&&nsCat===c?'on':''}" onclick="nsGo('list','${c}')">${n}</button>`).join('')}

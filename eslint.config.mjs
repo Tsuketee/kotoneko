@@ -18,6 +18,15 @@ const API_LAYER = ['js/cloud.js'];
 const NO_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(name => ({ name, message: 'เข้าถึงที่เก็บข้อมูลได้เฉพาะไฟล์ชั้นเก็บข้อมูล (' + STORAGE_LAYER.join(' ') + ') ให้เรียกผ่าน readJSON/writeJSON/readStr/writeStr ใน js/level.js' }));
 const NO_NET = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map(name => ({ name, message: 'เรียกเน็ตได้เฉพาะชั้น API (' + API_LAYER.join(' ') + ')' }));
 const NO_DOM = ['document', 'window', 'navigator', 'location'].map(name => ({ name, message: 'ไฟล์ข้อมูล (js/data) ต้องเป็นข้อมูลล้วน ไม่แตะหน้าจอหรือเบราว์เซอร์' }));
+// ตัวล้างชื่อมีตัวเดียวคือ cleanName ใน js/core.js (test: e2e.js "ล้างชื่อด้วย cleanName")
+// ของที่สุ่มตามวันที่ (ทุกเครื่องเห็นเหมือนกันทั้งวัน) ห้ามใช้ Math.random
+const DAY_SEEDED = ['js/market.js', 'js/konbini.js'];
+const NO_RANDOM = f => DAY_SEEDED.includes(f) ? [{ object: 'Math', property: 'random', message: 'ไฟล์นี้สุ่มตามวันที่ ใช้ตัวสุ่มกำหนดเมล็ดจากวันที่แทน Math.random' }] : [];
+const NO_NAME_REGEX = f => f === 'js/core.js' ? [] : [{ selector: "Literal[regex.pattern=\"[<>&\\\"']\"]", message: 'ล้างชื่อด้วย cleanName() ใน js/core.js แทนการเขียน regex ใหม่' }];
+// ตัวสุ่มกำหนดเมล็ดและแฮชข้อความมีตัวเดียวคือ seedRng strHash ใน js/rand.js
+const NO_RAND_IMPL = f => f === 'js/rand.js' ? [] : [
+  { selector: 'Literal[value=16807]', message: 'ใช้ seedRng() ใน js/rand.js แทนการเขียนตัวสุ่ม 16807 ใหม่' },
+  { selector: "BinaryExpression[operator='>>>'] > BinaryExpression[operator='+'] > BinaryExpression[operator='*'][right.value=31]", message: 'ใช้ strHash() ใน js/rand.js แทนการเขียนแฮช x*31 ใหม่' }];
 const NO_WINDOW_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(property => ({ object: 'window', property, message: NO_STORAGE[0].message }));
 
 // ไฟล์ของแอปตามลำดับใน index.html และชื่อระดับบนสุดที่แต่ละไฟล์ประกาศ (const/function = readonly · let/var = writable)
@@ -54,7 +63,8 @@ export default tseslint.config(
       'no-restricted-globals': ['error', ...(f.startsWith('js/data/') ? [...NO_DOM, ...NO_STORAGE, ...NO_NET] : [
         ...(STORAGE_LAYER.includes(f) ? [] : NO_STORAGE),
         ...(API_LAYER.includes(f) ? [] : NO_NET)])],
-      'no-restricted-properties': ['error', ...(STORAGE_LAYER.includes(f) ? [] : NO_WINDOW_STORAGE)],
+      'no-restricted-properties': ['error', ...(STORAGE_LAYER.includes(f) ? [] : NO_WINDOW_STORAGE), ...NO_RANDOM(f)],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f), ...NO_RAND_IMPL(f)],
     },
   })),
   // ไฟล์ใน js/ ที่ยังไม่อยู่ใน index.html (เช่นไฟล์ใหม่) ใช้กฎเดียวกับแอป เห็นชื่อ global ของทุกไฟล์ และห้ามแตะที่เก็บข้อมูล/เน็ตเหมือนไฟล์ทั่วไป
@@ -69,6 +79,7 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-restricted-globals': ['error', ...NO_STORAGE, ...NO_NET],
       'no-restricted-properties': ['error', ...NO_WINDOW_STORAGE],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(''), ...NO_RAND_IMPL('')],
     },
   },
   {

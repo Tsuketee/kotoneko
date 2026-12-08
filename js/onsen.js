@@ -1,11 +1,10 @@
-// ออนเซ็นบนเขา 温泉 (เจ้าของเลือกแบบ ข 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/WVb4Sj2jZcZx11EYFfFT3r · คำตัดสินใน docs/PET_PIXEL.md)
+// ออนเซ็นบนเขา 温泉 (คำตัดสินใน docs/PET_PIXEL.md)
 // แตะของในฉาก (กรอบ SPOTS.onsen ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js): มุมสัตว์เลี้ยง · ตู้นมขวด · แผงย่างดังโงะ · บ่อแช่เท้า (ฟรี ไม่ช่วยทำความสะอาด)
 // ความสกปรก: M.pet.cl = เวลาทำความสะอาดล่าสุด · เต็มใน ONS_DAYS วัน · เริ่มนับหลังปลดล็อกออนเซ็น · เฉพาะแมว · ไม่ลงโทษ (ความสนิท/ความหิวไม่เปลี่ยน)
 // ทำความสะอาด (แบบ ข ลงมือเอง): สกปรกถึง ONS_MIN (เห็นฝุ่น) แล้วจ่าย ONS_FEE โคบัง → ลากแปรงบนตัวแมวปัดฝุ่นออกทีละจุด → แตะผ้าอุ่น → เงางาม สนิท +ONS_BOND
 // จ่ายแล้วยังไม่เสร็จเก็บใน M.onsP = {t เวลาจ่าย, n จำนวนจุดฝุ่น, g เลขจุดที่ปัดแล้ว} ปิดกลางทางกลับมาแปรงต่อได้ไม่ต้องจ่ายซ้ำ
 // นมอุ่นๆ/ดังโงะ: ราคาในแมพ = FOOD ช่อง me (js/koban.js) ออกจากหมวดของเดิมในร้านออนไลน์เมื่อปลดล็อกออนเซ็น (kbMapOpen)
 const ONS_FEE=20,ONS_BOND=5,ONS_DAYS=3,ONS_MIN=50;
-const ONS_SHOP=['milk','dango'];
 const onsOn=()=>!!(M.pet&&M.pet.name&&(M.pet.sp||0)===0&&plState().got.includes('onsen'));
 function onsDirt(){if(!onsOn())return null;const p=M.pet;if(p.cl==null){p.cl=Date.now();saveM()}return Math.max(0,Math.min(100,Math.round((Date.now()-p.cl)/(ONS_DAYS*864e5)*100)))}
 const onsDustN=d=>d==null||d<ONS_MIN?0:Math.round(5+(d-ONS_MIN)/(100-ONS_MIN)*9);
@@ -48,5 +47,5 @@ function onsShop(k){const f=onsFood(k),why=onsWhy(f),milk=k==='milk';
 <p class="st onsnote">Energy ที่มี ${M.pet.energy} · ในตู้กับข้าว ${(M.pet.food||{})[k]||0} ชิ้น</p>`);shDraw()}
 function onsBuy(k){const p=M.pet,f=onsFood(k);if(!f||onsWhy(f))return;p.energy-=f.me;p.food=p.food||{};p.food[k]=(p.food[k]||0)+1;saveM();onsShop(k);toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
 // ---------- บ่อแช่เท้า (ฟรี) ----------
-// บ่อแช่เท้า (v205 เจ้าของเลือก 2026-12-04): ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
+// บ่อแช่เท้า: ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
 function onsFoot(){PixelCat.footGo();const t=document.querySelector('.sctip');if(t){t.dataset.testid='ons-foot-note';t.textContent='บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง'}}

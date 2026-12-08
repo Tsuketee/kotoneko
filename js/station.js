@@ -1,5 +1,5 @@
-// สถานีรถไฟ ねこまち (เจ้าของตอบ 2026-11-30 · หน้าเทียบ https://claude.ai/artifact/27Anuo4R3A5bHejqWZqdtf) · แตะของในฉาก (กรอบ SPOTS.station ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js)
-// ข้าวกล่อง = ตู้กดตั๋วอาหาร 食券機 (แบบ ข · เจ้าของขอให้เหมือนตู้จริง): กดปุ่มใต้รูปเมนู → หัก Energy → ตั๋วออกที่ช่องตั๋ว (M.staTk = {k, t} รอรับ) → แตะตั๋ว → อาหารเข้าตู้กับข้าว
+// สถานีรถไฟ ねこまち · แตะของในฉาก (กรอบ SPOTS.station ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js)
+// ข้าวกล่อง = ตู้กดตั๋วอาหาร 食券機 (หน้าตาเหมือนตู้จริง): กดปุ่มใต้รูปเมนู → หัก Energy → ตั๋วออกที่ช่องตั๋ว (M.staTk = {k, t} รอรับ) → แตะตั๋ว → อาหารเข้าตู้กับข้าว
 // ราคาในสถานี = FOOD ช่อง me (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · ตู้ตั๋วโตเกียว/โอซาก้า "เร็วๆ นี้" · ตราประทับฟรีวันละครั้ง M.stamps = [วันที่] ลายตามฤดูของวันที่ปั๊ม
 const STA_MENU=['onigiri','tamago','udon','sushi']; // ลำดับบนตู้ตามที่เจ้าของเลือก (ข้าวปั้นปลา ไข่ม้วน อุด้งร้อน ซูชิ)
 const staBen=()=>STA_MENU.map(k=>FOOD.find(f=>f.k===k&&f.map==='station')).filter(Boolean);
@@ -23,7 +23,7 @@ function staTake(){const t=M.staTk;if(!t)return;const p=M.pet,f=FOOD.find(x=>x.k
 function staTixView(){staView(`<h2>ตู้ขายตั๋ว <span class="st" lang="ja">きっぷ</span></h2><p class="st">รถไฟไปเมืองใหญ่ · เปิดเมื่อมีแผนที่เมืองใหม่</p>
 <div class="sta-tix">${[['tokyo','とうきょう','โตเกียว'],['osaka','おおさか','โอซาก้า']].map(([id,j,t])=>`<button data-testid="sta-dest-${id}" disabled><b lang="ja">${j}</b><span>${t}</span><span class="sta-soon">เร็วๆ นี้</span></button>`).join('')}</div>`)}
 // ---------- ตราประทับสถานี ----------
-const staSea=d=>['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][+d.slice(5,7)-1];
+const staSea=d=>PixelCat.seasonOf(new Date(d+'T12:00').getTime());
 const STA_SEAN={spring:'ซากุระ',summer:'ทะเล',autumn:'ใบไม้แดง',winter:'หิมะ'};
 const staStampSvg=d=>`<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="sta-sto"/><circle cx="32" cy="32" r="24" class="sta-sti"/><path d="M18 36h28v8H18z" class="sta-stf"/><circle cx="23" cy="46" r="2.6" class="sta-stf"/><circle cx="41" cy="46" r="2.6" class="sta-stf"/><path d="M22 36l4-10h12l4 10M27 24l2-4 2 4M33 24l2-4 2 4" class="sta-stl"/><text x="32" y="16" font-size="7" text-anchor="middle" class="sta-stt">ねこまち</text><text x="32" y="58" font-size="6" text-anchor="middle" class="sta-stt">${d.slice(5).replace('-','.')}</text></svg>`;
 function staStampView(){const all=M.stamps||[],today=dstr(new Date()),done=all.includes(today),se=staSea(today);

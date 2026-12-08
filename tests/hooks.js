@@ -237,6 +237,37 @@ test('ก่อนรัน git stash (ไม่ระบุคำสั่ง�
 test('คำสั่งที่ไม่ทับไฟล์ในเครื่อง (status diff log add commit push fetch checkout <branch> checkout -b reset --soft restore --staged clean -n) และข้อความในเครื่องหมายคำพูด → ไม่ถาม', () => {
   for (const c of ['git status', 'git diff --stat', 'git log --oneline -3', 'git add -A && git commit -qm "ย้อน git checkout -- . ไม่ได้"', 'git push -u origin x', 'git fetch -q origin main', 'git checkout main', 'git checkout -b new', 'git switch main', 'git reset --soft HEAD~1', 'git reset HEAD a.js', 'git restore --staged a.js', 'git clean -n', 'npm run check', 'echo "git reset --hard"', "grep -n 'git stash' docs/x.md"]) assert.strictEqual(bash(c, gDirty), null, c);
 });
+// ---------- ก่อน git commit ใน repo แอป (approval-gate.js · PreToolUse Bash) · corrections-log "ทำทีละข้อ" ครบ 3 ครั้ง 2026-12-07: แต่ละข้อจบด้วย npm run check ผ่านแล้วค่อย commit ----------
+test('ก่อน git commit ใน repo แอป: ยังไม่ได้รัน npm run check กับโค้ดชุดนี้ หรือรันแล้วไม่ผ่าน → ขออนุญาต · ผ่านแล้ว / แก้แค่ .md / commit test ที่ตั้งใจให้ล้ม ("ยังล้ม") / repo อื่น → ไม่ถาม', () => {
+  const commit = (command, cwd = tmp) => hook('approval-gate.js', { tool_name: 'Bash', tool_input: { command }, cwd });
+  const C = 'git add -A && git commit -q -m "งาน"';
+  fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = ' + Date.now() + ';\n'); fs.rmSync(path.join(tmp, STAMP), { force: true });
+  assert.match(askedWhy(commit(C)) || '', /npm run check/, 'ไม่มีบันทึก check');
+  check(true); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 0;\n');
+  assert.match(askedWhy(commit(C)) || '', /npm run check/, 'โค้ดเปลี่ยนหลังรัน check');
+  check(false); assert.match(askedWhy(commit(C)) || '', /ไม่ผ่าน/, 'check รอบล่าสุดไม่ผ่าน');
+  assert.match(askedWhy(commit(`git -C "${tmp}" commit -qm x`, gClean)) || '', /npm run check/, '-C ชี้มาที่ repo แอป');
+  check(true); assert.strictEqual(commit(C), null, 'check ผ่านกับโค้ดชุดนี้');
+  fs.writeFileSync(path.join(tmp, 'README.md'), 'แก้เอกสาร ' + Date.now() + '\n'); assert.strictEqual(commit(C), null, 'แก้แค่ .md');
+  fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 9;\n');
+  assert.strictEqual(commit('git add -A && git commit -q -m "test: กฎใหม่ · ยังล้มกับโค้ดเดิม"'), null, 'commit test ที่ตั้งใจให้ล้ม');
+  assert.strictEqual(commit('git add -A && git commit -qm x', gClean), null, 'repo อื่น (เช่น kotoneko-content) ไม่ตรวจ');
+  for (const c of ['git commit-tree x', 'git log --grep commit', 'echo git commit']) assert.strictEqual(commit(c), null, c);
+});
+// ---------- tools/same-output.js (พิสูจน์ว่างาน refactor ไม่เปลี่ยนสิ่งที่ผู้ใช้เห็น · skill verify-app) ----------
+test('same-output: cmp บอกค่าที่ต่าง (ค่าเดี่ยวและ computed style) · moved จับบรรทัดที่หาย/เกิน · code ไม่นับ comment แต่จับโค้ดเปลี่ยน', () => {
+  const { cmpOut, movedLines, codeOnly } = require('../tools/same-output.js');
+  assert.deepStrictEqual(cmpOut({ a: '1', b: '2', __errs: [] }, { a: '1', b: '2' }), []);
+  assert.deepStrictEqual(cmpOut({ a: '1', b: '2' }, { a: '1', b: '3' }), ['b']);
+  const st = h => ({ 'light/home': { errs: [], els: [['html:0 .', 'x'], ['body:1 .', h]] } });
+  assert.deepStrictEqual(cmpOut(st('y'), st('y')), []);
+  assert.match(cmpOut(st('y'), st('z')).join(), /light\/home: ต่าง 1 element/);
+  assert.deepStrictEqual(movedLines(['a', 'b', 'b', 'c'], ['b', 'c', 'a', 'b', '// หัวไฟล์'], /^\/\/ หัวไฟล์/), { lost: [], extra: [] });
+  assert.deepStrictEqual(movedLines(['a', 'b', 'b'], ['a', 'b', 'x']), { lost: ['b'], extra: ['x'] });
+  assert.strictEqual(codeOnly('const a = 1; // เดิม\n'), codeOnly('// ใหม่\nconst a = 1;\n'));
+  assert.notStrictEqual(codeOnly('const a = 1;'), codeOnly('const a = 2;'));
+  assert.strictEqual(codeOnly('.a{x:1} /* c */', 'x.css'), codeOnly('/* d */ .a{ x:1 }', 'x.css'));
+});
 test('.claude/settings.json: approval-gate.js รับทั้งการแก้ไฟล์และ Bash', () => {
   const s = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8'));
   const m = s.hooks.PreToolUse.filter(h => h.hooks.some(x => x.command.includes('approval-gate.js'))).map(h => h.matcher).join('|').split('|');

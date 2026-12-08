@@ -1,5 +1,5 @@
 // เสียงของแอป: เพลงพื้นหลังสังเคราะห์สด (Web Audio · ไม่มีไฟล์เพลง) เปลี่ยนตามสถานที่ · เสียงอ่านภาษาญี่ปุ่น (Web Speech) · ค่าตั้งของหน้า "เสียง" (js/profile.js)
-// เจ้าของเลือก 2026-12-07 (หน้าเทียบ https://claude.ai/artifact/3trGeRxzovNSdmoNy5q69L · docs/SOUND.md): เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
+// docs/SOUND.md: เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
 // ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
 // test: e2e.js "เสียง:" · e2e.js "เสียงอ่าน:"
 const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, ยาวกี่ 16th] · 8 ห้องมีทำนอง แล้ว 8 ห้องพักทำนอง วนรอบละ 16 ห้อง
@@ -43,7 +43,7 @@ function sndWave(c, dst, t, m, len, v, type, lpf) { // ชิปจูน: pulse
 function sndPluck(c, G, dst, t, m, v) { // โคโตะ: Karplus-Strong คำนวณครั้งเดียวต่อโน้ตแล้วเก็บไว้
   if (!G.ks[m]) {
     const sr = c.sampleRate, n = sr * 2.4 | 0, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / sndMidi(m)), buf = new Float32Array(p);
-    let s = m * 97 + 3; for (let i = 0; i < p; i++) buf[i] = ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const r = seedRng(m * 97 + 3); for (let i = 0; i < p; i++) buf[i] = r() * 2 - 1;
     let j = 0; for (let i = 0; i < n; i++) { const a = buf[j]; d[i] = a; buf[j] = (a + buf[(j + 1) % p]) * .5 * .996; j = (j + 1) % p }
     G.ks[m] = b;
   }
@@ -87,10 +87,10 @@ const sndBarLen = key => 60 / SND_SONG[key].bpm * 4;
 // ห้องเสียง: reverb + compressor ร่วมกัน · c อาจเป็น OfflineAudioContext (sndRender ใช้ตรวจระดับเสียงใน test)
 function sndGraph(c) {
   const out = c.createGain(), bus = c.createGain(), wet = c.createGain(), rv = c.createConvolver(), comp = c.createDynamicsCompressor(), n = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, n, c.sampleRate);
-  let s = 7; for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1) * (1 - i / n) ** 3 }
+  const r = seedRng(7); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * (1 - i / n) ** 3 }
   rv.buffer = ir; wet.gain.value = .22; comp.threshold.value = -18; comp.ratio.value = 3;
   bus.connect(comp); bus.connect(wet); wet.connect(rv); rv.connect(comp); comp.connect(out);
-  const noise = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = noise.getChannelData(0); let z = 11; for (let i = 0; i < nd.length; i++) nd[i] = ((z = (z * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const noise = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = noise.getChannelData(0); const z = seedRng(11); for (let i = 0; i < nd.length; i++) nd[i] = z() * 2 - 1;
   return { out, bus, noise, ks: {} };
 }
 function sndRender(key, sec, sr) {
@@ -104,7 +104,7 @@ const SND = { c: null, G: null, master: null, song: null, dst: null, next: 0, ba
 const sndWant = () => { if (!sndOn() || document.hidden || !(M.pet && M.pet.name)) return null; const at = typeof plState === 'function' ? plState().at : 'room'; return SND_PLACE[at] || 'piano' };
 const sndLevel = () => sndVol() * .9 * (tab === 'learn' || tab === 'mis' ? SND_STUDY : 1) * (SND.talk ? SND_DUCK : 1);
 function sndRamp(sec) { const { c, master } = SND; if (!c) return; const t = c.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(SND.song ? sndLevel() : 0, t + sec) }
-function sndStart() { // ต้องเรียกจากการแตะของผู้ใช้ครั้งแรก (Safari ไม่ให้เล่นเสียงก่อนผู้ใช้แตะ)
+function sndStart() { // เรียกตอนผู้ใช้แตะครั้งแรก · test e2e.js "เสียง: ติดตั้งใหม่เพลงปิด"
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) { toast('เครื่องนี้เล่นเพลงพื้นหลังไม่ได้ค่ะ'); return false }
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch (e) { console.warn('ตั้งประเภทเสียงของ Safari ไม่ได้', e) } // ambient = เคารพปุ่มปิดเสียงของเครื่อง และเล่นพร้อมเพลงแอปอื่นได้
@@ -140,7 +140,7 @@ function sndSetVoice(id) { writeStr('kn_tts_voice', id); render(); speak('ねこ
 const sndState = () => ({ song: SND.song, level: SND.song ? +sndLevel().toFixed(3) : 0, ctx: SND.c ? SND.c.state : 'none', talk: SND.talk });
 
 // ---------- เสียงอ่าน ----------
-// คุณภาพจาก voiceURI และชื่อ (Safari: com.apple.voice.premium/enhanced/compact.ja-JP.<ชื่อ> · เสียงตลก Eloquence) · เดิมใช้เสียงญี่ปุ่นตัวแรก ซึ่งบน iPad มักเป็นแบบย่อ ฟังยาก
+// คุณภาพจาก voiceURI และชื่อ (Safari: com.apple.voice.premium/enhanced/compact.ja-JP.<ชื่อ> · เสียงตลก Eloquence) · เสียงญี่ปุ่นตัวแรกบน iPad มักเป็นแบบย่อ ฟังยาก
 function sndQ(v) {
   const s = (v.voiceURI || '') + ' ' + v.name;
   if (/premium|プレミアム|พรีเมียม/i.test(s)) return [4, 'พรีเมียม'];
@@ -152,7 +152,7 @@ function sndQ(v) {
 function sndVoices() { try { return speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) } catch { return [] } }
 const sndBest = vs => vs.slice().sort((a, b) => sndQ(b)[0] - sndQ(a)[0])[0] || null;
 function sndVoice() { const vs = sndVoices(), id = readStr('kn_tts_voice'); return vs.find(v => v.voiceURI === id) || sndBest(vs) }
-// Safari โหลดรายชื่อเสียงช้า: ครั้งแรกรอ voiceschanged ไม่เกิน 0.6 วิ ไม่งั้นได้เสียงเริ่มต้นของระบบแทนเสียงที่ดีที่สุด
+// ครั้งแรกรอรายชื่อเสียง (voiceschanged) ไม่เกิน 0.6 วิ · test e2e.js "เสียงอ่าน: รายชื่อเสียงมาช้า"
 function sndVoicesReady() {
   if (sndVoices().length) return Promise.resolve();
   return new Promise(r => { const done = () => { speechSynthesis.removeEventListener('voiceschanged', done); clearTimeout(tm); r() }, tm = setTimeout(done, 600); speechSynthesis.addEventListener('voiceschanged', done) });

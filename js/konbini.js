@@ -1,5 +1,5 @@
-// ร้านสะดวกซื้อในแมพ (コンビニ · v204): แตะของในฉาก 4 จุด (กรอบ SPOTS.konbini ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js) แทนปุ่ม "เข้าร้าน" เดิม
-// แบบที่เจ้าของเลือก 2026-12-02 (หน้าเทียบ https://claude.ai/artifact/PfitiB7cEXLuqSPf1QeyMX · "ใช้ได้" 2026-12-03 · ค่าทั้งหมดใน docs/PET_PIXEL.md หัวข้อ "ร้านสะดวกซื้อแตะของในฉาก")
+// ร้านสะดวกซื้อในแมพ (コンビニ): แตะของในฉาก 4 จุด (กรอบ SPOTS.konbini ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js)
+// ค่าทั้งหมดใน docs/PET_PIXEL.md หัวข้อ "ร้านสะดวกซื้อแตะของในฉาก"
 //   ชั้นขนมแมว ชั้นข้าวปั้นแบบเปิด ตู้แช่ 2 บาน = แบบ ก ตู้ระยะใกล้ · แคชเชียร์และจ่ายเสร็จ = แบบ ค ตะกร้าบนเคาน์เตอร์ + ใบเสร็จชื่อญี่ปุ่น (ไทยตัวเล็กใต้ชื่อ · Nこ × ราคา)
 //   ตะกร้ารวมทุกชั้น จ่ายที่แคชเชียร์ · ไปที่อื่นแล้วตะกร้าว่าง (SPOT_UI.konbini.leave) · ของบนชั้นชนิดละ 3 ชิ้น เติมทุกเช้า 6:00 (M.kbnS = {d: วันของร้าน, s: {ชนิด: ขายไป}})
 // ของจริงในญี่ปุ่น (รายงาน "ข้อมูลสถานที่ญี่ปุ่น 5 แห่ง"): ลดราคาของใกล้หมดเวลาขายแบบเบาๆ 20–30% ตอนดึก ของยังปลอดภัย แค่ไม่สดเท่าเดิม · ถุงพลาสติกคิดเงิน (レジ袋 有料 ตั้งแต่ ก.ค. 2020)
@@ -9,7 +9,7 @@ const KBN_SHELF={snack:{n:'ชั้นขนมแมว',c:['snack'],note:'ข
 const KBN_DOOR={sweet:'ของหวาน',frozen:'แช่แข็ง (อุ่นได้)'};
 const kbnNight=d=>d.getHours()>=22||d.getHours()<5;
 // อัตราลดของแต่ละชิ้นคงที่ทั้งคืน: คำนวณจากวันที่ของคืนนั้น (หลังเที่ยงคืนนับเป็นคืนก่อน) + ชนิด · ไม่ใช่ของสด = ไม่ลด
-function kbnDisc(f,d=new Date()){if(!f.fresh||!kbnNight(d))return 0;const s=dstr(new Date(d.getTime()-(d.getHours()<5?864e5:0)))+f.k;let x=7;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return [0,20,30][x%3]}
+function kbnDisc(f,d=new Date()){if(!f.fresh||!kbnNight(d))return 0;const s=dstr(new Date(d.getTime()-(d.getHours()<5?864e5:0)))+f.k;return [0,20,30][strHash(s,7)%3]}
 const kbnPrice=f=>Math.ceil(f.e*(100-kbnDisc(f))/100);
 let kbnCart={},kbnPend=0;
 const kbnFood=k=>FOOD.find(f=>f.k===k);
@@ -47,7 +47,7 @@ function kbnShelf(id){kbnId=id;kbnFlyClear();const o=shOpen(kbnShelfHtml(id),{sh
 function kbnAdd(k,d=1,btn){const f=kbnFood(k),n=(kbnCart[k]||0)+d;if(d>0&&(!kbnLeft(k)||M.pet.energy<kbnTotal()+kbnPrice(f)||kbnHave(k)+n>FMAX))return;
  const src=d>0&&btn?[...btn.querySelectorAll('canvas[data-food]')].pop():null,from=src&&src.getBoundingClientRect();
  if(n>0)kbnCart[k]=n;else delete kbnCart[k];if(d>0&&from&&!kbnReduce())kbnPend++;kbnPend=Math.min(kbnPend,kbnCount());kbnDraw();if(d>0&&from&&!kbnReduce())kbnFly(f,from)}
-// ของลอยลงตะกร้า 620 ms (สูตรจากต้นแบบรอบสอง): ยก 16% แรก (ขึ้น 14 px ขยาย 1.12 เอียง −6° ease-out ยกกำลังสาม) แล้วลอยโค้ง Bézier กำลังสองไปกลางไอคอนตะกร้า
+// ของลอยลงตะกร้า 620 ms: ยก 16% แรก (ขึ้น 14 px ขยาย 1.12 เอียง −6° ease-out ยกกำลังสาม) แล้วลอยโค้ง Bézier กำลังสองไปกลางไอคอนตะกร้า
 // จุดควบคุม x กึ่งกลาง y = min(y เริ่ม, y ตะกร้า) − 80 · ease-in-out ยกกำลังสาม · ขนาด 1.12 → 0.5 · เอียง −6° → 12° · 15% ท้ายจางเหลือ 0.3 · ขยับด้วย translate3d อย่างเดียว
 function kbnFlyAt(a,b,t){if(t<KBN_LIFT){const u=t/KBN_LIFT,e=1-(1-u)**3;return{x:a.x,y:a.y-14*e,s:1+.12*e,r:-6*e,o:1}}
  const u=Math.min(1,(t-KBN_LIFT)/(1-KBN_LIFT)),e=u<.5?4*u*u*u:1-(-2*u+2)**3/2,x0=a.x,y0=a.y-14,cx=(x0+b.x)/2,cy=Math.min(y0,b.y)-80;

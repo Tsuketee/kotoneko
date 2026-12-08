@@ -1,9 +1,9 @@
-// แผนที่เมืองเนโกะมาจิ: หน้าต่าง "ไปเที่ยว" (placeAsk) เป็นแผนที่พิกเซล 160×340 แตะป้ายสถานที่แล้วขึ้นกล่องข้อมูล (เจ้าของโอเคผังรอบสอง 2026-11-22)
+// แผนที่เมืองเนโกะมาจิ: หน้าต่าง "ไปเที่ยว" (placeAsk) เป็นแผนที่พิกเซล 160×340 แตะป้ายสถานที่แล้วขึ้นกล่องข้อมูล
 // ผังอ้างอิงหมู่บ้านซาโตยามะจริง: ฟูจิทางเหนือ ป่าศาลเจ้าบนเนิน ทุ่งนาริมแม่น้ำ เมืองหน้าสถานี ย่านบ้านบนเนินลาด · ฉากหลังของแต่ละที่ (SCENES ใน js/pixelcat.js) วาดให้ตรงกับแผนที่นี้
 // ตำแหน่งของแต่ละที่อยู่ในช่อง map ของ js/data/places.js ({at: จุดอาคาร (ปลายเส้นชี้), lb: จุดกลางป้าย, cat: จุดเท้าแมว}) · อาคารวาดใน SITE ของไฟล์นี้
 // เพิ่มสถานที่ใหม่: ต้องมีทั้งฉากใน SCENES ช่อง map และอาคารใน SITE (ชุดทดสอบตรวจ) · แปลงว่าง LOTS คือที่ที่เผื่อไว้ เมืองจริงจะมีของแบบนั้นตรงนั้น
 // ภาพนิ่งแคชต่อ (ฤดู · ที่ที่ล็อก · เทศกาล) ส่วนขยับวาดทุกเฟรม: รถไฟ ไม้กั้นทางข้ามรถไฟ ธงปลาคาร์ป แมว ของตกตามฤดู แสงตามเวลา · ปิดแอนิเมชันในระบบ = นิ่ง
-// ห่อใน IIFE ส่งออก window.TownMap · placeAsk() ที่ต่อแผนที่เข้ากับข้อมูลของแอปอยู่ js/place.js · ต้นแบบเดิม docs/town-map.html ลบแล้ว (git b3e20b8)
+// ห่อใน IIFE ส่งออก window.TownMap · placeAsk() ที่ต่อแผนที่เข้ากับข้อมูลของแอปอยู่ js/place.js
 (() => {
 'use strict';
 const W = 160, H = 340;
@@ -22,7 +22,6 @@ const C = { road: '#c9c4bb', road2: '#a8a298', line: '#f4efe4', lane: '#d9c9a6',
 const rect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h) };
 const dot = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const blob = (c, cx, cy, rx, ry, col) => { c.fillStyle = col; for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1) c.fillRect(x, y, 1, 1) };
-const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], bay = (x, y) => (BY[y & 3][x & 3] + .5) / 16;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // สีไล่เฉดแบบพิกเซล: เติมจุด bayer ก่อนปัดสีเป็นขั้น ได้ลายจุดละเอียดแทนแถบสีแข็ง
@@ -49,7 +48,7 @@ const RES1 = spline([[117, 250], [132, 256], [146, 261], [164, 266]]), RES2 = sp
 const LANES = [spline([[-2, 200], [18, 194], [34, 182], [44, 167]]), spline([[8, 177], [10, 206], [12, 240], [15, 272], [17, 296], [14, 320], [9, 344]]), spline([[48, 107], [64, 100], [84, 95], [106, 93], [126, 91]]),
   spline([[-2, 118], [16, 113], [30, 108], [44, 105]]), spline([[118, 190], [134, 192], [150, 198], [164, 203]])]; // คันนา/ทางเกวียน: ทุกเส้นต่อถนน ที่หมาย หรือออกขอบแผนที่
 // ---------- แปลงว่าง: ที่ที่เมืองจริงจะมี (ชื่อจริงตั้งตอนมีสถานที่) ----------
-const LOTS = [{ id: 's3', at: [53, 292], lot: [43, 286, 20, 12] },                 // ริมแม่น้ำ (s1 หน้าสถานีเป็นตลาดเช้า · s2 บนเขาเป็นออนเซ็นแล้ว 2026-12-01)
+const LOTS = [{ id: 's3', at: [53, 292], lot: [43, 286, 20, 12] },                 // ริมแม่น้ำ (s1 หน้าสถานีเป็นตลาดเช้า · s2 บนเขาเป็นออนเซ็น)
   { id: 's4', at: [133, 245], lot: [124, 240, 18, 10] },               // วัดในย่านบ้าน
   { id: 's5', at: [27, 324], lot: [18, 318, 18, 12] }];                // ปลายแม่น้ำ
 // ---------- ของทั่วไปในเมือง (มุมมองเฉียงจากบน: เห็นหลังคา + ผนังด้านใต้) ----------
@@ -58,10 +57,10 @@ const tall = (c, x, y, w, h, col, col2, L) => { rect(c, x, y, w, h, col); rect(c
 function tree(c, x, y, se, kind = 'dec', s = 1) { const P = PAL[se], T = kind === 'pine' ? [P.fo[0], P.fo[1], P.fo[2]] : P[kind]; rect(c, x, y - 2, 1, 2, C.bark);
   if (!T) { rect(c, x - 1, y - 4, 3, 1, C.bark); dot(c, x - 2, y - 5, C.bark); dot(c, x + 1, y - 5, C.bark); rect(c, x - 1, y - 5, 2, 1, C.snow); return }
   blob(c, x + .5, y - 3.4 * s, 2.6 * s, 2.2 * s, T[0]); blob(c, x, y - 3.8 * s, 2 * s, 1.7 * s, T[1]); dot(c, x - 1, y - 5 * s, T[2]); if (se === 'winter') rect(c, x - 1, y - 5.4 * s, 2, 1, C.snow) }
-function forest(c, cx0, cy0, rx, ry, se, seed, mix = .25) { const P = PAL[se], R = rng(seed); for (let i = 0; i < rx * ry * .5; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()), x = cx0 + Math.cos(a) * d * rx, y = cy0 + Math.sin(a) * d * ry, alt = R() < mix && P.dec;
+function forest(c, cx0, cy0, rx, ry, se, seed, mix = .25) { const P = PAL[se], R = seedRng(seed); for (let i = 0; i < rx * ry * .5; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()), x = cx0 + Math.cos(a) * d * rx, y = cy0 + Math.sin(a) * d * ry, alt = R() < mix && P.dec;
     blob(c, x, y + .6, 2.6, 2.1, P.fo[0]); blob(c, x - .3, y, 2.1, 1.7, alt ? P.dec[1] : P.fo[1]); dot(c, x - 1, y - 1, alt ? P.dec[2] : P.fo[2]); if (se === 'winter') rect(c, x - 1, y - 1.6, 2, 1, C.snow) } }
 // ไผ่: ลำต้นเขียวอ่อนเป็นเส้นตั้ง ใบเป็นจุด (เขียวทั้งปี หนาวมีหิมะเกาะ)
-function bamboo(c, x0, y0, w, h, se) { const R = rng(77); for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) { const r = R(); if (x % 2 === 0 && r < .7) dot(c, x, y, '#9cbf5a'); else if (r < .5) dot(c, x, y, '#5f8f3f'); else if (r < .8) dot(c, x, y, '#7aa84a') } if (se === 'winter') for (let x = x0; x < x0 + w; x += 2) dot(c, x, y0, C.snow) }
+function bamboo(c, x0, y0, w, h, se) { const R = seedRng(77); for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) { const r = R(); if (x % 2 === 0 && r < .7) dot(c, x, y, '#9cbf5a'); else if (r < .5) dot(c, x, y, '#5f8f3f'); else if (r < .8) dot(c, x, y, '#7aa84a') } if (se === 'winter') for (let x = x0; x < x0 + w; x += 2) dot(c, x, y0, C.snow) }
 // ---------- อาคารของสถานที่หลัก: ใหญ่กว่าบ้านทั่วไปและมีรูปทรงเฉพาะ ให้เห็นทันทีว่าแตะตรงไหนได้ · L = รายการหน้าต่างที่เปิดไฟตอนกลางคืน ----------
 const SITE = {
   // ศาลเจ้าบนเนิน: หอสักการะหลังคาทองแดงเขียว มีไม้ไขว้บนสัน ฮนเด็นหลังเล็กข้างหลัง บันไดหินลงมาที่โทริอิใหญ่ โคมหินสองข้าง
@@ -92,12 +91,12 @@ const SITE = {
   konbini(c, se, L) { const wi = se === 'winter'; rect(c, 124, 205, 22, 5, '#e6e4df'); rect(c, 124, 205, 22, 1, '#f6f4ef'); rect(c, 128, 206, 3, 2, '#b9b6ae'); rect(c, 138, 206, 4, 2, '#b9b6ae');
     rect(c, 124, 210, 22, 1, C.teal); rect(c, 124, 211, 22, 1, C.must); rect(c, 124, 212, 22, 1, C.awn); rect(c, 124, 213, 22, 4, '#f6f4ef'); rect(c, 126, 213, 17, 3, C.glass); rect(c, 133, 213, 3, 4, '#9fcde0'); rect(c, 124, 216, 22, 1, C.wall2); L.push([126, 213, 17, 3]);
     rect(c, 122, 217, 26, 7, C.plaza); for (let i = 2; i < 26; i += 4) rect(c, 122 + i, 219, 1, 5, '#fff'); rect(c, 121, 203, 1, 8, C.pole); rect(c, 119, 200, 5, 3, '#f6f4ef'); rect(c, 119, 201, 5, 1, C.teal); L.push([119, 200, 5, 3]); if (wi) rect(c, 124, 205, 22, 1, C.snow) },
-  // ตลาดเช้าหน้าสถานี (เจ้าของเลือก 2026-12-01 · แทนแปลงว่าง s1): เต็นท์ 3 หลัง ครามขาว แดงขาว เขียวขาว ใต้เต็นท์มีโต๊ะ ของสีสดบนแผง · โคมแดงเปิดไฟตอนกลางคืน
+  // ตลาดเช้าหน้าสถานี (แทนแปลงว่าง s1): เต็นท์ 3 หลัง ครามขาว แดงขาว เขียวขาว ใต้เต็นท์มีโต๊ะ ของสีสดบนแผง · โคมแดงเปิดไฟตอนกลางคืน
   market(c, se, L) { const wi = se === 'winter'; rect(c, 3, 156, 21, 6, C.stone); rect(c, 3, 156, 21, 1, C.stone2);
     [[4, '#3f5f8f'], [11, '#d9503c'], [18, '#6aa06a']].forEach(([x, col], i) => { rect(c, x, 152, 6, 2, '#f7f5f0'); rect(c, x, 154, 6, 1, col); dot(c, x + 1, 155, col); dot(c, x + 4, 155, col);
       rect(c, x, 157, 6, 2, '#b98c60'); dot(c, x + 1, 156, ['#fffdf4', '#dc9a50', '#f29a2e'][i]); dot(c, x + 3, 156, ['#fffdf4', '#dc9a50', '#d9383a'][i]); dot(c, x + 5, 159, '#8a6040'); L.push([x + 2, 155, 1, 1]);
       if (wi) rect(c, x, 151, 6, 1, C.snow); }); },
-  // ออนเซ็นบนเขา (เจ้าของเลือก 2026-12-01 · แทนแปลงว่าง s2): โรงอาบน้ำหลังคากระเบื้อง ผ้าม่านโนเรนสีคราม ปล่องไฟอิฐมีไอน้ำ ศาลาบ่อแช่เท้า ร่มแดง
+  // ออนเซ็นบนเขา (แทนแปลงว่าง s2): โรงอาบน้ำหลังคากระเบื้อง ผ้าม่านโนเรนสีคราม ปล่องไฟอิฐมีไอน้ำ ศาลาบ่อแช่เท้า ร่มแดง
   onsen(c, se, L) { const wi = se === 'winter'; rect(c, 136, 35, 22, 3, C.stone); rect(c, 136, 35, 22, 1, C.stone2);
     rect(c, 138, 29, 12, 6, C.wall); rect(c, 138, 33, 12, 2, '#a8784e'); rect(c, 137, 27, 14, 2, C.tile); rect(c, 138, 26, 12, 1, C.tile2); rect(c, 142, 30, 4, 4, '#2f4f86'); dot(c, 144, 31, '#ffffff'); L.push([140, 30, 1, 2]);
     rect(c, 148, 23, 2, 4, '#9c5a44'); dot(c, 148, 21, C.snow2); dot(c, 149, 19, C.snow2); dot(c, 147, 17, C.snow2);
@@ -105,7 +104,7 @@ const SITE = {
     rect(c, 156, 29, 1, 6, '#865c38'); rect(c, 154, 28, 5, 1, C.tor); dot(c, 156, 27, C.tor);
     if (wi) { rect(c, 137, 26, 14, 1, C.snow); rect(c, 150, 29, 8, 1, C.snow) } },
   // โรงเรียน: อาคารเรียนยาวสามชั้น หอนาฬิกา สนามดินมีลู่วิ่ง สระว่ายน้ำ โรงยิมหลังคาโค้ง ซากุระริมรั้ว
-  classroom(c, se) { let X0; const wi = se === 'winter', X = 14; // ทั้งบล็อกเลื่อนไปทางขวา X พิกเซล (v130 เจ้าของบอกว่าฝั่งซ้ายลงไปในแม่น้ำ) · ไฟตึกเรียนไม่เปิดตอนกลางคืน (ไม่มีนักเรียน)
+  classroom(c, se) { let X0; const wi = se === 'winter', X = 14; // ทั้งบล็อกเลื่อนไปทางขวา X พิกเซล (ไม่ให้ฝั่งซ้ายลงไปในแม่น้ำ) · ไฟตึกเรียนไม่เปิดตอนกลางคืน (ไม่มีนักเรียน)
     rect(c, 38 + X, 212, 34, 3, '#d9d6cf'); rect(c, 38 + X, 212, 34, 1, '#ecebe6'); rect(c, 52 + X, 207, 6, 5, C.wall); rect(c, 52 + X, 207, 6, 1, '#d9d6cf'); blob(c, 55 + X, 209.5, 1.5, 1.5, '#fff'); dot(c, 55 + X, 209, C.ink);
     rect(c, 38 + X, 215, 34, 9, C.wall); rect(c, 38 + X, 223, 34, 1, C.wall2); for (let y = 216; y < 223; y += 3) for (let x = 40; x < 70; x += 3) rect(c, x + X, y, 2, 2, C.win); rect(c, 54 + X, 220, 3, 3, '#8a6040');
     X0 = 38 + X - 4; rect(c, X0 + 2, 227, 34, 26, C.field); for (let x = 0; x < 34; x++) { dot(c, X0 + 2 + x, 227, '#fff'); dot(c, X0 + 2 + x, 252, '#fff') } rect(c, X0 + 2, 227, 1, 26, '#fff'); rect(c, X0 + 35, 227, 1, 26, '#fff'); blob(c, X0 + 19, 240, 12, 7.5, '#fff'); blob(c, X0 + 19, 240, 11, 6.5, C.field); blob(c, X0 + 19, 240, 9, 4.5, '#d6b98a');
@@ -130,14 +129,14 @@ function fuji(c, se) { const sh = PAL[se].snow, lit = hex('#9cb4cf'), shd = hex(
       const tv = (y - FT) / (FB - FT); c.fillStyle = dcol(x, y, mix(mix(lit, shd, ts), haze, tv ** 1.7 * .6)); c.fillRect(x, y, 1, 1) } }
   rect(c, FX - 2, FT, 5, 1, sh ? '#e6edf5' : '#6a7f9c') }
 // เนินเขาซ้อน 2 ชั้นก่อนถึงป่า: ไกลจางอมฟ้า ใกล้เขียวขึ้นมีพุ่มไม้บนสัน (ต่อภูเขามุมข้างเข้ากับเมืองมุมบน)
-// ลำธารต้นน้ำบนเขา (v133 เจ้าของบอกว่าแม่น้ำเหมือนไหลขึ้นเขา): เนินวาดแบบมองข้าง ต้นน้ำจึงเป็นเส้นน้ำเล็กไหลลงร่องเขา หายเข้าแนวป่า แล้วแม่น้ำค่อยโผล่จากชายป่า (RIVER เริ่มใต้แนวป่า)
+// ลำธารต้นน้ำบนเขา (ไม่ให้แม่น้ำดูเหมือนไหลขึ้นเขา): เนินวาดแบบมองข้าง ต้นน้ำจึงเป็นเส้นน้ำเล็กไหลลงร่องเขา หายเข้าแนวป่า แล้วแม่น้ำค่อยโผล่จากชายป่า (RIVER เริ่มใต้แนวป่า)
 const BROOK = spline([[118, 30], [119, 34], [121, 38], [122, 42], [124, 47]]);
 const brook = (c, se, y0) => BROOK.forEach(([x, y], i) => { if (y < y0) return; const wi = se === 'winter'; dot(c, x, y, wi ? (i % 4 ? '#9fc6dd' : '#e3eef4') : i % 4 ? '#7fbadb' : '#d9f0fa'); if (y > 36) dot(c, x + 1, y, wi ? '#c4dceb' : '#8fcbe6') });
 function hills(c, se) { const P = PAL[se];
   for (let x = 0; x < W; x++) { const y = Math.round(31 + 3.5 * Math.sin(x / 21 + .6) + 1.6 * Math.sin(x / 8.5 + 2)); rect(c, x, y, 1, 56 - y, P.h1); dot(c, x, y, P.h1b); for (let yy = y + 2; yy < 46; yy++) if (bay(x, yy) < .16 && (x + yy) % 3) dot(c, x, yy, se === 'winter' ? '#b9c8d4' : P.h2) }
   for (let x = 0; x < W; x++) { const y = Math.round(39 + 2.6 * Math.sin(x / 15 + 2.2) + 1.2 * Math.sin(x / 6 + .4)); rect(c, x, y, 1, 58 - y, P.h2); dot(c, x, y, P.h2b); if (x % 4 === 1) { dot(c, x, y - 1, P.h2); dot(c, x + 1, y - 1, P.h2) } if ((x * 13) % 7 < 2) dot(c, x, y + 3 + (x % 3), se === 'winter' ? '#9fb09f' : P.fo[1]) }
   brook(c, se, 0) }
-function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = rng(sd), wi = se === 'winter';
+function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = seedRng(sd), wi = se === 'winter';
   for (let y = y0; y < y0 + h; y += 7) for (let x = x0; x < x0 + w; x += 9 + ((y >> 3) % 3)) { const ww = Math.min(8 + ((x + y) % 3), x0 + w - x - 1), hh = Math.min(6, y0 + h - y - 1); if (ww < 3 || hh < 3) continue; const k = r() < .2 ? 2 : r() < .5 ? 1 : 0; rect(c, x, y, ww, hh, P.pad[k]);
     if (se === 'spring' && r() < .4) rect(c, x + 1, y + 1, 2, 1, C.water2); if (se === 'summer') for (let i = 0; i < ww; i += 2) rect(c, x + i, y + 1, 1, hh - 2, P.pad[2]); if (se === 'autumn') for (let i = 1; i < ww; i += 3) dot(c, x + i, y + 2, '#b8922e'); if (wi) for (let i = 0; i < ww; i += 3) dot(c, x + i, y + 2 + (i % 2), '#c9b89a') } }
 // แม่น้ำ: คันดินฝั่งเมือง (ทางจักรยานบนสัน ซากุระเรียง) ตลิ่งหญ้า หาดทรายตรงโค้งด้านใน น้ำ ประกาย (หนาวมีน้ำแข็งเกาะริม)
@@ -172,7 +171,7 @@ function festBase(c, f, L) {
 // ---------- ภาพนิ่งทั้งหมด → {v: พื้น, o: ชั้นทับรถไฟ, L: หน้าต่างที่เปิดไฟตอนค่ำ} ----------
 const cache = {};
 function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' + fest; if (cache[key]) return cache[key];
-  const mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v }, v = mk(), o = mk(), c = v.getContext('2d'), oc = o.getContext('2d'), P = PAL[se], R = rng(9), wi = se === 'winter', L = [];
+  const mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v }, v = mk(), o = mk(), c = v.getContext('2d'), oc = o.getContext('2d'), P = PAL[se], R = seedRng(9), wi = se === 'winter', L = [];
   sky(c); fuji(c, se); hills(c, se);
   rect(c, 0, 50, W, H - 50, P.gr); for (let i = 0; i < 320; i++) rect(c, R() * W, 50 + R() * (H - 50), 1, 2, P.gr2);
   // ย่านบ้านบนเนินลาด: ยิ่งไปทางตะวันออกยิ่งสูง (เงาเนินเป็นจุดเข้ม) แนวกำแพงหินกั้นชั้นเนิน แนวป่าบนสันเนินด้านหลัง (ตรงกับวิวหน้าต่างห้องที่เห็นเนินเขากับหลังคาบ้าน)
@@ -223,7 +222,7 @@ function crossing(c, span, ms) { if (!span) return; const [a, b] = span, i = LX[
   [[-5, -6], [4, -6], [-5, 1], [4, 1]].forEach(([dx, dy], k) => dot(c, lx + dx, ly + dy, (k + on) % 2 ? '#ff4a3a' : '#5a1f1a'));
   for (let dx = -4; dx <= 3; dx++) { dot(c, lx + dx, ly - 5, dx % 2 ? '#2f2a2a' : '#f2c84a'); dot(c, lx + dx + 1, ly + 4, dx % 2 ? '#2f2a2a' : '#f2c84a') } }
 function koi(c, ms, P) { KOI.forEach(([x, y], k) => [['#3a3a46', 0], ['#e8503c', 3], ['#4f8fd6', 6]].forEach(([col, dy], j) => { for (let i = 0; i < 6 - j; i++) { const w = P ? Math.round(Math.sin(ms / 260 - i * .9 + k) * .6) : 0; dot(c, x + 1 + i, y - 10 + dy + w, col); if (i === 0) dot(c, x + 1, y - 9 + dy + w, '#fff') } })) }
-// ---------- เดินทาง (v131): แมวเดินตามถนนจริงจากที่เดิมไปที่ใหม่ ----------
+// ---------- เดินทาง: แมวเดินตามถนนจริงจากที่เดิมไปที่ใหม่ ----------
 // กราฟทางเดิน: จุดของถนน ซอย คันนา เชื่อมจุดติดกันในเส้นเดียวกัน และจุดต่างเส้นที่ห่างกันไม่ถึง 2.5 px (ทางแยก) · ข้ามรางที่สถานีทางสะพานลอย (ทางออกเหนือ ↔ ลานหน้าสถานี) · ทางเดินในสวนต่อประตูตะวันตก (คันนาข้ามสะพานไม้) กับประตูใต้
 const WALK = [MAIN, ONS, SHOT, WEST, HILL, SCH, RES1, RES2, RES3, ...LANES, spline([[52, 161], [56, 160], [60, 159], [64, 158.5], [68, 158]]), spline([[62, 124], [70, 131], [78, 137], [79, 150], [72, 156], [68, 158]]), spline([[126, 91], [132, 96], [140, 101], [146, 105]]), spline([[90, 225], [102, 228], [105, 238], [104, 252], [98, 262]])]; // ทางเดินในลานหน้าสถานี (ปลายถนน WEST ↔ ต้นถนนช้อปปิ้ง · ตลาดเช้าอยู่ริม WEST) · สองเส้นท้าย = ทางเดินในสวน (ประตูตะวันตก ↔ ประตูใต้) · ทางเดินข้างสระ/โรงยิมจากประตูโรงเรียน
 let GR = null;
@@ -266,8 +265,8 @@ function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) 
 // a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
 function ask(a, host) {
-  if (!host && document.querySelector('.cov')) return;
-  const ov = host ? null : document.createElement('div'), d = document.createElement('div'); d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'ไปเที่ยวที่ไหนดี'); if (ov) { ov.className = 'cov'; d.setAttribute('aria-modal', 'true') }
+  const ov = host ? null : openDlg('', { box: 'tmd', label: 'ไปเที่ยวที่ไหนดี', close: false }); if (!host && !ov) return;
+  const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'ไปเที่ยวที่ไหนดี') }
   const pl = a.places.filter(p => p.map), locked = pl.filter(p => !a.has(p)).map(p => p.id), lk = a.icon ? a.icon('lock', 13) : '';
   d.innerHTML = `<h2>ไปเที่ยวที่ไหนดี</h2><div class="st">แตะป้ายบนแผนที่ อยู่ที่ไหน ปุ่มทบทวนจะเอาคำในหมวดของที่นั้นขึ้นก่อน ที่ที่มีกุญแจปลดล็อกได้ด้วยการเรียน</div>
 <div class="tmw"><div class="tmc"><canvas width="${W}" height="${H}" role="img" aria-label="แผนที่เมืองเนโกะมาจิ ฟูจิอยู่ทางเหนือ แม่น้ำไหลผ่านกลางเมือง"></canvas><svg class="tml" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -311,7 +310,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (o.trip) { if (b && b.dataset.x) return close(); if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur; return }
     if (b && b.dataset.x) return close(); if (b && b.dataset.p) return info(pl.find(p => p.id === b.dataset.p)); if (b && b.dataset.s) return info(null);
     if (!e.target.closest('.tmi')) { const i = d.querySelector('.tmi'); if (i) i.remove() } });
-  if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }); ov.appendChild(d); document.body.appendChild(ov) } else host.appendChild(d);
+  if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }) } else host.appendChild(d);
   m = mount(cv, o); addEventListener('resize', onResize); pins(); layout();
   // เปิดมาแล้วเลื่อนไปตรงที่แมวอยู่ (แผนที่สูงราว 1,000 พิกเซลที่ 3 เท่า)
   const q = pl.find(p => p.id === o.here); if (q) wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2);

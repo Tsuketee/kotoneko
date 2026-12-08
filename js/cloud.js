@@ -1,4 +1,4 @@
-// บัญชีผู้ใช้และซิงก์ความคืบหน้าบนคลาวด์ (Supabase ผ่าน REST ตรงๆ ไม่ใช้ SDK จึงไม่ต้องโหลดไลบรารีเพิ่ม · v77 เพิ่มปุ่ม Google ดูหัวข้อ OAuth ด้านล่างและยังใช้ออฟไลน์ได้)
+// บัญชีผู้ใช้และซิงก์ความคืบหน้าบนคลาวด์ (Supabase ผ่าน REST ตรงๆ ไม่ใช้ SDK จึงไม่ต้องโหลดไลบรารีเพิ่ม · ปุ่ม Google ดูหัวข้อ OAuth ด้านล่างและยังใช้ออฟไลน์ได้)
 // - เข้าสู่ระบบด้วยรหัส 6 หลักทางอีเมล (ไม่ใช้ลิงก์ เพราะแอปที่เพิ่มลงหน้าจอโฮมของ iPad แยกที่เก็บข้อมูลจาก Safari ลิงก์จะไปเปิดใน Safari แทน)
 // - เก็บความคืบหน้าทั้งก้อน (ทุก key ใน PK) เป็นแถวเดียวต่อผู้ใช้ในตาราง progress พร้อมเลขรุ่น rev
 // - ส่งขึ้นแบบมีเงื่อนไข "rev ยังเท่าเดิม" ถ้ามีเครื่องอื่นส่งขึ้นก่อนจะรู้ทันที ไม่เขียนทับกันเงียบๆ
@@ -10,7 +10,7 @@ const csave = () => writeJSON(CK, CS);
 const cloudOn = () => !!(typeof CLOUD !== 'undefined' && CLOUD.url && CLOUD.key);
 const cloudIn = () => !!(CS.rt && CS.uid);
 let CU = { step: 'email', email: '', busy: false, err: '' }, cloudBusy = null, cloudOb = false;
-// ---------- เข้าสู่ระบบด้วย Google (OAuth แบบ PKCE · v77 เจ้าของขอ 2026-11-19 · Apple/LINE ไว้ทีหลัง) ----------
+// ---------- เข้าสู่ระบบด้วย Google (OAuth แบบ PKCE · Apple/LINE ไว้ทีหลัง) ----------
 // ปุ่มขึ้นเฉพาะผู้ให้บริการที่เปิดใน Supabase แล้ว (อ่านจาก /auth/v1/settings เก็บสำเนาใน 'kn_auth') จึงไม่มีปุ่มที่กดแล้วเจอหน้า error
 // ขาไป: เก็บ code_verifier ใน 'kn_pkce' แล้วพาไปหน้า Google ในหน้าต่างเดิม (แอปบนหน้าจอโฮมของ iPad จะได้กลับมาที่เดิม) · ขากลับ: ?code= แลกเป็น session
 // 'kn_auth' 'kn_pkce' ไม่ใช่ความคืบหน้า (ไม่อยู่ใน PK) · client secret ของ Google อยู่ในหน้าตั้งค่า Supabase เท่านั้น
@@ -50,7 +50,7 @@ async function cloudOAuthBack() {
     toast('เข้าสู่ระบบแล้วค่ะ'); render();
     const r = await cloudSync(true, { loud: true });
     if (r === 'empty' && cloudOb) { cloudOb = false; toast('ยังไม่มีข้อมูลบนคลาวด์ เริ่มตั้งค่าใหม่ได้เลยค่ะ') }
-    const um = (j.user && j.user.user_metadata) || {}, nm = String(um.full_name || um.name || '').replace(/[<>&"']/g, '').trim().slice(0, 20);
+    const um = (j.user && j.user.user_metadata) || {}, nm = cleanName(um.full_name || um.name, 20);
     if (nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
   } catch (e) { CU.busy = false; toast('เข้าสู่ระบบไม่สำเร็จ: ' + esc(e.message)); render() }
   return true;
@@ -120,11 +120,9 @@ async function cloudLogout() {
 // ลบบัญชี: เรียกฟังก์ชัน delete_my_account (ดู supabase/schema.sql) ข้อมูลในเครื่องนี้ไม่ถูกลบ
 let cloudDeleting = false;
 function cloudDelAsk() {
-  if (cloudDeleting || document.querySelector('.cov')) return;
-  const o = document.createElement('div'); o.className = 'cov';
-  o.innerHTML = `<div class="cdl" role="dialog" aria-modal="true"><h2 style="margin-top:0">ลบบัญชีถาวร?</h2><div class="st" style="line-height:1.7">บัญชี <b>${esc(CS.email)}</b> และความคืบหน้าที่ซิงก์ไว้บนคลาวด์จะถูกลบทันที <b>กู้คืนไม่ได้</b><br>ความคืบหน้าในเครื่องนี้ยังอยู่ และใช้งานต่อแบบไม่มีบัญชีได้ (แนะนำให้กด "ส่งออก" สำรองไว้ก่อน)${typeof PS !== 'undefined' && (PS.ent || []).length ? `<br><b style="color:var(--err)">ระดับที่ปลดล็อกไว้ (${PS.ent.map(l => (LEVELS[l] || { n: l }).n).join(', ')}) ผูกกับบัญชีนี้ จะหายไปด้วยและย้ายไปบัญชีอื่นไม่ได้</b>` : ''}</div><div class="btns"><button data-p="no">ยกเลิก</button><button data-p="yes" style="background:var(--err)">ลบบัญชีถาวร</button></div></div>`;
+  if (cloudDeleting) return;
+  const o = openDlg(`<h2 style="margin-top:0">ลบบัญชีถาวร?</h2><div class="st" style="line-height:1.7">บัญชี <b>${esc(CS.email)}</b> และความคืบหน้าที่ซิงก์ไว้บนคลาวด์จะถูกลบทันที <b>กู้คืนไม่ได้</b><br>ความคืบหน้าในเครื่องนี้ยังอยู่ และใช้งานต่อแบบไม่มีบัญชีได้ (แนะนำให้กด "ส่งออก" สำรองไว้ก่อน)${typeof PS !== 'undefined' && (PS.ent || []).length ? `<br><b style="color:var(--err)">ระดับที่ปลดล็อกไว้ (${PS.ent.map(l => (LEVELS[l] || { n: l }).n).join(', ')}) ผูกกับบัญชีนี้ จะหายไปด้วยและย้ายไปบัญชีอื่นไม่ได้</b>` : ''}</div><div class="btns"><button data-p="no">ยกเลิก</button><button data-p="yes" style="background:var(--err)">ลบบัญชีถาวร</button></div>`, { close: false }); if (!o) return;
   o.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.p === 'yes') { x.disabled = true; x.textContent = 'กำลังลบ…'; cloudDelete(o) } else o.remove() });
-  document.body.appendChild(o);
 }
 async function cloudDelete(o) {
   cloudDeleting = true;
@@ -153,7 +151,7 @@ const ALOGO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true
 function cloudFormInner() {
   if (!cloudAuthAsked) { cloudAuthAsked = true; setTimeout(cloudAuthCfg, 0) } // ถามว่าเปิดผู้ให้บริการไหนไว้ เฉพาะตอนฟอร์มเข้าสู่ระบบแสดง (ครั้งเดียวต่อการเปิดแอป)
   const dis = CU.busy ? ' disabled' : '', err = CU.err ? `<div class="cer">${CU.err}</div>` : '', pv = cloudPv();
-  // หน้าเลือกวิธี (แนวจากตัวอย่างที่เจ้าของส่งมา): ปุ่มผู้ให้บริการ + ลิงก์อีเมลล่างสุด · ยังไม่รู้ว่าเปิดอะไรไว้ หรือเลือกอีเมลแล้ว → ฟอร์มอีเมลแบบเดิม
+  // หน้าเลือกวิธี: ปุ่มผู้ให้บริการ + ลิงก์อีเมลล่างสุด · ยังไม่รู้ว่าเปิดอะไรไว้ หรือเลือกอีเมลแล้ว → ฟอร์มอีเมลแบบเดิม
   if (pv.length && CU.step === 'email') return `<div class="sgn"><b class="sgt">เข้าสู่ระบบ</b><div class="st">ด้วยบัญชีที่มีอยู่แล้ว เก็บความคืบหน้าไว้บนคลาวด์ ใช้ต่อบนเครื่องอื่นได้</div>${pv.map(k => k === 'google' ? `<button class="sgb sgg"${dis} onclick="cloudOAuth('google')">${GLOGO}<span>${CU.busy ? 'กำลังไปหน้า Google…' : 'ลงชื่อเข้าใช้ด้วย Google'}</span></button>` : `<button class="sgb sga"${dis} onclick="cloudOAuth('apple')">${ALOGO}<span>ลงชื่อเข้าใช้ด้วย Apple</span></button>`).join('')}${err}<button class="sgm" onclick="CU={...CU,step:'mail',err:''};render()">${icx('mail', 18)}<span>ใช้อีเมลแทน</span></button></div>`;
   const back = pv.length ? `<button class="lk" onclick="CU={...CU,step:'email',err:''};render()">‹ เลือกวิธีอื่น</button>` : '';
   if (CU.step === 'code') return `<div class="st">ส่งรหัสไปที่ <b>${esc(CU.email)}</b> แล้ว กรอกรหัสตัวเลขจากอีเมล</div><input id="ccd" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="รหัสจากอีเมล" style="${INP};margin-top:10px;letter-spacing:4px;text-align:center" onkeydown="if(event.key==='Enter')cloudVerify()">${err}<div class="btns" style="margin-top:10px"><button${dis} onclick="cloudVerify()">${CU.busy ? 'กำลังตรวจ…' : 'ยืนยัน'}</button></div><button class="lk" onclick="cloudBack()">เปลี่ยนอีเมล / ส่งรหัสใหม่</button>`;

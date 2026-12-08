@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v208';
+const VERSION = 'v218';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -28,6 +28,7 @@ const FILES = [
   'js/data/cloud-config.js',
   'js/level.js',
   'js/core.js',
+  'js/rand.js',
   'js/srs.js',
   'js/learn.js',
   'js/sound.js',
@@ -37,6 +38,9 @@ const FILES = [
   'js/dialogue.js',
   'js/write.js',
   'js/scenes.js',
+  'js/scenes-home.js',
+  'js/scenes-town.js',
+  'js/scenes-hill.js',
   'js/pixelcat.js',
   'js/pet.js',
   'js/onboard.js',
@@ -46,6 +50,7 @@ const FILES = [
   'js/profile.js',
   'js/koban.js',
   'js/accicon.js',
+  'js/foodart.js',
   'js/shop.js',
   'js/konbini.js',
   'js/netshop.js',
@@ -86,6 +91,6 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== location.origin) return; // คำขอไปคลาวด์ (Supabase) ห้ามแคช ให้ไปเน็ตตรงๆ
+  if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(hit => hit || fetch(e.request)));
 });

@@ -16,10 +16,10 @@ function refundHtml() {
   return rows ? `<div style="margin-top:10px">${rows}</div>` : '';
 }
 function refundAsk(l) {
-  if (document.querySelector('.cov') || !rfLeft(l)) return;
-  const n = LEVELS[l].n, o = document.createElement('div'); o.className = 'cov';
+  if (!rfLeft(l)) return;
+  const n = LEVELS[l].n;
   const opts = RF.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer"><input type="radio" name="rfr" value="${k}"> ${t}</label>`).join('');
-  o.innerHTML = `<div class="cdl" role="dialog" aria-modal="true"><h2 style="margin-top:0">ขอคืนเงิน ${n}</h2><div class="st" style="line-height:1.7">ช่วยบอกเหตุผลหน่อยนะคะ เราจะนำไปปรับปรุงแอป <b>เหตุผลไม่มีผลต่อการคืนเงิน</b> คืนเต็มจำนวนผ่านช่องทางที่จ่าย และ ${n} จะถูกล็อกเมื่อคืนเงินแล้ว</div><div style="margin-top:8px">${opts}</div><textarea id="rfd" maxlength="1000" rows="3" placeholder="เล่าเพิ่มเติม (ไม่บังคับ ถ้าเลือก &quot;อื่นๆ&quot; กรุณาเล่าสั้นๆ)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:10px;font:inherit;font-size:16px;background:var(--card);color:var(--fg)"></textarea><div class="st rfe" style="color:var(--err);min-height:1.2em"></div><div class="btns" style="margin-top:8px"><button data-p="go">ส่งคำขอคืนเงิน</button><button data-p="no" class="g">ยกเลิก</button></div></div>`;
+  const o = openDlg(`<h2 style="margin-top:0">ขอคืนเงิน ${n}</h2><div class="st" style="line-height:1.7">ช่วยบอกเหตุผลหน่อยนะคะ เราจะนำไปปรับปรุงแอป <b>เหตุผลไม่มีผลต่อการคืนเงิน</b> คืนเต็มจำนวนผ่านช่องทางที่จ่าย และ ${n} จะถูกล็อกเมื่อคืนเงินแล้ว</div><div style="margin-top:8px">${opts}</div><textarea id="rfd" maxlength="1000" rows="3" placeholder="เล่าเพิ่มเติม (ไม่บังคับ ถ้าเลือก &quot;อื่นๆ&quot; กรุณาเล่าสั้นๆ)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:10px;font:inherit;font-size:16px;background:var(--card);color:var(--fg)"></textarea><div class="st rfe" style="color:var(--err);min-height:1.2em"></div><div class="btns" style="margin-top:8px"><button data-p="go">ส่งคำขอคืนเงิน</button><button data-p="no" class="g">ยกเลิก</button></div>`, { close: false }); if (!o) return;
   o.querySelectorAll('button').forEach(x => x.onclick = () => {
     if (x.dataset.p !== 'go') return o.remove();
     const c = o.querySelector('input[name=rfr]:checked'), d = o.querySelector('#rfd').value.trim(), er = o.querySelector('.rfe');
@@ -27,7 +27,6 @@ function refundAsk(l) {
     if (c.value === 'other' && !d) return er.textContent = 'เลือก "อื่นๆ" แล้ว ช่วยเล่าสั้นๆ ด้วยนะคะ';
     x.disabled = true; x.textContent = 'กำลังส่ง…'; refundSend(l, c.value, d, o);
   });
-  document.body.appendChild(o);
 }
 async function refundSend(l, reason, detail, o) {
   const n = LEVELS[l].n;
@@ -51,11 +50,9 @@ function buyPrice(l) {
   try { return new Intl.NumberFormat('th-TH', { style: 'currency', currency: c, maximumFractionDigits: a % 1 ? 2 : 0 }).format(a) } catch { return a + ' ' + c }
 }
 function buyAsk(l) {
-  if (document.querySelector('.cov')) return;
-  const n = LEVELS[l].n, o = document.createElement('div'); o.className = 'cov';
-  o.innerHTML = `<div class="cdl" role="dialog" aria-modal="true"><h2 style="margin-top:0">ปลดล็อก ${n}</h2><div style="font-size:28px;font-weight:700;color:var(--ac)">${buyPrice(l)}</div><div class="st" style="line-height:1.7;margin-top:6px">คันจิ คำศัพท์ ไวยากรณ์ และบทสนทนาระดับ ${n} ทั้งหมด<br><b>ซื้อครั้งเดียว ไม่มีค่ารายเดือน</b> ผูกกับบัญชี <b>${esc(CS.email)}</b> เข้าสู่ระบบบัญชีนี้บนเครื่องไหนก็เรียนได้<br>ชำระเงินผ่าน Stripe (บัตร หรือ PromptPay) แอปไม่เห็นและไม่เก็บข้อมูลบัตร</div><div class="st" style="margin-top:8px">การซื้อถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">ข้อกำหนดการใช้งาน</a> (รวมเงื่อนไขการคืนเงิน)</div><div class="btns" style="margin-top:12px"><button data-p="go">ไปหน้าชำระเงิน</button><button data-p="no" class="g">ไว้ก่อน</button></div></div>`;
+  const n = LEVELS[l].n;
+  const o = openDlg(`<h2 style="margin-top:0">ปลดล็อก ${n}</h2><div style="font-size:28px;font-weight:700;color:var(--ac)">${buyPrice(l)}</div><div class="st" style="line-height:1.7;margin-top:6px">คันจิ คำศัพท์ ไวยากรณ์ และบทสนทนาระดับ ${n} ทั้งหมด<br><b>ซื้อครั้งเดียว ไม่มีค่ารายเดือน</b> ผูกกับบัญชี <b>${esc(CS.email)}</b> เข้าสู่ระบบบัญชีนี้บนเครื่องไหนก็เรียนได้<br>ชำระเงินผ่าน Stripe (บัตร หรือ PromptPay) แอปไม่เห็นและไม่เก็บข้อมูลบัตร</div><div class="st" style="margin-top:8px">การซื้อถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">ข้อกำหนดการใช้งาน</a> (รวมเงื่อนไขการคืนเงิน)</div><div class="btns" style="margin-top:12px"><button data-p="go">ไปหน้าชำระเงิน</button><button data-p="no" class="g">ไว้ก่อน</button></div>`, { close: false }); if (!o) return;
   o.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.p === 'go') { x.disabled = true; x.textContent = 'กำลังเปิดหน้าชำระเงิน…'; buyGo(l, o) } else o.remove() });
-  document.body.appendChild(o);
 }
 async function buyGo(l, o) {
   try {

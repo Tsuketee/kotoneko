@@ -1,4 +1,4 @@
-// ตลาดเช้า あさいち หน้าสถานี (เจ้าของเลือกแบบ ก รอบสอง + แถบเวลาเปิดแบบ ค 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/Gz26jpXBA9b3ZZK4A1Vd3H · คำตัดสินใน docs/PET_PIXEL.md)
+// ตลาดเช้า あさいち หน้าสถานี (คำตัดสินใน docs/PET_PIXEL.md)
 // แตะแผงในฉาก (กรอบ SPOTS.market ใน js/pixelcat.js · ฉาก mkBg mkLive ใน js/scenes.js · ปุ่ม ? ใน js/place.js): แผงข้าว · แผงปลาย่าง · แผงผักผลไม้
 // ข้าวโรยปลาโอแห้ง/ปลาย่าง: ราคาในแมพ = FOOD ช่อง me (js/koban.js) ออกจากหมวดของเดิมในร้านออนไลน์เมื่อปลดล็อกตลาดเช้า (kbMapOpen)
 // เปิด MKT_OPEN:00–MKT_CLOSE:00 ตามนาฬิกาเครื่อง · นอกเวลาแผงคลุมผ้าในฉาก ซื้อไม่ได้ · ของตามฤดูวันละ 3 อย่าง ดูอย่างเดียว (ไว้ใช้กับฟีเจอร์ทำอาหาร)
@@ -6,7 +6,6 @@ const MKT_OPEN = 5, MKT_CLOSE = 12;
 const mktOpen = (ms = Date.now()) => { const h = new Date(ms).getHours(); return h >= MKT_OPEN && h < MKT_CLOSE; };
 // นาทีที่เหลือจนปิด (ตอนเปิด) หรือจนเปิดครั้งหน้า (ตอนปิด)
 const mktLeft = (ms = Date.now()) => { const d = new Date(ms), m = d.getHours() * 60 + d.getMinutes(), o = MKT_OPEN * 60, c = MKT_CLOSE * 60, w = m < o ? o - m : m < c ? c - m : 1440 - m + o; return { h: w / 60 | 0, m: w % 60 }; };
-const MKT_SEASON = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 const MKT_SEA_TH = { spring: 'ฤดูใบไม้ผลิ', summer: 'ฤดูร้อน', autumn: 'ฤดูใบไม้ร่วง', winter: 'ฤดูหนาว' };
 // ของตามฤดู: [รหัส, ชื่อคะนะ, ชื่อไทย, ทรง, [สีหลัก, สีรอง, สีใบ]] · ไม่มีตระกูลหอม/กระเทียม องุ่น อาหารทะเลดิบ (e2e ตรวจ)
 const MKT_VEG = {
@@ -15,10 +14,10 @@ const MKT_VEG = {
   autumn: [['satsumaimo', 'さつまいも', 'มันหวาน', 'long', ['#a8405a', '#d9708a', '#f2d9a0']], ['kabocha', 'かぼちゃ', 'ฟักทอง', 'squash', ['#3f6a3a', '#f2a541', '#5f8a4f']], ['kuri', 'くり', 'เกาลัด', 'nut', ['#7a4a2a', '#a8703a', '#e8c48a']], ['shiitake', 'しいたけ', 'เห็ดหอม', 'shroom', ['#8a5a3a', '#f2e6d0', '#5a3a26']], ['kaki', 'かき', 'ลูกพลับ', 'round', ['#f28a2e', '#ffb35c', '#4f6a35']], ['nashi', 'なし', 'สาลี่ญี่ปุ่น', 'round', ['#d9c06a', '#f2df9a', '#8a6a3a']]],
   winter: [['daikon', 'だいこん', 'หัวไชเท้า', 'long', ['#f4f1e6', '#d8d2c0', '#6aa05a']], ['hakusai', 'はくさい', 'ผักกาดขาว', 'leafy', ['#f2efd8', '#a9d48c', '#7fb36a']], ['mikan', 'みかん', 'ส้มมิกัง', 'round', ['#f29a2e', '#ffc05a', '#4f8a45']], ['ringo', 'りんご', 'แอปเปิล', 'round', ['#d9383a', '#ff7a6a', '#6a4a2a']], ['hourensou', 'ほうれんそう', 'ผักโขม', 'leafy', ['#3f7f3f', '#6aa05a', '#d9708a']], ['kabu', 'かぶ', 'หัวผักกาดคะบุ', 'ball', ['#f6f3ea', '#e0dccf', '#6aa05a']]]
 };
-// วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน · ไม่ใช้ Math.random)
+// วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน)
 function mktToday(ms = Date.now()) {
-  const d = new Date(ms), L = MKT_VEG[MKT_SEASON[d.getMonth()]].slice(); let s = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
-  const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r();
+  const d = new Date(ms), L = MKT_VEG[PixelCat.season(ms)].slice();
+  const r = seedRng(d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate()); r(); r();
   for (let i = L.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; }
   return L.slice(0, 3).map(([k, jp, th, sh, c]) => ({ k, jp, th, sh, c }));
 }
@@ -110,7 +109,7 @@ function mktShop(k) { const f = mktFood(k), why = mktWhy(f), [h, d, art] = MKT_T
 ${mktHours()}<button class="mkt-buy" data-testid="mkt-buy-${k}" ${why ? 'disabled' : ''} onclick="mktBuy('${k}')">${why || 'ซื้อ'}</button>
 <p class="st mkt-sub">Energy ${M.pet.energy}${n ? ` · ในตู้กับข้าว ${n} ชิ้น` : ''}</p>`); }
 function mktBuy(k) { const p = M.pet, f = mktFood(k); if (!f || mktWhy(f)) return; p.energy -= f.me; p.food = p.food || {}; p.food[k] = (p.food[k] || 0) + 1; saveM(); render(); mktShop(k); toast(IC.rice + ' ได้' + f.n + 'แล้ว · เข้าตู้กับข้าว'); }
-function mktVeg() { const se = MKT_SEASON[new Date().getMonth()];
+function mktVeg() { const se = PixelCat.season();
   mktView(`${mktOpen() ? '' : `<div class="mkt-hero">${mktCv('closed')}${mktChip()}</div>`}<div class="mkt-head"><span class="st">แผงผักผลไม้</span><h2>ของสด${MKT_SEA_TH[se]}วันนี้</h2><p class="st">เปลี่ยนทุกเช้า</p></div>
 ${mktOpen() ? `<div class="mkt-veg">${mktToday().map(v => `<div class="mkt-vc" data-testid="mkt-veg-${v.k}"><img src="${mktTile(v)}" width="40" height="30" alt=""><b lang="ja">${v.jp}</b><span>${v.th}</span></div>`).join('')}</div>` : ''}
 ${mktHours()}<p class="st mkt-sub">ดูอย่างเดียว · ไว้ใช้ทำอาหาร เร็วๆ นี้</p>`); }

@@ -135,3 +135,68 @@ test('โครงสร้าง: ลำดับ <script> ข้อมูล �
   assert.match(scriptOrderProblems([...order, 'js/shop.js'], onDisk).join(), /js\/shop\.js 2 ครั้ง/);
   assert.deepStrictEqual(topLevelDuplicates([['a.js', 'function x(){}\nconst {y, z: [w]} = o;'], ['b.js', 'let q = 1;\nfunction w(){}\nvar x;']]), ['w ประกาศซ้ำ a.js:2 และ b.js:2', 'x ประกาศซ้ำ a.js:1 และ b.js:3']);
 });
+
+// ชื่อระดับบนสุดที่ไม่มีที่ไหนเรียก = โค้ดตาย · นับการอ้างถึงในไฟล์แอปทุกไฟล์ หน้า HTML sw.js ชุดทดสอบ และเครื่องมือ (ชื่อที่มีไว้ให้ test หรือตัวตรวจข้อมูลเรียกนับว่ามีที่ใช้)
+function unusedTopLevel(files, refs) {
+  const ts = require('typescript'), seen = new Map(), out = [];
+  for (const src of [...files.map(f => f[1]), ...refs]) for (const [w] of src.matchAll(/(?<![\w$])(?<![^.]\.)[A-Za-z_$][\w$]*/g)) seen.set(w, (seen.get(w) || 0) + 1);
+  const names = n => ts.isIdentifier(n) ? [n.text] : (n.elements || []).flatMap(e => e.name ? names(e.name) : []);
+  for (const [f, src] of files) {
+    const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    for (const s of sf.statements) {
+      const ns = ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s) ? (s.name ? [s.name.text] : []) : ts.isVariableStatement(s) ? s.declarationList.declarations.flatMap(d => names(d.name)) : [];
+      ns.forEach(n => { if ((seen.get(n) || 0) < 2) out.push(`${n} (${f}:${sf.getLineAndCharacterOfPosition(s.getStart()).line + 1}) ไม่มีที่ใช้ · ลบทิ้ง`); });
+    }
+  }
+  return out;
+}
+test('โครงสร้าง: ชื่อระดับบนสุดทุกตัวในไฟล์แอปมีที่ใช้ (ไม่มีโค้ดตาย)', async () => {
+  const order = scriptOrder(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
+  const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : /\.(m?js|html)$/.test(e.name) ? [d + '/' + e.name] : []);
+  const refs = ['index.html', 'about.html', 'privacy.html', 'terms.html', 'sw.js', ...walk('tests'), ...walk('tools')].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  assert.deepStrictEqual(unusedTopLevel(order.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]), refs), []);
+  // ตัวตรวจต้องจับได้จริง: ชื่อที่ประกาศแล้วไม่มีใครเรียก · การเข้าถึงแบบ obj.ชื่อ ไม่นับว่าเรียก · ...ชื่อ และการเรียกจากไฟล์อื่นนับ
+  assert.deepStrictEqual(unusedTopLevel([['a.js', 'const qqa = 1, qqb = 2;\nfunction qqf(){ return qqa }\nlet qqc = 0, qqd = [];'], ['b.js', 'o.qqb = qqf(); x(...qqd);']], []), ['qqb (a.js:1) ไม่มีที่ใช้ · ลบทิ้ง', 'qqc (a.js:3) ไม่มีที่ใช้ · ลบทิ้ง']);
+});
+
+// class ใน css/style.css ที่ไม่มี HTML หรือ JS ไหนใช้ = กฎตาย · class ที่ประกอบชื่อตอนทำงาน (เช่น `sho-${k}` หรือ 'kbs-' + โหมด) นับจากคำนำหน้าที่เห็นในโค้ด
+function unusedCssClasses(css, srcs) {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, '').replace(/"[^"]*"|'[^']*'/g, '""');
+  const classes = [...new Set([...body.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].map(m => m[1]))];
+  const src = srcs.join('\n');
+  const prefixes = [...new Set([...src.matchAll(/([A-Za-z_][\w-]*-)(?:\$\{|['"`]\s*\+)/g)].map(m => m[1]))];
+  return classes.filter(c => !new RegExp('(?<![\\w-])' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(src) && !prefixes.some(p => c.startsWith(p)));
+}
+test('โครงสร้าง: ทุก class ใน css/style.css มี HTML หรือ JS ที่ใช้ (ไม่มีกฎ CSS ตาย)', async () => {
+  const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.js') ? [d + '/' + e.name] : []);
+  const srcs = ['index.html', 'about.html', 'privacy.html', 'terms.html', ...walk('js')].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  assert.deepStrictEqual(unusedCssClasses(fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8'), srcs), []);
+  // ตัวตรวจต้องจับได้จริง: class ที่ไม่มีใครใช้ · ไม่นับคำใน comment/url() · ชื่อที่ประกอบด้วยคำนำหน้า + ${…} หรือ ' + นับว่ามีที่ใช้
+  assert.deepStrictEqual(unusedCssClasses('/* .qqc */.qqa,.qqb .qqz{x:1}@font-face{src:url(a.woff2)}.qqd-on{} .qqe-x{}', ['<b class="qqa qqb">', '`qqd-${m}`', "'qqe-' + k"]), ['qqz']);
+});
+
+test('ความปลอดภัย: ล้างชื่อด้วย cleanName ใน js/core.js ตัวเดียว · ตั้งค่าครั้งแรกกับแก้ชื่อได้ผลเท่ากัน', async (b, base) => {
+  const others = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && f !== 'core.js' && fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').includes(`/[<>&"']/`));
+  assert.deepStrictEqual(others, [], 'ตัวล้างชื่อต้องมีตัวเดียวคือ cleanName ใน js/core.js');
+  const raw = ' ม<a>"&\'ะลิ'; // ไม่เกิน maxlength ของช่องชื่อ (12)
+  const p = await fresh(b, base, { seed: false });
+  assert.deepStrictEqual(await p.evaluate(() => [cleanName('  ม<a>"&\'ะลิ  '), cleanName(null), cleanName(undefined), cleanName(' <b>เจ้าเหมียวตัวใหญ่</b> ', 5)]), ['มaะลิ', '', '', 'bเจ้า']);
+  await p.evaluate(r => { obn('🐱 แมว'); document.getElementById('nm').value = r; obt(); }, raw);
+  await p.evaluate(r => { document.getElementById('nm').value = r; obt(); obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); }, raw);
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, M.me.name]), ['มaะลิ', 'มaะลิ']);
+  await p.evaluate(() => { M.pet.name = 'ทดสอบ'; M.me.name = ''; saveM(); goProf(); });
+  await p.locator('.ida[aria-label="แก้ชื่อ"]').click();
+  await p.fill('#pfnm', raw); await p.fill('#pfow', raw); await p.locator('.cov button:text-is("บันทึก")').click();
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, M.me.name]), ['มaะลิ', 'มaะลิ']);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ไอคอน: tools/icon.html เปิดได้ไม่มี error และสร้างไอคอนตรงกับไฟล์ใน icons/ ทุกไฟล์ (node tools/make-icons.js ใช้ได้)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.goto(base + 'tools/icon.html');
+  const out = await p.evaluate(() => window.EXPORT());
+  const diff = Object.entries(out).filter(([name, v]) => { const f = path.join(ROOT, 'icons', name); return !fs.existsSync(f) || !fs.readFileSync(f).equals(name.endsWith('.svg') ? Buffer.from(v) : Buffer.from(v.split(',')[1], 'base64')); }).map(([n]) => n);
+  assert(Object.keys(out).length >= 4, 'สร้างไอคอนได้ ' + Object.keys(out).length + ' ไฟล์');
+  assert.deepStrictEqual(diff, [], 'ไอคอนที่สร้างจาก tools/icon.html ไม่ตรงกับไฟล์ใน icons/');
+  assert.deepStrictEqual(p.errors, []);
+});

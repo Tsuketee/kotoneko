@@ -2,12 +2,14 @@
 //   - จะแก้ไฟล์ แต่ข้อความล่าสุดของเจ้าของบอกให้เสนอก่อน/ยังไม่ต้องแก้ (gate-rules.js NO_EDIT)
 //   - จะแก้ js/data/ โดยข้อความล่าสุดไม่ได้อนุมัติ หรือบอกว่ายังไม่ต้องแก้ข้อมูล · รวมคำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (sed -i · > · >> · tee · cp/mv · open(...,'w') · writeFileSync)
 //     เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น
+//   - จะ git commit ใน repo แอป แต่ยังไม่ได้รัน npm run check กับโค้ดชุดนี้ หรือรันแล้วไม่ผ่าน (ลายนิ้วมือไม่นับ .md · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ)
+//     corrections-log "ทำทีละข้อ" ครบ 3 ครั้ง 2026-12-07: แต่ละข้อจบด้วย npm run check ผ่านแล้วค่อย commit แยก
 //   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const { readJSON, TURN } = require('../fingerprint.js');
+const { readJSON, TURN, STAMP, fingerprint } = require('../fingerprint.js');
 const { noEdit, dataAllowed, isData } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -56,6 +58,20 @@ function overwrites(words, cwd) {
   return '';
 }
 
+// คืนโฟลเดอร์ที่ git commit ช่วงนี้ทำงาน ไม่ใช่ commit คืน ''
+function commitDir(words, cwd) {
+  let i = 0;
+  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+  if (words[i] !== 'git') return '';
+  let dir = cwd;
+  for (i++; i < words.length && words[i].startsWith('-'); i++) {
+    if (words[i] === '-C') dir = path.resolve(dir, words[++i] || '');
+    else if (words[i] === '-c') i++;
+  }
+  return words[i] === 'commit' ? dir : '';
+}
+const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
+
 // คำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (อ่านอย่างเดียว เช่น cat grep sed -n node --check ไม่นับ)
 const DATA_WRITE = [/\bsed\b[^\n;&|]*\s-i/, />>?\s*["']?[^\s"';&|]*js\/data\//, /\btee\b[^\n;&]*js\/data\//, /\b(cp|mv)\b[^\n;&|]*\sjs\/data\/\S*\s*($|[;&|\n])/m,
   /open\([^)]*,\s*['"][wax]/, /\b(writeFileSync|appendFileSync|write_text|writelines)\b/];
@@ -66,6 +82,12 @@ if (input.tool_name === 'Bash') {
   const cmd = String(ti.command || ''), turn0 = readJSON(ROOT, TURN);
   if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt)) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
   for (const words of segments(String(ti.command || ''))) {
+    const cdir = commitDir(words, cwd);
+    if (cdir && !/ยังล้ม/.test(cmd) && repoTop(cdir) === fs.realpathSync(ROOT)) {
+      const st = readJSON(ROOT, STAMP);
+      if (!st || st.hash !== fingerprint(ROOT).hash) ask('ยังไม่ได้รัน npm run check กับโค้ดชุดที่จะ commit (แก้โค้ดหลังรันครั้งล่าสุด หรือยังไม่เคยรันครบทุกขั้น) · รัน npm run check ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
+      if (!st.passed) ask('npm run check รอบล่าสุดไม่ผ่าน (' + (st.failed || []).join(' ') + ') · แก้ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
+    }
     const why = overwrites(words, cwd);
     if (why) ask(`คำสั่ง \`${words.join(' ')}\` ทับไฟล์ในเครื่อง: ${why} · งานที่ยังไม่ commit อาจหาย · ถ้าจะพักงานไว้ให้ commit แทน · ต้องให้เจ้าของอนุญาต`);
   }
