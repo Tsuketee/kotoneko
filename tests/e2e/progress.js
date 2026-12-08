@@ -11,6 +11,17 @@ test('สถิติ: เปลี่ยนเป้าหมายต่อว
   assert.match(await p.locator('.glr').innerText(), /50\s*ข้อต่อวัน/);
 });
 
+test('เป้าหมายต่อวัน: ตั้งเป้าต่ำกว่า 5 ข้อ ภารกิจทบทวนยังต้องถูก 5 ข้อ (เจ้าของอนุมัติ 2026-12-08 E3) · วงเป้าใช้ค่าที่ตั้ง', async (b, base) => {
+  const p = await fresh(b, base);
+  for (const [g, rev, neu] of [['1', 5, 3], ['4', 5, 3], ['5', 5, 3], ['12', 12, 6]]) {
+    await p.getByTestId('home-goal').click();
+    await p.getByTestId('goal-input').fill(g); await p.getByTestId('goal-save').click();
+    assert.match(await p.getByTestId('home-today').innerText(), new RegExp('0\\s*/\\s*' + g + '$'), 'วงเป้า ' + g);
+    assert.match(await p.getByTestId('mission-rev').innerText(), new RegExp('0 / ' + rev + '\\b'), 'ทบทวน เป้า ' + g);
+    assert.match(await p.getByTestId('mission-neu').innerText(), new RegExp('0 / ' + neu + '\\b'), 'คำใหม่ เป้า ' + g);
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
 test('เป้าหมายต่อวัน: พิมพ์เองได้ 1–200 · ค่าผิดไม่บันทึกและบอกเหตุผล · เปิดจากวงหน้าแรกและเมนูโปรไฟล์ · วง ภารกิจทบทวน และเมนูใช้ค่าเดียวกัน · จำหลังเปิดใหม่', async (b, base) => {
   const p = await fresh(b, base);
   await p.getByTestId('home-goal').click();
