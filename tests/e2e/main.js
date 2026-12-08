@@ -91,6 +91,7 @@ test('บทสนทนา: สีวงกลมผู้พูดคงที
     assert(bub.every(st => cols.some(col => st === 'background:' + col)), 'วงกลมในบทพูดสีเดียวกับรายชื่อ');
   }
   assert.deepStrictEqual(seen, { さくら: '#c98a2c', けん: '#5c8f70', ゆい: '#b9708c', たくや: '#5a82a6', ミナ: '#8a77a8', ジョン: '#c9674f', てんいん: '#8a77a8', おきゃくさん: '#c9674f', たなか: '#a07a56', おかあさん: '#4f9494' });
+  await p.evaluate(() => dgo(0)); await snap(p, 'dlg-colors');
   await p.evaluate(() => { D[0].turns = [['あう', 'はい。'], ['あて', 'はい。'], ['さくら', 'はい。'], ['{今日|きょう}', 'はい。']]; dgo(0); });
   const c = await cast();
   assert.strictEqual(new Set(c.map(x => x[1])).size, 4, 'ชื่อที่แฮชได้สีเดียวกับ さくら ยังได้สีไม่ซ้ำ ' + JSON.stringify(c));
