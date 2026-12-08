@@ -35,7 +35,7 @@
 - **หน้า**: `tab='home'`
 - **เข้าถึง**: แถบล่าง "หน้าแรก"
 - **ไฟล์หลัก**: `js/core.js` (`homeHtml` `:60-62` วงเป้าหมาย, streak), `js/pet.js` (`petHtml` การ์ดสัตว์เลี้ยง)
-- **data-testid**: `home-greeting` คำทัก · `home-today` ข้อที่ทำวันนี้/เป้า · `home-goal` วงเป้า (แตะเพื่อเปลี่ยนเป้า) · `home-review` ปุ่มทบทวน · `pet-canvas` แมวพิกเซล · แถบล่าง `nav-home` `nav-learn` `nav-stats` `nav-shop` `nav-me` (ป้ายรางวัลรอรับอยู่ใน aria-label เช่น "หน้าแรก มีรางวัลรอรับ 2")
+- **data-testid**: `home-greeting` คำทัก · `home-today` ข้อที่ทำวันนี้/เป้า · `home-goal` วงเป้า (แตะเพื่อเปลี่ยนเป้า) · `home-review` ปุ่มทบทวน · `bgm-ask` แถบชวนเปิดเพลงครั้งเดียว (`bgm-ask-on` `bgm-ask-off` · `sndAskHtml` ใน `js/sound.js`) · `pet-canvas` แมวพิกเซล · แถบล่าง `nav-home` `nav-learn` `nav-stats` `nav-shop` `nav-me` (ป้ายรางวัลรอรับอยู่ใน aria-label เช่น "หน้าแรก มีรางวัลรอรับ 2")
 - **selector (e2e เดิม)**: `.hi` คำทัก · `#app .big` ปุ่มทบทวน · `.scn[data-place="<ที่>"]` ฉาก · `canvas#petcv` แมวพิกเซล · `#nav .nb` ป้ายจำนวนรางวัลรอรับ
 - **flow ที่ต้องไม่พัง**: ปุ่มทบทวนพาเข้าหมวดล่าสุด (`tab='learn' view='s'`) · แค่เปิดหน้าแรกต้องไม่เขียนค่าสถานที่ลง localStorage · ไม่มีแถบเลื่อนแนวนอนบน iPad ทั้งแนวตั้ง/นอน
 - **เป้าหมายต่อวัน**: `M.goal` ตัวเดียว (ใน `kn_meta`) ใช้กับวง `home-today` วันต่อเนื่อง สถิติ และเป้าภารกิจ `rev` (= เป้า) `neu` (= ครึ่งหนึ่ง อย่างน้อย 3) · ตั้งจากคำตอบตอนตั้งค่าครั้งแรก · เปลี่ยนด้วยหน้าต่าง `setGoal()` (`js/core.js`) พิมพ์ได้ 1–200 (`GMIN` `GMAX`) เปิดจากวง `home-goal` เมนูโปรไฟล์ "เป้าหมายต่อวัน" และปุ่ม `stats-goal` · data-testid ในหน้าต่าง: `goal-input` `goal-save` `goal-error`

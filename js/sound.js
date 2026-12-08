@@ -1,6 +1,6 @@
 // เสียงของแอป: เพลงพื้นหลังสังเคราะห์สด (Web Audio · ไม่มีไฟล์เพลง) เปลี่ยนตามสถานที่ · เสียงอ่านภาษาญี่ปุ่น (Web Speech) · ค่าตั้งของหน้า "เสียง" (js/profile.js)
 // docs/SOUND.md: เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
-// ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
+// ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_ask (ตอบแถบชวนเปิดเพลงแล้ว) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
 // test: e2e.js "เสียง:" · e2e.js "เสียงอ่าน:"
 const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, ยาวกี่ 16th] · 8 ห้องมีทำนอง แล้ว 8 ห้องพักทำนอง วนรอบละ 16 ห้อง
   piano: { n: 'เปียโนอุ่นๆ', bpm: 72, swing: .18,
@@ -133,6 +133,9 @@ document.addEventListener('visibilitychange', sndSync);
 function sndDuck(on) { SND.talk = on; sndRamp(on ? .25 : .9) }
 // ค่าตั้งจากหน้า "เสียง" (js/profile.js)
 function sndSet(on) { writeStr('kn_bgm', on ? 'on' : null); SND.gesture = true; sndSync(); render() }
+// ชวนเปิดเพลงในหน้าแรกครั้งเดียว (เจ้าของเลือก 2026-12-08) · กดปุ่มใดก็จำใน kn_bgm_ask ของเครื่องนี้ · e2e.js "เสียง: ชวนเปิดเพลง"
+const sndAskHtml = () => sndOn() || readStr('kn_bgm_ask') ? '' : `<div class="bgmask" data-testid="bgm-ask"><span class="bgmi">${icx('vol', 22)}</span><span class="bgmt"><b>เปิดเพลงพื้นหลังไหม</b><small>เพลงเปลี่ยนตามที่ที่${esc(M.pet.name)}อยู่ · ตอนเรียนเพลงเบาลง</small></span><button class="bgmno" data-testid="bgm-ask-off" onclick="sndAsk(false)">ไม่เป็นไร</button><button class="bgmyes" data-testid="bgm-ask-on" onclick="sndAsk(true)">เปิดเพลง</button></div>`;
+function sndAsk(on) { writeStr('kn_bgm_ask', '1'); if (on) return sndSet(true); render(); toast('เปิดเพลงทีหลังได้ที่ โปรไฟล์ › เพลงและเสียงอ่าน') }
 function sndSetVol(v) { writeStr('kn_bgm_vol', String(v)); sndRamp(.2) }
 function sndSetRate(v) { writeStr('kn_tts_rate', String(v)); render(); speak('ねこ') }
 function sndSetVoice(id) { writeStr('kn_tts_voice', id); render(); speak('ねこ') }
