@@ -22,7 +22,6 @@ const C = { road: '#c9c4bb', road2: '#a8a298', line: '#f4efe4', lane: '#d9c9a6',
 const rect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h) };
 const dot = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const blob = (c, cx, cy, rx, ry, col) => { c.fillStyle = col; for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1) c.fillRect(x, y, 1, 1) };
-const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], bay = (x, y) => (BY[y & 3][x & 3] + .5) / 16;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // สีไล่เฉดแบบพิกเซล: เติมจุด bayer ก่อนปัดสีเป็นขั้น ได้ลายจุดละเอียดแทนแถบสีแข็ง
@@ -58,10 +57,10 @@ const tall = (c, x, y, w, h, col, col2, L) => { rect(c, x, y, w, h, col); rect(c
 function tree(c, x, y, se, kind = 'dec', s = 1) { const P = PAL[se], T = kind === 'pine' ? [P.fo[0], P.fo[1], P.fo[2]] : P[kind]; rect(c, x, y - 2, 1, 2, C.bark);
   if (!T) { rect(c, x - 1, y - 4, 3, 1, C.bark); dot(c, x - 2, y - 5, C.bark); dot(c, x + 1, y - 5, C.bark); rect(c, x - 1, y - 5, 2, 1, C.snow); return }
   blob(c, x + .5, y - 3.4 * s, 2.6 * s, 2.2 * s, T[0]); blob(c, x, y - 3.8 * s, 2 * s, 1.7 * s, T[1]); dot(c, x - 1, y - 5 * s, T[2]); if (se === 'winter') rect(c, x - 1, y - 5.4 * s, 2, 1, C.snow) }
-function forest(c, cx0, cy0, rx, ry, se, seed, mix = .25) { const P = PAL[se], R = rng(seed); for (let i = 0; i < rx * ry * .5; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()), x = cx0 + Math.cos(a) * d * rx, y = cy0 + Math.sin(a) * d * ry, alt = R() < mix && P.dec;
+function forest(c, cx0, cy0, rx, ry, se, seed, mix = .25) { const P = PAL[se], R = seedRng(seed); for (let i = 0; i < rx * ry * .5; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()), x = cx0 + Math.cos(a) * d * rx, y = cy0 + Math.sin(a) * d * ry, alt = R() < mix && P.dec;
     blob(c, x, y + .6, 2.6, 2.1, P.fo[0]); blob(c, x - .3, y, 2.1, 1.7, alt ? P.dec[1] : P.fo[1]); dot(c, x - 1, y - 1, alt ? P.dec[2] : P.fo[2]); if (se === 'winter') rect(c, x - 1, y - 1.6, 2, 1, C.snow) } }
 // ไผ่: ลำต้นเขียวอ่อนเป็นเส้นตั้ง ใบเป็นจุด (เขียวทั้งปี หนาวมีหิมะเกาะ)
-function bamboo(c, x0, y0, w, h, se) { const R = rng(77); for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) { const r = R(); if (x % 2 === 0 && r < .7) dot(c, x, y, '#9cbf5a'); else if (r < .5) dot(c, x, y, '#5f8f3f'); else if (r < .8) dot(c, x, y, '#7aa84a') } if (se === 'winter') for (let x = x0; x < x0 + w; x += 2) dot(c, x, y0, C.snow) }
+function bamboo(c, x0, y0, w, h, se) { const R = seedRng(77); for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) { const r = R(); if (x % 2 === 0 && r < .7) dot(c, x, y, '#9cbf5a'); else if (r < .5) dot(c, x, y, '#5f8f3f'); else if (r < .8) dot(c, x, y, '#7aa84a') } if (se === 'winter') for (let x = x0; x < x0 + w; x += 2) dot(c, x, y0, C.snow) }
 // ---------- อาคารของสถานที่หลัก: ใหญ่กว่าบ้านทั่วไปและมีรูปทรงเฉพาะ ให้เห็นทันทีว่าแตะตรงไหนได้ · L = รายการหน้าต่างที่เปิดไฟตอนกลางคืน ----------
 const SITE = {
   // ศาลเจ้าบนเนิน: หอสักการะหลังคาทองแดงเขียว มีไม้ไขว้บนสัน ฮนเด็นหลังเล็กข้างหลัง บันไดหินลงมาที่โทริอิใหญ่ โคมหินสองข้าง
@@ -137,7 +136,7 @@ function hills(c, se) { const P = PAL[se];
   for (let x = 0; x < W; x++) { const y = Math.round(31 + 3.5 * Math.sin(x / 21 + .6) + 1.6 * Math.sin(x / 8.5 + 2)); rect(c, x, y, 1, 56 - y, P.h1); dot(c, x, y, P.h1b); for (let yy = y + 2; yy < 46; yy++) if (bay(x, yy) < .16 && (x + yy) % 3) dot(c, x, yy, se === 'winter' ? '#b9c8d4' : P.h2) }
   for (let x = 0; x < W; x++) { const y = Math.round(39 + 2.6 * Math.sin(x / 15 + 2.2) + 1.2 * Math.sin(x / 6 + .4)); rect(c, x, y, 1, 58 - y, P.h2); dot(c, x, y, P.h2b); if (x % 4 === 1) { dot(c, x, y - 1, P.h2); dot(c, x + 1, y - 1, P.h2) } if ((x * 13) % 7 < 2) dot(c, x, y + 3 + (x % 3), se === 'winter' ? '#9fb09f' : P.fo[1]) }
   brook(c, se, 0) }
-function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = rng(sd), wi = se === 'winter';
+function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = seedRng(sd), wi = se === 'winter';
   for (let y = y0; y < y0 + h; y += 7) for (let x = x0; x < x0 + w; x += 9 + ((y >> 3) % 3)) { const ww = Math.min(8 + ((x + y) % 3), x0 + w - x - 1), hh = Math.min(6, y0 + h - y - 1); if (ww < 3 || hh < 3) continue; const k = r() < .2 ? 2 : r() < .5 ? 1 : 0; rect(c, x, y, ww, hh, P.pad[k]);
     if (se === 'spring' && r() < .4) rect(c, x + 1, y + 1, 2, 1, C.water2); if (se === 'summer') for (let i = 0; i < ww; i += 2) rect(c, x + i, y + 1, 1, hh - 2, P.pad[2]); if (se === 'autumn') for (let i = 1; i < ww; i += 3) dot(c, x + i, y + 2, '#b8922e'); if (wi) for (let i = 0; i < ww; i += 3) dot(c, x + i, y + 2 + (i % 2), '#c9b89a') } }
 // แม่น้ำ: คันดินฝั่งเมือง (ทางจักรยานบนสัน ซากุระเรียง) ตลิ่งหญ้า หาดทรายตรงโค้งด้านใน น้ำ ประกาย (หนาวมีน้ำแข็งเกาะริม)
@@ -172,7 +171,7 @@ function festBase(c, f, L) {
 // ---------- ภาพนิ่งทั้งหมด → {v: พื้น, o: ชั้นทับรถไฟ, L: หน้าต่างที่เปิดไฟตอนค่ำ} ----------
 const cache = {};
 function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' + fest; if (cache[key]) return cache[key];
-  const mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v }, v = mk(), o = mk(), c = v.getContext('2d'), oc = o.getContext('2d'), P = PAL[se], R = rng(9), wi = se === 'winter', L = [];
+  const mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v }, v = mk(), o = mk(), c = v.getContext('2d'), oc = o.getContext('2d'), P = PAL[se], R = seedRng(9), wi = se === 'winter', L = [];
   sky(c); fuji(c, se); hills(c, se);
   rect(c, 0, 50, W, H - 50, P.gr); for (let i = 0; i < 320; i++) rect(c, R() * W, 50 + R() * (H - 50), 1, 2, P.gr2);
   // ย่านบ้านบนเนินลาด: ยิ่งไปทางตะวันออกยิ่งสูง (เงาเนินเป็นจุดเข้ม) แนวกำแพงหินกั้นชั้นเนิน แนวป่าบนสันเนินด้านหลัง (ตรงกับวิวหน้าต่างห้องที่เห็นเนินเขากับหลังคาบ้าน)

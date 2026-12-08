@@ -190,3 +190,13 @@ test('ความปลอดภัย: ล้างชื่อด้วย cl
   assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, M.me.name]), ['มaะลิ', 'มaะลิ']);
   assert.deepStrictEqual(p.errors, []);
 });
+
+test('ไอคอน: tools/icon.html เปิดได้ไม่มี error และสร้างไอคอนตรงกับไฟล์ใน icons/ ทุกไฟล์ (node tools/make-icons.js ใช้ได้)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.goto(base + 'tools/icon.html');
+  const out = await p.evaluate(() => window.EXPORT());
+  const diff = Object.entries(out).filter(([name, v]) => { const f = path.join(ROOT, 'icons', name); return !fs.existsSync(f) || !fs.readFileSync(f).equals(name.endsWith('.svg') ? Buffer.from(v) : Buffer.from(v.split(',')[1], 'base64')); }).map(([n]) => n);
+  assert(Object.keys(out).length >= 4, 'สร้างไอคอนได้ ' + Object.keys(out).length + ' ไฟล์');
+  assert.deepStrictEqual(diff, [], 'ไอคอนที่สร้างจาก tools/icon.html ไม่ตรงกับไฟล์ใน icons/');
+  assert.deepStrictEqual(p.errors, []);
+});

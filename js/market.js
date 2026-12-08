@@ -17,8 +17,8 @@ const MKT_VEG = {
 };
 // วันนี้มีของ 3 อย่างจากฤดูของเดือนนั้น สุ่มตามวันที่ (ทุกคนเห็นเหมือนกัน ทั้งวันไม่เปลี่ยน)
 function mktToday(ms = Date.now()) {
-  const d = new Date(ms), L = MKT_VEG[MKT_SEASON[d.getMonth()]].slice(); let s = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
-  const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r();
+  const d = new Date(ms), L = MKT_VEG[MKT_SEASON[d.getMonth()]].slice();
+  const r = seedRng(d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate()); r(); r();
   for (let i = L.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; }
   return L.slice(0, 3).map(([k, jp, th, sh, c]) => ({ k, jp, th, sh, c }));
 }

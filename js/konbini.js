@@ -9,7 +9,7 @@ const KBN_SHELF={snack:{n:'ชั้นขนมแมว',c:['snack'],note:'ข
 const KBN_DOOR={sweet:'ของหวาน',frozen:'แช่แข็ง (อุ่นได้)'};
 const kbnNight=d=>d.getHours()>=22||d.getHours()<5;
 // อัตราลดของแต่ละชิ้นคงที่ทั้งคืน: คำนวณจากวันที่ของคืนนั้น (หลังเที่ยงคืนนับเป็นคืนก่อน) + ชนิด · ไม่ใช่ของสด = ไม่ลด
-function kbnDisc(f,d=new Date()){if(!f.fresh||!kbnNight(d))return 0;const s=dstr(new Date(d.getTime()-(d.getHours()<5?864e5:0)))+f.k;let x=7;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return [0,20,30][x%3]}
+function kbnDisc(f,d=new Date()){if(!f.fresh||!kbnNight(d))return 0;const s=dstr(new Date(d.getTime()-(d.getHours()<5?864e5:0)))+f.k;return [0,20,30][strHash(s,7)%3]}
 const kbnPrice=f=>Math.ceil(f.e*(100-kbnDisc(f))/100);
 let kbnCart={},kbnPend=0;
 const kbnFood=k=>FOOD.find(f=>f.k===k);

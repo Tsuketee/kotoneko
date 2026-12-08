@@ -43,7 +43,7 @@ function sndWave(c, dst, t, m, len, v, type, lpf) { // ชิปจูน: pulse
 function sndPluck(c, G, dst, t, m, v) { // โคโตะ: Karplus-Strong คำนวณครั้งเดียวต่อโน้ตแล้วเก็บไว้
   if (!G.ks[m]) {
     const sr = c.sampleRate, n = sr * 2.4 | 0, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / sndMidi(m)), buf = new Float32Array(p);
-    let s = m * 97 + 3; for (let i = 0; i < p; i++) buf[i] = ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const r = seedRng(m * 97 + 3); for (let i = 0; i < p; i++) buf[i] = r() * 2 - 1;
     let j = 0; for (let i = 0; i < n; i++) { const a = buf[j]; d[i] = a; buf[j] = (a + buf[(j + 1) % p]) * .5 * .996; j = (j + 1) % p }
     G.ks[m] = b;
   }
@@ -87,10 +87,10 @@ const sndBarLen = key => 60 / SND_SONG[key].bpm * 4;
 // ห้องเสียง: reverb + compressor ร่วมกัน · c อาจเป็น OfflineAudioContext (sndRender ใช้ตรวจระดับเสียงใน test)
 function sndGraph(c) {
   const out = c.createGain(), bus = c.createGain(), wet = c.createGain(), rv = c.createConvolver(), comp = c.createDynamicsCompressor(), n = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, n, c.sampleRate);
-  let s = 7; for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1) * (1 - i / n) ** 3 }
+  const r = seedRng(7); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * (1 - i / n) ** 3 }
   rv.buffer = ir; wet.gain.value = .22; comp.threshold.value = -18; comp.ratio.value = 3;
   bus.connect(comp); bus.connect(wet); wet.connect(rv); rv.connect(comp); comp.connect(out);
-  const noise = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = noise.getChannelData(0); let z = 11; for (let i = 0; i < nd.length; i++) nd[i] = ((z = (z * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const noise = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = noise.getChannelData(0); const z = seedRng(11); for (let i = 0; i < nd.length; i++) nd[i] = z() * 2 - 1;
   return { out, bus, noise, ks: {} };
 }
 function sndRender(key, sec, sr) {

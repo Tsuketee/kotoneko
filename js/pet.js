@@ -10,7 +10,7 @@ const plLast={};
 const pvars=p=>({n:(p.d&&p.d.rev)||0,kanji:(p.d&&p.d.lk)||''});
 const pfill=(l,v)=>l.replace(/\{n\}/g,v.n).replace(/\{kanji\}/g,v.kanji);
 function pline(p,key,stable=true,vo){const V={...pvars(p),...vo},v=(ptr(p).s[key]||[]).filter(l=>(!l.includes('{n}')||V.n>0)&&(!l.includes('{kanji}')||V.kanji));if(!v.length)return'';let i;
- if(stable){const d=new Date(),h=dstr(d)+d.getHours()+key+p.trait;let x=0;for(const c of h)x=(x*31+c.charCodeAt(0))>>>0;i=x%v.length}
+ if(stable){const d=new Date(),h=dstr(d)+d.getHours()+key+p.trait;i=strHash(h)%v.length}
  else{const H=plLast[key]||(plLast[key]=[]),N=Math.min(5,Math.floor(v.length/2)),ok=v.map((l,j)=>j).filter(j=>!H.slice(-N).includes(v[j]));i=ok.length?ok[Math.floor(Math.random()*ok.length)]:Math.floor(Math.random()*v.length);H.push(v[i]);if(H.length>8)H.shift()}
  return pfill(v[i],V)}
 // โหมดปลอบหลังตอบผิด (รายงานบทพูด: หลังตอบผิด ทุกนิสัยสลับเป็นโหมดปลอบ รวมปากแข็งและขี้เล่น) ขึ้นใต้ข้อที่เพิ่งตอบผิด
@@ -56,5 +56,5 @@ function ptip(k){const p=M.pet;if(k==='carry'){const h=document.querySelector('[
 // นาฬิกาชีวิตประจำตัว (รายงานพฤติกรรมข้อ 13 นิสัยประจำตัว): -1 ตื่นเช้า · 0 ตามปกติ · 1 นอนดึก คิดจากวันเกิด (rv) กับนิสัย จึงคงที่ ไม่ต้องเก็บข้อมูลเพิ่ม
 // แมวพิกเซลเลื่อนช่วงคึก/ง่วงของวันไป 2 ชม. (ตื่นเช้า: คึกตอนตี 3–7 ง่วงตั้งแต่ 1 ทุ่ม · นอนดึก: คึกถึง 5 ทุ่ม ง่วงถึง 7 โมง) · โอกาส (ตื่นเช้า, นอนดึก) ตามนิสัย ค่าของเกม
 const PCT={0:[.4,.15],4:[.1,.45],8:[.15,.4],9:[.35,.15]},PCTN=['ตื่นเช้า','ตามเวลาปกติ','นอนดึก'],PCTS=['คึกตอนเช้ามืด ง่วงเร็วตั้งแต่หัวค่ำ','คึกตอนเช้ากับตอนเย็น งีบตอนเที่ยง','ตื่นสาย คึกยาวถึงสี่ห้าทุ่ม'];
-function pchrono(p){const[e,l]=PCT[p.trait]||[.25,.25];let x=7;for(const c of String(p.rv||'')+'|'+p.trait)x=(x*31+c.charCodeAt(0))>>>0;const r=(x%1000)/1000;return r<e?-1:r<e+l?1:0}
+function pchrono(p){const[e,l]=PCT[p.trait]||[.25,.25];const r=(strHash(String(p.rv||'')+'|'+p.trait,7)%1000)/1000;return r<e?-1:r<e+l?1:0}
 function petMount(){nsSync();const c=document.getElementById('petcv');if(!c||!window.PixelCat)return;ptr(M.pet);const ct=pchrono(M.pet),h=(new Date().getHours()-2*ct+24)%24;PixelCat.mount(c,{coat:M.pet.coat,acc:M.pet.acc,dust:onsDustN(onsDirt()),label:M.pet.name,place:plState().at,fam:plVisit(),sleepy:h>=22||h<5,chrono:ct,stage:pstage(M.pet.bond||0),trait:ptr(M.pet)&&M.pet.trait,onTip:ptip,onSpot:id=>spotGo(id),line:k=>pline(M.pet,k,false),bubble:c.parentElement.querySelector('.scb')});if(pAway){PixelCat.greet(pAway);pAway=0}spotDeco();carryTip()}
