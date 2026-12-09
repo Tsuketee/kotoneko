@@ -68,6 +68,36 @@ test('สัตว์เลี้ยง: บทพูดตามช่วงเ
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ภารกิจรายวัน 5 อย่าง (เจ้าของอนุมัติ 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC): ประจำ 3 + พิเศษ 2 หมุนเวียนตามวันที่จาก 6 แบบ
+test('ภารกิจรายวัน: 5 อย่าง ประจำ 3 + พิเศษ 2 เปลี่ยนตามวัน (ทุกเครื่องได้ชุดเดียวกัน) · แต่ละแบบนับจากการทำจริง · พิเศษได้ 10 Energy + 3 โคบัง · ครบ 5 อย่าง +10 โคบัง', async (b, base) => {
+  const p = await fresh(b, base);
+  const day = d => p.evaluate(d => { M.pet.d = null; pens(); return M.pet.d.sp; }, d);
+  const sets = [];
+  for (let i = 0; i < 7; i++) { await p.evaluate(i => { const t = new Date('2026-12-07T10:00:00'); t.setDate(t.getDate() + i); window.__D = t; }, i);
+    sets.push(await p.evaluate(() => { const t = window.__D; return pspPick(dstr(t)); })); }
+  assert(sets.every(s => s.length === 2 && s[0] !== s[1]), 'พิเศษ 2 อย่างไม่ซ้ำกัน ' + JSON.stringify(sets));
+  assert(new Set(sets.map(s => s.join())).size >= 4, 'ชุดเปลี่ยนตามวัน ' + JSON.stringify(sets));
+  assert.deepStrictEqual(await p.evaluate(() => pspPick('2026-12-09')), await p.evaluate(() => pspPick('2026-12-09')), 'วันเดียวกันได้ชุดเดียวกัน');
+  assert(sets.flat().every(id => ['write', 'gram', 'combo', 'miss', 'place', 'care'].includes(id)));
+  await day();
+  await p.evaluate(() => goTab('home'));
+  assert.strictEqual(await p.locator('.hmis .pzm').count(), 5, 'หน้าแรกมีภารกิจ 5 แถว');
+  assert.match(await p.locator('.hmis').innerText(), /พิเศษวันนี้[\s\S]*ครบ 5 อย่างได้อีก \+10/);
+  // แต่ละแบบนับจากการทำจริง
+  const run = async (sp, fn) => p.evaluate(([sp, fn]) => { M.pet.d = null; pens(); M.pet.d.sp = sp; saveM(); eval(fn); return sp.map(id => !!M.pet.d.done[id]); }, [sp, fn]);
+  assert.deepStrictEqual(await run(['write', 'gram'], `tab='learn';nv('k');mode='write';render();for(let i=0;i<3;i++){st=[[[[1,1],[9,9]]]];document.querySelector('[data-testid="write-next"]').click()}gi=0;gstart();gfinish();`), [true, true], 'เขียน 3 ตัว (ต้องวาดจริง) · ไวยากรณ์จบ 1 ชุด');
+  assert.strictEqual(await p.evaluate(() => { M.pet.d = null; pens(); M.pet.d.sp = ['write', 'gram']; tab = 'learn'; nv('k'); mode = 'write'; render(); for (let i = 0; i < 3; i++) { st = []; document.querySelector('[data-testid="write-next"]').click(); } return M.pet.d.write || 0; }), 0, 'กดตัวต่อไปโดยไม่ได้เขียนไม่นับ');
+  assert.deepStrictEqual(await run(['combo', 'miss'], `tab='learn';nv('k');for(let i=0;i<9;i++){cur=K[i];rec(true)}cur=K[9];rec(false);for(let i=0;i<9;i++){cur=K[i];rec(true)}const c1=!!M.pet.d.done.combo;cur=K[20];rec(true);cat='ผิดบ่อย';for(let i=0;i<5;i++){cur=K[i];rec(true)}window.__c1=c1;`), [true, true], 'ถูกติดกัน 10 ข้อ (ผิดแล้วเริ่มนับใหม่) · ทบทวนคำที่เคยผิด 5 ข้อ');
+  assert.strictEqual(await p.evaluate(() => window.__c1), false, 'ถูก 9 ข้อแล้วผิด ยังไม่ครบ');
+  assert.deepStrictEqual(await run(['place', 'care'], `plSave({...plState(),at:'garden'});tab='learn';nv('w');const pc=placeCats();K.filter(x=>pc.includes(x.c)).slice(0,5).forEach(x=>{cur=x;rec(true)});M.pet.food={milk:1};M.pet.hg=80;pfood('milk');`), [true, true], 'ตอบถูกคำหมวดของที่ที่แมวอยู่ 5 ข้อ · ให้อาหาร 1 ครั้ง');
+  // รางวัล: พิเศษ +10 Energy +3 โคบัง · ครบ 5 อย่าง +10 โคบัง
+  const r = await p.evaluate(() => { M.pet.d = null; pens(); const d = M.pet.d; d.sp = ['care', 'gram']; ['rev', 'neu', 'dlg', 'care', 'gram'].forEach(id => { d.done[id] = 1; }); M.pet.energy = 0; M.kbl = []; saveM();
+    const kb = () => kbBal(); pclaim('care'); const a = [M.pet.energy, kb()]; ['rev', 'neu', 'dlg'].forEach(pclaim); const b = [M.pet.energy, kb()]; pclaim('gram'); return [a, b, [M.pet.energy, kb()], M.kbl.map(x => x[3])]; });
+  assert.deepStrictEqual(r.slice(0, 3), [[10, 3], [80, 18], [90, 31]], 'พิเศษ 10E+3 · ประจำ 20/20/30E+5 · ครบ 5 อย่าง +10');
+  assert(r[3].includes('ภารกิจครบ 5 อย่าง'), r[3].join());
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ภารกิจรายวัน: ทำครบแล้วกด "รับ" ถึงได้ Energy · ป้ายบนแท็บหน้าแรก · หลอด Energy · วันเก่าที่ได้ Energy ไปแล้วไม่รับซ้ำ', async (b, base) => {
   const p = await fresh(b, base);
   // ทำภารกิจทบทวนครบ: ยังไม่ได้ Energy แต่ขึ้นปุ่มรับ และป้าย 1 บนแท็บหน้าแรก

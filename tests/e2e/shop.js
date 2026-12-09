@@ -16,17 +16,21 @@ test('ร้านโคบัง: ได้โคบังจากผลกา
   assert(log.includes('จำได้แม่นเพิ่ม 31 ข้อ') && log.includes('+62') && log.includes('เรียนติดกัน 7 วัน') && log.includes('+30'), log);
   await p.reload(); await shop(p);
   assert.strictEqual(await koban(p), 92, 'เปิดแอปใหม่ต้องไม่ได้ซ้ำ');
-  // รับภารกิจ: +5 ต่อภารกิจ และครบ 3 อย่างได้อีก +5 · Energy ได้ตามเดิม
+  // รับภารกิจ: +5 ต่อภารกิจประจำ · พิเศษ +3 · ครบ 5 อย่างได้อีก +10 (แทนครบ 3 อย่าง +5 · เจ้าของอนุมัติ 2026-12-09) · Energy ได้ตามเดิม
   await p.getByTestId('nav-home').click();
   for (const id of ['rev', 'neu', 'dlg']) await p.getByTestId('mission-claim-' + id).click();
   await shop(p);
-  assert.strictEqual(await koban(p), 92 + 15 + 5);
+  assert.strictEqual(await koban(p), 92 + 15, 'ครบแค่ 3 อย่างยังไม่ได้โบนัส');
+  await p.evaluate(() => { const d = M.pet.d; d.sp.forEach(id => { d.done[id] = 1; }); saveM(); goTab('home'); });
+  for (const id of await p.evaluate(() => M.pet.d.sp)) await p.getByTestId('mission-claim-' + id).click();
+  await shop(p);
+  assert.strictEqual(await koban(p), 92 + 15 + 6 + 10);
   await p.getByTestId('shop-log-toggle').click();
   log = await p.getByTestId('shop-log').innerText();
-  assert(log.includes('รับภารกิจ') && log.includes('ภารกิจครบ 3 อย่าง'), log);
-  assert.strictEqual((await kmeta(p)).pet.energy, 70, 'Energy จากภารกิจยังได้เหมือนเดิม');
+  assert(log.includes('รับภารกิจ') && log.includes('ภารกิจครบ 5 อย่าง'), log);
+  assert.strictEqual((await kmeta(p)).pet.energy, 90, 'Energy จากภารกิจ 70 + พิเศษ 20');
   // ลืมไป 1 ข้อแล้วจำได้ใหม่: จุดสูงสุดเดิมคือ 31 จึงไม่ได้เพิ่ม · จำได้แม่นข้อใหม่จริง (32) ถึงได้ +2
-  for (const [n, want] of [[30, 112], [31, 112], [32, 114]]) {
+  for (const [n, want] of [[30, 123], [31, 123], [32, 125]]) {
     await p.evaluate(k => localStorage.setItem('kn5', JSON.stringify(k)), mastered(n));
     await p.reload(); await shop(p);
     assert.strictEqual(await koban(p), want, 'จำได้แม่น ' + n + ' ข้อ');
