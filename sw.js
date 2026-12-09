@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v222';
+const VERSION = 'v223';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
