@@ -76,9 +76,9 @@ const kbMastTop=()=>Math.max(kbMastAll(),kbMastPaid(),...kbL().map(r=>+(/^mast:[
 function kbMast(quiet){const n=kbMastAll(),was=kbMastPaid();return n>was?kbAdd('mast:all:'+n,(n-was)*KB.mast,'จำได้แม่นเพิ่ม '+(n-was)+' ข้อ',quiet):0}
 // รับภารกิจ: คืนจำนวนโคบังที่ได้ ให้ข้อความเด้งตอนกดรับรวมไว้ในข้อความเดียว
 function kbClaim(id){const d=M.pet.d;return kbAdd('m:'+d.date+':'+id,KB.claim,'รับภารกิจ',1)+(PM.every(m=>d.cl[m.id])?kbAdd('m3:'+d.date,KB.all3,'ภารกิจครบ 3 อย่าง',1):0)}
-// สตรีค: คีย์ตามวันแรกของรอบ จึงได้ครั้งเดียวต่อรอบ · ขาดแล้วเริ่มรอบใหม่ถึง 7/30 วันก็ได้อีก
+// สตรีค: +30 ทุก 7 วัน และ +100 ทุก 30 วันตลอดรอบ (เจ้าของอนุมัติ 2026-12-08 E7) · คีย์ = วันแรกของรอบ + ครั้งที่ (ครั้งแรกคีย์เดิม s7:<วัน>) · ให้เฉพาะครั้งล่าสุด ไม่จ่ายย้อนหลังรวดเดียว
 function kbStreak(){const n=streak();if(n<7)return;const d=new Date();if((M.days[dstr(d)]||0)<M.goal)d.setDate(d.getDate()-1);d.setDate(d.getDate()-(n-1));const k=dstr(d);
- kbAdd('s7:'+k,KB.s7,'เรียนติดกัน 7 วัน');if(n>=30)kbAdd('s30:'+k,KB.s30,'เรียนติดกัน 30 วัน')}
+ const at=(t,per,amt)=>{const i=Math.floor(n/per);if(i>=1)kbAdd(t+':'+k+(i>1?':'+i:''),amt,'เรียนติดกัน '+i*per+' วัน')};at('s7',7,KB.s7);at('s30',30,KB.s30)}
 // สมุดยาวเกิน KB.keep รายการ: รวมรายการเก่ากว่า KB.days วันเป็น "ยอดยกมา" · เก็บคีย์ที่ยังต้องใช้ (ของที่มี สตรีค และจุดสูงสุดของจำได้แม่นแต่ละระดับ)
 function kbCompact(){const L=kbL();if(L.length<=KB.keep)return;const cut=Date.now()-KB.days*864e5,top={};
  L.forEach(r=>{const m=/^mast:([^:]+):(\d+)$/.exec(r[0]);if(m&&(!top[m[1]]||+m[2]>top[m[1]][1]))top[m[1]]=[r[0],+m[2]]});
