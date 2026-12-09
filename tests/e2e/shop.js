@@ -301,6 +301,25 @@ test('ร้านโคบัง: เปิดระดับ N4 คะนะ�
   assert.strictEqual(await koban(q), 932, 'ผู้ใช้ที่ได้คะนะซ้ำไปแล้วไม่ถูกหักคืน และยังไม่ได้เพิ่มจนกว่าจะจำได้แม่นเกินยอดที่ได้ไป');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
+test('ร้านโคบัง: สตรีคยาวได้ +30 ทุก 7 วัน และ +100 ทุก 30 วันตลอดรอบ (เจ้าของอนุมัติ 2026-12-08 E7) · ไม่จ่ายย้อนหลังรวดเดียว', async (b, base) => {
+  const p = await open(b, base, { streak: 13, clock: T0 });
+  await shop(p);
+  assert.strictEqual(await koban(p), 30, 'สตรีค 13 วัน ได้รอบ 7 วันครั้งเดียว');
+  const want = { 14: 60, 20: 60, 21: 90, 28: 120, 30: 220, 35: 250, 56: 340, 60: 440 };
+  for (let d = 14; d <= 60; d++) {
+    await p.clock.fastForward(864e5);
+    await p.evaluate(() => { M.days[dstr(new Date())] = M.goal; saveM(); });
+    await p.reload();
+    if (want[d] != null) { await shop(p); assert.strictEqual(await koban(p), want[d], 'วันที่ ' + d); }
+  }
+  await p.getByTestId('shop-log-toggle').click();
+  const log = await p.getByTestId('shop-log').innerText();
+  assert(log.includes('เรียนติดกัน 14 วัน') && log.includes('เรียนติดกัน 60 วัน'), log);
+  const q = await open(b, base, { streak: 63 });
+  await shop(q);
+  assert.strictEqual(await koban(q), 130, 'ผู้ใช้เดิมสตรีค 63 วัน ได้แค่รอบล่าสุด (63 = 7×9 · 60 = 30×2)');
+  assert.deepStrictEqual([...p.errors, ...q.errors], []);
+});
 test('สมุดโคบัง: ยาวเกิน 300 รายการแล้วย่อ · ยอดคงเหลือ ของที่มี และรายการกันได้ซ้ำยังอยู่', async (b, base) => {
   const old = Date.now() - 200 * 864e5;
   const rows = [['buy:acc:bow', -120, old, 'แลกโบว์'], ['mast:N5:10', 20, old, 'จำได้แม่นเพิ่ม 10 ข้อ'], ['s7:2026-01-01', 30, old, 'เรียนติดกัน 7 วัน']];
