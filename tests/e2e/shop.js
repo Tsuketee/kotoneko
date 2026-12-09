@@ -194,6 +194,17 @@ test('ถุงโชคดี: เหลือชิ้นเดียว ร�
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('อาหาร: ร้านออนไลน์ทุกชนิดลดหิวอย่างน้อย 1 และสนิทอย่างน้อย 0.28 ต่อ Energy แต่คุ้มน้อยกว่าอาหารในแมพที่คุ้มที่สุด (ราคารวมค่าส่ง · เจ้าของอนุมัติ 2026-12-08 E9)', async (b, base) => {
+  const p = await open(b, base);
+  const r = await p.evaluate(() => FOOD.map(f => ({ k: f.k, net: f.src === 'net', h: f.h / (f.me || f.e), b: f.b / (f.me || f.e) })));
+  const net = r.filter(x => x.net), map = r.filter(x => !x.net);
+  for (const f of net) {
+    assert(f.h >= 1 && f.b >= .28, f.k + ' คุ้มน้อยเกินไป ' + JSON.stringify(f));
+    assert(f.h < Math.max(...map.map(x => x.h)), f.k + ' ลดหิวคุ้มกว่าอาหารในแมพ');
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('อาหาร: สั่งด้วย Energy จ่ายตอนสั่ง เข้าตู้กับข้าวตอนเปิดกล่อง · หน้าต่างให้อาหารมีรูปอาหาร · ป้อนแล้วสนิทเพิ่ม หิวลด ของในตู้ลด Energy ไม่ลด · อิ่มแล้วไม่กิน · หิวเพิ่มชั่วโมงละ 4', async (b, base) => {
   const T = new Date('2026-11-23T10:00:00').getTime();
   const p = await open(b, base, { clock: T, pet: { energy: 100, bond: 0, hg: 44, ht: T } });
