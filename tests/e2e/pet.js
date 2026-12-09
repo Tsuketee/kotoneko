@@ -1,5 +1,5 @@
 // e2e: สัตว์เลี้ยง บทพูด ภารกิจรายวัน · แมวพิกเซลอยู่ cat.js cat-room.js · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, tplRe, test, fresh } = require('./harness');
+const { assert, tplRe, test, fresh, newPage, SEED, snap } = require('./harness');
 
 test('สัตว์เลี้ยง: บทพูดตามช่วงเวลาและฤดูคงที่ในชั่วโมงเดียว, เหตุการณ์ต่างๆ, ข้อความเด้งต่อคิว', async (b, base) => {
   const p = await fresh(b, base);
@@ -95,6 +95,51 @@ test('ภารกิจรายวัน: 5 อย่าง ประจำ 3 
     const kb = () => kbBal(); pclaim('care'); const a = [M.pet.energy, kb()]; ['rev', 'neu', 'dlg'].forEach(pclaim); const b = [M.pet.energy, kb()]; pclaim('gram'); return [a, b, [M.pet.energy, kb()], M.kbl.map(x => x[3])]; });
   assert.deepStrictEqual(r.slice(0, 3), [[10, 3], [80, 18], [90, 31]], 'พิเศษ 10E+3 · ประจำ 20/20/30E+5 · ครบ 5 อย่าง +10');
   assert(r[3].includes('ภารกิจครบ 5 อย่าง'), r[3].join());
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ภารกิจรายสัปดาห์ (เจ้าของอนุมัติ 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC)
+test('ภารกิจรายสัปดาห์: แท็บ วันนี้ | สัปดาห์นี้ · 4 อย่าง รีเซ็ตวันจันทร์ · ถึงเป้า 5 วัน +30 Energy +40 · แม่นใหม่ 20 ข้อ +30 · บทสนทนา 5 บท +15 · พิเศษ 6 อย่าง +15 · ครบ 4 อย่างได้ถุงของขวัญ +20 โคบังและตราประจำสัปดาห์', async (b, base) => {
+  const DAY = 864e5, WED = new Date('2026-12-09T10:00:00').getTime();
+  const p = await newPage(b, { clock: WED });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify({ ...s, kbl: [] })); }, SEED);
+  await p.goto(base); await p.getByTestId('home-goal').waitFor();
+  const week = async () => { await p.evaluate(() => goTab('home')); await p.getByTestId('home-tab-week').click(); };
+  const prog = id => p.getByTestId('week-' + id).locator('.pmc').innerText();
+  await week();
+  assert.strictEqual(await p.getByTestId('home-tab-week').getAttribute('aria-selected'), 'true');
+  assert.strictEqual(await p.locator('.hmis [data-testid^="week-"]:not([data-testid^="week-claim"])').count(), 5, '4 ภารกิจ + ถุงของขวัญ');
+  assert.match(await p.locator('.hmis').innerText(), /รีเซ็ตทุกวันจันทร์ · เหลือ 5 วัน/);
+  // ถึงเป้ารายวัน: นับเฉพาะวันในสัปดาห์นี้ (จันทร์ 7 ธ.ค. เป็นต้นไป) · วันอาทิตย์ก่อนหน้าไม่นับ
+  await p.evaluate(() => { for (const d of ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']) M.days[d] = M.goal; saveM(); });
+  await week(); assert.strictEqual(await prog('goal5'), '3 / 5');
+  // แม่นใหม่: นับจากตอนเริ่มสัปดาห์ (ผู้ใช้เดิมที่จำได้แม่นอยู่แล้วไม่ได้นับ)
+  await p.evaluate(() => { const o = {}; for (let i = 0; i < 20; i++) o['k' + i] = { b: 4, d: 1 }; localStorage.setItem('kn5', JSON.stringify(o)); });
+  await week(); assert.strictEqual(await prog('mast20'), '20 / 20');
+  await p.evaluate(() => { for (let i = 0; i < 5; i++) pdd(i); });
+  await week(); assert.strictEqual(await prog('dlg5'), '5 / 5');
+  // พิเศษ: นับตอนทำครบ (3 วัน วันละ 2 อย่าง)
+  for (let i = 0; i < 3; i++) { if (i) await p.clock.fastForward(DAY); await p.evaluate(() => { pens(); M.pet.d.sp.forEach(id => ptrack(id, 99)); }); }
+  await week(); assert.strictEqual(await prog('sp6'), '6 / 6');
+  await p.evaluate(() => { M.days['2026-12-10'] = M.goal; M.days['2026-12-11'] = M.goal; saveM(); });
+  await week(); assert.strictEqual(await prog('goal5'), '5 / 5');
+  assert.strictEqual(await p.evaluate(() => punclaimed()), 4 + 2, 'ป้ายบนแท็บนับภารกิจรายสัปดาห์ที่รอรับ (4) รวมกับพิเศษวันนี้ (2)');
+  await snap(p, 'week');
+  const e0 = await p.evaluate(() => M.pet.energy);
+  for (const id of ['goal5', 'mast20', 'dlg5', 'sp6']) { await p.getByTestId('week-claim-' + id).click(); if (id !== 'sp6') await week(); }
+  const r = await p.evaluate(() => [M.pet.energy, M.kbl.filter(x => /^w[ag]?:/.test(x[0])).map(x => [x[1], x[3]]), (M.wkst || []).length]);
+  assert.strictEqual(r[0] - e0, 30, 'ถึงเป้า 5 วัน +30 Energy');
+  assert.deepStrictEqual(r[1], [[40, 'ภารกิจรายสัปดาห์: ถึงเป้ารายวัน 5 วัน'], [30, 'ภารกิจรายสัปดาห์: จำได้แม่นข้อใหม่ 20 ข้อ'], [15, 'ภารกิจรายสัปดาห์: อ่านบทสนทนา 5 บท'], [15, 'ภารกิจรายสัปดาห์: ทำภารกิจพิเศษ 6 อย่าง'], [20, 'ถุงของขวัญรายสัปดาห์']]);
+  assert.strictEqual(r[2], 1, 'ได้ตราประจำสัปดาห์');
+  await week(); assert.match(await p.getByTestId('week-gift').innerText(), /ได้แล้ว[\s\S]*ตราประจำสัปดาห์ 1 ดวง/);
+  await p.evaluate(() => { pclaim('x'); }); // ไม่มีภารกิจนี้ ไม่พัง
+  // จันทร์ถัดไป: เริ่มใหม่ ตราที่ได้ยังอยู่
+  await p.clock.fastForward(3 * DAY);
+  await week();
+  assert.strictEqual(await prog('dlg5'), '0 / 5'); assert.strictEqual(await prog('mast20'), '0 / 20');
+  assert.strictEqual(await p.getByTestId('week-claim-dlg5').count(), 0);
+  assert.match(await p.locator('.hmis').innerText(), /เหลือ 7 วัน/);
+  assert.strictEqual(await p.evaluate(() => (M.wkst || []).length), 1);
   assert.deepStrictEqual(p.errors, []);
 });
 
