@@ -2,7 +2,7 @@
 // Energy (จากภารกิจรายวัน) ซื้ออาหารเข้าตู้กับข้าว M.pet.food = {ชนิด: จำนวน} · ป้อนจากหน้าต่างให้อาหารที่หน้าแรก: ความสนิทเพิ่ม ความหิวลด
 // สมุดโคบัง M.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · ยอดคงเหลือและของที่มี (คีย์ buy:/bag:<รหัส>) คำนวณจากสมุด · คีย์ซ้ำไม่บันทึก จึงไม่มีทางได้ซ้ำ
 // กติกา: FEATURE_MAP.md ข้อ 15 และ docs/PET_PIXEL.md หัวข้อ "กติกาการออกแบบที่ test ตรวจไม่ได้"
-const KB={mast:2,claim:5,all3:5,s7:30,s30:100,bag:150,keep:300,days:40};
+const KB={mast:2,claim:5,sp:3,all:10,s7:30,s30:100,bag:150,keep:300,days:40};
 // t = ชนิด (coat ลายขน · acc เครื่องประดับ · room ของแต่งห้อง · toy ของเล่นวางในห้อง) · p = ราคาโคบัง · goal = ได้เมื่อจำได้แม่นครบ (ซื้อไม่ได้) · r = หายาก · soon = ยังไม่ได้วาดในฉาก ซื้อไม่ได้
 const KBI=[
  {id:'coat:orange',t:'coat',k:'orange',p:200},{id:'coat:silver',t:'coat',k:'silver',p:200},{id:'coat:white',t:'coat',k:'white',p:200},
@@ -75,7 +75,7 @@ const kbMastPaid=()=>{const old=new Set(kbL().map(r=>(/^mast:([^:]+):\d+$/.exec(
 const kbMastTop=()=>Math.max(kbMastAll(),kbMastPaid(),...kbL().map(r=>+(/^mast:[^:]+:(\d+)$/.exec(r[0])||[0,0])[1]));
 function kbMast(quiet){const n=kbMastAll(),was=kbMastPaid();return n>was?kbAdd('mast:all:'+n,(n-was)*KB.mast,'จำได้แม่นเพิ่ม '+(n-was)+' ข้อ',quiet):0}
 // รับภารกิจ: คืนจำนวนโคบังที่ได้ ให้ข้อความเด้งตอนกดรับรวมไว้ในข้อความเดียว
-function kbClaim(id){const d=M.pet.d;return kbAdd('m:'+d.date+':'+id,KB.claim,'รับภารกิจ',1)+(PM.every(m=>d.cl[m.id])?kbAdd('m3:'+d.date,KB.all3,'ภารกิจครบ 3 อย่าง',1):0)}
+function kbClaim(id){const d=M.pet.d,sp=!PM.some(m=>m.id===id);return kbAdd('m:'+d.date+':'+id,sp?KB.sp:KB.claim,sp?'รับภารกิจพิเศษ':'รับภารกิจ',1)+(pall().every(m=>d.cl[m.id])?kbAdd('m5:'+d.date,KB.all,'ภารกิจครบ 5 อย่าง',1):0)}
 // สตรีค: +30 ทุก 7 วัน และ +100 ทุก 30 วันตลอดรอบ (เจ้าของอนุมัติ 2026-12-08 E7) · คีย์ = วันแรกของรอบ + ครั้งที่ (ครั้งแรกคีย์เดิม s7:<วัน>) · ให้เฉพาะครั้งล่าสุด ไม่จ่ายย้อนหลังรวดเดียว
 function kbStreak(){const n=streak();if(n<7)return;const d=new Date();if((M.days[dstr(d)]||0)<M.goal)d.setDate(d.getDate()-1);d.setDate(d.getDate()-(n-1));const k=dstr(d);
  const at=(t,per,amt)=>{const i=Math.floor(n/per);if(i>=1)kbAdd(t+':'+k+(i>1?':'+i:''),amt,'เรียนติดกัน '+i*per+' วัน')};at('s7',7,KB.s7);at('s30',30,KB.s30)}
@@ -105,4 +105,4 @@ const foodBond=(f,key)=>Math.round(f.b*(key.includes('~')?.8:1))+(key.includes('
 function pfood(k){const p=M.pet,base=k.replace(/[~^]+$/,''),f=FOOD.find(x=>x.k===base);if(!f)return false;p.food=p.food||{};const h=phg(p);
  if(!(p.food[k]>0)){pcue('beg');toast(IC.rice+' '+pline(p,'hungry',false));return false}
  if(h<10){toast(IC.rice+' '+p.name+'อิ่มแล้ว ไว้มื้อหน้านะ');return false}
- const bb=foodBond(f,k);p.food[k]--;p.hg=Math.max(0,h-f.h);p.ht=Date.now();pbond(bb);pcue('eat',2600);toast(IC.rice+' '+f.n+(k.includes('^')?' (อุ่นแล้ว)':'')+(k.includes('~')?' (ลดราคา)':'')+' · สนิท +'+bb+' · '+pline(p,'feed',false));saveM();render();return true}
+ const bb=foodBond(f,k);p.food[k]--;p.hg=Math.max(0,h-f.h);p.ht=Date.now();pbond(bb);pcue('eat',2600);toast(IC.rice+' '+f.n+(k.includes('^')?' (อุ่นแล้ว)':'')+(k.includes('~')?' (ลดราคา)':'')+' · สนิท +'+bb+' · '+pline(p,'feed',false));ptrack('care');saveM();render();return true}

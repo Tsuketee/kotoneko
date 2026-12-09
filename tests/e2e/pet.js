@@ -71,7 +71,7 @@ test('สัตว์เลี้ยง: บทพูดตามช่วงเ
 // ภารกิจรายวัน 5 อย่าง (เจ้าของอนุมัติ 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC): ประจำ 3 + พิเศษ 2 หมุนเวียนตามวันที่จาก 6 แบบ
 test('ภารกิจรายวัน: 5 อย่าง ประจำ 3 + พิเศษ 2 เปลี่ยนตามวัน (ทุกเครื่องได้ชุดเดียวกัน) · แต่ละแบบนับจากการทำจริง · พิเศษได้ 10 Energy + 3 โคบัง · ครบ 5 อย่าง +10 โคบัง', async (b, base) => {
   const p = await fresh(b, base);
-  const day = d => p.evaluate(d => { M.pet.d = null; pens(); return M.pet.d.sp; }, d);
+  const day = () => p.evaluate(() => { M.pet.d = null; pens(); return M.pet.d.sp; });
   const sets = [];
   for (let i = 0; i < 7; i++) { await p.evaluate(i => { const t = new Date('2026-12-07T10:00:00'); t.setDate(t.getDate() + i); window.__D = t; }, i);
     sets.push(await p.evaluate(() => { const t = window.__D; return pspPick(dstr(t)); })); }

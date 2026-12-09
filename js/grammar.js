@@ -10,11 +10,11 @@ const gblank=s=>rb(s).replace('___','<span class="gb">＿＿＿</span>');
 function gOpen(i){gi=i;gq=null;view='gl';render();window.scrollTo(0,0)}
 function gBack(){gq=null;nv('g')}
 function gstart(){gq=G[gi].qs.map(q=>({q:q.q,why:q.why,opts:sh(q.opts.map((t,i)=>({t,ok:i===0})))}));gqi=0;gans=null;gscore=0;render();window.scrollTo(0,0)}
-function gpick(i){if(gans!==null)return;gans=i;const ok=gq[gqi].opts[i].ok;if(ok)gscore++;tick();if(ok)ptrack('rev');gcmf=pcomfort('',ok);render()}
+function gpick(i){if(gans!==null)return;gans=i;const ok=gq[gqi].opts[i].ok;if(ok)gscore++;tick();pcombo(ok);if(ok)ptrack('rev');gcmf=pcomfort('',ok);render()}
 function gnext(){gqi++;gans=null;if(gqi>=gq.length)gfinish();render();window.scrollTo(0,0)}
 function gfinish(){const g=G[gi],pass=gscore>=gpass(gq.length),nw=!GS[g.id];
  const s=srsNext(GS[g.id],pass);if(!pass)s.d=Date.now(); // บทที่ไม่ผ่านถือว่าถึงกำหนดทบทวนทันที ลองใหม่แล้วผ่านต้องนับ
- s.best=Math.max(gscore,(GS[g.id]&&GS[g.id].best)||0);GS[g.id]=s;gsave();if(nw)ptrack('neu')}
+ s.best=Math.max(gscore,(GS[g.id]&&GS[g.id].best)||0);GS[g.id]=s;gsave();if(nw)ptrack('neu');ptrack('gram')}
 function ghead(g){return `<div class="gp">${g.s}</div>`}
 function renderGrammar(){const st=gstat(),n=Date.now();
  const rows=G.map((g,i)=>{const r=GS[g.id],tag=!r?'ยังไม่ได้เรียน':r.d<=n?'ถึงเวลาทบทวน':r.b>=MASTERY?'จำได้แม่น':'กำลังเรียน';
