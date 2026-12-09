@@ -16,7 +16,7 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert(!(await p.locator('#app').innerText()).includes('สวัสดีค่ะ'), 'ไม่มีคำทักทาย');
     assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '8');
     assert.strictEqual(await p.getByTestId('home-koban').innerText(), '210');
-    const [wal, scn, nav] = [await p.locator('.walb').boundingBox(), await p.locator('.scn.px').boundingBox(), await p.locator('#nav').boundingBox()];
+    const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator('.scn.px').boundingBox()];
     assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
     assert.strictEqual(await p.locator('.ebar').count(), 0, 'ไม่มีหลอด Energy');
     assert.strictEqual((await p.getByTestId('pet-feed').innerText()).replace(/\s+/g, ''), 'ให้อาหาร', 'ปุ่มให้อาหารไม่บอกจำนวนในตู้');
@@ -32,7 +32,7 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert.match(await p.locator('.scn .sctip').innerText(), /แตะชั้นวางหรือตู้แช่/, 'แตะ ? แล้วคำแนะนำขึ้นในฉาก');
     await p.locator('.walb.e .walp').click();
     assert.match(await p.locator('.walpop').innerText(), /Energy[\s\S]*ภารกิจ/);
-    await p.mouse.click(5, vp.height / 2); assert.strictEqual(await p.locator('.walpop').count(), 0, 'แตะที่อื่นแล้วปิด');
+    await p.mouse.click(5, vp.height / 2); assert.strictEqual(await p.locator('.walpop').count(), 0, name + ': แตะที่อื่นแล้วปิด');
     await p.locator('.walb.k .walp').click();
     assert.match(await p.locator('.walpop').innerText(), /โคบัง[\s\S]*ร้าน/);
     await p.locator('.walpop button').click();

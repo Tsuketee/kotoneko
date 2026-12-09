@@ -67,28 +67,29 @@ function plSay(say, generic) {
 // กรอบแตะอยู่ที่ SPOTS ใน js/pixelcat.js · ปุ่ม ? ป้ายชื่อขึ้น 4 วินาที (ซ่อนกล่องคำพูดแมวระหว่างนั้น) · มาที่นั้นครั้งแรกป้ายขึ้นเองครั้งเดียว (M.tips[ที่])
 const SPOT_UI = {}; let spotT = 0;
 function spotGo(id) { const u = SPOT_UI[plState().at]; if (u && u.lab[id]) u.go(id); }
-function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab').forEach(x => x.remove()); scn.classList.add('sclabs');
+// ข้อความสั้นลอยในฉาก 4 วินาที (คำแนะนำของฉากตอนแตะ ? · ข้อความของที่ที่แตะ) · ไม่มีบรรทัดค้างใต้ฉาก (หน้าแรกพอดีจอ)
+function scnTip(text, tid) { const scn = document.querySelector('.scn.px'); if (!scn) return; scn.querySelectorAll('.sctip').forEach(x => x.remove());
+  const t = document.createElement('p'); t.className = 'sctip'; t.textContent = text; if (tid) t.dataset.testid = tid; scn.appendChild(t);
+  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.add('sclabs');
+  scnTip(u.tip);
   for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = y / .9 + '%'; b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
-  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
 function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.querySelector(`.scn.px[data-place="${at}"]`); if (!u || !scn || scn.querySelector('.scq')) return;
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
-  scn.insertAdjacentHTML('afterend', `<p class="sctip">${u.tip}</p>`);
   M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }
-// วิธียกแมว: บรรทัดใต้ฉาก (ใต้คำแนะนำของฉาก ถ้ามี) จนกว่าจะยกครั้งแรก · ยกแล้ว ptip('carry') ลบออกและจำไว้ใน M.pet.tip.carry
+// วิธียกแมว: บรรทัดใต้ฉาก จนกว่าจะยกครั้งแรก · ยกแล้ว ptip('carry') ลบออกและจำไว้ใน M.pet.tip.carry
 function carryTip() { const p = M.pet, scn = document.querySelector('.scn.px'); if (!scn || (p.tip && p.tip.carry) || document.querySelector('[data-testid="carry-hint"]')) return;
-  const nx = scn.nextElementSibling, at = nx && nx.classList.contains('sctip') ? nx : scn; at.insertAdjacentHTML('afterend', '<p class="cthint" data-testid="carry-hint">กดค้างที่ตัวน้องเพื่อยกย้าย</p>'); }
+  scn.insertAdjacentHTML('afterend', '<p class="cthint" data-testid="carry-hint">กดค้างที่ตัวน้องเพื่อยกย้าย</p>'); }
 // px = แมวพิกเซล: ใช้ฉากพิกเซล 160×90 ของสถานที่นั้น (SCENES ใน js/pixelcat.js) แทนภาพ SVG กับอิโมจิ ผืนผ้าใบ #petcv ถูกใส่แมวใน petMount()
 // กระต่าย/หมายังใช้ฉาก SVG กับอิโมจิ
 // กลางวัน/กลางคืนของฉากตามเวลาจริง (ใช้เกณฑ์เดียวกับแมวพิกเซล) สีของฉากอยู่ใน css หัวข้อ "ฉากสถานที่" (.scn[data-tod])
 const plTod = () => window.PixelCat ? PixelCat.tod() : (h => h >= 5 && h < 7 ? 'dawn' : h >= 7 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night')(new Date().getHours());
 function placeHero(say, pet, size, px) {
-  const p = placeOf(plState().at), tk = `<button class="scgo" onclick="placeAsk()" title="เลือกสถานที่">${icx('ticket', 18)}<span>ไปเที่ยว</span></button>`;
-  // ฉากพิกเซล: ตั๋วอยู่แถวชื่อสถานที่ใต้ฉาก เพราะกล่องคำพูดลอยตามแมวไปทั่วฉาก
+  const p = placeOf(plState().at);
   return `<div class="scn${px ? ' px' : ''}" data-place="${p.id}" data-tod="${plTod()}">${px ? '<canvas id="petcv" data-testid="pet-canvas"></canvas>' : `<svg viewBox="0 0 820 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${p.svg}</svg>`}
 <div class="pzb scb ${p.bub === 'r' && !px ? 'r' : ''}">${say}</div>
-${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}
-${px ? '' : tk}</div>
-<div class="st scl${px ? ' px' : ''}"><span><span class="scj">${rb(p.jp)}</span> ${p.n}${p.cats.length ? ' · ทบทวนคำหมวด' + p.note + 'ก่อน' : ' · ' + p.note}</span>${px ? tk : ''}</div>`;
+${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}</div>`;
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
