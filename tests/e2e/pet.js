@@ -83,8 +83,8 @@ test('ภารกิจรายวัน: ทำครบแล้วกด "�
   assert(/\+20 Energy · ทดสอบ/.test(await p.locator('.toast').last().innerText()), 'ข้อความเด้งบอกความรู้สึกของสัตว์เลี้ยง');
   await p.evaluate(() => pclaim('rev')); assert.strictEqual(await p.evaluate(() => M.pet.energy), 20, 'รับซ้ำไม่ได้');
   await p.evaluate(() => pclaim('dlg')); assert.strictEqual(await p.evaluate(() => M.pet.energy), 20, 'ยังไม่ครบรับไม่ได้');
-  // หลอด Energy (ใช้ซื้ออาหารที่ร้านค้า · หลอดเต็มที่ 70 = ราคาอาหารแพงสุด)
-  assert.deepStrictEqual(await p.evaluate(() => [document.querySelector('.ebar').getAttribute('aria-valuenow'), document.querySelector('.ebar').getAttribute('aria-valuemax'), document.querySelector('.pel span').textContent]), ['20', '70', 'ใช้ซื้ออาหารที่ร้านค้า']);
+  // ยอด Energy มุมขวาบน (แทนหลอด Energy · เจ้าของสั่ง 2026-12-09)
+  assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '20');
   // ข้อมูลวันเดิมจากเวอร์ชันก่อน (ไม่มี cl): ภารกิจที่ครบแล้วได้ Energy ไปแล้ว นับว่ารับแล้ว
   assert.deepStrictEqual(await p.evaluate(() => { M.pet.d = { date: dstr(new Date()), rev: 10, neu: 5, dlg: 0, done: { rev: 1, neu: 1 }, r: [] }; pens(); return [M.pet.d.cl, punclaimed()] }), [{ rev: 1, neu: 1 }, 0]);
   assert.deepStrictEqual(p.errors, []);

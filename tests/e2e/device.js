@@ -1,5 +1,45 @@
 // e2e: iPad และ PWA · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, SEED, test, fresh } = require('./harness');
+const { assert, fs, path, ROOT, SEED, test, fresh, newPage, snap } = require('./harness');
+
+// หน้าแรกใหม่ (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC)
+test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แนวนอนไม่ต้องเลื่อน · ไม่มีคำทักทาย · ยอด Energy/โคบังมุมขวาบน แตะ + บอกวิธีได้ · ภารกิจซ้าย แมวขวา · ไม่มีหลอด Energy · ให้อาหารไม่บอกจำนวน · ตั๋วไปเที่ยวในแผงแมวไม่ทับฉาก · คำแนะนำฉากขึ้นเมื่อแตะ ?', async (b, base) => {
+  const seed = { ...SEED, kbl: [['test:seed', 210, 1, 'ทดสอบ']], tips: { konbini: 1, room: 1 }, place: { at: 'konbini', got: ['konbini'] },
+    pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), tip: { carry: 1 }, d: { date: '', rev: 0, neu: 0, dlg: 0, done: {}, cl: {}, r: [] } } };
+  for (const [vp, name] of [[{ width: 820, height: 1180 }, 'port'], [{ width: 1180, height: 820 }, 'land']]) {
+    const p = await newPage(b, { viewport: vp });
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    await p.evaluate(() => { pens(); M.pet.d.rev = M.goal; M.pet.d.done.rev = 1; saveM(); goTab('home'); });
+    const fit = await p.evaluate(() => { const nav = document.getElementById('nav').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('#app > *')].map(e => e.getBoundingClientRect().bottom)) - nav; });
+    assert(fit <= 0, `${name}: เนื้อหาเกินแถบล่าง ${Math.round(fit)} px`);
+    await snap(p, 'home-' + name);
+    assert(!(await p.locator('#app').innerText()).includes('สวัสดีค่ะ'), 'ไม่มีคำทักทาย');
+    assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '8');
+    assert.strictEqual(await p.getByTestId('home-koban').innerText(), '210');
+    const [wal, scn, nav] = [await p.locator('.walb').boundingBox(), await p.locator('.scn.px').boundingBox(), await p.locator('#nav').boundingBox()];
+    assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
+    assert.strictEqual(await p.locator('.ebar').count(), 0, 'ไม่มีหลอด Energy');
+    assert.strictEqual((await p.getByTestId('pet-feed').innerText()).replace(/\s+/g, ''), 'ให้อาหาร', 'ปุ่มให้อาหารไม่บอกจำนวนในตู้');
+    const tix = p.locator('.scgo');
+    assert.strictEqual(await p.locator('.scn .scgo').count(), 0, 'ปุ่มไปเที่ยวไม่ทับฉาก');
+    assert.strictEqual(await p.locator('.hpet .scgo').count(), 1, 'ปุ่มไปเที่ยวอยู่ในแผงแมว');
+    assert.match(await tix.innerText(), /ร้านสะดวกซื้อ[\s\S]*ไปเที่ยว/);
+    const [mis, pet] = [await p.locator('.hmis').boundingBox(), await p.locator('.hpet').boundingBox()];
+    if (name === 'port') assert(mis.x < pet.x && Math.abs(mis.y - pet.y) < 2, 'ภารกิจซ้าย แมวขวา แถวเดียวกัน');
+    else assert(mis.x > pet.x, 'แนวนอน: ภารกิจคอลัมน์ขวา');
+    assert.strictEqual(await p.locator('.sctip').count(), 0, 'คำแนะนำฉากไม่ค้างใต้ฉาก');
+    await p.getByTestId('kbn-hint').click();
+    assert.match(await p.locator('.scn .sctip').innerText(), /แตะชั้นวางหรือตู้แช่/, 'แตะ ? แล้วคำแนะนำขึ้นในฉาก');
+    await p.locator('.walb.e .walp').click();
+    assert.match(await p.locator('.walpop').innerText(), /Energy[\s\S]*ภารกิจ/);
+    await p.mouse.click(5, vp.height / 2); assert.strictEqual(await p.locator('.walpop').count(), 0, 'แตะที่อื่นแล้วปิด');
+    await p.locator('.walb.k .walp').click();
+    assert.match(await p.locator('.walpop').innerText(), /โคบัง[\s\S]*ร้าน/);
+    await p.locator('.walpop button').click();
+    assert.strictEqual(await p.evaluate(() => tab), 'shop', 'ปุ่มในกล่องโคบังไปร้านค้า');
+    assert.deepStrictEqual(p.errors, []);
+  }
+});
 
 test('iPad แนวตั้งและแนวนอน: หน้าหลักไม่มีแถบเลื่อนแนวนอน', async (b, base) => {
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {

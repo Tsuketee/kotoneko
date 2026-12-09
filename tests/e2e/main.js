@@ -10,7 +10,8 @@ test('เปิดแอปครั้งแรก: เข้าหน้าต
   await p.evaluate(() => { document.getElementById('nm').value = 'พ<อ>'; obt(); obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); });
   assert(await p.locator('nav#nav button').count() === 5);
   assert.deepStrictEqual(await p.evaluate(() => [M.me.name, M.pet.name, M.pet.owner, M.pet.lv, M.goal, M.pet.min]), ['พอ', 'มะลิ', undefined, 'N5', 10, undefined], 'คำตอบวันละกี่ข้อเป็นเป้าหมายต่อวันตัวเดียว (M.goal)');
-  assert((await p.locator('.hi').innerText()).includes('สวัสดีค่ะ พอ'), 'ทักทายด้วยชื่อเจ้าของ');
+  await p.evaluate(() => goProf());
+  assert.match(await p.locator('#app').innerText(), /เจ้าของ\s*พอ/, 'บัตรโปรไฟล์แสดงชื่อเจ้าของ (หน้าแรกไม่มีคำทักทายแล้ว · เจ้าของสั่ง 2026-12-09)');
   assert.deepStrictEqual(p.errors, []);
 });
 
@@ -20,7 +21,6 @@ test('เปิดแอปครั้งแรก: ข้ามชื่อเ
   await p.locator('button:text-is("ข้ามไปก่อน")').click();
   await p.evaluate(() => { obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); });
   assert.deepStrictEqual(await p.evaluate(() => [M.me.name, M.pet.name]), ['', 'มะลิ']);
-  assert.strictEqual((await p.locator('.hi').innerText()).trim(), 'สวัสดีค่ะ');
   await p.evaluate(() => goProf());
   await p.locator('.idr .mnl:text-is("ตั้งชื่อของเธอ")').click();
   await p.fill('#pfow', 'พอ'); await p.locator('.cov button:text-is("บันทึก")').click();

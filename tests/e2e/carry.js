@@ -242,14 +242,14 @@ test('หยิบย้ายแมว: หน้าระหว่างถู
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('หยิบย้ายแมว: ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" ขึ้นจนกว่าจะยกครั้งแรก · ยกแล้วหายถาวร · ฉากที่มีของให้แตะก็ขึ้นคู่กับคำแนะนำของฉาก', async (b, base) => {
+test('หยิบย้ายแมว: ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" ขึ้นจนกว่าจะยกครั้งแรก · ยกแล้วหายถาวร · ฉากที่มีของให้แตะก็อยู่ใต้ฉากทันที', async (b, base) => {
   for (const at of ['room', 'shrine']) {
     const p = await open(b, base, { at });
     const h = p.getByTestId('carry-hint'); await h.waitFor({ timeout: 3000 });
     assert.strictEqual(await h.innerText(), 'กดค้างที่ตัวน้องเพื่อยกย้าย');
     const [cb, hb] = [await p.locator('#petcv').boundingBox(), await h.boundingBox()];
     assert(hb.y >= cb.y + cb.height - 1, at + ': ข้อความอยู่ใต้ฉาก');
-    if (at === 'shrine') assert(await p.evaluate(() => { const t = document.querySelector('.sctip'); return !!t && t.nextElementSibling === document.querySelector('[data-testid="carry-hint"]'); }), 'ศาลเจ้า: วิธียกแมวอยู่ใต้คำแนะนำของฉาก');
+    if (at === 'shrine') assert(await p.evaluate(() => document.querySelector('.scn.px').nextElementSibling === document.querySelector('[data-testid="carry-hint"]')), 'ศาลเจ้า: วิธียกแมวอยู่ใต้ฉากทันที (คำแนะนำของฉากย้ายไปปุ่ม ?)');
     else { await snap(p, 'carry-hint');
       const a = await canvasAt(p); await seat(p, 52);
       await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();

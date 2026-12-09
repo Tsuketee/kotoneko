@@ -100,7 +100,7 @@ test('เสียง: หน้าเรียนเพลงเบาลง ·
 });
 
 test('เสียง: ชวนเปิดเพลงในหน้าแรกครั้งเดียว (เจ้าของเลือก 2026-12-08) · "เปิดเพลง" เล่นทันที · "ไม่เป็นไร" บอกที่เปิดทีหลัง · กดแล้วไม่ขึ้นอีก · เปิดเพลงไว้แล้วไม่ชวน · แค่เปิดหน้าแรกไม่เขียนค่า', async (b, base) => {
-  const home = async p => { await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('home-greeting').waitFor() };
+  const home = async p => { await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('home-goal').waitFor() };
   const ask = p => p.getByTestId('bgm-ask');
   const p = await open(b, base); await home(p);
   assert.match(await ask(p).innerText(), /เปิดเพลงพื้นหลังไหม/);

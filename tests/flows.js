@@ -43,7 +43,7 @@ async function onboard(p, goal = '5 ข้อ') {
   await p.getByRole('button', { name: 'N5', exact: true }).click();
   await p.getByRole('button', { name: 'เพื่อไปสอบวัดระดับ JLPT' }).click();
   await p.getByRole('button', { name: goal, exact: true }).click();
-  await p.getByTestId('home-greeting').waitFor();
+  await p.getByTestId('home-goal').waitFor();
 }
 // แถบล่าง "เรียน" → การ์ด N5 → หมวดคันจิ
 async function openKanji(p) {
@@ -92,13 +92,13 @@ test('01-home', 'หน้าแรก: ผู้ใช้ใหม่ตั้�
   await p.getByRole('heading', { name: 'ยินดีต้อนรับ' }).waitFor();
   await rec.shot(p, 'welcome');
   await onboard(p);
-  assert.match(await p.getByTestId('home-greeting').innerText(), /สวัสดีค่ะ พอ/);
+  assert(await p.getByTestId('home-goal').isVisible(), 'ไม่เห็นวงเป้าหมายวันนี้');
   for (const t of ['home', 'learn', 'stats', 'shop', 'me']) assert(await p.getByTestId('nav-' + t).isVisible(), 'แถบล่างไม่มี ' + t);
   assert(await p.getByTestId('pet-canvas').isVisible(), 'ไม่เห็นแมวพิกเซล');
   for (const m of ['rev', 'neu', 'dlg']) assert(await p.getByTestId('mission-' + m).isVisible(), 'ไม่เห็นภารกิจ ' + m);
   await rec.shot(p, 'home');
   await p.reload();
-  assert.match(await p.getByTestId('home-greeting').innerText(), /สวัสดีค่ะ พอ/, 'เปิดใหม่แล้วต้องเข้าหน้าแรกเลย ไม่ถามตั้งค่าซ้ำ');
+  await p.getByTestId('home-goal').waitFor({ timeout: 5000 }).catch(() => { throw new Error('เปิดใหม่แล้วต้องเข้าหน้าแรกเลย ไม่ถามตั้งค่าซ้ำ'); });
   assert.deepStrictEqual(rec.errors(), []);
 });
 
@@ -289,7 +289,7 @@ test('07-reward', 'รางวัล: ตอบควิซถูกครบ�
   const p = await open(b);
   await onboard(p, '5 ข้อ');
   assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 5/);
-  assert.strictEqual(await p.getByTestId('pet-energy').getAttribute('aria-valuenow'), '0');
+  assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '0');
   assert.match(await p.getByTestId('pet-bond').innerText(), /0 \/ 120/);
   await openKanji(p);
   await p.getByTestId('mode-quiz').click();
@@ -306,7 +306,7 @@ test('07-reward', 'รางวัล: ตอบควิซถูกครบ�
   await rec.shot(p, 'before-claim');
   await p.getByTestId('mission-claim-rev').click();
   await p.getByTestId('toast').filter({ hasText: '+20 Energy · มะลิ' }).waitFor();
-  assert.strictEqual(await p.getByTestId('pet-energy').getAttribute('aria-valuenow'), '20');
+  assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '20');
   assert.match(await p.getByTestId('pet-bond').innerText(), /2 \/ 120/);
   assert.match(await p.getByTestId('mission-rev').innerText(), /รับแล้ว/);
   assert.strictEqual(await p.getByTestId('mission-claim-rev').count(), 0, 'รับซ้ำไม่ได้');
@@ -351,7 +351,7 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
   await p.getByTestId('nav-home').click();
   await p.getByTestId('mission-claim-rev').click();
   await p.getByTestId('mission-claim-neu').click();
-  assert.strictEqual(await p.getByTestId('pet-energy').getAttribute('aria-valuenow'), '40');
+  assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '40');
   await p.getByTestId('nav-shop').click();
   assert.match(await p.getByTestId('shop-koban').innerText(), /^10$/);
   await p.getByTestId('shop-log-toggle').click();
@@ -365,7 +365,7 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
   await p.getByTestId('ns-pay').click();
   assert.match(await p.getByTestId('ns-track').innerText(), /ถึงประมาณ 13:00/);
   await p.getByTestId('nav-home').click();
-  assert.strictEqual(await p.getByTestId('pet-energy').getAttribute('aria-valuenow'), '25', 'จ่าย 15 Energy ตอนสั่ง');
+  assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '25', 'จ่าย 15 Energy ตอนสั่ง');
   assert.strictEqual(await p.getByTestId('parcel-open').count(), 0);
   await p.clock.fastForward('04:00:00');
   await p.getByTestId('parcel-open').click();

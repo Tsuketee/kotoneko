@@ -89,8 +89,8 @@ test('ความปลอดภัย: แปลงข้อความเป
     ['&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;', '', '', '0', 'ねこ']);
   const bad = '<img src=x onerror="window.__x=1">';
   await p.evaluate(b => { M.me = { name: b }; saveM(); goTab('home'); }, bad);
-  assert((await p.getByTestId('home-greeting').innerText()).includes(bad), 'คำทักต้องแสดงชื่อเป็นตัวหนังสือ');
   await p.evaluate(() => goTab('me')); await p.evaluate(() => goProf());
+  assert((await p.locator('#app').innerText()).includes(bad), 'บัตรโปรไฟล์ต้องแสดงชื่อเป็นตัวหนังสือ');
   assert.strictEqual(await p.locator('#app img[src="x"]').count(), 0, 'ชื่อเจ้าของต้องไม่กลายเป็นแท็ก img');
   assert.strictEqual(await p.evaluate(() => window.__x), undefined);
   assert.deepStrictEqual(p.errors, []);
