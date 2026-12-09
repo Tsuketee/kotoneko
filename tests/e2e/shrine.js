@@ -196,6 +196,21 @@ test('ศาลเจ้า: เซียมซีลายขน 150 บอก�
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
 });
 
+test('ศาลเจ้า: เซียมซีลายขนเหลือลายเดียว ราคาเต็มของลายนั้น (ไม่มีอะไรให้สุ่ม · เจ้าของอนุมัติ 2026-12-08 E8) · เหลือ 2 ลายขึ้นไปยัง 150', async (b, base) => {
+  const ids = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat'];
+  const p = await open(b, base, { meta: { kbl: [['test:seed', 1000, 1, 'ทดสอบ'], ...ids.slice(1).map(id => ['buy:' + id, -1, 1, 'ทดสอบ'])] }, reduce: true });
+  await tap(p, 'kuji');
+  assert.strictEqual(await p.getByTestId('shr-kuji-price').innerText(), '150', 'เหลือ 2 ลาย');
+  await p.getByTestId('shr-kuji-go').click(); await p.getByTestId('shr-reveal-close').click();
+  await tap(p, 'kuji');
+  const last = (await kmeta(p)).kbl.some(r => r[0] === 'kuji:coat:siamese') ? 200 : 300;
+  assert.strictEqual(await p.getByTestId('shr-kuji-price').innerText(), String(last), 'เหลือลายเดียว ราคาเต็ม');
+  assert.match(await p.getByTestId('shr-kuji-odds').innerText(), /เหลือลายเดียว/);
+  const before = await bal(p);
+  await p.getByTestId('shr-kuji-go').click(); await p.getByTestId('shr-reveal-close').click();
+  assert.strictEqual(await bal(p), before - last);
+  assert.deepStrictEqual(p.errors, []);
+});
 test('ศาลเจ้า: เครื่องราง 4 แบบ ชิ้นละ 100 · แต่งตัวอย่างเดียว ใส่ช่องคอ (คู่กับโบว์ที่หัวได้ · แทนผ้าพันคอ) · แมวพิกเซลวาดเครื่องรางที่คอ', async (b, base) => {
   const p = await open(b, base, { meta: { kbl: [['test:seed', 220, 1, 'ทดสอบ'], ['buy:acc:bow', -120, 1, 'ทดสอบ']] } });
   assert.deepStrictEqual(await p.evaluate(() => KBI.filter(x => x.src === 'shrine').map(x => [x.id, x.jp, x.p])), [['acc:oma-gaku', '学業', 100], ['acc:oma-ken', '健康', 100], ['acc:oma-kotsu', '交通安全', 100], ['acc:oma-en', '縁結び', 100]]);

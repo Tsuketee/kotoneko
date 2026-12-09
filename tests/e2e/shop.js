@@ -185,6 +185,15 @@ test('ถุงโชคดี: ก่อนจ่ายบอกรายชื
   assert.deepStrictEqual([...p.errors, ...q.errors, ...r.errors], []);
 });
 
+test('ถุงโชคดี: เหลือชิ้นเดียว ราคาเต็มของชิ้นนั้น (ไม่มีอะไรให้สุ่ม · เจ้าของอนุมัติ 2026-12-08 E8)', async (b, base) => {
+  const own = ['coat:orange', 'coat:silver', 'coat:white', 'coat:black', 'coat:tuxedo', 'coat:korat', 'coat:siamese', 'toy:wand', 'toy:tower', 'room:daruma', 'room:poster', 'room:plant', 'room:rug', ...['scarf', 'bow', 'megane', 'suzu', 'yodare', 'bowtie', 'tag', 'rain', 'mant', 'kitsune', 'hanakan', 'tenugui', 'happi'].map(k => 'acc:' + k)].map(id => ['buy:' + id, -1, 1, 'ทดสอบ']);
+  const p = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...own] } });
+  await shop(p); await p.getByTestId('shop-bag-open').click();
+  assert((await p.getByTestId('shop-bag-odds').innerText()).includes('1/1'));
+  assert.strictEqual(await p.getByTestId('shop-bag-price').innerText(), '60', 'เหลือลูกบอลกระดิ่ง 60 ชิ้นเดียว');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('อาหาร: สั่งด้วย Energy จ่ายตอนสั่ง เข้าตู้กับข้าวตอนเปิดกล่อง · หน้าต่างให้อาหารมีรูปอาหาร · ป้อนแล้วสนิทเพิ่ม หิวลด ของในตู้ลด Energy ไม่ลด · อิ่มแล้วไม่กิน · หิวเพิ่มชั่วโมงละ 4', async (b, base) => {
   const T = new Date('2026-11-23T10:00:00').getTime();
   const p = await open(b, base, { clock: T, pet: { energy: 100, bond: 0, hg: 44, ht: T } });
