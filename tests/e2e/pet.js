@@ -131,7 +131,7 @@ test('ภารกิจรายสัปดาห์: แท็บ วัน�
   assert.strictEqual(r[0] - e0, 30, 'ถึงเป้า 5 วัน +30 Energy');
   assert.deepStrictEqual(r[1], [[40, 'ภารกิจรายสัปดาห์: ถึงเป้ารายวัน 5 วัน'], [30, 'ภารกิจรายสัปดาห์: จำได้แม่นข้อใหม่ 20 ข้อ'], [15, 'ภารกิจรายสัปดาห์: อ่านบทสนทนา 5 บท'], [15, 'ภารกิจรายสัปดาห์: ทำภารกิจพิเศษ 6 อย่าง'], [20, 'ถุงของขวัญรายสัปดาห์']]);
   assert.strictEqual(r[2], 1, 'ได้ตราประจำสัปดาห์');
-  await week(); assert.match(await p.getByTestId('week-gift').innerText(), /ได้แล้ว[\s\S]*ตราประจำสัปดาห์ 1 ดวง/);
+  await week(); assert.match(await p.getByTestId('week-gift').innerText(), /ได้ถุงของขวัญสัปดาห์นี้แล้ว[\s\S]*ตราประจำสัปดาห์ 1 ดวง/);
   await p.evaluate(() => { pclaim('x'); }); // ไม่มีภารกิจนี้ ไม่พัง
   // จันทร์ถัดไป: เริ่มใหม่ ตราที่ได้ยังอยู่
   await p.clock.fastForward(3 * DAY);

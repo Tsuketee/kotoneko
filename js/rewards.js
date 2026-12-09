@@ -10,15 +10,27 @@ const PSP=[{id:'write',n:'ฝึกเขียนตามลำดับขี
 function pspPick(day){const R=seedRng(strHash(day));R();R();R();const a=Math.floor(R()*PSP.length);let b=Math.floor(R()*(PSP.length-1));if(b>=a)b++;return [PSP[a].id,PSP[b].id]}
 const pall=()=>{const d=M.pet&&M.pet.d;return [...PM,...((d&&d.sp)||[]).map(id=>PSP.find(x=>x.id===id)).filter(Boolean)]};
 function pgoW(){tab='learn';nv('k');mode='write';render()}
+// ภารกิจรายสัปดาห์ (เจ้าของอนุมัติ 2026-12-09): รีเซ็ตวันจันทร์ · M.wk = {w: วันจันทร์, m0: จำได้แม่นรวมตอนเริ่มสัปดาห์, dlg, sp, cl: {รับแล้ว}} · M.wkst = [สัปดาห์ที่ได้ตรา]
+// ครบ 4 อย่าง = ถุงของขวัญ KB.wg โคบัง + ตราประจำสัปดาห์ · e2e.js "ภารกิจรายสัปดาห์"
+const PW=[{id:'goal5',n:'ถึงเป้ารายวัน 5 วัน',ic:'flame',t:5,e:30,k:40,c:()=>pwDays()},{id:'mast20',n:'จำได้แม่นข้อใหม่ 20 ข้อ',ic:'medal',t:20,e:0,k:30,c:w=>Math.max(0,kbMastAll()-w.m0)},
+ {id:'dlg5',n:'อ่านบทสนทนา 5 บท',ic:'book',t:5,e:0,k:15,c:w=>w.dlg},{id:'sp6',n:'ทำภารกิจพิเศษ 6 อย่าง',ic:'star',t:6,e:0,k:15,c:w=>w.sp}];
+const pwMon=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
+function pwk(){const w=dstr(pwMon());if(!M.wk||M.wk.w!==w){M.wk={w,m0:kbMastAll(),dlg:0,sp:0,cl:{}};saveM()}return M.wk}
+const pwDays=()=>{const m=pwMon();let n=0;for(let i=0;i<7;i++){const d=new Date(m);d.setDate(d.getDate()+i);if((M.days[dstr(d)]||0)>=M.goal)n++}return n};
+const pwLeft=()=>7-(new Date().getDay()+6)%7;
+const pwC=(m,w)=>Math.min(m.t,m.c(w)),pwOk=(m,w)=>pwC(m,w)>=m.t;
+function pwclaim(id){if(!M.pet||!M.pet.name)return;const w=pwk(),m=PW.find(x=>x.id===id);if(!m||w.cl[id]||!pwOk(m,w))return;w.cl[id]=1;M.pet.energy+=m.e;kbAdd('w:'+w.w+':'+id,m.k,'ภารกิจรายสัปดาห์: '+m.n,1);
+ let g=0;if(PW.every(x=>w.cl[x.id])){g=kbAdd('wg:'+w.w,KB.wg,'ถุงของขวัญรายสัปดาห์',1);M.wkst=[...new Set([...(M.wkst||[]),w.w])]}
+ pcue('happy',1800);toast(icx('gift',16)+' ภารกิจรายสัปดาห์ +'+m.k+' โคบัง'+(m.e?' +'+m.e+' Energy':'')+(g?' · ถุงของขวัญ +'+g+' โคบัง และตราประจำสัปดาห์':''));saveM();render()}
 // d.done = ภารกิจที่ทำครบแล้ว · d.cl = ภารกิจที่กด "รับ" Energy แล้ว (ทำครบแล้วต้องกดรับเองที่หน้าแรก แมวดีใจตอนกด) · วันเก่าที่ไม่มี cl ได้ Energy ไปตอนทำครบแล้ว จึงนับว่ารับแล้ว
 function pens(){const p=M.pet,k=dstr(new Date());if(!p.d||p.d.date!==k)p.d={date:k,rev:0,neu:0,dlg:0,done:{},cl:{},r:[]};else if(!p.d.cl)p.d.cl={...p.d.done};if(!p.d.sp)p.d.sp=pspPick(k)}
 // v = ค่าสูงสุดของวัน (combo) · ไม่ใส่ = นับเพิ่ม 1
-function ptrack(k,v){if(!M.pet||!M.pet.name)return;pens();const p=M.pet;p.d[k]=v==null?(p.d[k]||0)+1:Math.max(p.d[k]||0,v);pall().forEach(m=>{if(!p.d.done[m.id]&&(p.d[m.id]||0)>=m.t()){p.d.done[m.id]=1;toast(IC.ok+' '+m.n+' สำเร็จ · กด "รับ" ที่หน้าแรกได้ +'+m.e+' Energy')}});saveM();if(typeof navUpdate==='function')navUpdate()}
+function ptrack(k,v){if(!M.pet||!M.pet.name)return;pens();const p=M.pet;const w=pwk();if(k==='dlg'&&v==null)w.dlg++;p.d[k]=v==null?(p.d[k]||0)+1:Math.max(p.d[k]||0,v);pall().forEach(m=>{if(!p.d.done[m.id]&&(p.d[m.id]||0)>=m.t()){p.d.done[m.id]=1;if(m.sp)w.sp++;toast(IC.ok+' '+m.n+' สำเร็จ · กด "รับ" ที่หน้าแรกได้ +'+m.e+' Energy')}});saveM();if(typeof navUpdate==='function')navUpdate()}
 // กดรับ Energy ของภารกิจที่ทำครบ: ความสนิท +2 แมวดีใจ และข้อความเด้งบอกความรู้สึกของสัตว์เลี้ยง
 const PFEEL=['ภูมิใจในตัวเธอนะ','มีแรงขึ้นเยอะเลย','ดีใจจนนั่งไม่ติด','รู้สึกอุ่นใจ','อารมณ์ดีขึ้นมาก'];
 function pclaim(id){const p=M.pet;if(!p)return;pens();const m=pall().find(x=>x.id===id);if(!m)return;if(!p.d.done[id]||p.d.cl[id])return;p.d.cl[id]=1;p.energy+=m.e;pbond(2);const kb=kbClaim(id);pcue('happy',1800);
  toast(icx('bolt',16)+' +'+m.e+' Energy · '+p.name+PFEEL[Math.floor(Math.random()*PFEEL.length)]+(kb?' · +'+kb+' โคบัง':''));saveM();render()}
-const punclaimed=()=>{const p=M.pet;if(!p||!p.name||!p.d||p.d.date!==dstr(new Date()))return 0;const cl=p.d.cl||p.d.done;return pall().filter(m=>p.d.done[m.id]&&!cl[m.id]).length};
+const punclaimed=()=>{const p=M.pet;if(!p||!p.name)return 0;const w=pwk(),wn=PW.filter(m=>!w.cl[m.id]&&pwOk(m,w)).length;if(!p.d||p.d.date!==dstr(new Date()))return wn;const cl=p.d.cl||p.d.done;return wn+pall().filter(m=>p.d.done[m.id]&&!cl[m.id]).length};
 // ถูกติดกัน: ผิด = เริ่มนับใหม่ (ควิซ การ์ด ไวยากรณ์)
 function pcombo(ok){if(!M.pet||!M.pet.name)return;pens();const d=M.pet.d;d.cbn=ok?(d.cbn||0)+1:0;if(ok)ptrack('combo',d.cbn);else saveM()}
 function pdd(i){if(!M.pet||!M.pet.name)return;pens();if(!M.pet.d.r.includes(i)){M.pet.d.r.push(i);ptrack('dlg')}render()}
