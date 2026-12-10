@@ -75,14 +75,86 @@ test('สถานี: ตู้กดตั๋วอาหาร 食券機 (แ
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('สถานี: ตู้ขายตั๋ว โตเกียว/โอซาก้า ขึ้น "เร็วๆ นี้" กดไม่ได้ ไม่เสียโคบัง', async (b, base) => {
-  const p = await open(b, base, { meta: { kbl: [['test:seed', 300, 1, 'ทดสอบ']] } });
+test('สถานี: ตู้ขายตั๋ว โอซาก้าขึ้น "เร็วๆ นี้" กดไม่ได้ · โตเกียวยังล็อกบอกว่าต้องจำคำคุณศัพท์ได้แม่นอีกกี่คำ · ไม่เสียโคบังและ Energy', async (b, base) => {
+  const p = await open(b, base, { meta: { kbl: [['test:seed', 300, 1, 'ทดสอบ']] }, pet: { energy: 200 } });
   await tap(p, 'tix'); await p.getByTestId('station').waitFor();
-  for (const [id, jp] of [['tokyo', 'とうきょう'], ['osaka', 'おおさか']]) {
-    const d = p.getByTestId('sta-dest-' + id), t = await d.innerText();
-    assert(await d.isDisabled() && t.includes(jp) && t.includes('เร็วๆ นี้'), id + ': ' + t);
-  }
+  const os = p.getByTestId('sta-dest-osaka'), ot = await os.innerText();
+  assert(await os.isDisabled() && ot.includes('おおさか') && ot.includes('เร็วๆ นี้'), 'osaka: ' + ot);
+  const tk = p.getByTestId('sta-dest-tokyo'), tt = await tk.innerText();
+  assert(await tk.isDisabled() && tt.includes('とうきょう') && tt.includes('80'), 'tokyo: ' + tt);
+  assert.match(await p.getByTestId('station').innerText(), /จำคำคุณศัพท์ได้แม่นอีก 10 คำ/);
   assert.strictEqual((await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0), 300, 'ไม่เสียโคบัง');
+  assert.strictEqual((await kmeta(p)).pet.energy, 200, 'ไม่เสีย Energy');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เที่ยวโตเกียว (E5 · เจ้าของเลือกแบบ ข แสตมป์แรลลี่ 2026-12-10 · หน้าเทียบ https://claude.ai/artifact/2wdwwK8vxjuG2Ydv49aVek · docs/PET_PIXEL.md)
+const adj = async (p, n) => { await p.evaluate(n => { const s = {}; N5WV.v.concat(N5WV.w).filter(x => x.c === 'คำคุณศัพท์').slice(0, n).forEach(x => { s[x.k] = { b: 4, d: 1 }; }); localStorage.setItem('kv1', JSON.stringify(s)); localStorage.setItem('kw1', JSON.stringify(s)); }, n); await p.reload(); await p.evaluate(() => PixelCat._t.setBox(false)); };
+const tapT = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.tokyo[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+  const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
+
+test('โตเกียว: ตั๋วเปิดเมื่อจำคำคุณศัพท์ได้แม่น 10 คำ · 80 Energy ต่อเที่ยว (ไม่พอกดไม่ได้) · ซื้อแล้วถึงโตเกียวเลย การ์ดแรลลี่ 0/3 · ที่เดิมยังจำไว้ · ปุ่มเรียนเอาคำคุณศัพท์ขึ้นก่อน · ตั๋วในแผงแมวเป็น "กลับบ้าน"', async (b, base) => {
+  const p = await open(b, base, { pet: { energy: 79 }, clock: '2026-12-10T10:00:00' });
+  await adj(p, 9);
+  await tap(p, 'tix'); assert(await p.getByTestId('sta-dest-tokyo').isDisabled(), 'คำคุณศัพท์ 9 คำยังล็อก');
+  assert.match(await p.getByTestId('station').innerText(), /อีก 1 คำ/);
+  await adj(p, 10);
+  await tap(p, 'tix'); assert(await p.getByTestId('sta-dest-tokyo').isDisabled(), 'Energy 79 ไม่พอ');
+  assert.match(await p.getByTestId('station').innerText(), /Energy ไม่พอ · ขาดอีก 1/);
+  await p.evaluate(() => { M.pet.energy = 100; saveM(); render(); });
+  await tap(p, 'tix'); await p.getByTestId('sta-dest-tokyo').click();
+  await p.getByTestId('tko-arrive').waitFor();
+  assert.match(await p.getByTestId('tko-arrive').innerText(), /スタンプラリー[\s\S]*0\/3/);
+  await snap(p, 'tokyo-arrive');
+  const m = await kmeta(p);
+  assert.deepStrictEqual([m.pet.energy, m.place.at, m.trip.to, m.trip.got], [20, 'station', 'tokyo', []], 'หัก 80 · ที่เดิมยังเป็นสถานี');
+  await p.getByTestId('tko-arrive').locator('[data-x]').click();
+  assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo');
+  assert.deepStrictEqual(await p.evaluate(() => placeCats()), ['คำคุณศัพท์']);
+  assert.match(await p.getByTestId('home-review').innerText(), /คำคุณศัพท์/);
+  assert.match(await p.locator('.hpet .scgo').innerText(), /โตเกียว[\s\S]*กลับบ้าน/);
+  await snap(p, 'tokyo-home');
+  await p.reload(); assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo', 'เปิดแอปใหม่ยังอยู่โตเกียว');
+  await p.locator('.hpet .scgo').click();
+  assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'station', 'กลับบ้าน = กลับที่เดิม');
+  assert.strictEqual((await kmeta(p)).trip, undefined);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('โตเกียว: แสตมป์แรลลี่ แตะ 3 จุด (หอคอย ร้านเครป ร้านของที่ระลึก) ได้ตรา + ประโยคคำคุณศัพท์ ฟังเสียงได้ · ครบ 3 ตราได้โปสการ์ดเก็บในสมุดเที่ยว · ตู้ไปรษณีย์เปิดสมุด · ข้ามวันกลับบ้านเอง', async (b, base) => {
+  const p = await open(b, base, { pet: { energy: 200 }, clock: '2026-12-10T10:00:00' });
+  await adj(p, 10);
+  await p.evaluate(() => { window.__sp = []; window.speak = t => window.__sp.push(t); });
+  await tap(p, 'tix'); await p.getByTestId('sta-dest-tokyo').click(); await p.getByTestId('tko-arrive').locator('[data-x]').click();
+  const want = { tower: ['たかい', '東京タワーは たかいです。'], crepe: ['おいしい', 'この クレープは あまくて おいしいです。'], shop: ['かわいい', 'ねこの キーホルダーは かわいいです。'] };
+  let n = 0;
+  for (const [id, [a, jp]] of Object.entries(want)) {
+    await tapT(p, id); const sh = p.getByTestId('tko-stamp'); await sh.waitFor();
+    assert.match(await sh.innerText(), new RegExp(a)); n++;
+    assert.strictEqual(await sh.locator('ruby').count() > 0 || !jp.includes('東京'), true, 'คันจิมีคำอ่าน');
+    await sh.getByTestId('tko-listen').click();
+    assert.strictEqual((await p.evaluate(() => window.__sp)).at(-1), jp, 'ฟังเสียงประโยค ' + id);
+    assert.match(await sh.innerText(), new RegExp(n + '/3'));
+    if (id === 'tower') await snap(p, 'tokyo-stamp');
+    if (n < 3) await sh.locator('[data-x]').click();
+  }
+  await tapT(p, 'tower').catch(() => {});
+  assert.deepStrictEqual((await kmeta(p)).trip.got, ['tower', 'crepe', 'shop'], 'แตะซ้ำไม่นับซ้ำ');
+  await p.getByTestId('tko-postcard-go').click();
+  const pc = p.getByTestId('tko-postcard'); await pc.waitFor();
+  assert.match(await pc.innerText(), /とうきょうより/);
+  assert.strictEqual(await pc.locator('canvas').count(), 1);
+  await snap(p, 'tokyo-postcard');
+  const m = await kmeta(p);
+  assert.deepStrictEqual(m.pcs.map(x => [x.to, x.d]), [['tokyo', '2026-12-10']], 'โปสการ์ดเก็บไว้');
+  await pc.locator('[data-x]').click();
+  await tapT(p, 'post'); await p.getByTestId('tko-book').waitFor();
+  assert.strictEqual(await p.getByTestId('tko-book').locator('canvas').count(), 1, 'สมุดเที่ยวมีโปสการ์ด 1 ใบ');
+  await p.getByTestId('tko-book').locator('[data-x]').click();
+  await p.clock.fastForward(864e5); await p.reload();
+  assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'station', 'ข้ามวันแล้วกลับบ้านเอง');
+  assert.strictEqual((await kmeta(p)).pcs.length, 1);
+  await tap(p, 'tix'); assert.match(await p.getByTestId('station').innerText(), /สมุดเที่ยว · 1 ใบ/);
   assert.deepStrictEqual(p.errors, []);
 });
 
