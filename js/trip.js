@@ -11,12 +11,12 @@ function tripWhy(t) {
 }
 function tripGo(id) {
   const t = tripOf(id); if (!t || tripWhy(t)) return;
-  M.pet.energy -= t.price; M.trip = { to: id, d: dstr(new Date()), got: [] }; saveM(); shClose(); goTab('home'); tripArrive();
+  M.pet.energy -= t.price; M.tripN = (M.tripN || 0) + 1; M.trip = { to: id, d: dstr(new Date()), got: [], n: M.tripN }; saveM(); shClose(); goTab('home'); tripArrive();
 }
 function tripHome() { delete M.trip; saveM(); shClose(); goTab('home'); }
 const tkoView = (h, tid) => shOpen(h, { tid });
 function tkoCard(t, got) {
-  return `<div class="tko-card"><div class="tko-head" lang="ja">${t.kana} スタンプラリー</div><div class="tko-slots">${t.st.map(([k, n, , , a]) => `<span class="tko-slot">${got.includes(k) ? `<span class="tko-stamp tko-s-${k}" lang="ja">${a}</span>` : '<span class="tko-q">?</span>'}<small>${n}</small></span>`).join('')}</div>
+  return `<div class="tko-card"><div class="tko-head" lang="ja">${t.kana} スタンプラリー</div><div class="tko-slots">${t.st.map(s => { const [k, n] = s; return `<span class="tko-slot">${got.includes(k) ? `<span class="tko-stamp tko-s-${k}" lang="ja">${tkoSt(s, tripNow() || {})[2]}</span>` : '<span class="tko-q">?</span>'}<small>${n}</small></span>`; }).join('')}</div>
 <div class="tko-foot">${got.length}/${t.st.length} · ครบ ${t.st.length} ตราได้โปสการ์ด</div></div>`;
 }
 function tripArrive() {
@@ -25,13 +25,15 @@ function tripArrive() {
 <div class="btns"><button class="g" data-x="1">เริ่มเดินเที่ยว</button></div>`, 'tko-arrive');
 }
 const tkoPlain = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1');
+// ประโยคของเที่ยวนี้: เที่ยวคี่ = ประโยคหลัก · เที่ยวคู่ = ประโยคของฤดู (PixelCat.season) → [ประโยค, คำแปล, คำบนตรา]
+const tkoSt = (s, tr) => { const se = (tr.n || 1) % 2 === 0 && s[5] && s[5][PixelCat.season()]; return se || [s[2], s[3], s[4]]; };
 function tkoSpot(id) {
   if (id === 'post') return tripBook();
   const tr = tripNow(); if (!tr) return; const t = tripOf(tr.to), s = t.st.find(x => x[0] === id); if (!s) return;
   if (!tr.got.includes(id)) { tr.got.push(id); saveM(); }
-  const all = tr.got.length >= t.st.length;
-  tkoView(`<div class="tko-big"><span class="tko-stamp tko-s-${id} tko-xl" lang="ja">${s[4]}</span></div><p class="tko-jp" lang="ja">${rb(s[2])}</p><p class="st" style="text-align:center">${s[3]}</p>
-<div class="btns"><button class="sec" data-testid="tko-listen" onclick="speak('${tkoPlain(s[2])}')">${icx('vol', 16)} ฟังเสียง</button></div>${tkoCard(t, tr.got)}
+  const all = tr.got.length >= t.st.length, [jp, th, w] = tkoSt(s, tr);
+  tkoView(`<div class="tko-big"><span class="tko-stamp tko-s-${id} tko-xl" lang="ja">${w}</span></div><p class="tko-jp" lang="ja">${rb(jp)}</p><p class="st" style="text-align:center">${th}</p>
+<div class="btns"><button class="sec" data-testid="tko-listen" onclick="speak('${tkoPlain(jp)}')">${icx('vol', 16)} ฟังเสียง</button></div>${tkoCard(t, tr.got)}
 <div class="btns">${all ? `<button class="sec" data-x="1">ไว้ก่อน</button><button class="g" data-testid="tko-postcard-go" onclick="tripPostcard()">${tr.pc ? 'ดูโปสการ์ด' : `ครบ ${t.st.length} ตราแล้ว! รับโปสการ์ด`}</button>` : '<button class="g" data-x="1">เดินต่อ</button>'}</div>`, 'tko-stamp');
 }
 // โปสการ์ด: ฉากของที่เที่ยว (ฟ้า เมฆนิ่ง ตึก หอคอย ถนน) + แมวนั่งตรงกลางตามลายขนและของที่ใส่วันนั้น

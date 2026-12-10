@@ -132,7 +132,7 @@ test('โตเกียว: ประโยคแสตมป์สลับท
   await p.locator('.hpet .scgo').click();
   await go();
   assert.match(await read('tower'), /あかるい.*よるの タワーは あかるいです.*หอคอยตอนกลางคืนสว่าง/, 'เที่ยวที่สอง (ธันวาคม = ฤดูหนาว): ประโยคฤดูหนาว');
-  assert.match(await read('crepe'), /あたたかい.*あたたかい クレープを 食べましょう.*กินเครปอุ่นๆ กันเถอะ/);
+  assert.match(await read('crepe'), /あたたかい.*あたたかい クレープを 食(た)?べましょう.*กินเครปอุ่นๆ กันเถอะ/);
   assert.match(await read('shop'), /あたたかい.*しろい マフラーは あたたかいです.*ผ้าพันคอสีขาวอุ่น/);
   const sea = await p.evaluate(() => TRIPS[0].st.map(s => Object.keys(s[5]).sort().join()));
   assert.deepStrictEqual(sea, ['autumn,spring,summer,winter', 'autumn,spring,summer,winter', 'autumn,spring,summer,winter'], 'ครบ 4 ฤดูทุกจุด');
