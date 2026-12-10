@@ -122,6 +122,23 @@ test('โตเกียว: ตั๋วเปิดเมื่อจำคำ
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('โตเกียว: ประโยคแสตมป์สลับทีละเที่ยว เที่ยวแรกประโยคหลัก เที่ยวถัดไปประโยคตามฤดู (เจ้าของอนุมัติ 12 ประโยค 2026-12-10)', async (b, base) => {
+  const p = await open(b, base, { pet: { energy: 500 }, clock: '2026-12-10T10:00:00' });
+  await adj(p, 10);
+  const go = async () => { await tap(p, 'tix'); await p.getByTestId('sta-dest-tokyo').click(); await p.getByTestId('tko-arrive').locator('[data-x]').click(); };
+  const read = async id => { await tapT(p, id); const t = (await p.getByTestId('tko-stamp').innerText()).replace(/\s+/g, ' '); await p.getByTestId('tko-stamp').locator('[data-x]').first().click(); return t; };
+  await go();
+  assert.match(await read('tower'), /たかい.*タワーは たかいです.*โตเกียวทาวเวอร์สูง/, 'เที่ยวแรก: ประโยคหลัก');
+  await p.locator('.hpet .scgo').click();
+  await go();
+  assert.match(await read('tower'), /あかるい.*よるの タワーは あかるいです.*หอคอยตอนกลางคืนสว่าง/, 'เที่ยวที่สอง (ธันวาคม = ฤดูหนาว): ประโยคฤดูหนาว');
+  assert.match(await read('crepe'), /あたたかい.*あたたかい クレープを 食べましょう.*กินเครปอุ่นๆ กันเถอะ/);
+  assert.match(await read('shop'), /あたたかい.*しろい マフラーは あたたかいです.*ผ้าพันคอสีขาวอุ่น/);
+  const sea = await p.evaluate(() => TRIPS[0].st.map(s => Object.keys(s[5]).sort().join()));
+  assert.deepStrictEqual(sea, ['autumn,spring,summer,winter', 'autumn,spring,summer,winter', 'autumn,spring,summer,winter'], 'ครบ 4 ฤดูทุกจุด');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('โตเกียว: แสตมป์แรลลี่ แตะ 3 จุด (หอคอย ร้านเครป ร้านของที่ระลึก) ได้ตรา + ประโยคคำคุณศัพท์ ฟังเสียงได้ · ครบ 3 ตราได้โปสการ์ดเก็บในสมุดเที่ยว · ตู้ไปรษณีย์เปิดสมุด · ข้ามวันกลับบ้านเอง', async (b, base) => {
   const p = await open(b, base, { pet: { energy: 200 }, clock: '2026-12-10T10:00:00' });
   await adj(p, 10);
