@@ -1,17 +1,19 @@
 // เจ้าเหมียวเที่ยวญี่ปุ่น: ฉากหลังของการ์ดสัตว์เลี้ยงตามสถานที่ (ข้อมูลใน js/data/places.js · สีใน css/style.css หัวข้อ "ฉากสถานที่")
 // สถานะเก็บใน M.place = {at: ที่ที่อยู่ตอนนี้, got: [ที่ที่ปลดล็อกแล้ว นอกจากที่ฟรี], fam: {ที่: [จำนวนวันที่เคยอยู่, วันล่าสุด]}} อยู่ใน kn_meta จึงส่งออกและซิงก์ไปพร้อมความคืบหน้า
 // อยู่ที่ไหน ปุ่มทบทวนจะเอาคำในหมวดของที่นั้นขึ้นก่อน (placeCats ใช้ใน pick1 ของ js/learn.js)
-const placeOf = id => PLACES.find(p => p.id === id) || PLACES[0];
+const placeOf = id => PLACES.find(p => p.id === id) || TRIPS.find(p => p.id === id && !p.soon) || PLACES[0];
+// ทริปไปกลับในวันที่กำลังเที่ยวอยู่ (js/trip.js) · ข้ามวันแล้วถือว่ากลับบ้าน
+const tripNow = () => { const t = M.trip; return t && t.d === dstr(new Date()) && TRIPS.some(x => x.id === t.to) ? t : null };
 // ยังไม่เคยเลือก/ปลดล็อก: ใช้ค่าเริ่มต้นโดยไม่เขียนลง M (ไม่ให้ข้อมูลเปลี่ยนแค่เพราะเปิดหน้าแรก ซึ่งจะทำให้ซิงก์ส่งรุ่นใหม่ขึ้นเปล่าๆ)
 // fam = {ที่: [จำนวนวันที่แมวเคยอยู่ที่นั้น, วันล่าสุด]} ไว้ทำช่วงปรับตัวในที่ไม่คุ้น (plVisit)
-function plState() { const m = M.place && typeof M.place === 'object' ? M.place : {}, st = { at: PLACES.some(p => p.id === m.at) ? m.at : 'room', got: Array.isArray(m.got) ? m.got.filter(id => PLACES.some(p => p.id === id)) : [] }; if (m.fam && typeof m.fam === 'object') st.fam = m.fam; return st }
-function plSave(st) { M.place = st; saveM() }
+function plState() { const m = M.place && typeof M.place === 'object' ? M.place : {}, st = { at: PLACES.some(p => p.id === m.at) ? m.at : 'room', got: Array.isArray(m.got) ? m.got.filter(id => PLACES.some(p => p.id === id)) : [] }; if (m.fam && typeof m.fam === 'object') st.fam = m.fam; const t = tripNow(); if (t) { st.home = st.at; st.at = t.to; } return st }
+function plSave(st) { if (st.home) { st = { ...st, at: st.home }; delete st.home; } M.place = st; saveM() } // ระหว่างเที่ยวไม่บันทึกที่เที่ยวลง M.place
 const plHas = p => !!p.free || plState().got.includes(p.id);
 // นับวันที่แมวอยู่ที่นั้น (เรียกจาก petMount ตอนวาดหน้าแรก เขียนลง M วันละครั้งต่อที่) คืนจำนวนวันรวมวันนี้ ให้แมวพิกเซลระวังตัวในที่ใหม่ช่วงไม่กี่วันแรก (รายงานพฤติกรรมข้อ 10)
 // ห้องอ่านหนังสือคือบ้าน ไม่นับ · ผู้ใช้เดิมที่อยู่ที่อื่นอยู่แล้วตอนอัปเดต (ยังไม่มี fam) ถือว่าคุ้นแล้ว แมวจะได้ไม่กลับมาระวังตัวในที่ที่อยู่มาเป็นเดือน
 function plVisit() {
   const st = plState();
-  if (st.at === 'room') return 99; // อยู่บ้านไม่เขียนอะไรลง M (ซิงก์จะได้ไม่ส่งรุ่นใหม่ขึ้นเปล่าๆ)
+  if (st.at === 'room' || st.home) return 99; // อยู่บ้าน/เที่ยวในวันไม่เขียนอะไรลง M (ซิงก์จะได้ไม่ส่งรุ่นใหม่ขึ้นเปล่าๆ)
   if (!st.fam) st.fam = { [st.at]: [3, ''] }; // ครั้งแรกหลังอัปเดต: ที่ที่อยู่ตอนนี้ถือว่าคุ้นแล้ว (ไปที่ใหม่จาก placeAsk จะมี fam แล้ว)
   const k = dstr(new Date()), v = Array.isArray(st.fam[st.at]) ? st.fam[st.at] : [0, ''];
   if (v[1] !== k) { st.fam[st.at] = [v[0] + 1, k]; plSave(st) }

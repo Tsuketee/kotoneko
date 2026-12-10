@@ -1,6 +1,6 @@
 // สถานีรถไฟ ねこまち · แตะของในฉาก (กรอบ SPOTS.station ใน js/pixelcat.js · ปุ่ม ? ใน js/place.js)
 // ข้าวกล่อง = ตู้กดตั๋วอาหาร 食券機 (หน้าตาเหมือนตู้จริง): กดปุ่มใต้รูปเมนู → หัก Energy → ตั๋วออกที่ช่องตั๋ว (M.staTk = {k, t} รอรับ) → แตะตั๋ว → อาหารเข้าตู้กับข้าว
-// ราคาในสถานี = FOOD ช่อง me (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · ตู้ตั๋วโตเกียว/โอซาก้า "เร็วๆ นี้" · ตราประทับฟรีวันละครั้ง M.stamps = [วันที่] ลายตามฤดูของวันที่ปั๊ม
+// ราคาในสถานี = FOOD ช่อง me (ถูกกว่าร้านออนไลน์เพราะไม่มีค่าส่ง) · ตู้ตั๋วโตเกียว (เที่ยวไปกลับในวัน js/trip.js) · โอซาก้า "เร็วๆ นี้" · ตราประทับฟรีวันละครั้ง M.stamps = [วันที่] ลายตามฤดูของวันที่ปั๊ม
 const STA_MENU=['onigiri','tamago','udon','sushi']; // ลำดับบนตู้ตามที่เจ้าของเลือก (ข้าวปั้นปลา ไข่ม้วน อุด้งร้อน ซูชิ)
 const staBen=()=>STA_MENU.map(k=>FOOD.find(f=>f.k===k&&f.map==='station')).filter(Boolean);
 const staView=h=>shOpen(h+'<div class="btns"><button class="sec" data-testid="sta-close" data-x="1">ปิด</button></div>',{tid:'station'});
@@ -19,9 +19,11 @@ function staBenView(){const p=M.pet,tk=M.staTk,food=p.food||{};
 <div class="sta-slot">${tk?staTicket(tk):'<span class="sta-cap">ช่องรับตั๋ว</span>'}</div></div>`)}
 function staPress(k){const p=M.pet,f=FOOD.find(x=>x.k===k);if(M.staTk||!f||p.energy<f.me||((p.food||{})[k]||0)>=FMAX)return;p.energy-=f.me;M.staTk={k,t:Date.now()};saveM();staBenView()}
 function staTake(){const t=M.staTk;if(!t)return;const p=M.pet,f=FOOD.find(x=>x.k===t.k);p.food=p.food||{};p.food[t.k]=(p.food[t.k]||0)+1;delete M.staTk;saveM();staBenView();toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
-// ---------- ตู้ขายตั๋ว (เร็วๆ นี้) ----------
-function staTixView(){staView(`<h2>ตู้ขายตั๋ว <span class="st" lang="ja">きっぷ</span></h2><p class="st">รถไฟไปเมืองใหญ่ · เปิดเมื่อมีแผนที่เมืองใหม่</p>
-<div class="sta-tix">${[['tokyo','とうきょう','โตเกียว'],['osaka','おおさか','โอซาก้า']].map(([id,j,t])=>`<button data-testid="sta-dest-${id}" disabled><b lang="ja">${j}</b><span>${t}</span><span class="sta-soon">เร็วๆ นี้</span></button>`).join('')}</div>`)}
+// ---------- ตู้ขายตั๋ว: เที่ยวไปกลับในวัน (js/trip.js · TRIPS) ----------
+function staTixView(){const n=(M.pcs||[]).length;
+ staView(`<h2>ตู้ขายตั๋ว <span class="st" lang="ja">きっぷ</span></h2><p class="st">รถไฟไปเที่ยวเมืองใหญ่ ไปกลับในวัน · จ่าย Energy ทุกเที่ยว · กลับบ้านเองตอนเที่ยงคืน</p>
+<div class="sta-tix">${TRIPS.map(t=>{const why=tripWhy(t);return `<button data-testid="sta-dest-${t.id}" ${why?'disabled':''} onclick="tripGo('${t.id}')"><b lang="ja">${t.kana}</b><span>${t.n}</span><span class="sta-tpr">${t.price} ${icx('bolt',12)}</span>${why?`<span class="sta-soon">${why}</span>`:''}</button>`}).join('')}</div>
+<div class="btns"><button class="sec" onclick="tripBook()">${icx('mail',16)} สมุดเที่ยว · ${n} ใบ</button></div>`)}
 // ---------- ตราประทับสถานี ----------
 const staSea=d=>PixelCat.seasonOf(new Date(d+'T12:00').getTime());
 const STA_SEAN={spring:'ซากุระ',summer:'ทะเล',autumn:'ใบไม้แดง',winter:'หิมะ'};

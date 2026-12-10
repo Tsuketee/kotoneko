@@ -17,7 +17,7 @@ const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, 
       [[0, 76, 2], [2, 74, 2], [4, 71, 4], [8, 69, 2], [10, 67, 2], [12, 64, 4]], [[0, 62, 8], [10, 57, 2], [12, 62, 4]], [[0, 64, 4], [4, 67, 4], [8, 69, 4], [12, 74, 4]], [[0, 71, 8], [8, 69, 8]]] }
 };
 // เพลงของแต่ละสถานที่ (js/data/places.js) · สถานที่ใหม่ต้องเพิ่มที่นี่ (e2e.js "เสียง: เพลงเปลี่ยนตามสถานที่" ตรวจครบทุกที่)
-const SND_PLACE = { room: 'piano', cafe: 'piano', classroom: 'piano', garden: 'koto', shrine: 'koto', onsen: 'koto', station: 'chip', konbini: 'chip', market: 'chip' };
+const SND_PLACE = { tokyo: 'chip', room: 'piano', cafe: 'piano', classroom: 'piano', garden: 'koto', shrine: 'koto', onsen: 'koto', station: 'chip', konbini: 'chip', market: 'chip' };
 const SND_RATES = [[.6, 'ช้ามาก'], [.75, 'ช้า'], [1, 'ปกติ']];
 const SND_STUDY = .45, SND_DUCK = .25; // หน้าเรียน/ผิดบ่อย เพลงเหลือ 45% · ระหว่างอ่านออกเสียง เหลือ 25% ของระดับนั้น
 

@@ -11,7 +11,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import classPrefix from './tools/eslint-class-prefix.js';
 // class ของโมดูลต้องมีคำนำหน้าของตัวเอง (tools/eslint-class-prefix.js) · โมดูลใหม่ที่สร้าง HTML ให้เพิ่มที่นี่
-const CLASS_PREFIX = { 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'], 'js/shrcut.js': ['shr'], 'js/station.js': ['sta'], 'js/onsen.js': ['ons'], 'js/market.js': ['mkt'], 'js/konbini.js': ['kb'] };
+const CLASS_PREFIX = { 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'], 'js/shrcut.js': ['shr'], 'js/station.js': ['sta'], 'js/trip.js': ['tko'], 'js/onsen.js': ['ons'], 'js/market.js': ['mkt'], 'js/konbini.js': ['kb'] };
 
 const STORAGE_LAYER = ['js/level.js'];
 const API_LAYER = ['js/cloud.js'];

@@ -35,7 +35,7 @@ function pclean(){const d=onsDirt();if(d==null)return'';return `<div class="hrl"
 let hTab='day'; // แท็บแผงภารกิจหน้าแรก: day = วันนี้ · week = สัปดาห์นี้
 // ฉาก + แผงภารกิจ (ซ้าย: วงเป้า ต่อเนื่อง 7 วัน ภารกิจ) + แผงแมว (ขวา: ชื่อ ร่าง นิสัย ความสนิท ความหิว ให้อาหาร ตั๋วไปเที่ยว) + ปุ่มเรียน
 function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.pet.lastTs:0;const p=M.pet,hg=phg(p),st=pstage(p.bond),dn=Object.keys(p.d.done).length,sp=SPC[p.sp||0],say=psay(p,dn),g=M.goal,t=M.days[dstr(new Date())]||0,C=2*Math.PI*34,tr=ptr(p);
- plCheck();const pl=placeOf(plState().at);
+ plCheck();const pl=placeOf(plState().at),tp=tripNow();
  const wk=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return `<span class="${(M.days[dstr(d)]||0)>=g?'ok':''}${i==6?' td':''}">${['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()]}</span>`}).join('');
  // ภารกิจ: ไอคอน หลอด และปุ่ม "รับ" เมื่อทำครบ · ยังไม่ครบ แตะแถว = ไปทำ
  const cl=p.d.cl||{},all=pall(),nd=all.filter(m=>p.d.done[m.id]).length;
@@ -55,7 +55,7 @@ function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.p
 <div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n}</span></div>
 ${row('heart','ความสนิท',p.bond+' / 120',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
 <div class="hrow"><div class="hrl">${icx('rice',16,'hl-i')} ความหิว<b>${phgN(hg)}</b></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div></div>${pclean()}
-<div class="hact"><button class="hfd" data-testid="pet-feed" onclick="pfeed()">${icx('rice',22)}<span>ให้อาหาร</span></button><button class="scgo" onclick="placeAsk()" aria-label="ไปเที่ยว · ตอนนี้อยู่ที่${pl.n}"><span class="htl"><small>ตอนนี้อยู่ที่</small><b>${pl.n}</b><span class="scj">${rb(pl.jp)}</span></span><span class="htr">${icx('ticket',20)}<b>ไปเที่ยว</b></span></button></div></section></div>${cta}`}
+<div class="hact"><button class="hfd" data-testid="pet-feed" onclick="pfeed()">${icx('rice',22)}<span>ให้อาหาร</span></button><button class="scgo" onclick="${tp?'tripHome()':'placeAsk()'}" aria-label="${tp?'กลับบ้าน':'ไปเที่ยว'} · ตอนนี้อยู่ที่${pl.n}"><span class="htl"><small>${tp?'เที่ยววันนี้ที่':'ตอนนี้อยู่ที่'}</small><b>${pl.n}</b><span class="scj">${rb(pl.jp)}</span></span><span class="htr">${icx(tp?'home':'ticket',20)}<b>${tp?'กลับบ้าน':'ไปเที่ยว'}</b></span></button></div></section></div>${cta}`}
 // แมวพิกเซล (js/pixelcat.js): สัตว์เลี้ยงตัวแรกที่มีภาพจริง กระต่าย/หมายังเป็นอิโมจิ
 // ท่าอารมณ์ตามเหตุการณ์ ถ้าไม่ได้อยู่หน้าหลัก แมวจะเล่นท่านั้นให้ดูตอนกลับมา
 function pcue(k,ms){if(window.PixelCat&&M.pet&&(M.pet.sp||0)===0)PixelCat.cue(k,ms)}

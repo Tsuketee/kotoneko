@@ -101,6 +101,7 @@ test('โตเกียว: ตั๋วเปิดเมื่อจำคำ
   await adj(p, 10);
   await tap(p, 'tix'); assert(await p.getByTestId('sta-dest-tokyo').isDisabled(), 'Energy 79 ไม่พอ');
   assert.match(await p.getByTestId('station').innerText(), /Energy ไม่พอ · ขาดอีก 1/);
+  await p.getByTestId('sta-close').click();
   await p.evaluate(() => { M.pet.energy = 100; saveM(); render(); });
   await tap(p, 'tix'); await p.getByTestId('sta-dest-tokyo').click();
   await p.getByTestId('tko-arrive').waitFor();
@@ -138,7 +139,8 @@ test('โตเกียว: แสตมป์แรลลี่ แตะ 3 �
     if (id === 'tower') await snap(p, 'tokyo-stamp');
     if (n < 3) await sh.locator('[data-x]').click();
   }
-  await tapT(p, 'tower').catch(() => {});
+  await p.getByTestId('tko-stamp').locator('[data-x]').click();
+  await tapT(p, 'tower'); await p.getByTestId('tko-stamp').waitFor();
   assert.deepStrictEqual((await kmeta(p)).trip.got, ['tower', 'crepe', 'shop'], 'แตะซ้ำไม่นับซ้ำ');
   await p.getByTestId('tko-postcard-go').click();
   const pc = p.getByTestId('tko-postcard'); await pc.waitFor();
