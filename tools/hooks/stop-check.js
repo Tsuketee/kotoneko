@@ -13,7 +13,7 @@
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
-const { noEdit, dataAllowed, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -70,7 +70,7 @@ if (!((stamp && stamp.hash === now) || (base && base.hash === now))) {
   const changed = turn.hash !== now, dataChanged = turn.data !== fingerprint(ROOT, 'js/data/').hash;
   if (changed && noEdit(turn.prompt))
     problems.push('ข้อความล่าสุดของเจ้าของบอกให้เสนอก่อน/ยังไม่ต้องแก้ แต่ไฟล์เปลี่ยนใน turn นี้ · บอกเจ้าของตรงๆ ว่าแก้ไฟล์ไหนไป แล้วถามว่าจะเก็บหรือย้อนกลับ');
-  else if (dataChanged && !dataAllowed(turn.prompt))
+  else if (dataChanged && !dataAllowed(turn.prompt, askAnswers(input.transcript_path)))
     problems.push('ข้อมูลใน js/data/ เปลี่ยนใน turn นี้ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · บอกเจ้าของว่าแก้รายการไหน และอ้างคำอนุมัติของเจ้าของ (ห้ามแต่งคำอ่าน/ความหมายเอง)');
   else if (changed && typeof input.last_assistant_message === 'string' && !EVIDENCE.test(input.last_assistant_message))
     problems.push('โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่มีผล test · แนบบรรทัดสรุปจริง (เช่น `ผ่านทั้งหมด 60 ข้อ` หรือตารางขั้นของ npm run check) ตาม Definition of Done');

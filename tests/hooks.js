@@ -127,6 +127,19 @@ test('ก่อนจบ turn: js/data/ เปลี่ยนโดยไม่�
   fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=1;\n'); turnStart('อนุมัติ แก้ข้อมูลได้'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=3;\n'); check(true);
   assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
 });
+test('ก่อนจบ turn: โค้ดเปลี่ยนแต่ข้อความสุดท้ายไม่มีผล test → บล็อก · มีบรรทัดสรุปหรือตารางขั้น → จบได้ · ไม่ส่งข้อความมา = ไม่ตรวจ', () => {
+  turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 11;\n'); check(true);
+  assert.match(stop({ last_assistant_message: 'เสร็จแล้วค่ะ' }).reason, /ผล test/);
+  assert.strictEqual(stop({ last_assistant_message: '| e2e | ✅ ผ่าน | · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
+  assert.strictEqual(stop({ last_assistant_message: 'e2e ไม่ผ่าน 1/60 · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
+  assert.strictEqual(stop({}), null);
+  const r = stop({ last_assistant_message: 'เสร็จแล้วค่ะ', stop_hook_active: true }); assert.strictEqual(r.decision, undefined); assert.match(r.systemMessage, /ผล test/);
+});
+const EV = 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง';
+const transcript = rows => { const f = path.join(os.tmpdir(), 'kn-tr-' + process.pid + '.jsonl'); fs.writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + '\n'); return f; };
+const prompt = text => ({ type: 'user', message: { role: 'user', content: text } });
+const sent = files => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'SendUserFile', input: { files } }] } });
+const toolResult = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'ok' }] } };
 // session-wrapup B3 (2026-12-10): เจ้าของพิมพ์ "อนุมัต" (ขาดสระ) และอนุมัติผ่านหน้าต่างคำถาม (AskUserQuestion) ใน turn เดียวกัน hook มองไม่เห็นจึงบล็อกผิด
 const answered = text => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'Your questions have been answered: ' + text }] } });
 test('คำอนุมัติแก้ข้อมูล: รับ "อนุมัต" ที่พิมพ์ขาดสระ · คำตอบในหน้าต่างคำถาม (ใช้ตามนี้ / อนุมัติ) ของ turn นี้นับเป็นคำอนุมัติ · คำตอบของ turn ก่อนไม่นับ · ไม่มีคำอนุมัติยังบล็อก', () => {
@@ -143,19 +156,6 @@ test('คำอนุมัติแก้ข้อมูล: รับ "อน�
   assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ', transcript_path: other }).reason, /js\/data/, 'ตอบคำถามอื่นที่ไม่ได้อนุมัติไม่นับ');
   assert(asked(gate('js/data/k.js')), 'ไม่มีคำอนุมัติ ยังถาม');
 });
-test('ก่อนจบ turn: โค้ดเปลี่ยนแต่ข้อความสุดท้ายไม่มีผล test → บล็อก · มีบรรทัดสรุปหรือตารางขั้น → จบได้ · ไม่ส่งข้อความมา = ไม่ตรวจ', () => {
-  turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 11;\n'); check(true);
-  assert.match(stop({ last_assistant_message: 'เสร็จแล้วค่ะ' }).reason, /ผล test/);
-  assert.strictEqual(stop({ last_assistant_message: '| e2e | ✅ ผ่าน | · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
-  assert.strictEqual(stop({ last_assistant_message: 'e2e ไม่ผ่าน 1/60 · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
-  assert.strictEqual(stop({}), null);
-  const r = stop({ last_assistant_message: 'เสร็จแล้วค่ะ', stop_hook_active: true }); assert.strictEqual(r.decision, undefined); assert.match(r.systemMessage, /ผล test/);
-});
-const EV = 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง';
-const transcript = rows => { const f = path.join(os.tmpdir(), 'kn-tr-' + process.pid + '.jsonl'); fs.writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + '\n'); return f; };
-const prompt = text => ({ type: 'user', message: { role: 'user', content: text } });
-const sent = files => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'SendUserFile', input: { files } }] } });
-const toolResult = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'ok' }] } };
 test('ก่อนจบ turn: แก้ css/ หรือ js/ (นอก js/data/) แต่ข้อความสุดท้ายไม่อ้างภาพใน test-results/ และไม่ได้ส่งภาพ → บล็อก · อ้างภาพแล้ว → จบได้', () => {
   fs.mkdirSync(path.join(tmp, 'css'), { recursive: true });
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'css/a.css'), 'a{}\n'); check(true);
