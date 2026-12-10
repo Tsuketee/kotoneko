@@ -127,6 +127,22 @@ test('ก่อนจบ turn: js/data/ เปลี่ยนโดยไม่�
   fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=1;\n'); turnStart('อนุมัติ แก้ข้อมูลได้'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=3;\n'); check(true);
   assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null);
 });
+// session-wrapup B3 (2026-12-10): เจ้าของพิมพ์ "อนุมัต" (ขาดสระ) และอนุมัติผ่านหน้าต่างคำถาม (AskUserQuestion) ใน turn เดียวกัน hook มองไม่เห็นจึงบล็อกผิด
+const answered = text => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'Your questions have been answered: ' + text }] } });
+test('คำอนุมัติแก้ข้อมูล: รับ "อนุมัต" ที่พิมพ์ขาดสระ · คำตอบในหน้าต่างคำถาม (ใช้ตามนี้ / อนุมัติ) ของ turn นี้นับเป็นคำอนุมัติ · คำตอบของ turn ก่อนไม่นับ · ไม่มีคำอนุมัติยังบล็อก', () => {
+  turnStart('อนุมัต ทั้งหมด'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=5;\n'); check(true);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null, 'อนุมัต (ขาดสระ)');
+  assert.strictEqual(gate('js/data/k.js'), null);
+  turnStart('เลือก ข'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=6;\n'); check(true);
+  const now = transcript([prompt('เลือก ข'), answered('"ประโยคใช้ได้ไหม?"="ใช้ตามนี้ + หมุนตามฤดู (แนะนำ)"')]);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง', transcript_path: now }), null, 'ตอบในหน้าต่างคำถามว่าใช้ตามนี้');
+  assert.strictEqual(hook('approval-gate.js', { tool_name: 'Edit', tool_input: { file_path: path.join(tmp, 'js/data/k.js') }, transcript_path: now }), null);
+  const old = transcript([answered('"ประโยคใช้ได้ไหม?"="ใช้ตามนี้"'), prompt('เลือก ข')]);
+  assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ', transcript_path: old }).reason, /js\/data/, 'คำตอบก่อนข้อความล่าสุดไม่นับ');
+  const other = transcript([prompt('เลือก ข'), answered('"ทำเมืองไหนก่อน?"="โตเกียว (แนะนำ)"')]);
+  assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ', transcript_path: other }).reason, /js\/data/, 'ตอบคำถามอื่นที่ไม่ได้อนุมัติไม่นับ');
+  assert(asked(gate('js/data/k.js')), 'ไม่มีคำอนุมัติ ยังถาม');
+});
 test('ก่อนจบ turn: โค้ดเปลี่ยนแต่ข้อความสุดท้ายไม่มีผล test → บล็อก · มีบรรทัดสรุปหรือตารางขั้น → จบได้ · ไม่ส่งข้อความมา = ไม่ตรวจ', () => {
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 11;\n'); check(true);
   assert.match(stop({ last_assistant_message: 'เสร็จแล้วค่ะ' }).reason, /ผล test/);
