@@ -10,7 +10,8 @@ test('เปิดแอปครั้งแรก: เข้าหน้าต
   await p.evaluate(() => { document.getElementById('nm').value = 'พ<อ>'; obt(); obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); });
   assert(await p.locator('nav#nav button').count() === 5);
   assert.deepStrictEqual(await p.evaluate(() => [M.me.name, M.pet.name, M.pet.owner, M.pet.lv, M.goal, M.pet.min]), ['พอ', 'มะลิ', undefined, 'N5', 10, undefined], 'คำตอบวันละกี่ข้อเป็นเป้าหมายต่อวันตัวเดียว (M.goal)');
-  assert((await p.locator('.hi').innerText()).includes('สวัสดีค่ะ พอ'), 'ทักทายด้วยชื่อเจ้าของ');
+  await p.evaluate(() => goProf());
+  assert.match(await p.locator('#app').innerText(), /เจ้าของ\s*พอ/, 'บัตรโปรไฟล์แสดงชื่อเจ้าของ (หน้าแรกไม่มีคำทักทายแล้ว · เจ้าของสั่ง 2026-12-09)');
   assert.deepStrictEqual(p.errors, []);
 });
 
@@ -20,7 +21,6 @@ test('เปิดแอปครั้งแรก: ข้ามชื่อเ
   await p.locator('button:text-is("ข้ามไปก่อน")').click();
   await p.evaluate(() => { obn('N5'); obn('เพื่อไปสอบวัดระดับ JLPT'); obn('10'); });
   assert.deepStrictEqual(await p.evaluate(() => [M.me.name, M.pet.name]), ['', 'มะลิ']);
-  assert.strictEqual((await p.locator('.hi').innerText()).trim(), 'สวัสดีค่ะ');
   await p.evaluate(() => goProf());
   await p.locator('.idr .mnl:text-is("ตั้งชื่อของเธอ")').click();
   await p.fill('#pfow', 'พอ'); await p.locator('.cov button:text-is("บันทึก")').click();
@@ -75,6 +75,27 @@ test('บทสนทนา: ไล่ทุกบทได้ สลับฟ�
   assert.strictEqual(await p.locator('ruby').count(), 0);
   await p.locator('button:has-text("อ่านจบแล้ว")').click();
   assert(await p.evaluate(() => M.pet.d.r.length) === 1);
+  assert.deepStrictEqual(p.errors, []);
+});
+test('บทสนทนา: สีวงกลมผู้พูดคงที่ต่อตัวละคร (เจ้าของเลือก 2026-12-08: คงสีเดิม แก้แค่ けん เป็นสีเขียว) · ในบทเดียวกันไม่มีสีซ้ำ รวมผู้พูดที่ไม่มีในตาราง (แพ็ก N4/N3)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.evaluate(() => openDs('d'));
+  const cast = () => p.locator('.dcast span').evaluateAll(es => es.map(e => [e.innerText.slice(1).trim(), e.querySelector('.av').getAttribute('style').replace('background:', '')]));
+  const seen = {};
+  for (let i = 0, n = await p.evaluate(() => D.length); i < n; i++) {
+    await p.evaluate(i => dgo(i), i);
+    const c = await cast(), cols = c.map(x => x[1]);
+    assert.strictEqual(new Set(cols).size, cols.length, 'บทที่ ' + (i + 1) + ' สีซ้ำ ' + JSON.stringify(c));
+    for (const [n, col] of c) { assert(!seen[n] || seen[n] === col, n + ' สีไม่คงที่'); seen[n] = col; }
+    const bub = await p.locator('.dr > .av').evaluateAll(es => es.map(e => e.getAttribute('style')));
+    assert(bub.every(st => cols.some(col => st === 'background:' + col)), 'วงกลมในบทพูดสีเดียวกับรายชื่อ');
+  }
+  assert.deepStrictEqual(seen, { さくら: '#c98a2c', けん: '#5c8f70', ゆい: '#b9708c', たくや: '#5a82a6', ミナ: '#8a77a8', ジョン: '#c9674f', てんいん: '#8a77a8', おきゃくさん: '#c9674f', たなか: '#a07a56', おかあさん: '#4f9494' });
+  await p.evaluate(() => dgo(0)); await snap(p, 'dlg-colors');
+  await p.evaluate(() => { D[0].turns = [['あう', 'はい。'], ['あて', 'はい。'], ['さくら', 'はい。'], ['{今日|きょう}', 'はい。']]; dgo(0); });
+  const c = await cast();
+  assert.strictEqual(new Set(c.map(x => x[1])).size, 4, 'ชื่อที่แฮชได้สีเดียวกับ さくら ยังได้สีไม่ซ้ำ ' + JSON.stringify(c));
+  assert.strictEqual(c.find(x => x[0] === 'さくら')[1], '#c98a2c', 'ตัวละครในตารางได้สีของตัวเองก่อน');
   assert.deepStrictEqual(p.errors, []);
 });
 test('บทสนทนา: คำแปลรายบรรทัด ผู้พูด|ประโยค|คำแปล อ่านถูกแม้มีฟุริงะนะ · ปุ่ม "คำแปล" ขึ้นเฉพาะบทที่มีคำแปล ปิดไว้ก่อน กดแล้วเห็นใต้ทุกบรรทัด', async (b, base) => {

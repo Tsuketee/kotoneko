@@ -1,5 +1,5 @@
 // e2e: สถานที่ แผนที่เมือง ฉากตามฤดูและกลางคืน · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, test, fresh, travel, home, FAKE_PACK, snap } = require('./harness');
+const { assert, fs, path, ROOT, test, fresh, newPage, travel, home, FAKE_PACK, snap } = require('./harness');
 
 test('สถานที่: เริ่มที่ห้อง ไปสวน/คาเฟ่ได้ทันที สถานีล็อกจนจำคำหมวดสถานที่ได้แม่น 10 คำ แล้วทบทวนคำหมวดของที่นั้นก่อน', async (b, base) => {
   const p = await fresh(b, base);
@@ -149,7 +149,7 @@ test('ฉากตามฤดู: ซากุระ เมเปิลเข�
     out.cloud = 0; for (let i = 0; i < d.length; i += 4) if (((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) === h) out.cloud++;
     T.setSeason(null); T.setNow(null); M.place = { at: 'room', got: [] }; render(); return out });
   assert.deepStrictEqual(r.map, ['spring', 'spring', 'summer', 'summer', 'autumn', 'autumn', 'winter', 'winter'], 'แบ่งฤดู');
-  assert.strictEqual(r.places.length, 9, 'ฉาก ' + r.places); for (const pl of r.places) { assert.notStrictEqual(r[pl][1], r[pl][3], 'หนาวต่างจากร้อน ' + pl); assert(r[pl + 'N'], 'กลางคืนหนาวต่างจากร้อน ' + pl) }
+  assert.strictEqual(r.places.length, 10, 'ฉาก ' + r.places + ' (โตเกียว = ทริปไปกลับในวัน)'); for (const pl of r.places) { assert.notStrictEqual(r[pl][1], r[pl][3], 'หนาวต่างจากร้อน ' + pl); assert(r[pl + 'N'], 'กลางคืนหนาวต่างจากร้อน ' + pl) }
   for (const pl of ['classroom', 'shrine', 'konbini']) assert.strictEqual(new Set(r[pl]).size, 4, 'ต่างกันทั้ง 4 ฤดู ' + pl);
   assert.strictEqual(new Set(r.garden).size, 4, 'สวนต่างกันทั้ง 4 ฤดู'); assert.notStrictEqual(r.room[0], r.room[1], 'ห้อง: ใบไม้ผลิมีต้นซากุระบนเนิน');
   assert(r.gfg, 'พุ่มอาซาเลียตามฤดู');
@@ -212,8 +212,7 @@ test('ฉากกลางคืน: พระจันทร์เฟสแล
 // แพ็ก N4 ปลอมที่มีคำหมวด "ซื้อของและเงิน" 10 คำ (ชื่อหมวดเดียวกับแพ็ก N4 จริง) ไว้ทดสอบการปลดล็อกข้ามระดับ
 const PACK_SHOP = { ...FAKE_PACK, vocabW: Array.from({ length: 10 }, (_, i) => `買${i}|かい${i}|ซื้อ${i}|ซื้อของและเงิน`).join('\n') + '\n試す|ためす|ลอง|หมวดทดสอบ' };
 async function asN4(b, base, progress) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  const p = await newPage(b);
   await p.addInitScript(([pack, progress]) => {
     if (localStorage.getItem('kn_level')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } }));

@@ -10,7 +10,7 @@
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { readJSON, TURN, STAMP, fingerprint } = require('../fingerprint.js');
-const { noEdit, dataAllowed, isData } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isData } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
 const input = readInput(), ti = input.tool_input || {};
@@ -80,7 +80,7 @@ const writesData = cmd => /js\/data\//.test(cmd) && DATA_WRITE.some(re => re.tes
 if (input.tool_name === 'Bash') {
   const cwd = input.cwd || ROOT;
   const cmd = String(ti.command || ''), turn0 = readJSON(ROOT, TURN);
-  if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt)) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
+  if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt, askAnswers(input.transcript_path))) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
   for (const words of segments(String(ti.command || ''))) {
     const cdir = commitDir(words, cwd);
     if (cdir && !/ยังล้ม/.test(cmd) && repoTop(cdir) === fs.realpathSync(ROOT)) {
@@ -98,4 +98,4 @@ const turn = readJSON(ROOT, TURN);
 if (!turn) process.exit(0);
 const file = ti.file_path || ti.notebook_path || '';
 if (noEdit(turn.prompt)) ask(`ข้อความล่าสุดของเจ้าของบอกให้เสนอก่อน/ยังไม่ต้องแก้ จะแก้ ${path.relative(ROOT, path.resolve(ROOT, file)) || 'ไฟล์'} ต้องให้เจ้าของอนุญาต`);
-if (isData(path.relative(ROOT, path.resolve(ROOT, file))) && !dataAllowed(turn.prompt)) ask(`จะแก้ข้อมูล ${path.relative(ROOT, path.resolve(ROOT, file))} แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล (ห้ามแก้ข้อมูลเพื่อให้ผ่าน validation และห้ามแต่งคำอ่าน/ความหมายเอง) · ต้องให้เจ้าของอนุญาต`);
+if (isData(path.relative(ROOT, path.resolve(ROOT, file))) && !dataAllowed(turn.prompt, askAnswers(input.transcript_path))) ask(`จะแก้ข้อมูล ${path.relative(ROOT, path.resolve(ROOT, file))} แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล (ห้ามแก้ข้อมูลเพื่อให้ผ่าน validation และห้ามแต่งคำอ่าน/ความหมายเอง) · ต้องให้เจ้าของอนุญาต`);

@@ -7,11 +7,13 @@
 //  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
 //  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
+//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ไม่ได้แก้ docs/corrections-log.md หลังจากนั้น และข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน")
+//     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
-const { noEdit, dataAllowed, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -24,6 +26,25 @@ const sentImage = file => {
     const r = rows[i], c = r.message && r.message.content;
     if (r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result')))) return false;
     if (r.type === 'assistant' && Array.isArray(c) && c.some(x => x.type === 'tool_use' && x.name === 'SendUserFile' && ((x.input || {}).files || []).some(f => /\.(png|jpe?g|webp)$/i.test(f)))) return true;
+  }
+  return false;
+};
+
+// turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ และดูว่าหลังจากนั้นแตะ corrections-log หรือยัง
+const PR_OPEN = /\bgh\s+api\b[^\n]*\/pulls(?![/\w])[^\n]*\s-f\s+head=/;
+const prWithoutWrapup = file => {
+  let rows;
+  try { rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return false; }
+  let logged = false;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i], c = r.message && r.message.content;
+    if (r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result')))) return false;
+    if (r.type !== 'assistant' || !Array.isArray(c)) continue;
+    for (const x of c) if (x.type === 'tool_use') {
+      const inp = JSON.stringify(x.input || {});
+      if (/corrections-log\.md/.test(inp)) logged = true;
+      else if (x.name === 'Bash' && PR_OPEN.test((x.input || {}).command || '') && !logged) return true;
+    }
   }
   return false;
 };
@@ -49,7 +70,7 @@ if (!((stamp && stamp.hash === now) || (base && base.hash === now))) {
   const changed = turn.hash !== now, dataChanged = turn.data !== fingerprint(ROOT, 'js/data/').hash;
   if (changed && noEdit(turn.prompt))
     problems.push('ข้อความล่าสุดของเจ้าของบอกให้เสนอก่อน/ยังไม่ต้องแก้ แต่ไฟล์เปลี่ยนใน turn นี้ · บอกเจ้าของตรงๆ ว่าแก้ไฟล์ไหนไป แล้วถามว่าจะเก็บหรือย้อนกลับ');
-  else if (dataChanged && !dataAllowed(turn.prompt))
+  else if (dataChanged && !dataAllowed(turn.prompt, askAnswers(input.transcript_path)))
     problems.push('ข้อมูลใน js/data/ เปลี่ยนใน turn นี้ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · บอกเจ้าของว่าแก้รายการไหน และอ้างคำอนุมัติของเจ้าของ (ห้ามแต่งคำอ่าน/ความหมายเอง)');
   else if (changed && typeof input.last_assistant_message === 'string' && !EVIDENCE.test(input.last_assistant_message))
     problems.push('โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่มีผล test · แนบบรรทัดสรุปจริง (เช่น `ผ่านทั้งหมด 60 ข้อ` หรือตารางขั้นของ npm run check) ตาม Definition of Done');
@@ -64,6 +85,9 @@ if (base && base.notes) {
   const n = noteHashes(ROOT);
   if (n['docs/HANDOFF.md'] !== base.notes['docs/HANDOFF.md'] && n['docs/corrections-log.md'] === base.notes['docs/corrections-log.md'])
     problems.push('แก้ docs/HANDOFF.md (ส่งต่องานท้าย session) แต่ยังไม่ได้เพิ่มเรื่องที่ต้องบอกซ้ำใน session นี้ลง docs/corrections-log.md · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md → รออนุมัติ)');}
+
+if (input.transcript_path && !/อนุมัติข้อไหน/.test(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
+  problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ');
 
 if (!problems.length) process.exit(0);
 if (input.stop_hook_active) {

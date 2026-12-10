@@ -8,7 +8,7 @@ function pick1(){const p=pool(),n=Date.now();
  if(due.length)return pf(due)||due[0];
  const nw=p.filter(x=>!S[x.k]);if(nw.length){const pn=pc&&nw.filter(x=>pc.includes(x.c)),L=pn&&pn.length?pn:nw;return mode==='quiz'?L[Math.floor(Math.random()*L.length)]:L[0]}
  return prac?sh(p)[0]:null}
-function rec(ok){const nw=!S[cur.k];S[cur.k]=srsNext(S[cur.k],ok);save();tick();pbadge();if(ok){ptrack('rev');if(ds==='k'&&M.pet&&M.pet.d){M.pet.d.lk=cur.k;saveM()}}if(nw)ptrack('neu')} // lk = คันจิที่ตอบถูกล่าสุดวันนี้ ({kanji} ในบทพูด)
+function rec(ok){const nw=!S[cur.k];S[cur.k]=srsNext(S[cur.k],ok);save();tick();pbadge();pcombo(ok);if(ok){ptrack('rev');if(cat==='ผิดบ่อย')ptrack('miss');{const pc=placeCats();if(pc&&pc.includes(cur.c))ptrack('place')}if(ds==='k'&&M.pet&&M.pet.d){M.pet.d.lk=cur.k;saveM()}}if(nw)ptrack('neu')} // lk = คันจิที่ตอบถูกล่าสุดวันนี้ ({kanji} ในบทพูด)
 function grade(ok){rec(ok);go()}
 let cmf=''; // ประโยคปลอบของข้อที่เพิ่งตอบผิด (เลือกครั้งเดียวตอนตอบ ไม่เปลี่ยนตอนวาดหน้าซ้ำ)
 function pick(i){if(ans!==null)return;ans=i;rec(ch[i].ok);cmf=pcomfort(cur.k,ch[i].ok);render();if(ch[i].ok){const c0=cur;setTimeout(()=>{if(cur===c0&&ans!==null)go()},700)}}

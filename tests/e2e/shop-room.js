@@ -86,6 +86,17 @@ test('ร้านออนไลน์: ของแต่งบ้านสั
 });
 
 // เจ้าของขอ 2026-11-30 (ส่งภาพแอปช้อปปิ้งเป็นตัวอย่าง · ยืนยัน "ขวาบน"): ไอคอนตะกร้าอยู่มุมขวาบนของจอร้าน (ปลายแถบที่อยู่) มีเลขจำนวนชิ้นติดบนตะกร้า แตะแล้วไปหน้าคำสั่งซื้อ
+test('ร้านออนไลน์: กระต่าย/หมาเห็นว่าของที่ใช้โคบังตอนนี้มีเฉพาะแมว และโคบังเก็บไว้ไม่หาย (เจ้าของอนุมัติ 2026-12-08 E4) · แมวไม่เห็นข้อความนี้', async (b, base) => {
+  for (const [sp, want] of [[1, true], [2, true], [0, false]]) {
+    const p = await open(b, base, { pet: { sp }, meta: rich(300) });
+    await shop(p);
+    const n = p.getByTestId('shop-koban-note');
+    assert.strictEqual(await n.count(), want ? 1 : 0, 'สัตว์ ' + sp);
+    if (want) { assert.match(await n.innerText(), /เฉพาะแมว[\s\S]*เก็บไว้/); if (sp === 1) await snap(p, 'koban-note-rabbit'); }
+    assert.deepStrictEqual(p.errors, []);
+  }
+});
+
 test('ร้านออนไลน์: ของเล่นและของแต่งบ้านขายเฉพาะแมว (เจ้าของเลือก 2026-12-04 · วาดลงห้องได้เฉพาะห้องแมว) · กระต่าย/หมาไม่มีหมวดของเล่น ของแต่งบ้าน เครื่องประดับ และไม่มีถุงโชคดี · แมวยังมีครบ', async (b, base) => {
   for (const sp of [1, 2]) {
     const p = await open(b, base, { pet: { sp }, meta: rich(1000) });

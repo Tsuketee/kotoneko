@@ -4,15 +4,11 @@
 // ของลอยลงตะกร้า 620 ms · ราคา ลดราคากลางคืน 22:00–05:00 ถุง 1 Energy ตู้กับข้าวชนิดละ 9 ไม่เปลี่ยน · ตัดคำ "สำหรับแมว" ทุกที่ในแอป
 // กดและอ่านจากหน้าจอด้วย data-testid · ตั้งข้อมูลตั้งต้นผ่าน localStorage · เวลาใช้ page.clock
 const fs = require('fs'), path = require('path');
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
 
 async function open(b, base, { pet = {}, meta = {}, at = 'konbini', got, clock = '2026-11-24T15:00:00', reduce = false, tips = { konbini: 1 } } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
   const T = new Date(clock).getTime();
-  await p.clock.install({ time: T });
+  const p = await newPage(b, { reduce, clock: T });
   await p.addInitScript(([seed, pet, meta, at, got, T, tips]) => {
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, tips, ...meta, place: { at, got: got || [at] }, pet: { ...seed.pet, energy: 200, hg: 80, ht: T, ...pet } }));
@@ -21,7 +17,6 @@ async function open(b, base, { pet = {}, meta = {}, at = 'konbini', got, clock =
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
 // แตะของในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ
 const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.konbini[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };

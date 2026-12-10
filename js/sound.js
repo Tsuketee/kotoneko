@@ -1,6 +1,6 @@
 // เสียงของแอป: เพลงพื้นหลังสังเคราะห์สด (Web Audio · ไม่มีไฟล์เพลง) เปลี่ยนตามสถานที่ · เสียงอ่านภาษาญี่ปุ่น (Web Speech) · ค่าตั้งของหน้า "เสียง" (js/profile.js)
 // docs/SOUND.md: เพลงตามสถานที่ · ติดตั้งใหม่ปิดเพลง · หน้าเรียนเพลงเบาลง · ตอนอ่านออกเสียงเพลงเบาลงอีก
-// ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
+// ค่าของเครื่องนี้ ไม่ใช่ความคืบหน้า จึงไม่ซิงก์: kn_bgm ('on' = เปิด) · kn_bgm_ask (ตอบแถบชวนเปิดเพลงแล้ว) · kn_bgm_vol (0–1) · kn_tts_rate · kn_tts_voice (voiceURI ที่ผู้ใช้เลือก ไม่มี = เลือกเสียงดีที่สุดเอง)
 // test: e2e.js "เสียง:" · e2e.js "เสียงอ่าน:"
 const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, ยาวกี่ 16th] · 8 ห้องมีทำนอง แล้ว 8 ห้องพักทำนอง วนรอบละ 16 ห้อง
   piano: { n: 'เปียโนอุ่นๆ', bpm: 72, swing: .18,
@@ -17,13 +17,13 @@ const SND_SONG = { // [ขั้น 16th ในห้อง, โน้ต MIDI, 
       [[0, 76, 2], [2, 74, 2], [4, 71, 4], [8, 69, 2], [10, 67, 2], [12, 64, 4]], [[0, 62, 8], [10, 57, 2], [12, 62, 4]], [[0, 64, 4], [4, 67, 4], [8, 69, 4], [12, 74, 4]], [[0, 71, 8], [8, 69, 8]]] }
 };
 // เพลงของแต่ละสถานที่ (js/data/places.js) · สถานที่ใหม่ต้องเพิ่มที่นี่ (e2e.js "เสียง: เพลงเปลี่ยนตามสถานที่" ตรวจครบทุกที่)
-const SND_PLACE = { room: 'piano', cafe: 'piano', classroom: 'piano', garden: 'koto', shrine: 'koto', onsen: 'koto', station: 'chip', konbini: 'chip', market: 'chip' };
-const SND_RATES = [[.6, 'ช้ามาก'], [.75, 'ช้า'], [.9, 'ปกติ']];
+const SND_PLACE = { tokyo: 'chip', room: 'piano', cafe: 'piano', classroom: 'piano', garden: 'koto', shrine: 'koto', onsen: 'koto', station: 'chip', konbini: 'chip', market: 'chip' };
+const SND_RATES = [[.6, 'ช้ามาก'], [.75, 'ช้า'], [1, 'ปกติ']];
 const SND_STUDY = .45, SND_DUCK = .25; // หน้าเรียน/ผิดบ่อย เพลงเหลือ 45% · ระหว่างอ่านออกเสียง เหลือ 25% ของระดับนั้น
 
 const sndOn = () => readStr('kn_bgm') === 'on';
 const sndVol = () => { const v = parseFloat(readStr('kn_bgm_vol')); return v >= 0 && v <= 1 ? v : .5 };
-const sndRate = () => { const v = parseFloat(readStr('kn_tts_rate')); return SND_RATES.some(r => r[0] === v) ? v : .75 };
+const sndRate = () => { const v = parseFloat(readStr('kn_tts_rate')); return SND_RATES.some(r => r[0] === v) ? v : 1 };
 const sndMidi = m => 440 * 2 ** ((m - 69) / 12);
 
 // ---------- เครื่องดนตรี (dst = ปลายทางของเพลงที่กำลังเล่น) ----------
@@ -133,6 +133,9 @@ document.addEventListener('visibilitychange', sndSync);
 function sndDuck(on) { SND.talk = on; sndRamp(on ? .25 : .9) }
 // ค่าตั้งจากหน้า "เสียง" (js/profile.js)
 function sndSet(on) { writeStr('kn_bgm', on ? 'on' : null); SND.gesture = true; sndSync(); render() }
+// ชวนเปิดเพลงในหน้าแรกครั้งเดียว (เจ้าของเลือก 2026-12-08) · กดปุ่มใดก็จำใน kn_bgm_ask ของเครื่องนี้ · e2e.js "เสียง: ชวนเปิดเพลง"
+const sndAskHtml = () => sndOn() || readStr('kn_bgm_ask') ? '' : `<div class="bgmask" data-testid="bgm-ask"><span class="bgmi">${icx('vol', 22)}</span><span class="bgmt"><b>เปิดเพลงพื้นหลังไหม</b><small>เพลงเปลี่ยนตามที่ที่${esc(M.pet.name)}อยู่ · ตอนเรียนเพลงเบาลง</small></span><button class="bgmno" data-testid="bgm-ask-off" onclick="sndAsk(false)">ไม่เป็นไร</button><button class="bgmyes" data-testid="bgm-ask-on" onclick="sndAsk(true)">เปิดเพลง</button></div>`;
+function sndAsk(on) { writeStr('kn_bgm_ask', '1'); if (on) return sndSet(true); render(); toast('เปิดเพลงทีหลังได้ที่ โปรไฟล์ › เพลงและเสียงอ่าน') }
 function sndSetVol(v) { writeStr('kn_bgm_vol', String(v)); sndRamp(.2) }
 function sndSetRate(v) { writeStr('kn_tts_rate', String(v)); render(); speak('ねこ') }
 function sndSetVoice(id) { writeStr('kn_tts_voice', id); render(); speak('ねこ') }

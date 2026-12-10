@@ -48,4 +48,4 @@ function onsShop(k){const f=onsFood(k),why=onsWhy(f),milk=k==='milk';
 function onsBuy(k){const p=M.pet,f=onsFood(k);if(!f||onsWhy(f))return;p.energy-=f.me;p.food=p.food||{};p.food[k]=(p.food[k]||0)+1;saveM();onsShop(k);toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
 // ---------- บ่อแช่เท้า (ฟรี) ----------
 // บ่อแช่เท้า: ไม่มีหน้าต่าง แมวเดินไปนั่งข้างบ่อ (PixelCat.footGo) · บรรทัดใต้ฉากบอกว่าฟรีและไม่ช่วยทำความสะอาด
-function onsFoot(){PixelCat.footGo();const t=document.querySelector('.sctip');if(t){t.dataset.testid='ons-foot-note';t.textContent='บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง'}}
+function onsFoot(){PixelCat.footGo();scnTip('บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด · อยากให้ขนเงางามไปที่มุมสัตว์เลี้ยง','ons-foot-note')}

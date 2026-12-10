@@ -53,7 +53,7 @@ test('ซิงก์: เครื่องใหม่เข้าสู่ร
   await p.locator('button:text-is("มีบัญชีอยู่แล้ว? เข้าสู่ระบบ")').click();
   await Promise.all([p.waitForNavigation(), login(p)]);
   await p.waitForSelector('.toast');
-  assert((await p.locator('#app').innerText()).includes('ภารกิจวันนี้'), 'ต้องเข้าหน้าแรกได้เลย ไม่ต้องตั้งค่าใหม่');
+  assert.strictEqual(await p.getByTestId('home-goal').count(), 1, 'ต้องเข้าหน้าแรกได้เลย ไม่ต้องตั้งค่าใหม่');
   assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('kn5'))['日'].b), 6);
   // ข้อมูลทดสอบเป็นสัตว์เลี้ยงที่ยังไม่เคยเปิดหน้าแรก แอปจึงเติมค่าเริ่มต้น (วันล่าสุด เหรียญ) แล้วส่งขึ้นได้ 1 ครั้ง หลังจากนั้นต้องนิ่ง
   await p.waitForFunction(() => !cloudBusy);

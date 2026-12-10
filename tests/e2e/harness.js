@@ -30,6 +30,18 @@ async function fresh(browser, base, { seed = true, viewport, hasTouch = false } 
   return page;
 }
 
+// หน้าใหม่ขนาด iPad แนวตั้ง · error ของหน้าเก็บใน p.errors · clock = ตรึงนาฬิกาของหน้า (ms หรือข้อความวันที่) · reduce = ลดอนิเมชัน (ไม่ใส่ = ค่าของเบราว์เซอร์)
+async function newPage(browser, { viewport, reduce, clock } = {}) {
+  const ctx = await browser.newContext({ viewport: viewport || { width: 820, height: 1180 }, serviceWorkers: 'block', ...(reduce == null ? {} : { reducedMotion: reduce ? 'reduce' : 'no-preference' }) });
+  const p = await ctx.newPage(); p.errors = [];
+  p.on('pageerror', e => p.errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  if (clock != null) await p.clock.install({ time: clock });
+  return p;
+}
+const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
+const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] }); // ใส่ใน meta: ได้คะแนนแลกของ n แต้ม
+
 // เซิร์ฟเวอร์จำลองใช้ร่วมกันหลายเครื่อง (หลาย browser context) เพื่อทดสอบการซิงก์ข้ามเครื่อง
 function mockCloud() {
   const db = { row: null, calls: [], n: 0, ent: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0 };
@@ -142,4 +154,4 @@ async function home(p) { await p.evaluate(() => { tab = 'home'; render() }); ret
 async function learnHub(p) { await p.evaluate(() => goTab('learn')); return p.locator('#app').innerText() } // การ์ดระดับอยู่ในหน้ารวมของแท็บเรียน (v73)
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, learnHub, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, learnHub, server, tests, setRec };

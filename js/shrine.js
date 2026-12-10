@@ -12,6 +12,7 @@ let shrEma=null;
 const shrRb=s=>s.replace(/\{([^|}]+)\|([^}]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>');
 const shrCoats=()=>KBI.filter(x=>x.t==='coat'&&!x.goal);
 const shrPool=()=>shrCoats().filter(x=>!kbOwns(x.id));
+const shrKujiPrice=()=>{const P=shrPool();return P.length===1?P[0].p:SHR_KUJI}; // เหลือลายเดียว = ไม่มีอะไรให้สุ่ม ราคาเต็มเท่าเอมะ (E8)
 const shrOmas=()=>KBI.filter(x=>x.src==='shrine');
 const shrToday=()=>dstr(new Date());
 const shrLuck=()=>M.omi&&M.omi.d===shrToday()?SHR_LUCK.find(l=>l.k===M.omi.k):null;
@@ -42,11 +43,11 @@ ${!own&&short>0?`<p class="shnote">มี ${bal} โคบัง · ขาดอ
 <div class="btns"><button class="g" data-testid="shr-ema-take" ${own||short>0?'disabled':''} onclick="shrEmaTake('${it.id}')">แขวนเอมะ · รับ ${it.p} โคบัง</button></div>${shrFoot()}`)}
 function shrEmaTake(id){const it=kbItem(id);if(!kbSpend(id,it.p,'buy','เขียนเอมะได้'))return;shrEmaView();toast(icx('gift',16)+' ได้ลาย'+kbName(it)+'แล้ว ใส่ได้ที่คลังสะสม')}
 // ---------- เซียมซีลายขน (แบบ ค: รูปทุกลาย + โอกาสเป็น %) ----------
-function shrKujiView(){const pool=shrPool(),bal=kbBal(),n=pool.length;
- shrView(`<div class="shr-boxi">${SHR_BOX}</div><h2 style="text-align:center">เซียมซีลายขน <span data-testid="shr-kuji-price">${SHR_KUJI}</span> โคบัง</h2>
-${n?`<p class="st" style="text-align:center" data-testid="shr-kuji-odds">สุ่ม 1 จาก ${n} ลายที่ยังไม่มี · ลายละ 1/${n} (${(100/n).toFixed(1)}%) · ไม่ซ้ำ · รวมลายหายาก</p><div class="shr-car">${pool.map(c=>`<span>${shCv(c,'pfth')}<b>${kbName(c)}</b>${c.r?'<span class="st">หายาก</span>':''}</span>`).join('')}</div>`:'<p class="shnote" data-testid="shr-kuji-odds">ได้ครบทุกลายแล้ว</p>'}
-${n&&bal<SHR_KUJI?`<p class="shnote">มี ${bal} โคบัง · ขาดอีก ${SHR_KUJI-bal} โคบัง</p>`:''}<div class="btns"><button class="g" data-testid="shr-kuji-go" ${n&&bal>=SHR_KUJI?'':'disabled'} onclick="shrKujiGo()">เขย่ากล่อง</button></div>${shrFoot()}`)}
-function shrKujiGo(){const pool=shrPool();if(!pool.length||kbBal()<SHR_KUJI)return;const it=pool[Math.floor(Math.random()*pool.length)];if(!kbSpend(it.id,SHR_KUJI,'kuji','เซียมซีลายขนได้'))return;shClose();
+function shrKujiView(){const pool=shrPool(),bal=kbBal(),n=pool.length,c=shrKujiPrice();
+ shrView(`<div class="shr-boxi">${SHR_BOX}</div><h2 style="text-align:center">เซียมซีลายขน <span data-testid="shr-kuji-price">${c}</span> โคบัง</h2>
+${n===1?`<p class="st" style="text-align:center" data-testid="shr-kuji-odds">เหลือลายเดียว ไม่มีอะไรให้สุ่ม ราคาเต็มเท่าเขียนเอมะ</p><div class="shr-car">${pool.map(c=>`<span>${shCv(c,'pfth')}<b>${kbName(c)}</b>${c.r?'<span class="st">หายาก</span>':''}</span>`).join('')}</div>`:n?`<p class="st" style="text-align:center" data-testid="shr-kuji-odds">สุ่ม 1 จาก ${n} ลายที่ยังไม่มี · ลายละ 1/${n} (${(100/n).toFixed(1)}%) · ไม่ซ้ำ · รวมลายหายาก</p><div class="shr-car">${pool.map(c=>`<span>${shCv(c,'pfth')}<b>${kbName(c)}</b>${c.r?'<span class="st">หายาก</span>':''}</span>`).join('')}</div>`:'<p class="shnote" data-testid="shr-kuji-odds">ได้ครบทุกลายแล้ว</p>'}
+${n&&bal<c?`<p class="shnote">มี ${bal} โคบัง · ขาดอีก ${c-bal} โคบัง</p>`:''}<div class="btns"><button class="g" data-testid="shr-kuji-go" ${n&&bal>=c?'':'disabled'} onclick="shrKujiGo()">เขย่ากล่อง</button></div>${shrFoot()}`)}
+function shrKujiGo(){const pool=shrPool(),c=shrKujiPrice();if(!pool.length||kbBal()<c)return;const it=pool[Math.floor(Math.random()*pool.length)];if(!kbSpend(it.id,c,'kuji','เซียมซีลายขนได้'))return;shClose();
  shrCut('kuji',{rare:!!it.r,no:shrCoats().findIndex(c=>c.id===it.id),coat:it.k,name:kbName(it)},()=>shOpen(`<div class="shrev">${shCv(it,'shcv shpop')}<h2>ได้ลาย<span data-testid="shr-reveal-name">${kbName(it)}</span>!</h2><div class="st">${it.r?'ลายหายาก · ':''}ใส่ได้ที่คลังสะสม</div></div><div class="btns"><button class="sec" data-testid="shr-reveal-close" data-x="1">ปิด</button><button class="g" onclick="shClose();goCol()">ไปใส่ที่คลังสะสม</button></div>`,{tid:'shr-reveal'}))}
 // ---------- เครื่องราง (แบบ ก: ตาราง 4 ช่อง) ----------
 function shrOmaView(){const bal=kbBal();

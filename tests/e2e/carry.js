@@ -1,13 +1,9 @@
 // e2e: กดค้างที่ตัวเพื่อหยิบย้ายแมว (เจ้าของเลือกแบบ ก ลากเอง + รอบสองท่าห้อยจากหนังคอ · ใช้ได้ 2026-12-04)
 // หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · คำตัดสินและค่าใน docs/PET_PIXEL.md หัวข้อ "กดค้างที่ตัวเพื่อหยิบย้ายแมว"
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage } = require('./harness');
 
 async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  await p.clock.install({ time: new Date('2026-11-29T10:00:00').getTime() });
+  const p = await newPage(b, { reduce, clock: new Date('2026-11-29T10:00:00').getTime() });
   await p.addInitScript(([seed, pet, at]) => {
     if (localStorage.getItem('kn_meta')) return;
     localStorage.setItem('kn_meta', JSON.stringify({ ...seed, tips: { shrine: 1, station: 1, onsen: 1, market: 1 }, place: { at, got: ['shrine'] }, pet: { ...seed.pet, ...pet } }));
@@ -246,14 +242,14 @@ test('หยิบย้ายแมว: หน้าระหว่างถู
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('หยิบย้ายแมว: ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" ขึ้นจนกว่าจะยกครั้งแรก · ยกแล้วหายถาวร · ฉากที่มีของให้แตะก็ขึ้นคู่กับคำแนะนำของฉาก', async (b, base) => {
+test('หยิบย้ายแมว: ข้อความใต้ฉาก "กดค้างที่ตัวน้องเพื่อยกย้าย" ขึ้นจนกว่าจะยกครั้งแรก · ยกแล้วหายถาวร · ฉากที่มีของให้แตะก็อยู่ใต้ฉากทันที', async (b, base) => {
   for (const at of ['room', 'shrine']) {
     const p = await open(b, base, { at });
     const h = p.getByTestId('carry-hint'); await h.waitFor({ timeout: 3000 });
     assert.strictEqual(await h.innerText(), 'กดค้างที่ตัวน้องเพื่อยกย้าย');
     const [cb, hb] = [await p.locator('#petcv').boundingBox(), await h.boundingBox()];
     assert(hb.y >= cb.y + cb.height - 1, at + ': ข้อความอยู่ใต้ฉาก');
-    if (at === 'shrine') assert(await p.evaluate(() => { const t = document.querySelector('.sctip'); return !!t && t.nextElementSibling === document.querySelector('[data-testid="carry-hint"]'); }), 'ศาลเจ้า: วิธียกแมวอยู่ใต้คำแนะนำของฉาก');
+    if (at === 'shrine') assert(await p.evaluate(() => document.querySelector('.scn.px').nextElementSibling === document.querySelector('[data-testid="carry-hint"]')), 'ศาลเจ้า: วิธียกแมวอยู่ใต้ฉากทันที (คำแนะนำของฉากย้ายไปปุ่ม ?)');
     else { await snap(p, 'carry-hint');
       const a = await canvasAt(p); await seat(p, 52);
       await p.mouse.move(...a(76, 76)); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();

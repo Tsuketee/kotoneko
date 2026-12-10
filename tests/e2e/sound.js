@@ -1,7 +1,7 @@
 // e2e: เสียงของแอป (js/sound.js · หน้า "เพลงและเสียงอ่าน" ใน js/profile.js)
 // คำตัดสินของเจ้าของ 2026-12-07: docs/SOUND.md (หน้าเทียบ https://claude.ai/artifact/3trGeRxzovNSdmoNy5q69L)
 // เสียงอ่านใช้ speechSynthesis จำลอง (รายชื่อเสียงแบบ iPad: Kyoko แบบย่อ · O-ren คุณภาพสูง · Eddy เสียงเล่น) เพราะ Chromium ที่ทดสอบไม่มีเสียงญี่ปุ่น
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage } = require('./harness');
 
 const IPAD = [
   { name: 'Kyoko', lang: 'ja-JP', voiceURI: 'com.apple.voice.compact.ja-JP.Kyoko', localService: true },
@@ -10,10 +10,7 @@ const IPAD = [
   { name: 'Samantha', lang: 'en-US', voiceURI: 'com.apple.voice.compact.en-US.Samantha', localService: true }];
 
 async function open(b, base, { at = 'room', got = [], store = {}, voices = IPAD, late = false } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  const p = await newPage(b);
   await p.addInitScript(([seed, at, got, store, voices, late]) => {
     if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify({ ...seed, place: { at, got } })); for (const k in store) localStorage.setItem(k, store[k]); }
     // speechSynthesis จำลอง: บันทึกทุกประโยคที่พูดใน window.__said · พูดนาน 0.5 วิ · late = รายชื่อเสียงมาหลังเรียก __giveVoices() (แบบ Safari)
@@ -102,12 +99,45 @@ test('เสียง: หน้าเรียนเพลงเบาลง ·
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นช้า 0.75 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
+test('เสียง: ชวนเปิดเพลงในหน้าแรกครั้งเดียว (เจ้าของเลือก 2026-12-08) · "เปิดเพลง" เล่นทันที · "ไม่เป็นไร" บอกที่เปิดทีหลัง · กดแล้วไม่ขึ้นอีก · เปิดเพลงไว้แล้วไม่ชวน · แค่เปิดหน้าแรกไม่เขียนค่า', async (b, base) => {
+  const home = async p => { await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('home-goal').waitFor() };
+  const ask = p => p.getByTestId('bgm-ask');
+  const p = await open(b, base); await home(p);
+  assert.match(await ask(p).innerText(), /เปิดเพลงพื้นหลังไหม/);
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm_ask')), null, 'แค่เห็นแถบยังไม่จำ');
+  await snap(p, 'bgm-ask');
+  await p.locator('#nav button:has-text("เรียน")').click();
+  assert.strictEqual(await ask(p).count(), 0, 'ชวนเฉพาะหน้าแรก');
+  await home(p); await p.getByTestId('bgm-ask-on').click();
+  await until(p, () => sndState().song === 'piano' && sndState().ctx === 'running');
+  assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_bgm')), 'on');
+  assert.strictEqual(await ask(p).count(), 0);
+  await p.reload(); await home(p);
+  assert.strictEqual(await ask(p).count(), 0, 'กดเปิดแล้วไม่ชวนอีก');
+
+  const q = await open(b, base); await home(q);
+  await q.getByTestId('bgm-ask-off').click();
+  assert.strictEqual(await ask(q).count(), 0);
+  assert.match(await q.getByTestId('toast').last().innerText(), /โปรไฟล์ › เพลงและเสียงอ่าน/);
+  assert.deepStrictEqual(await st(q), { song: null, level: 0, ctx: 'none', talk: false }, 'ไม่เป็นไร = ไม่เล่นเพลง');
+  assert.strictEqual(await q.evaluate(() => localStorage.getItem('kn_bgm')), null);
+  await toSound(q); await q.getByTestId('snd-bgm-on').click(); await q.getByTestId('snd-bgm-off').click();
+  await q.reload(); await home(q);
+  assert.strictEqual(await ask(q).count(), 0, 'กดไม่เป็นไรแล้ว ปิดเพลงทีหลังก็ไม่ชวนอีก');
+
+  const r = await open(b, base, { store: { kn_bgm: 'on' } }); await home(r);
+  assert.strictEqual(await ask(r).count(), 0, 'เปิดเพลงไว้แล้วไม่ชวน');
+  assert.deepStrictEqual(p.errors, []); assert.deepStrictEqual(q.errors, []); assert.deepStrictEqual(r.errors, []);
+});
+
+test('เสียงอ่าน: เลือกเสียงคุณภาพสูงของเครื่องเอง (ไม่ใช่เสียงญี่ปุ่นตัวแรก) · ความเร็วเริ่มต้นปกติ 1.0 (เจ้าของเลือก 2026-12-08) · ค่า 0.9 ที่เคยเลือกเป็นปกติ → ปกติ 1.0 · เลือกความเร็วและเสียงเองแล้วจำหลังเปิดใหม่ · เสียงไม่ดีขึ้นวิธีดาวน์โหลด', async (b, base) => {
   const p = await open(b, base);
   await p.evaluate(() => speak('ねこ'));
   await until(p, () => window.__said.length === 1);
-  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'ねこ', rate: .75, lang: 'ja-JP', voice: 'O-ren' });
+  assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'ねこ', rate: 1, lang: 'ja-JP', voice: 'O-ren' });
   await toSound(p);
+  assert.deepStrictEqual(await p.locator('[data-testid^="snd-rate-"]').evaluateAll(es => es.map(e => [e.dataset.testid, e.innerText.trim(), e.getAttribute('aria-pressed')])),
+    [['snd-rate-0.6', 'ช้ามาก', 'false'], ['snd-rate-0.75', 'ช้า', 'false'], ['snd-rate-1', 'ปกติ', 'true']], 'ตัวเลือกความเร็ว เริ่มที่ปกติ');
   const rows = await p.getByTestId('snd-voice').evaluateAll(es => es.map(e => [e.innerText.replace(/\s+/g, ' ').trim(), e.getAttribute('aria-pressed')]));
   assert.deepStrictEqual(rows, [['Kyoko แบบย่อ', 'false'], ['O-ren คุณภาพสูง', 'true'], ['Eddy เสียงเล่น', 'false']], 'แสดงเฉพาะเสียงญี่ปุ่น บอกคุณภาพ');
   assert.strictEqual(await p.getByTestId('snd-hint').count(), 0);
@@ -119,6 +149,9 @@ test('เสียงอ่าน: เลือกเสียงคุณภา
   await p.reload(); await p.evaluate(() => speak('いぬ'));
   await until(p, () => window.__said.length === 1);
   assert.deepStrictEqual(await p.evaluate(() => window.__said[0]), { text: 'いぬ', rate: .6, lang: 'ja-JP', voice: 'Kyoko' }, 'จำเสียงและความเร็วที่เลือก');
+  await p.evaluate(() => localStorage.setItem('kn_tts_rate', '0.9')); await p.reload(); await p.evaluate(() => speak('うみ'));
+  await until(p, () => window.__said.length === 1);
+  assert.strictEqual(await p.evaluate(() => window.__said[0].rate), 1, 'ค่าปกติเดิม 0.9 ใช้ปกติใหม่ 1.0');
   const q = await open(b, base, { voices: IPAD.slice(0, 1) });
   await toSound(q);
   assert.match(await q.getByTestId('snd-hint').innerText(), /ดาวน์โหลดเสียงที่ชัดกว่า.*คุณภาพสูง/);

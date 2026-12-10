@@ -2,15 +2,11 @@
 // แตะของในฉากแบบศาลเจ้า (มุมสัตว์เลี้ยง ตู้นมขวด แผงดังโงะ บ่อแช่เท้า) · ทำความสะอาดแบบลงมือเอง: จ่าย 20 โคบัง → ลากแปรงปัดฝุ่นออกทีละจุด → ผ้าอุ่น → เงางาม สนิท +5
 // ความสกปรก (M.pet.cl = เวลาทำความสะอาดล่าสุด): เต็มใน 3 วัน · เริ่มนับหลังปลดล็อกออนเซ็น · เฉพาะแมว · เกินครึ่งเห็นฝุ่นบนขน · ทำความสะอาดได้เมื่อเห็นฝุ่นแล้ว · ไม่ลงโทษ
 // นมอุ่นๆ 12 · ดังโงะ 16 Energy (ร้านออนไลน์ 15/20) ออกจากหมวดของเดิมเมื่อปลดล็อกออนเซ็น · บ่อแช่เท้าฟรี ไม่ช่วยทำความสะอาด
-const { assert, test, SEED, snap } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta, rich } = require('./harness');
 
 const DAY = 864e5, NOW = new Date('2026-12-01T10:00:00').getTime();
 async function open(b, base, { pet = {}, meta = {}, at = 'onsen', got = ['onsen'], dirt = 80, tips = { onsen: 1 } } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-  await p.clock.install({ time: NOW });
+  const p = await newPage(b, { clock: NOW });
   const cl = dirt == null ? undefined : NOW - dirt / 100 * 3 * DAY;
   await p.addInitScript(([seed, pet, meta, at, got, cl, tips]) => {
     if (localStorage.getItem('kn_meta')) return;
@@ -20,8 +16,6 @@ async function open(b, base, { pet = {}, meta = {}, at = 'onsen', got = ['onsen'
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const kmeta = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')));
-const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] });
 const bal = async p => (await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0);
 const clean = async p => +(await p.getByTestId('pet-clean').getAttribute('aria-valuenow'));
 // แตะของในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ

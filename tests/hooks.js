@@ -140,6 +140,22 @@ const transcript = rows => { const f = path.join(os.tmpdir(), 'kn-tr-' + process
 const prompt = text => ({ type: 'user', message: { role: 'user', content: text } });
 const sent = files => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'SendUserFile', input: { files } }] } });
 const toolResult = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'ok' }] } };
+// session-wrapup B3 (2026-12-10): เจ้าของพิมพ์ "อนุมัต" (ขาดสระ) และอนุมัติผ่านหน้าต่างคำถาม (AskUserQuestion) ใน turn เดียวกัน hook มองไม่เห็นจึงบล็อกผิด
+const answered = text => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'Your questions have been answered: ' + text }] } });
+test('คำอนุมัติแก้ข้อมูล: รับ "อนุมัต" ที่พิมพ์ขาดสระ · คำตอบในหน้าต่างคำถาม (ใช้ตามนี้ / อนุมัติ) ของ turn นี้นับเป็นคำอนุมัติ · คำตอบของ turn ก่อนไม่นับ · ไม่มีคำอนุมัติยังบล็อก', () => {
+  turnStart('อนุมัต ทั้งหมด'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=5;\n'); check(true);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง' }), null, 'อนุมัต (ขาดสระ)');
+  assert.strictEqual(gate('js/data/k.js'), null);
+  turnStart('เลือก ข'); fs.writeFileSync(path.join(tmp, 'js/data/k.js'), 'const K=6;\n'); check(true);
+  const now = transcript([prompt('เลือก ข'), answered('"ประโยคใช้ได้ไหม?"="ใช้ตามนี้ + หมุนตามฤดู (แนะนำ)"')]);
+  assert.strictEqual(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ · ยังไม่ได้ทดสอบ: iPad จริง', transcript_path: now }), null, 'ตอบในหน้าต่างคำถามว่าใช้ตามนี้');
+  assert.strictEqual(hook('approval-gate.js', { tool_name: 'Edit', tool_input: { file_path: path.join(tmp, 'js/data/k.js') }, transcript_path: now }), null);
+  const old = transcript([answered('"ประโยคใช้ได้ไหม?"="ใช้ตามนี้"'), prompt('เลือก ข')]);
+  assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ', transcript_path: old }).reason, /js\/data/, 'คำตอบก่อนข้อความล่าสุดไม่นับ');
+  const other = transcript([prompt('เลือก ข'), answered('"ทำเมืองไหนก่อน?"="โตเกียว (แนะนำ)"')]);
+  assert.match(stop({ last_assistant_message: 'ผ่านทั้งหมด 3 ข้อ', transcript_path: other }).reason, /js\/data/, 'ตอบคำถามอื่นที่ไม่ได้อนุมัติไม่นับ');
+  assert(asked(gate('js/data/k.js')), 'ไม่มีคำอนุมัติ ยังถาม');
+});
 test('ก่อนจบ turn: แก้ css/ หรือ js/ (นอก js/data/) แต่ข้อความสุดท้ายไม่อ้างภาพใน test-results/ และไม่ได้ส่งภาพ → บล็อก · อ้างภาพแล้ว → จบได้', () => {
   fs.mkdirSync(path.join(tmp, 'css'), { recursive: true });
   turnStart('ทำต่อเลย'); fs.writeFileSync(path.join(tmp, 'css/a.css'), 'a{}\n'); check(true);
@@ -194,6 +210,21 @@ test('ก่อนจบ session: แก้ docs/HANDOFF.md แต่ไม่�
   const b = JSON.parse(fs.readFileSync(path.join(tmp, BASE), 'utf8')); delete b.notes; fs.writeFileSync(path.join(tmp, BASE), JSON.stringify(b));
   fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n'); fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบสาม\n');
   assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
+});
+test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได้สรุปท้าย session → บล็อก บอกให้ใช้ /session-wrapup · เสนอรายการรออนุมัติ หรือแก้ corrections-log หลังเปิด PR → จบได้ · ไม่ได้เปิด PR → ไม่ตรวจ', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const bashRow = command => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+  const PR = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md';
+  const opened = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult]);
+  const r = stop({ last_assistant_message: 'เปิด PR #9 แล้วค่ะ', transcript_path: opened });
+  assert.strictEqual(r && r.decision, 'block', 'เปิด PR แล้วยังไม่ได้สรุป'); assert.match(r.reason, /session-wrapup/);
+  assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว · A1 … อนุมัติข้อไหนบ้างคะ', transcript_path: opened }), null, 'เสนอรายการรออนุมัติ');
+  const logged = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path.join(tmp, 'docs/corrections-log.md') } }] } }, toolResult]);
+  assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: logged }), null, 'แก้ corrections-log หลังเปิด PR');
+  const earlier = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, prompt('ขอบคุณ')]);
+  assert.strictEqual(stop({ last_assistant_message: 'ยินดีค่ะ', transcript_path: earlier }), null, 'PR เปิดใน turn ก่อน');
+  const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
+  assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
 });
 test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
   fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
