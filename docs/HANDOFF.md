@@ -1,6 +1,13 @@
-# ส่งต่องาน · ถึง 2026-12-10 (main = v232 หลัง PR #59 · PR #58 ปิดแล้ว · branch `claude/session-handoff-status-check-mbm16s` เริ่มจาก main `98a52c8`)
+# ส่งต่องาน · ถึง 2026-12-12 (main = v232 หลัง PR #59 · branch `claude/session-handoff-status-check-mbm16s` = v233 ยังไม่เปิด PR · กำหนดเปิดขายต้น ม.ค. 2570)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
+
+## ก่อนเปิดขาย (กำหนดต้นเดือนมกราคม 2570 · ตรวจความพร้อม 2026-12-12) · branch `claude/session-handoff-status-check-mbm16s`
+- ทำแล้ว: v233 ข้อความ JLPT เป็นเครื่องหมายการค้าของ Japan Foundation และ JEES แอปไม่มีส่วนเกี่ยวข้อง (about.html terms.html · `e2e.js "ไม่เกี่ยวข้องกับผู้จัดสอบ JLPT"`) · แก้ `docs/PAYMENT.md` `docs/ROADMAP.md` ให้ตรงกับที่เจ้าของยืนยัน (Stripe โหมดจริงและ PromptPay เปิดแล้ว)
+- **รอเจ้าของเลือก** หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b (ไฟล์ต้นแบบใน `proto/` ของหน้า): 1) หน้าแรกบนโทรศัพท์ (ตอนนี้สูง 1,226 px ปุ่มเรียนอยู่ใต้จอ 344 px) ก ย่อทุกแผง 945 px · ข พับภารกิจเป็นแถบสรุป + แผ่นล่าง 844 px พอดีจอ (AI แนะนำ) · ค การ์ดปัดแนวนอน 891 px · 2) หน้าขาย about.html (ภาพหน้าจอ img/*.jpg ยังเป็นหน้าตาเก่า 13 พ.ย.) ก เพิ่มส่วน N4/N3 · ข ตารางเทียบ 3 ระดับ · ค เส้นทาง N5→N4→N3 (AI แนะนำ) · 3) ภาพแชร์ลิงก์ 1200×630 (ยังไม่มี og: เลย) ก ส้มอิฐ + แมวใหญ่ (AI แนะนำ) · ข ฉากห้อง · ค หน้าจอ iPad + ราคา
+- ตัวเลขแพ็ก (จาก `counts` ใน packs ของ repo เนื้อหา · ตัวเลขเท่านั้น ไม่คัดลอกเนื้อหา): N4 คันจิ 179 คำศัพท์ 630 ไวยากรณ์ 25 บทสนทนา 20 · N3 คันจิ 370 คำศัพท์ 1,715 ไวยากรณ์ 30 บทสนทนา 20
+- เจ้าของต้องทำเอง: ซื้อจริงแล้วคืนเงินตัวเอง · ยืนยันตัวตน/บัญชีธนาคารใน Stripe (ยังไม่ยืนยัน) · ผู้รู้กฎหมายตรวจ terms/privacy + นักบัญชี · ผู้รู้ภาษาญี่ปุ่นตรวจ N4 (อย่างน้อยไวยากรณ์ บทสนทนา) · อัปเกรด Supabase · ทดสอบ iPad จริงเส้นทางเงิน · ตรวจ SMTP อีเมลรหัส
+- E6 ของในแพ็ก (หน้าเทียบ https://claude.ai/artifact/WPa87M7ooojJYdutwgy9Um) AI แนะนำเลื่อนไปหลังเปิดขาย
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
 1. `git fetch origin main` · ดู PR ล่าสุดของ branch ใน session ก่อนว่า merge แล้วหรือยัง (`gh api "repos/Tsuketee/kotoneko/pulls?state=all&per_page=5&sort=updated&direction=desc" --jq '.[] | [.number,.state,.merged_at,.head.ref] | @tsv'`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
