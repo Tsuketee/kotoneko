@@ -155,10 +155,8 @@ test('เอกสารกฎหมาย: หน้าแนะนำแอป
   const p = await fresh(b, base);
   for (const [f, sel] of [['about.html', '.ab'], ['terms.html', 'main.doc']]) {
     await p.goto(base + f);
-    const t = (await p.locator(sel).innerText()).replace(/\s+/g, ' ');
-    const s = t.split(/(?<=[.。])\s|\n/).find(x => x.includes('ไม่มีส่วนเกี่ยวข้อง')) || '';
-    assert(/ไม่มีส่วนเกี่ยวข้อง[^]*(Japan Foundation|เจแปนฟาวน์เดชัน)[^]*JEES/.test(t), f + ' ต้องบอกว่าไม่เกี่ยวข้องกับ Japan Foundation และ JEES (เจอ: ' + s.slice(0, 120) + ')');
-    assert(t.includes('เครื่องหมายการค้า'), f + ' ต้องบอกว่า JLPT เป็นเครื่องหมายการค้าของเจ้าของ');
+    const line = (await p.locator(sel).innerText()).split('\n').find(x => x.includes('ไม่มีส่วนเกี่ยวข้อง')) || '';
+    for (const w of ['JLPT', 'เครื่องหมายการค้า', 'Japan Foundation', 'JEES']) assert(line.includes(w), f + ' ข้อความไม่มีส่วนเกี่ยวข้องต้องมี "' + w + '" ในบรรทัดเดียวกัน (เจอ: ' + line.slice(0, 160) + ')');
   }
   assert.deepStrictEqual(p.errors, []);
 });
