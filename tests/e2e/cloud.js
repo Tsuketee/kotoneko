@@ -151,6 +151,18 @@ test('เอกสารกฎหมาย: ใส่อีเมลติดต
   assert(sql.includes("delete from auth.users where id = (select auth.uid())"));
 });
 
+test('เอกสารกฎหมาย: หน้าแนะนำแอปและข้อกำหนดบอกว่าไม่เกี่ยวข้องกับผู้จัดสอบ JLPT (Japan Foundation · JEES)', async (b, base) => {
+  const p = await fresh(b, base);
+  for (const [f, sel] of [['about.html', '.ab'], ['terms.html', 'main.doc']]) {
+    await p.goto(base + f);
+    const t = (await p.locator(sel).innerText()).replace(/\s+/g, ' ');
+    const s = t.split(/(?<=[.。])\s|\n/).find(x => x.includes('ไม่มีส่วนเกี่ยวข้อง')) || '';
+    assert(/ไม่มีส่วนเกี่ยวข้อง[^]*(Japan Foundation|เจแปนฟาวน์เดชัน)[^]*JEES/.test(t), f + ' ต้องบอกว่าไม่เกี่ยวข้องกับ Japan Foundation และ JEES (เจอ: ' + s.slice(0, 120) + ')');
+    assert(t.includes('เครื่องหมายการค้า'), f + ' ต้องบอกว่า JLPT เป็นเครื่องหมายการค้าของเจ้าของ');
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('หน้าแนะนำแอป: เปิดได้ รูปโหลดครบ ลิงก์ถูก ไม่ล้นจอ แคชออฟไลน์ และมีลิงก์จากแอป', async (b, base) => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/stats.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
