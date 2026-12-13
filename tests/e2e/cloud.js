@@ -189,6 +189,37 @@ test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี �
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ภาพแชร์ลิงก์ (เจ้าของเลือก 2026-12-13: แบบ ก ส้มอิฐ + แมวตัวใหญ่ + พื้นไม้ + รอยเท้าแมว · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b)
+test('แชร์ลิงก์: index.html และ about.html มี og: twitter: ภาพ img/og.jpg 1200×630 ที่ URL เต็มของเว็บ · ภาพตรงกับต้นฉบับ tools/og.html', async (b, base) => {
+  const SITE = 'https://tsuketee.github.io/kotoneko/';
+  assert(fs.readFileSync(path.join(ROOT, 'docs/CLOUD.md'), 'utf8').includes('Site URL: `' + SITE + '`'), 'URL เว็บต้องตรงกับ Site URL ใน docs/CLOUD.md');
+  const p = await fresh(b, base);
+  for (const [f, url] of [['index.html', SITE], ['about.html', SITE + 'about.html']]) {
+    await p.goto(base + f);
+    const m = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"],meta[name^="twitter:"]')].map(e => [e.getAttribute('property') || e.getAttribute('name'), e.content])));
+    assert.strictEqual(m['og:image'], SITE + 'img/og.jpg', f + ' og:image ต้องเป็น URL เต็ม');
+    assert.strictEqual(m['og:url'], url, f + ' og:url');
+    assert.strictEqual(m['og:type'], 'website'); assert.strictEqual(m['og:locale'], 'th_TH');
+    assert.strictEqual(m['og:image:width'], '1200'); assert.strictEqual(m['og:image:height'], '630');
+    assert(m['og:image:alt'] && /แมว/.test(m['og:image:alt']), f + ' og:image:alt บอกว่าในภาพมีอะไร');
+    assert.strictEqual(m['og:title'], await p.title(), f + ' og:title ตรงกับ <title>');
+    assert.strictEqual(m['og:description'], await p.locator('meta[name="description"]').getAttribute('content'), f + ' og:description ตรงกับ description');
+    assert.strictEqual(m['twitter:card'], 'summary_large_image');
+  }
+  const jpg = fs.readFileSync(path.join(ROOT, 'img/og.jpg'));
+  const sof = jpg.indexOf(Buffer.from([0xff, 0xc0])); assert(sof > 0, 'img/og.jpg เป็น JPEG');
+  assert.deepStrictEqual([jpg.readUInt16BE(sof + 7), jpg.readUInt16BE(sof + 5)], [1200, 630], 'img/og.jpg ขนาด 1200×630');
+  assert(jpg.length < 300 * 1024, 'img/og.jpg ไม่เกิน 300 KB (LINE/Facebook โหลดเร็ว)');
+  const { execFileSync } = require('child_process');
+  let out;
+  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', 'og'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('img/og.jpg ไม่ตรงกับ tools/og.html:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  assert.match(out, /✓ img\/og\.jpg/);
+  await p.goto(base + 'tools/og.html');
+  assert(await p.locator('#og [data-paw]').count() >= 3, 'ต้นฉบับมีรอยเท้าแมว');
+  assert.strictEqual(await p.locator('#og .og-floor').count(), 1, 'ต้นฉบับมีพื้นไม้');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('หน้าแนะนำแอป: เปิดได้ รูปโหลดครบ ลิงก์ถูก ไม่ล้นจอ แคชออฟไลน์ และมีลิงก์จากแอป', async (b, base) => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/write.jpg', 'img/tokyo.jpg', 'img/shop.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
