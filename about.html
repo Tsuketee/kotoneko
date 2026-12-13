@@ -12,10 +12,6 @@ body{line-height:1.7;font-size:16px}
 .ab{max-width:900px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom,0px))}
 .ab h2{font-size:22px;margin:44px 0 14px}
 .ab a{color:var(--ac)}
-.hero2{text-align:center;padding:28px 0 8px}
-.hero2 img{width:96px;height:96px;border-radius:24px}
-.hero2 h1{font-size:32px;margin:14px 0 6px;line-height:1.25}
-.hero2 p{font-size:18px;color:var(--mut);margin:0 auto 22px;max-width:560px}
 .cta{display:inline-block;background:var(--ac);color:var(--onac)!important;text-decoration:none;padding:14px 30px;border-radius:14px;font-size:18px;font-weight:600}
 .sub{display:block;margin-top:10px;font-size:13px;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
@@ -33,16 +29,39 @@ details.q{background:var(--card);border:1px solid var(--bd);border-radius:14px;p
 details.q summary{font-weight:600;cursor:pointer}
 details.q p{margin:8px 0 0;color:var(--mut)}
 .ft2{margin-top:44px;text-align:center;font-size:14px;color:var(--mut)}
+.ab-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:center;padding:24px 0 8px}
+.ab-hero h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px;line-height:1.2}.ab-hero p{color:var(--mut);font-size:18px;margin:0 0 18px}
+.ab-hero img{width:100%;max-width:300px;height:auto;border-radius:20px;border:1px solid var(--bd);justify-self:center}
+.ab-brand{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:600}.ab-brand img{width:40px;height:40px;border-radius:10px;border:0}
+@media(max-width:640px){.ab-hero{grid-template-columns:minmax(0,1fr)}}
+.ab-path{position:relative;margin:0;padding:0;list-style:none}
+.ab-path::before{content:"";position:absolute;left:27px;top:20px;bottom:20px;border-left:4px dashed var(--bd)}
+.ab-st{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;margin:0 0 16px}
+.ab-dot{width:58px;height:58px;border-radius:50%;background:var(--card);color:var(--ac);border:3px solid var(--ac);display:grid;place-items:center;font-weight:700;font-size:18px;z-index:1}
+.ab-st:first-child .ab-dot{background:var(--ac);color:var(--onac)}
+.ab-b{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 16px}
+.ab-b h3{margin:0;font-size:19px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ab-b h3 span{color:var(--ac);white-space:nowrap}
+.ab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ab-chips span{background:color-mix(in srgb,var(--ac) 10%,transparent);border-radius:999px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.ab-b .ab-x{margin-top:6px;font-size:14px;color:var(--mut)}
 </style>
 </head><body>
 <div class="ab">
-<header class="hero2">
-<img src="icons/icon.svg" alt="ไอคอน Kotoneko" width="96" height="96">
-<h1>Kotoneko <span style="font-weight:400">言葉ねこ</span></h1>
-<p>ทบทวนภาษาญี่ปุ่น N5 ทีละนิดทุกวัน โดยมีเพื่อนสัตว์เลี้ยงคอยเชียร์</p>
-<a class="cta" href="./">เริ่มเรียนเลย</a>
-<span class="sub">ใช้ได้ฟรี · ไม่ต้องสมัครบัญชี · ไม่มีโฆษณา</span>
+<header class="ab-hero">
+<div><div class="ab-brand"><img src="icons/icon.svg" alt="ไอคอน Kotoneko" width="40" height="40">Kotoneko 言葉ねこ</div>
+<h1>เรียนญี่ปุ่นจาก N5 ไปถึง N3 กับแมวตัวเดียว</h1>
+<p>ทบทวนทีละนิดทุกวัน ยิ่งเรียนยิ่งสนิท ปลดล็อกสถานที่ใหม่ให้แมวไปเที่ยว</p>
+<a class="cta" href="./">เริ่ม N5 ฟรี</a>
+<span class="sub">ไม่ต้องสมัครบัญชี · ไม่มีโฆษณา</span></div>
+<img src="img/home.jpg" alt="หน้าแรกของแอป: แมวในห้องและภารกิจวันนี้" width="820" height="1110">
 </header>
+
+<h2>เส้นทางเรียน</h2>
+<ol class="ab-path">
+<li class="ab-st"><span class="ab-dot">N5</span><div class="ab-b"><h3>เริ่มที่นี่ · JLPT N5 <span>ฟรี</span></h3><div class="ab-chips"><span>คันจิ 105</span><span>คำศัพท์ 422</span><span>ไวยากรณ์ 11 บท</span><span>บทสนทนา 20 บท</span></div><div class="ab-x">คานะ ฮิระงะนะ/คะตะคะนะ · ห้องแมว ร้านสะดวกซื้อ ศาลเจ้า สถานี เที่ยวโตเกียว</div></div></li>
+<li class="ab-st"><span class="ab-dot">N4</span><div class="ab-b"><h3>JLPT N4 <span>฿249</span></h3><div class="ab-chips"><span>คันจิ 179</span><span>คำศัพท์ 630</span><span>ไวยากรณ์ 25 บท</span><span>บทสนทนา 20 บท</span></div><div class="ab-x">ต่อจาก N5 ทุกหมวด · ความคืบหน้าแยกจาก N5</div></div></li>
+<li class="ab-st"><span class="ab-dot">N3</span><div class="ab-b"><h3>JLPT N3 <span>฿349</span></h3><div class="ab-chips"><span>คันจิ 370</span><span>คำศัพท์ 1,715</span><span>ไวยากรณ์ 30 บท</span><span>บทสนทนา 20 บท</span></div><div class="ab-x">คันจิระดับกลาง · คำประสม · ภาษาสุภาพ</div></div></li>
+</ol>
+<p class="st">N4 และ N3 ซื้อครั้งเดียวในแอป (เรียน → การ์ด N4 หรือ N3) ผูกกับบัญชี ใช้ได้ทุกเครื่อง · ขอคืนเงินได้ภายใน 7 วัน · จ่ายด้วยบัตรหรือ PromptPay</p>
 
 <h2>มีอะไรให้เรียนบ้าง</h2>
 <div class="grid">
@@ -64,9 +83,11 @@ details.q p{margin:8px 0 0;color:var(--mut)}
 
 <h2>หน้าตาของแอป</h2>
 <div class="shots">
-<figure><img src="img/home.jpg" alt="หน้าแรก: เป้าหมายรายวัน เพื่อนสัตว์เลี้ยง และภารกิจ" width="390" height="780" loading="lazy"><figcaption>หน้าแรกและเพื่อนสัตว์เลี้ยง</figcaption></figure>
-<figure><img src="img/kanji.jpg" alt="การ์ดคันจิ: คำอ่าน ความหมาย และตัวอย่างคำ" width="390" height="700" loading="lazy"><figcaption>การ์ดคันจิพร้อมตัวอย่างคำ</figcaption></figure>
-<figure><img src="img/stats.jpg" alt="หน้าสถิติ: ความต่อเนื่องและกราฟรายวัน" width="390" height="780" loading="lazy"><figcaption>สถิติและความคืบหน้า</figcaption></figure>
+<figure><img src="img/home.jpg" alt="หน้าแรก: ภารกิจวันนี้และแมวในห้อง" width="820" height="1110" loading="lazy"><figcaption>หน้าแรก: ภารกิจวันนี้และแมวในห้อง</figcaption></figure>
+<figure><img src="img/kanji.jpg" alt="การ์ดคันจิ: คำอ่าน ความหมาย ตัวอย่างคำ" width="820" height="1110" loading="lazy"><figcaption>การ์ดคันจิ: คำอ่าน ความหมาย ตัวอย่างคำ</figcaption></figure>
+<figure><img src="img/write.jpg" alt="ฝึกเขียนตามลำดับขีดด้วย Apple Pencil" width="820" height="1110" loading="lazy"><figcaption>ฝึกเขียนตามลำดับขีดด้วย Apple Pencil</figcaption></figure>
+<figure><img src="img/tokyo.jpg" alt="เรียนครบหมวดแล้วพาแมวเที่ยวโตเกียว" width="820" height="1110" loading="lazy"><figcaption>เรียนครบหมวดแล้วพาแมวเที่ยวโตเกียว</figcaption></figure>
+<figure><img src="img/shop.jpg" alt="ร้านออนไลน์ในห้องแมว ใช้โคบังจากการเรียน" width="820" height="1110" loading="lazy"><figcaption>ร้านออนไลน์ในห้องแมว ใช้โคบังจากการเรียน</figcaption></figure>
 </div>
 
 <h2>เพิ่มลงหน้าจอโฮม iPad / iPhone</h2>

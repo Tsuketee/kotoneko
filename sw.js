@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v234';
+const VERSION = 'v235';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -70,7 +70,9 @@ const FILES = [
   'manifest.webmanifest',
   'img/home.jpg',
   'img/kanji.jpg',
-  'img/stats.jpg',
+  'img/write.jpg',
+  'img/tokyo.jpg',
+  'img/shop.jpg',
   'icons/icon.svg',
   'icons/apple-touch-icon-v2.png',
   'icons/icon-192.png',

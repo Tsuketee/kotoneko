@@ -191,7 +191,7 @@ test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี �
 
 test('หน้าแนะนำแอป: เปิดได้ รูปโหลดครบ ลิงก์ถูก ไม่ล้นจอ แคชออฟไลน์ และมีลิงก์จากแอป', async (b, base) => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/stats.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
+  ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/write.jpg', 'img/tokyo.jpg', 'img/shop.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
   const p = await fresh(b, base);
   await p.goto(base + 'about.html');
   const txt = await p.locator('.ab').textContent();
