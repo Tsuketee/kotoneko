@@ -161,6 +161,34 @@ test('เอกสารกฎหมาย: หน้าแนะนำแอป
   assert.deepStrictEqual(p.errors, []);
 });
 
+// หน้าขายแบบ ค (เจ้าของเลือก 2026-12-13 · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b) · ตัวเลขแพ็กจาก counts ของแพ็ก N4 202611130053 และ N3 202611130232
+test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี → N4 → N3 ราคาตรงกับ docs/PAYMENT.md พร้อมตัวเลขแพ็ก · ภาพหน้าจอ 5 ภาพถ่ายจากแอปปัจจุบัน (tools/about-shots.js --check)', async (b, base) => {
+  const pay = fs.readFileSync(path.join(ROOT, 'docs/PAYMENT.md'), 'utf8').match(/\*\*N4 ฿(\d+) · N3 ฿(\d+)\*\*/);
+  assert(pay, 'docs/PAYMENT.md ต้องมีราคา **N4 ฿… · N3 ฿…**');
+  const p = await fresh(b, base);
+  const n5 = await p.evaluate(() => [K.length, W.length + V.length, G.length, D.length]);
+  await p.goto(base + 'about.html');
+  assert(/N5[\s\S]*N3/.test(await p.locator('h1').innerText()), 'หัวหน้าบอกว่าเรียนได้ตั้งแต่ N5 ถึง N3');
+  const st = await p.locator('.ab-st').allInnerTexts();
+  assert.strictEqual(st.length, 3, 'เส้นทาง 3 ขั้น');
+  const want = [['N5', 'ฟรี', ...n5], ['N4', '฿' + pay[1], 179, 630, 25, 20], ['N3', '฿' + pay[2], 370, 1715, 30, 20]];
+  want.forEach(([lv, pr, k, w, g, d], i) => {
+    const t = st[i].replace(/\s+/g, ' ').replace(/(\d),(\d)/g, '$1$2');
+    for (const s of [lv, pr, 'คันจิ ' + k, 'คำศัพท์ ' + w, 'ไวยากรณ์ ' + g + ' บท', 'บทสนทนา ' + d + ' บท']) assert(t.includes(s), `ขั้นที่ ${i + 1} ต้องมี "${s}" (เจอ: ${t})`);
+  });
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const n of ['home', 'kanji', 'write', 'tokyo', 'shop']) {
+    assert.strictEqual(await p.locator(`.shots img[src="img/${n}.jpg"]`).count(), 1, 'หน้าแนะนำแอปต้องมีภาพ img/' + n + '.jpg');
+    assert(sw.includes(`'img/${n}.jpg'`), 'sw.js ต้องแคช img/' + n + '.jpg');
+  }
+  assert(!sw.includes('img/stats.jpg') && !fs.existsSync(path.join(ROOT, 'img/stats.jpg')), 'ลบภาพหน้าตาเก่า img/stats.jpg แล้ว');
+  const { execFileSync } = require('child_process');
+  let out;
+  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  assert.strictEqual((out.match(/✓/g) || []).length, 5, out);
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('หน้าแนะนำแอป: เปิดได้ รูปโหลดครบ ลิงก์ถูก ไม่ล้นจอ แคชออฟไลน์ และมีลิงก์จากแอป', async (b, base) => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/stats.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
