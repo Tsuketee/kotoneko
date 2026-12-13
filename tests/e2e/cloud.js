@@ -184,7 +184,7 @@ test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี �
   assert(!sw.includes('img/stats.jpg') && !fs.existsSync(path.join(ROOT, 'img/stats.jpg')), 'ลบภาพหน้าตาเก่า img/stats.jpg แล้ว');
   const { execFileSync } = require('child_process');
   let out;
-  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', 'home', 'kanji', 'write', 'tokyo', 'shop'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
   assert.strictEqual((out.match(/✓/g) || []).length, 5, out);
   assert.deepStrictEqual(p.errors, []);
 });

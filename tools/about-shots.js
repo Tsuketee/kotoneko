@@ -1,9 +1,10 @@
 // ภาพหน้าจอของหน้าแนะนำแอป (about.html) ถ่ายจากแอปจริงด้วยข้อมูลตัวอย่างและนาฬิกาที่ตรึงไว้
-// ใช้: node tools/about-shots.js          เขียน img/<ชื่อ>.jpg ใหม่ทุกภาพ (หลังเปลี่ยนหน้าตาแอปที่เห็นในภาพ)
+// และภาพแชร์ลิงก์ img/og.jpg 1200×630 จากต้นฉบับ tools/og.html
+// ใช้: node tools/about-shots.js [ชื่อ…]   เขียน img/<ชื่อ>.jpg ใหม่ (ไม่ใส่ชื่อ = ทุกภาพ · หลังเปลี่ยนหน้าตาแอปที่เห็นในภาพ)
 //      node tools/about-shots.js --check  ถ่ายใหม่แล้วเทียบกับไฟล์ใน img/ · ต่างเกินเกณฑ์ = exit 1 (e2e.js "หน้าแนะนำแอป: ภาพหน้าจอ")
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), CHECK = process.argv.includes('--check');
+const ROOT = path.join(__dirname, '..'), CHECK = process.argv.includes('--check'), ONLY = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const AT = '2026-12-13T15:00:00', W = 820, H = 1110, Q = 78, LIMIT = 6, SCALE = 4;
 const ds = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -17,9 +18,16 @@ const SHOTS = [
   ['kanji', 'การ์ดคันจิ: คำอ่าน ความหมาย ตัวอย่างคำ', async p => { for (const t of ['nav-learn', 'path-n5', 'section-k', 'study-card']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
   ['write', 'ฝึกเขียนตามลำดับขีดด้วย Apple Pencil', async p => { for (const t of ['nav-learn', 'path-n5', 'section-k', 'mode-write']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
   ['tokyo', 'เรียนครบหมวดแล้วพาแมวเที่ยวโตเกียว', async p => { await p.evaluate(() => { M.trip = { to: 'tokyo', d: dstr(new Date()), got: ['tower'], n: 1 }; saveM(); goTab('home'); }); await p.clock.runFor(800); await p.evaluate(() => tkoSpot('crepe')); }],
-  ['shop', 'ร้านออนไลน์ในห้องแมว ใช้โคบังจากการเรียน', async p => { await p.evaluate(() => goTab('shop')); }]];
+  ['shop', 'ร้านออนไลน์ในห้องแมว ใช้โคบังจากการเรียน', async p => { await p.evaluate(() => goTab('shop')); }],
+  ['og', 'ภาพแชร์ลิงก์', null, { url: 'tools/og.html', w: 1200, h: 630, q: 88 }]];
 
-async function shoot(b, base, [, , steps]) {
+async function shoot(b, base, [, , steps, o]) {
+  if (o) {
+    const ctx = await b.newContext({ viewport: { width: o.w, height: o.h }, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(base + o.url); await p.evaluate(() => document.fonts.ready);
+    const buf = await p.locator('#og').screenshot({ type: 'jpeg', quality: o.q });
+    await ctx.close(); if (errs.length) throw new Error(errs.join('\n')); return buf;
+  }
   const ctx = await b.newContext({ viewport: { width: W, height: 1180 }, serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: 'light' });
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.install({ time: new Date(AT) });
@@ -52,7 +60,7 @@ const server = http.createServer((q, r) => {
 server.listen(0, async () => {
   const b = await chromium.launch(); let bad = 0;
   try {
-    for (const s of SHOTS) {
+    for (const s of SHOTS.filter(s => !ONLY.length || ONLY.includes(s[0]))) {
       const f = path.join(ROOT, 'img', s[0] + '.jpg'), buf = await shoot(b, `http://localhost:${server.address().port}/`, s);
       if (!CHECK) { fs.writeFileSync(f, buf); console.log('img/' + s[0] + '.jpg', buf.length, 'bytes'); continue; }
       if (!fs.existsSync(f)) { console.log(`✗ ไม่มี img/${s[0]}.jpg · รัน node tools/about-shots.js`); bad++; continue; }
