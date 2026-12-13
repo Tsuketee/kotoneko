@@ -41,6 +41,49 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
   }
 });
 
+// เจ้าของเลือกแบบ ค 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b): เฉพาะจอกว้างไม่เกิน 600 px · iPad เหมือนเดิม
+test('หน้าแรก: โทรศัพท์ 390×844 ปุ่มเรียนเห็นทันทีเหนือแถบล่าง · ภารกิจเป็นการ์ดปัดแนวนอน · แผงแมวย่อ · ไม่มีอะไรถูกปุ่มเรียนบัง', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), d: { date: '', rev: 0, neu: 0, dlg: 0, done: {}, cl: {}, r: [] } } };
+  const p = await newPage(b, { viewport: { width: 390, height: 844 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  await p.evaluate(() => { pens(); goTab('home'); scrollTo(0, 0); });
+  const box = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom, r: r.right }; }, q);
+  const nav = (await box('#nav')).y, cta = await box('.hcta');
+  assert(cta.y >= 0 && cta.b <= nav + 0.5, `ปุ่มเรียนต้องเห็นทั้งปุ่มเหนือแถบล่างโดยไม่ต้องเลื่อน (ปุ่ม ${Math.round(cta.y)}–${Math.round(cta.b)} แถบล่าง ${Math.round(nav)})`);
+  const cards = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
+  assert.strictEqual(cards.length, 5, 'ภารกิจวันนี้ 5 การ์ด');
+  assert(cards.every(c => Math.abs(c.y - cards[0].y) < 1) && cards.every((c, i) => !i || c.x > cards[i - 1].x), 'การ์ดภารกิจเรียงแถวเดียวจากซ้ายไปขวา');
+  assert(cards.every(c => c.w >= 132), 'การ์ดกว้างอย่างน้อย 132 px');
+  const sc = await p.evaluate(() => { const m = document.querySelector('.hmis'), s = getComputedStyle(m), before = m.scrollLeft; m.scrollLeft = 400; const moved = m.scrollLeft > before; m.scrollLeft = 0; return { snap: s.scrollSnapType, ta: s.touchAction, moved, more: m.scrollWidth > m.clientWidth }; });
+  assert(sc.more && sc.moved, 'แผงภารกิจปัดแนวนอนได้');
+  assert(/x/.test(sc.snap) && /mandatory/.test(sc.snap), 'การ์ดหยุดตรงช่อง (scroll-snap x mandatory): ' + sc.snap);
+  assert(/pan-x/.test(sc.ta) || sc.ta === 'auto', 'แผงภารกิจรับการปัดแนวนอน (touch-action): ' + sc.ta);
+  for (const q of ['.htabs', '.hgoal']) { const r = await box(q), m = await box('.hmis'); assert(r.x >= m.x && r.r <= m.r + 0.5, q + ' อยู่ในกรอบแผงภารกิจ ไม่เลื่อนหายไปกับการ์ด'); }
+  for (const q of ['.hsp', '.hall', '.cthint', '.hpet .hchips', '.hpet .hrow', '.hpet .ppf']) assert(await p.evaluate(q => [...document.querySelectorAll(q)].every(e => !e.offsetParent), q), q + ' ซ่อนบนโทรศัพท์');
+  const pet = await box('.hpet');
+  assert(pet.h <= 130, `แผงแมวย่อเหลือไม่เกิน 130 px (ได้ ${Math.round(pet.h)})`);
+  for (const t of ['pet-feed']) assert(await p.getByTestId(t).isVisible(), t + ' ยังกดได้');
+  assert(await p.locator('.hpet .scgo').isVisible(), 'ตั๋วไปเที่ยวยังกดได้');
+  const [fd, tk] = [await box('[data-testid="pet-feed"]'), await box('.hpet .scgo')];
+  assert(fd.h >= 44 && tk.h >= 44, 'ปุ่มให้อาหารและตั๋วสูงอย่างน้อย 44 px');
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const [pet2, cta2] = [await box('.hpet'), await box('.hcta')];
+  assert(pet2.b <= cta2.y + 0.5, `เลื่อนสุดแล้วแผงแมวไม่ถูกปุ่มเรียนบัง (แผง ${Math.round(pet2.b)} ปุ่ม ${Math.round(cta2.y)})`);
+  assert(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'ไม่มีแถบเลื่อนแนวนอนทั้งหน้า');
+  await snap(p, 'home-phone');
+  await p.evaluate(() => scrollTo(0, 0)); await p.locator('.htabs button').nth(1).click();
+  const wk = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => e.getBoundingClientRect().y));
+  assert(wk.length >= 4 && wk.every(y => Math.abs(y - wk[0]) < 1), 'แท็บสัปดาห์นี้เป็นการ์ดแถวเดียวเหมือนกัน');
+  await snap(p, 'home-phone-week');
+  // iPad ยังเป็นรายการแนวตั้งเหมือนเดิม
+  await p.setViewportSize({ width: 820, height: 1180 }); await p.evaluate(() => goTab('home'));
+  const ip = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => e.getBoundingClientRect()).map(r => [Math.round(r.x), Math.round(r.y)]));
+  assert(ip.every(([x]) => x === ip[0][0]) && ip.every(([, y], i) => !i || y > ip[i - 1][1]), 'iPad ภารกิจเรียงแนวตั้งเหมือนเดิม');
+  assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('.hcta')).position), 'static', 'iPad ปุ่มเรียนไม่ติดลอย');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('iPad แนวตั้งและแนวนอน: หน้าหลักไม่มีแถบเลื่อนแนวนอน', async (b, base) => {
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     const p = await fresh(b, base, { viewport: vp });
