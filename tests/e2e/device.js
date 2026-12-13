@@ -55,16 +55,19 @@ test('หน้าแรก: โทรศัพท์ 390×844 ปุ่มเ�
   assert.strictEqual(cards.length, 5, 'ภารกิจวันนี้ 5 การ์ด');
   assert(cards.every(c => Math.abs(c.y - cards[0].y) < 1) && cards.every((c, i) => !i || c.x > cards[i - 1].x), 'การ์ดภารกิจเรียงแถวเดียวจากซ้ายไปขวา');
   assert(cards.every(c => c.w >= 132), 'การ์ดกว้างอย่างน้อย 132 px');
-  const sc = await p.evaluate(() => { const m = document.querySelector('.hmis'), s = getComputedStyle(m), before = m.scrollLeft; m.scrollLeft = 400; const moved = m.scrollLeft > before; m.scrollLeft = 0; return { snap: s.scrollSnapType, ta: s.touchAction, moved, more: m.scrollWidth > m.clientWidth }; });
-  assert(sc.more && sc.moved, 'แผงภารกิจปัดแนวนอนได้');
+  const sc = await p.evaluate(() => { const m = document.querySelector('.hmis .pzm').parentElement, s = getComputedStyle(m), before = m.scrollLeft; m.scrollLeft = 400; const moved = m.scrollLeft > before; m.scrollLeft = 0; return { snap: s.scrollSnapType, ta: s.touchAction, moved, more: m.scrollWidth > m.clientWidth }; });
+  assert(sc.more && sc.moved, 'แถวการ์ดภารกิจปัดแนวนอนได้');
+  assert(await p.evaluate(() => { const m = document.querySelector('.hmis .pzm').parentElement, h = document.querySelector('.hmis'); return h.contains(m) && h.scrollWidth <= h.clientWidth; }), 'เลื่อนเฉพาะแถวการ์ด แผงภารกิจไม่เลื่อนข้าง');
   assert(/x/.test(sc.snap) && /mandatory/.test(sc.snap), 'การ์ดหยุดตรงช่อง (scroll-snap x mandatory): ' + sc.snap);
   assert(/pan-x/.test(sc.ta) || sc.ta === 'auto', 'แผงภารกิจรับการปัดแนวนอน (touch-action): ' + sc.ta);
   for (const q of ['.htabs', '.hgoal']) { const r = await box(q), m = await box('.hmis'); assert(r.x >= m.x && r.r <= m.r + 0.5, q + ' อยู่ในกรอบแผงภารกิจ ไม่เลื่อนหายไปกับการ์ด'); }
-  for (const q of ['.hsp', '.hall', '.cthint', '.hpet .hchips', '.hpet .hrow', '.hpet .ppf']) assert(await p.evaluate(q => [...document.querySelectorAll(q)].every(e => !e.offsetParent), q), q + ' ซ่อนบนโทรศัพท์');
+  for (const q of ['.hsp', '.hall', '.cthint', '.hpet .hchips', '.hpet .hrow']) assert(await p.evaluate(q => [...document.querySelectorAll(q)].every(e => !e.offsetParent), q), q + ' ซ่อนบนโทรศัพท์');
   const pet = await box('.hpet');
   assert(pet.h <= 130, `แผงแมวย่อเหลือไม่เกิน 130 px (ได้ ${Math.round(pet.h)})`);
   for (const t of ['pet-feed']) assert(await p.getByTestId(t).isVisible(), t + ' ยังกดได้');
   assert(await p.locator('.hpet .scgo').isVisible(), 'ตั๋วไปเที่ยวยังกดได้');
+  const [nm, pf] = [await box('.hph b'), await box('.hpet .ppf')];
+  assert(Math.abs(nm.y + nm.h / 2 - (pf.y + pf.h / 2)) < 4, 'ปุ่มโปรไฟล์อยู่แถวเดียวกับชื่อ (เปิดบัตรสัตว์เลี้ยงจากหน้าแรกได้)');
   const [fd, tk] = [await box('[data-testid="pet-feed"]'), await box('.hpet .scgo')];
   assert(fd.h >= 44 && tk.h >= 44, 'ปุ่มให้อาหารและตั๋วสูงอย่างน้อย 44 px');
   await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

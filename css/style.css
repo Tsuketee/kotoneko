@@ -574,6 +574,21 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
  .htop{grid-area:top}.hscn{grid-area:scn}.hcols{display:contents}.hmis{grid-area:mis}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:16px}.hpet>.hact{grid-column:2;grid-row:1/6;margin:0;align-self:center}.hcta{grid-area:cta}
  .hhome>.bgmask{grid-area:ask}}
 @media(max-width:600px){.hcols{grid-template-columns:minmax(0,1fr)}.htop .st{display:none}}
+.hml{display:grid;gap:8px}
+/* หน้าแรกบนโทรศัพท์ (เจ้าของเลือกแบบ ค 2026-12-13): การ์ดภารกิจปัดแนวนอน · แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
+@media(max-width:600px){
+ body[data-tab="home"] .cthint,.hmis .hsp,.hmis .hall{display:none}
+ .hml{grid-auto-flow:column;grid-auto-columns:minmax(132px,40%);overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
+ .hml::-webkit-scrollbar{display:none}
+ .hmis .hml .pzm{grid-template-columns:1fr;justify-items:start;align-content:start;gap:4px;padding:10px;border:1px solid var(--bd);border-radius:14px;background:var(--bg);scroll-snap-align:start}
+ .hmis .hml .pzm.cl{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+ .hmis .hml .pmb{width:100%}
+ .hpet{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px}
+ .hpet .hph{flex:1 1 100%}.hpet .hchips,.hpet .hrow{display:none}
+ .hpet .hact{flex:1 1 100%;margin:0;grid-template-columns:auto minmax(0,1fr)}
+ .hpet .hfd{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;padding:0 14px}
+ .hpet .htl small,.hpet .htl .scj{display:none}
+ .hcta{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:4}.hcta small{display:none}}
 .sta-tix button:not(:disabled){cursor:pointer;border-color:var(--ac);box-shadow:0 3px 0 color-mix(in srgb,var(--ac) 40%,transparent)}.sta-tix button:disabled{opacity:.7}.sta-tpr{display:inline-flex;align-items:center;justify-content:center;gap:2px;font-weight:700;font-variant-numeric:tabular-nums}
 /* เที่ยวไปกลับในวัน: แสตมป์แรลลี่ โปสการ์ด สมุดเที่ยว (js/trip.js · เจ้าของเลือกแบบ ข 2026-12-10) */
 .tko-card{border:2px dashed #b3401f;border-radius:14px;padding:10px;background:#fff8ef;color:#3b2e27;margin:10px 0}
