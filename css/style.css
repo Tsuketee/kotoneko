@@ -315,7 +315,7 @@ h1,h2,.hi{font-weight:700;letter-spacing:.005em}.pzm b,.big,.btns button{font-we
 .shlog{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:14px}.shlog li{display:flex;justify-content:space-between;gap:10px}.shlog b{color:var(--ok);font-variant-numeric:tabular-nums}.shlog b.neg{color:var(--err)}
 .pfk span{float:right;font-size:12.5px}
 button.pfi{font:inherit;color:var(--fg);cursor:pointer}button.pfi:disabled{cursor:default;opacity:.55}
-.shic{display:grid;place-items:center;width:64px;height:64px;color:var(--ac)}.shic.big{width:144px;height:144px;flex:none}
+
 .fdth{width:64px;height:64px;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .shov .cdl h2{margin:4px 0}
 .shsh{align-items:flex-end;padding-bottom:0}.cdl.shsd{border-radius:22px 22px 0 0;max-width:640px;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:shup .22s ease-out}
@@ -420,7 +420,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .nsmain{padding:10px;min-width:0}.nsh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:3px double var(--pcl);padding-bottom:4px;margin-bottom:4px;font:800 16px ui-monospace,"Noto Sans Thai",monospace}.nsh .st{font:12px var(--fb,inherit);color:var(--mut)}
 .nsrow{display:flex;align-items:center;gap:8px;border-bottom:1px dotted var(--pcl);padding:4px 0}
 .nsrb{flex:1;min-width:0;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:0;color:var(--pci);font:inherit;text-align:left;padding:4px 0;cursor:pointer}
-.nsth{display:grid;place-items:center;width:52px;height:52px}.nsth .fdth,.nsth .pfth{width:48px;height:48px}.nsth .shic{width:48px;height:48px}
+.nsth{display:grid;place-items:center;width:52px;height:52px}.nsth .fdth,.nsth .pfth{width:48px;height:48px}
 .nsnm b{display:block;font-size:15px}.nssub{font-size:12.5px;color:var(--mut)}.nsmv{color:var(--pcmv)}.nssoon{color:var(--pcmv);font-weight:700}.nsship{color:var(--pct);font-weight:700}
 .nspr{font-weight:800;display:flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.nsprb{font-size:20px;margin:6px 0}
 .nsbtn{min-height:44px;min-width:44px;border:2px solid var(--pcl);background:var(--pcy);box-shadow:2px 2px 0 var(--pcl);font:inherit;font-size:13px;padding:4px 10px;color:#111;cursor:pointer}.nsbtn.g{background:var(--pcg)}.nsbtn:disabled{background:var(--pcu);color:var(--mut);box-shadow:none}
@@ -518,7 +518,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .f-o-sky{fill:var(--o-sky)}.f-o-sky2{fill:var(--o-sky2)}.f-o-sun{fill:var(--o-sun)}.f-o-moon{fill:var(--o-moon)}.f-o-mtn{fill:var(--o-mtn)}.f-o-mtn2{fill:var(--o-mtn2)}.f-o-stone{fill:var(--o-stone)}.f-o-roof{fill:var(--o-roof)}.f-o-wall{fill:var(--o-wall)}.f-o-wood{fill:var(--o-wood)}.f-o-brick{fill:var(--o-brick)}.f-o-dark{fill:var(--o-dark)}.f-o-nor{fill:var(--o-nor)}.f-o-nort{fill:var(--o-nort)}.f-o-water{fill:var(--o-water)}.f-o-steam{fill:var(--o-steam);opacity:.6}.f-o-red{fill:var(--o-red)}
 .s-o-line{stroke:var(--o-line);stroke-width:3}
 /* เครื่องประดับ: ไอคอนพิกเซลเฉพาะชิ้นของ (js/accicon.js) · คลังสะสมแบ่งช่อง หัว/คอ/ตัว · ห้องแต่งตัวแบบ ข (dressOpen ใน js/profile.js) */
-.accic{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px}.accic.accbig{width:48px;height:48px;margin:4px auto}
+.accic{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px}.accic.accbig{width:48px;height:48px;margin:4px auto}.accic.shib{width:144px;height:144px;flex:none}
 .pfi.pfo .accic{opacity:.45;filter:grayscale(.6)}
 .acchd{display:flex;justify-content:space-between;align-items:center}.acchd span{float:none;font-size:13.5px}
 .accsl{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--ac);border-radius:8px;padding:1px 9px;margin:8px 0 6px}
