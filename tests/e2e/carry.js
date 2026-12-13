@@ -309,6 +309,10 @@ test('หยิบย้ายแมว: นิ้วกดค้างแล้
       const [x1, y1] = at(150, 30);
       await T('touchStart', x1, y1); for (let i = 1; i <= 12; i++) { await T('touchMove', x1, y1 - i * 15); await p.waitForTimeout(30); } await T('touchEnd'); await p.waitForTimeout(500);
       assert((await p.evaluate(() => scrollY)) > 0, name + ' ปัดที่ฉากนอกตัวแมวยังเลื่อนหน้าได้');
+      await p.evaluate(() => scrollTo(0, 0)); await seat(p, 60); await p.waitForTimeout(200);
+      await T('touchStart', x0, y0); for (const d of [2, 4, 7, 11, 16, 30, 50, 75, 100, 130, 160, 190]) { await T('touchMove', x0, y0 - d); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(500);
+      assert((await p.evaluate(() => scrollY)) > 0, name + ' ปัดทันทีโดยเริ่มที่ตัวแมว (ไม่ได้กดค้าง) ยังเลื่อนหน้าได้');
+      assert.strictEqual(await p.evaluate(() => PixelCat._t.carry()), null, name + ' ปัดผ่านตัวแมวไม่ยกแมว');
     }
     assert.deepStrictEqual(p.errors, []);
     await ctx.close();
