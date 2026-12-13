@@ -177,3 +177,29 @@ test('ร้านออนไลน์: ไอคอนตะกร้ามุ
   assert.strictEqual(await p.getByTestId('ns-cart-count').count(), 0, 'สั่งแล้วเลขหาย');
   assert.deepStrictEqual(p.errors, []);
 });
+
+// เจ้าของสั่ง 2026-12-14: ทำรูปสินค้าให้ครบ (ของแต่งบ้าน ของเล่น เดิมเป็นไอคอนบ้าน/อุ้งเท้าทั่วไป)
+test('ร้านออนไลน์: ของแต่งบ้านและของเล่นทุกชิ้นมีรูปพิกเซลของตัวเอง (แถวสินค้า หน้าต่างรายละเอียด) ไม่ซ้ำกัน ไม่ใช่ไอคอนทั่วไป', async (b, base) => {
+  const p = await open(b, base, { meta: rich(2000) });
+  await shop(p);
+  const ids = await p.evaluate(() => KBI.filter(x => x.t === 'room' || x.t === 'toy').map(x => x.id));
+  assert(ids.length >= 7, 'ของแต่งบ้าน + ของเล่นอย่างน้อย 7 ชิ้น: ' + ids);
+  const sig = {};
+  for (const [tab, t] of [['home', 'room'], ['toy', 'toy']]) {
+    await cat(p, tab);
+    for (const id of ids.filter(x => x.startsWith(t + ':'))) {
+      const row = p.getByTestId('shop-item-' + id);
+      assert.strictEqual(await row.locator('.shic').count(), 0, id + ' แถวสินค้าไม่ใช้ไอคอนทั่วไป');
+      const s = await row.locator('canvas.accic').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; h = (h * 31 + d[i] * 7 + d[i + 1] * 3 + d[i + 2]) % 1e9; } return { n, h }; });
+      assert(s.n >= 80, `${id} รูปพิกเซลมีเนื้อภาพ (${s.n} พิกเซล)`);
+      assert(!Object.values(sig).includes(s.h), id + ' รูปไม่ซ้ำกับชิ้นอื่น');
+      sig[id] = s.h;
+      await row.click();
+      assert.strictEqual(await p.getByTestId('shop-sheet').locator('.shic').count(), 0, id + ' หน้าต่างรายละเอียดไม่ใช้ไอคอนทั่วไป');
+      assert(await p.getByTestId('shop-sheet').locator('canvas.accic').count() >= 1, id + ' หน้าต่างรายละเอียดมีรูปพิกเซล');
+      await p.getByTestId('shop-sheet-close').click();
+    }
+  }
+  await snap(p, 'shop-room-icons');
+  assert.deepStrictEqual(p.errors, []);
+});
