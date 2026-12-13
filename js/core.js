@@ -54,7 +54,7 @@ const P={koban:'<ellipse cx="12" cy="12" rx="7" ry="9.5"/><path d="M8.5 8h7M8.5 
  zzz:'<path d="M5 6h5l-5 6h5M13 13h4l-4 5h4M16 4h3l-3 3.500h3"/>',
  smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.300 3 4 3s3-1 4-3z"/><path d="M8.500 9.500h.01M15.500 9.500h.01"/>',
  search:'<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
- ticket:'<path d="M3 6h18v3.500a2.500 2.500 0 0 0 0 5V18H3v-3.500a2.500 2.500 0 0 0 0-5z"/><path d="M9.500 6.500v11" stroke-dasharray="1.600 2.200"/>',
+ ticket:'<path d="M3 6h18v3.500a2.500 2.500 0 0 0 0 5V18H3v-3.500a2.500 2.500 0 0 0 0-5z"/><path d="M9.500 6.500v11" stroke-dasharray="1.600 2.200"/>',train:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/>',
  bow:'<path d="M12 12 4 7v10zM12 12l8-5v10z"/><rect x="10.500" y="10.500" width="3" height="3" rx=".8"/>',
  trend:'<path d="M3.500 3.500v17h17"/><path d="m7.500 14.500 3.500-4 3 2.500 5-6"/>',
  cart:'<path d="M3 4.500h2.300l2.400 10.500h10.100l2-7.500H6.200"/><circle cx="9.300" cy="19.300" r="1.400"/><circle cx="16.800" cy="19.300" r="1.400"/>',shop:'<path d="M4 9.500 5.500 4h13L20 9.500"/><path d="M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0"/><path d="M5.500 12.500V20h13v-7.500"/><path d="M10 20v-4.500h4V20"/>',
