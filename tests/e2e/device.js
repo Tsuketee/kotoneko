@@ -87,6 +87,43 @@ test('หน้าแรก: โทรศัพท์ 390×844 ปุ่มเ�
   assert.deepStrictEqual(p.errors, []);
 });
 
+// เจ้าของเลือกแบบ ก ตั๋วรถไฟญี่ปุ่น 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b · ค่าใน docs/PET_PIXEL.md)
+test('ปุ่มไปเที่ยว: ตั๋วรถไฟญี่ปุ่น 乗車券 กระดาษสีอ่อน · "ที่นี่ → ?" บรรทัดเดียว · ต้นขั้วรถไฟ ไปเที่ยว/กลับบ้าน · ทุกขนาดจอและโหมดมืด', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1, konbini: 1, tokyo: 1 }, place: { at: 'konbini', got: ['konbini'] }, pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), tip: { carry: 1 } } };
+  const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (const [vp, theme] of [[{ width: 820, height: 1180 }, 'light'], [{ width: 390, height: 844 }, 'light'], [{ width: 1180, height: 820 }, 'dark']]) {
+    const p = await newPage(b, { viewport: vp });
+    await p.addInitScript(([s, t]) => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); localStorage.setItem('kn_theme', t); } }, [seed, theme]);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.evaluate(() => { thApply(); goTab('home'); scrollTo(0, document.documentElement.scrollHeight); });
+    const name = `${vp.width}px ${theme}`, t = p.locator('.hpet .scgo');
+    const read = () => p.evaluate(() => { const g = document.querySelector('.hpet .scgo'), q = s => g.querySelector(s), cs = getComputedStyle(g), rt = q('.tkx-r');
+      return { head: q('.tkx-h') && q('.tkx-h').innerText, route: rt && rt.innerText.replace(/\s+/g, ' ').trim(), routeH: rt && rt.getBoundingClientRect().height, lh: rt && parseFloat(getComputedStyle(rt).lineHeight),
+        stub: q('.tkx-s') && q('.tkx-s').innerText.trim(), stubSvg: !!(q('.tkx-s') && q('.tkx-s svg')), hole: !!q('.tkx-hole'), bg: cs.backgroundImage, fg: cs.color, ink: q('.tkx-r b') ? getComputedStyle(q('.tkx-r b')).color : '', h: g.getBoundingClientRect().height, label: g.getAttribute('aria-label') }; });
+    let r = await read();
+    assert(r.head && /乗車券/.test(r.head) && /ตั๋วไปเที่ยว/.test(r.head), name + ' หัวตั๋ว 乗車券 · ตั๋วไปเที่ยว: ' + r.head);
+    assert.strictEqual(r.route, 'ร้านสะดวกซื้อ → ?', name + ' เส้นทาง');
+    assert(r.routeH <= r.lh * 1.5, `${name} เส้นทางบรรทัดเดียว (สูง ${r.routeH} บรรทัด ${r.lh})`);
+    assert(/ไปเที่ยว/.test(r.stub) && r.stubSvg, name + ' ต้นขั้วมีไอคอนและคำว่าไปเที่ยว');
+    assert(r.hole, name + ' มีรูเจาะตั๋ว');
+    assert(/repeating-linear-gradient/.test(r.bg), name + ' กระดาษตั๋วลายเส้น: ' + r.bg);
+    assert(lum(r.ink) < 0.1, `${name} ตัวหนังสือบนตั๋วสีเข้ม (ตั๋วเป็นกระดาษสีอ่อนทุกโหมด) ${r.ink}`);
+    assert(r.h >= 44, name + ' สูงอย่างน้อย 44 px');
+    assert.strictEqual(r.label, 'ไปเที่ยว · ตอนนี้อยู่ที่ร้านสะดวกซื้อ', name + ' aria-label เดิม');
+    await t.screenshot({ path: path.join(ROOT, 'test-results/e2e', `ticket-${vp.width}-${theme}.png`) });
+    if (vp.width === 820) {
+      await p.evaluate(() => { M.place = { at: 'room', got: ['konbini'] }; PLACES.find(x => x.id === 'room').n += 'สำหรับทดสอบชื่อยาวมากๆ'; saveM(); render(); });
+      r = await read();
+      assert(r.routeH <= r.lh * 1.5, name + ' ชื่อยาวยังบรรทัดเดียว (ตัดด้วย …)');
+      assert(await p.evaluate(() => { const b = document.querySelector('.hpet .scgo .tkx-r b'); return b.scrollWidth > b.clientWidth && getComputedStyle(b).textOverflow === 'ellipsis'; }), name + ' ชื่อยาวตัดด้วย …');
+      await p.evaluate(() => { PLACES.find(x => x.id === 'room').n = PLACES.find(x => x.id === 'room').n.replace('สำหรับทดสอบชื่อยาวมากๆ', ''); M.trip = { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 }; saveM(); render(); });
+      r = await read();
+      assert(/ตั๋วกลับบ้าน/.test(r.head) && r.route === 'โตเกียว → บ้าน' && /กลับบ้าน/.test(r.stub) && r.stubSvg, 'ระหว่างเที่ยว: ตั๋วกลับบ้าน · โตเกียว → บ้าน · ' + JSON.stringify(r));
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+
 test('iPad แนวตั้งและแนวนอน: หน้าหลักไม่มีแถบเลื่อนแนวนอน', async (b, base) => {
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     const p = await fresh(b, base, { viewport: vp });
