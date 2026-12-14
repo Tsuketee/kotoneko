@@ -608,3 +608,6 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tko-pcv{width:100%;display:block;image-rendering:pixelated;border-radius:4px}
 .tko-pct{display:flex;justify-content:space-between;align-items:baseline;padding:6px 2px 0;font-weight:700}.tko-pct .st{font-weight:400;color:#806f61}
 .tko-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
+/* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
+.sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
+#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:100vh}
