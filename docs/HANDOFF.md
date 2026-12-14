@@ -12,6 +12,8 @@
 - E6 ของในแพ็ก (หน้าเทียบ https://claude.ai/artifact/WPa87M7ooojJYdutwgy9Um) AI แนะนำเลื่อนไปหลังเปิดขาย
 
 ## สรุป session 2026-12-14 (`session-handoff-status-check`) · PR #60 #61 merged · ท้าย session branch `claude/session-wrapup-179725661626210`
+- v243 (เจ้าของส่งวิดีโอ: หน้าแรก iPad แนวนอนพอดีจอแล้วแต่ลากนิ้วทั้งหน้าเด้ง): `html`/`body` `overscroll-behavior:none` + `js/main.js` กัน `touchmove` เมื่อใต้นิ้วไม่มีอะไรเลื่อนได้ · `e2e.js "หน้าจอไม่เด้งตามนิ้ว"` · ยังไม่ได้ลองบน iPad จริง
+- **รอเจ้าของเลือก**: หน้าความคืบหน้าพอดีจอ (เจ้าของขอแนวนอน · ให้ปรับ UI ใหม่ได้) หน้าเทียบ https://claude.ai/artifact/Qn6nZMryqkupCMkeCbv3XF (ไฟล์ต้นแบบใน `proto/` ของหน้า) · ก แดชบอร์ดสองฝั่ง · ข วงแหวนวันนี้ · ค การ์ดสะสมตรา 14 วัน (AI แนะนำ) · ทุกแบบพอดีจอ 1180×820 820×1180 390×844
 - **งานถัดไป** (คำสั่งเจ้าของ 2026-12-14): แท็บเรียน ความคืบหน้า โปรไฟล์ ให้พอดีจอไม่ต้องเลื่อน (แท็บบ้านและร้านพอดีแล้ว v240 v242 · ดู `e2e.js "พอดีจอไม่ต้องเลื่อน"`) · ฉากบ้านบน iPad แนวตั้งยังเหลือที่ว่าง ขยายฉากได้
 - รอเจ้าของ: E6 ของในแพ็ก (AI แนะนำหลังเปิดขาย) · ทดสอบเครื่องจริง: สมุดเควส · ปัดเปลี่ยนแท็บกับท่าปัดขอบจอของ Safari · ร้านตอนหมุนจอ · ยกแมว · ตั๋วรถไฟ · รูปสินค้า
 - ท้าย session (เจ้าของอนุมัติทั้งหมด): corrections-log เพิ่ม 2 แถว (ทดสอบด้วยนิ้วจำลอง · ตรวจความพร้อมขายต้องเปิดดูภาพจริง) · hook `approval-gate.js` ถามก่อน `git push` branch ที่ PR merge แล้ว หรือ `gh api -X PATCH .../pulls/N` ที่ merge แล้ว (`node tests/hooks.js` ข้อ "PR merge แล้ว") · skill verify-app (นิ้วจำลอง · ปุ่มไม่ทับกัน · about-shots · ตรวจก่อนขาย) · prototype-compare (`setTimeout` แทน `requestAnimationFrame`) · session-wrapup (force-push ถูกปฏิเสธ → branch ใหม่ + cherry-pick)
