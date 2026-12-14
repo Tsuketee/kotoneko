@@ -24,9 +24,12 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert.strictEqual(await p.locator('.scn .scgo').count(), 0, 'ปุ่มไปเที่ยวไม่ทับฉาก');
     assert.strictEqual(await p.locator('.hpet .scgo').count(), 1, 'ปุ่มไปเที่ยวอยู่ในแผงแมว');
     assert.match(await tix.innerText(), /ร้านสะดวกซื้อ[\s\S]*ไปเที่ยว/);
-    const [mis, pet] = [await p.locator('.hmis').boundingBox(), await p.locator('.hpet').boundingBox()];
-    if (name === 'port') assert(mis.x < pet.x && Math.abs(mis.y - pet.y) < 2, 'ภารกิจซ้าย แมวขวา แถวเดียวกัน');
-    else assert(mis.x > pet.x, 'แนวนอน: ภารกิจคอลัมน์ขวา');
+    assert.strictEqual(await p.locator('#app .hmis').count(), 0, name + ': ภารกิจอยู่ในสมุดเควส ไม่อยู่บนหน้าแรก (เจ้าของเลือก 2026-12-14)');
+    const [scb, pet] = [await p.locator('.hscn').boundingBox(), await p.locator('.hpet').boundingBox()];
+    if (name === 'port') assert(pet.y >= scb.y + scb.height - 1, 'แนวตั้ง: แผงแมวอยู่ใต้ฉาก');
+    else assert(pet.x >= scb.x + scb.width - 1, 'แนวนอน: ฉากซ้าย แผงแมวขวา');
+    const [qb, hq] = [await p.getByTestId('quest-open').boundingBox(), await p.getByTestId('kbn-hint').boundingBox()];
+    assert(qb.x >= hq.x + hq.width || hq.x >= qb.x + qb.width || qb.y >= hq.y + hq.height || hq.y >= qb.y + qb.height, name + ': ปุ่ม ? ไม่ถูกไอคอนสมุดเควสบัง');
     assert.strictEqual(await p.locator('.sctip').count(), 0, 'คำแนะนำฉากไม่ค้างใต้ฉาก');
     await p.getByTestId('kbn-hint').click();
     assert.match(await p.locator('.scn .sctip').innerText(), /แตะชั้นวางหรือตู้แช่/, 'แตะ ? แล้วคำแนะนำขึ้นในฉาก');
@@ -41,8 +44,8 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
   }
 });
 
-// เจ้าของเลือกแบบ ค 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b): เฉพาะจอกว้างไม่เกิน 600 px · iPad เหมือนเดิม
-test('หน้าแรก: โทรศัพท์ 390×844 ปุ่มเรียนเห็นทันทีเหนือแถบล่าง · ภารกิจเป็นการ์ดปัดแนวนอน · แผงแมวย่อ · ไม่มีอะไรถูกปุ่มเรียนบัง', async (b, base) => {
+// โทรศัพท์ (แบบ ค 2026-12-13 · ภารกิจย้ายเข้าสมุดเควส 2026-12-14 https://claude.ai/artifact/XHBBLMC7AH9Jz8nFxYfyNN)
+test('หน้าแรก: โทรศัพท์ 390×844 พอดีจอ ปุ่มเรียนเห็นทันทีเหนือแถบล่าง · ไม่มีแผงภารกิจ (อยู่ในสมุดเควส) · แผงแมวย่อ · iPad ปุ่มเรียนไม่ติดลอย', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), d: { date: '', rev: 0, neu: 0, dlg: 0, done: {}, cl: {}, r: [] } } };
   const p = await newPage(b, { viewport: { width: 390, height: 844 } });
   await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
@@ -51,38 +54,26 @@ test('หน้าแรก: โทรศัพท์ 390×844 ปุ่มเ�
   const box = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom, r: r.right }; }, q);
   const nav = (await box('#nav')).y, cta = await box('.hcta');
   assert(cta.y >= 0 && cta.b <= nav + 0.5, `ปุ่มเรียนต้องเห็นทั้งปุ่มเหนือแถบล่างโดยไม่ต้องเลื่อน (ปุ่ม ${Math.round(cta.y)}–${Math.round(cta.b)} แถบล่าง ${Math.round(nav)})`);
-  const cards = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
-  assert.strictEqual(cards.length, 5, 'ภารกิจวันนี้ 5 การ์ด');
-  assert(cards.every(c => Math.abs(c.y - cards[0].y) < 1) && cards.every((c, i) => !i || c.x > cards[i - 1].x), 'การ์ดภารกิจเรียงแถวเดียวจากซ้ายไปขวา');
-  assert(cards.every(c => c.w >= 132), 'การ์ดกว้างอย่างน้อย 132 px');
-  const sc = await p.evaluate(() => { const m = document.querySelector('.hmis .pzm').parentElement, s = getComputedStyle(m), before = m.scrollLeft; m.scrollLeft = 400; const moved = m.scrollLeft > before; m.scrollLeft = 0; return { snap: s.scrollSnapType, ta: s.touchAction, moved, more: m.scrollWidth > m.clientWidth }; });
-  assert(sc.more && sc.moved, 'แถวการ์ดภารกิจปัดแนวนอนได้');
-  assert(await p.evaluate(() => { const m = document.querySelector('.hmis .pzm').parentElement, h = document.querySelector('.hmis'); return h.contains(m) && h.scrollWidth <= h.clientWidth; }), 'เลื่อนเฉพาะแถวการ์ด แผงภารกิจไม่เลื่อนข้าง');
-  assert(/x/.test(sc.snap) && /mandatory/.test(sc.snap), 'การ์ดหยุดตรงช่อง (scroll-snap x mandatory): ' + sc.snap);
-  assert(/pan-x/.test(sc.ta) || sc.ta === 'auto', 'แผงภารกิจรับการปัดแนวนอน (touch-action): ' + sc.ta);
-  for (const q of ['.htabs', '.hgoal']) { const r = await box(q), m = await box('.hmis'); assert(r.x >= m.x && r.r <= m.r + 0.5, q + ' อยู่ในกรอบแผงภารกิจ ไม่เลื่อนหายไปกับการ์ด'); }
-  for (const q of ['.hsp', '.hall', '.cthint', '.hpet .hchips', '.hpet .hrow']) assert(await p.evaluate(q => [...document.querySelectorAll(q)].every(e => !e.offsetParent), q), q + ' ซ่อนบนโทรศัพท์');
+  assert(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'หน้าแรกพอดีจอโทรศัพท์ ไม่ต้องเลื่อน');
+  assert.strictEqual(await p.locator('#app .hmis').count(), 0, 'ภารกิจอยู่ในสมุดเควส');
+  assert(await p.getByTestId('quest-open').isVisible(), 'มีไอคอนสมุดเควส');
+  for (const q of ['.cthint', '.hpet .hchips', '.hpet .hrow']) assert(await p.evaluate(q => [...document.querySelectorAll(q)].every(e => !e.offsetParent), q), q + ' ซ่อนบนโทรศัพท์');
   const pet = await box('.hpet');
   assert(pet.h <= 130, `แผงแมวย่อเหลือไม่เกิน 130 px (ได้ ${Math.round(pet.h)})`);
-  for (const t of ['pet-feed']) assert(await p.getByTestId(t).isVisible(), t + ' ยังกดได้');
-  assert(await p.locator('.hpet .scgo').isVisible(), 'ตั๋วไปเที่ยวยังกดได้');
+  assert(await p.getByTestId('pet-feed').isVisible() && await p.locator('.hpet .scgo').isVisible(), 'ปุ่มให้อาหารและตั๋วยังกดได้');
   const [nm, pf] = [await box('.hph b'), await box('.hpet .ppf')];
   assert(Math.abs(nm.y + nm.h / 2 - (pf.y + pf.h / 2)) < 4, 'ปุ่มโปรไฟล์อยู่แถวเดียวกับชื่อ (เปิดบัตรสัตว์เลี้ยงจากหน้าแรกได้)');
   const [fd, tk] = [await box('[data-testid="pet-feed"]'), await box('.hpet .scgo')];
   assert(fd.h >= 44 && tk.h >= 44, 'ปุ่มให้อาหารและตั๋วสูงอย่างน้อย 44 px');
-  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  const [pet2, cta2] = [await box('.hpet'), await box('.hcta')];
-  assert(pet2.b <= cta2.y + 0.5, `เลื่อนสุดแล้วแผงแมวไม่ถูกปุ่มเรียนบัง (แผง ${Math.round(pet2.b)} ปุ่ม ${Math.round(cta2.y)})`);
+  assert(pet.b <= cta.y + 0.5, 'แผงแมวไม่ถูกปุ่มเรียนบัง');
   assert(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'ไม่มีแถบเลื่อนแนวนอนทั้งหน้า');
   await snap(p, 'home-phone');
-  await p.evaluate(() => scrollTo(0, 0)); await p.locator('.htabs button').nth(1).click();
-  const wk = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => e.getBoundingClientRect().y));
-  assert(wk.length >= 4 && wk.every(y => Math.abs(y - wk[0]) < 1), 'แท็บสัปดาห์นี้เป็นการ์ดแถวเดียวเหมือนกัน');
-  await snap(p, 'home-phone-week');
-  // iPad ยังเป็นรายการแนวตั้งเหมือนเดิม
+  await p.getByTestId('quest-open').click(); await p.getByTestId('quest-dlg').waitFor();
+  const db = await p.getByTestId('quest-dlg').boundingBox();
+  assert(db.x >= 0 && db.x + db.width <= 390 && db.y >= 0 && db.y + db.height <= 844, 'สมุดเควสอยู่ในจอโทรศัพท์');
+  await snap(p, 'home-phone-quest');
+  await p.getByTestId('quest-close').click();
   await p.setViewportSize({ width: 820, height: 1180 }); await p.evaluate(() => goTab('home'));
-  const ip = await p.evaluate(() => [...document.querySelectorAll('.hmis .pzm')].map(e => e.getBoundingClientRect()).map(r => [Math.round(r.x), Math.round(r.y)]));
-  assert(ip.every(([x]) => x === ip[0][0]) && ip.every(([, y], i) => !i || y > ip[i - 1][1]), 'iPad ภารกิจเรียงแนวตั้งเหมือนเดิม');
   assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('.hcta')).position), 'static', 'iPad ปุ่มเรียนไม่ติดลอย');
   assert.deepStrictEqual(p.errors, []);
 });
@@ -145,7 +136,7 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
     await btn.click();
     const dlg = p.getByTestId('quest-dlg');
     await dlg.waitFor();
-    assert.strictEqual(await dlg.locator('.qbk .hmis').count(), 1, name + ' สมุดมีปกและแผงภารกิจ');
+    assert(/\bqbk\b/.test(await dlg.getAttribute('class')) && await dlg.locator('.qbk-pg .hmis').count() === 1, name + ' สมุดมีปก (qbk) และแผงภารกิจในหน้ากระดาษ');
     assert(await dlg.getByTestId('home-goal').isVisible() && await dlg.getByTestId('home-tab-week').isVisible(), name + ' สมุดมีวงเป้าหมายและแท็บสัปดาห์นี้');
     assert.strictEqual(await dlg.locator('.pzm').count(), 5, name + ' ภารกิจวันนี้ 5 อย่าง');
     const db = await dlg.boundingBox();
@@ -161,7 +152,10 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
     await dlg.getByTestId('mission-neu').click();
     assert.strictEqual(await p.evaluate(() => tab), 'learn', name + ' แตะภารกิจที่ยังไม่ครบแล้วไปทำ');
     assert.strictEqual(await p.getByTestId('quest-dlg').count(), 0, name + ' ไปทำภารกิจแล้วสมุดปิด');
-    await p.evaluate(() => goTab('home')); await p.locator('.walb.e .walp').click(); await p.locator('.walpop button').click();
+    await p.evaluate(() => goTab('home')); await p.locator('.walb.e .walp').click();
+    const wp = await p.locator('.walpop').boundingBox();
+    assert(wp.x >= 0 && wp.x + wp.width <= vp.width, name + ' กล่องที่มาของ Energy อยู่ในจอ');
+    await p.locator('.walpop button').click();
     await p.getByTestId('quest-dlg').waitFor();
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();

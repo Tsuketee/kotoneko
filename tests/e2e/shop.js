@@ -3,7 +3,7 @@
 // ส่งปกติ 4 ชม. · ส่งด่วน 1 ชม. (+10 Energy ถ้ามีอาหาร · +20 โคบัง ถ้ามีของอื่น) · จ่ายตอนสั่ง ได้ของตอนเปิดกล่อง · ถุงโชคดียังได้ของทันทีเหมือนเดิม
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid เท่านั้น
 // สมุดโคบัง kn_meta.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · คีย์ buy:<รหัส> / bag:<รหัส> = ของที่มี
-const { assert, test, snap, FAKE_PACK } = require('./harness');
+const { assert, test, snap, FAKE_PACK, quest } = require('./harness');
 const { open, kmeta, koban, shop, mastered, rich, T0, cat, add, pay, arrive } = require('./shop-kit');
 
 test('ร้านโคบัง: ได้โคบังจากผลการเรียน (จำได้แม่นย้อนหลัง +2/ข้อ · รับภารกิจ +5 · ครบ 3 อย่าง +5 · สตรีค 7/30 วัน) · ไม่ได้ซ้ำ · ลืมแล้วจำได้ใหม่ไม่ได้อีก', async (b, base) => {
@@ -18,11 +18,15 @@ test('ร้านโคบัง: ได้โคบังจากผลกา
   assert.strictEqual(await koban(p), 92, 'เปิดแอปใหม่ต้องไม่ได้ซ้ำ');
   // รับภารกิจ: +5 ต่อภารกิจประจำ · พิเศษ +3 · ครบ 5 อย่างได้อีก +10 (แทนครบ 3 อย่าง +5 · เจ้าของอนุมัติ 2026-12-09) · Energy ได้ตามเดิม
   await p.getByTestId('nav-home').click();
+  await quest(p);
   for (const id of ['rev', 'neu', 'dlg']) await p.getByTestId('mission-claim-' + id).click();
+  await p.getByTestId('quest-close').click();
   await shop(p);
   assert.strictEqual(await koban(p), 92 + 15, 'ครบแค่ 3 อย่างยังไม่ได้โบนัส');
   await p.evaluate(() => { const d = M.pet.d; d.sp.forEach(id => { d.done[id] = 1; }); saveM(); goTab('home'); });
+  await quest(p);
   for (const id of await p.evaluate(() => M.pet.d.sp)) await p.getByTestId('mission-claim-' + id).click();
+  await p.getByTestId('quest-close').click();
   await shop(p);
   assert.strictEqual(await koban(p), 92 + 15 + 6 + 10);
   await p.getByTestId('shop-log-toggle').click();
