@@ -261,7 +261,7 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
     await p.getByTestId('quest-open').click(); [x, y] = await at('#nav'); await swipe(x + 150, y - 300, -300); await settle();
     assert.strictEqual(await tabNow(), 'home', name + ' มีหน้าต่างเปิดอยู่ไม่เปลี่ยนแท็บ');
     await p.getByTestId('quest-close').click();
-    for (const t of ['learn', 'stats', 'shop', 'me']) { [x, y] = await at('#app'); await swipe(x + 200, y, -300); await settle(); assert.strictEqual(await tabNow(), t, name + ' ปัดซ้ายต่อเนื่อง → ' + t); }
+    for (const t of ['learn', 'stats', 'shop', 'me']) { [x, y] = await at((await tabNow()) === 'home' ? '.hpet' : '#app'); await swipe(x + 200, y, -300); await settle(); assert.strictEqual(await tabNow(), t, name + ' ปัดซ้ายต่อเนื่อง → ' + t); }
     await swipe(x + 200, y, -300); await settle();
     assert.strictEqual(await tabNow(), 'me', name + ' แท็บสุดท้ายปัดซ้ายต่อไม่ได้');
     await p.evaluate(() => { goTab('learn'); openDs('k'); }); const v = await p.evaluate(() => view);

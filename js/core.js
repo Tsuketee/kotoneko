@@ -76,6 +76,23 @@ const IC={};for(const k in P)IC[k]=ic(P[k]);
 const icx=(k,s=18,c='')=>ic(P[k],s).replace('class="ic2"','class="ic2'+(c?' '+c:'')+'"');
 const IPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.4 3.6a1.4 1.4 0 0 1 2 2L7.4 16.6a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.9z"/><path d="M12 21c1.5 0 1.5-1.5 3-1.5s1.5 1.5 3 1.5 1.5-1.5 3-1.5"/></svg>',IER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>';
 function goTab(t){if(t==='learn')view='path';if(t==='me')meView='menu';tab=t;render();window.scrollTo(0,0)} // แท็บเรียน = หน้ารวมเส้นทางเรียน แตะซ้ำตอนอยู่ในหมวดย่อยก็กลับหน้ารวม
+// ปัดซ้าย-ขวาเปลี่ยนแท็บแถบล่าง (เจ้าของเลือกแบบ ก เลื่อนตามกัน 2026-12-14 · ค่าใน docs/PET_PIXEL.md) · test e2e.js "ปัดเปลี่ยนแท็บ"
+// ไม่รับ: บนฉากแมว (canvas) · หน้าเรียนการ์ด/ควิซ/ฝึกเขียน · ช่องพิมพ์ · ตอนมีหน้าต่างเปิด · ปัดแนวตั้ง
+const SW_TABS=['home','learn','stats','shop','me'];let swT=null,swBusy=0;
+const swOk=e=>!!(M.pet&&M.pet.name)&&SW_TABS.includes(tab)&&!(tab==='learn'&&view!=='path')&&!document.querySelector('.cov,.walpop')&&!(e.target.closest&&e.target.closest('canvas,input,textarea,select'));
+addEventListener('touchstart',e=>{const t=e.touches[0];swT=e.touches.length===1&&swOk(e)?{x:t.clientX,y:t.clientY}:null},{passive:true});
+addEventListener('touchend',e=>{if(!swT)return;const t=e.changedTouches[0],dx=t.clientX-swT.x,dy=t.clientY-swT.y;swT=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)swGo(dx<0?1:-1)},{passive:true});
+function swGo(dir){const i=SW_TABS.indexOf(tab),j=i+dir;if(swBusy||i<0||j<0||j>=SW_TABS.length)return;
+ if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return goTab(SW_TABS[j]);
+ const app=document.getElementById('app'),r=app.getBoundingClientRect(),old=app.cloneNode(true),W=innerWidth,cv=old.querySelectorAll('canvas');
+ app.querySelectorAll('canvas').forEach((c,k)=>{try{cv[k].getContext('2d').drawImage(c,0,0)}catch(err){console.warn('คัดลอกภาพหน้าเก่าไม่ได้',err)}});
+ old.removeAttribute('id');old.querySelectorAll('[id],[data-testid]').forEach(e=>{e.removeAttribute('id');e.removeAttribute('data-testid')});
+ old.style.cssText=`position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;max-width:none`;
+ const w=document.createElement('div');w.className='sw-old';w.setAttribute('aria-hidden','true');w.appendChild(old);document.body.appendChild(w);
+ swBusy=1;goTab(SW_TABS[j]);app.classList.add('sw-anim');const t0=performance.now(),D=340,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+ const step=now=>{const t=Math.min(1,(now-t0)/D),e=ease(t);w.style.transform=`translateX(${-dir*e*W}px)`;app.style.transform=`translateX(${dir*(1-e)*W}px)`;
+  if(t<1)return requestAnimationFrame(step);w.remove();app.classList.remove('sw-anim');app.style.transform='';swBusy=0};
+ requestAnimationFrame(step)}
 function navUpdate(){const un=typeof punclaimed==='function'?punclaimed():0;document.getElementById('nav').innerHTML=[['home','home','หน้าแรก'],['learn','book','เรียน'],['stats','trend','ความคืบหน้า'],['shop','shop','ร้านค้า'],['me','user','โปรไฟล์']].map(([t,i,n])=>`<button class="${tab===t||(t==='stats'&&tab==='mis')?'on':''}" data-testid="nav-${t}" onclick="goTab('${t}')"${t==='home'&&un?` aria-label="หน้าแรก มีรางวัลรอรับ ${un}"`:''}><span>${ic(P[i],24)}${t==='home'&&un?`<i class="nb">${un}</i>`:''}</span>${n}</button>`).join('')} // nb = จำนวนภารกิจที่ทำครบแต่ยังไม่กดรับ · แถบล่าง 5 หมวด: หน้าแรก=สัตว์เลี้ยง+ภารกิจ · เรียน=เส้นทาง+เนื้อหา · ความคืบหน้า=สถิติ+ผิดบ่อย (tab stats/mis) · ร้านค้า · โปรไฟล์=บัญชี (tab me)
 // หน้าแรก (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC): ยอดเงินมุมขวาบน · ฉาก · ภารกิจ | แมว · ปุ่มเรียน · พอดีจอ iPad (e2e.js "หน้าแรก: พอดีจอ")
 function homeHtml(){const sts=Object.keys(DS).map(k=>[k,dsStat(k)]),due=sts.reduce((a,x)=>a+x[1].due,0),pl=placeOf(plState().at),tot=pmast(),bd=tot>=250?icx('medal',16,'m3'):tot>=100?icx('medal',16,'m2'):tot>=25?icx('medal',16,'m1'):'';
