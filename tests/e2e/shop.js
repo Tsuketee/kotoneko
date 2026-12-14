@@ -385,3 +385,37 @@ test('อาหาร: รูปพิกเซลครบทั้ง 8 ชน
   await snap(p, 'feed-dialog-art');
   assert.deepStrictEqual(p.errors, []);
 });
+// เจ้าของเลือกแบบ ก 2026-12-14 (หน้าเทียบ https://claude.ai/artifact/XHBBLMC7AH9Jz8nFxYfyNN): จอคอมพอดีจอ · ปุ่ม ‹ หน้า n/N › ใต้รายการ · ไม่ต้องเลื่อนขึ้นลง
+test('ร้านออนไลน์: พอดีจอไม่ต้องเลื่อน (iPad แนวตั้ง/แนวนอน โทรศัพท์) · รายการแบ่งหน้า ‹ หน้า n/N › เข้าถึงสินค้าครบทุกชิ้น · เปลี่ยนหมวดกลับหน้า 1', async (b, base) => {
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await open(b, base, { meta: rich(3000), viewport: vp }), name = vp.width + '×' + vp.height;
+    await shop(p);
+    const tabs = await p.evaluate(() => NS_CATS.filter(([c]) => nsTabOk(c)).map(([c]) => c));
+    if (vp.width < 600) { const ys = await p.evaluate(() => [...document.querySelectorAll('[data-testid^="shop-tab-"]')].map(e => Math.round(e.getBoundingClientRect().y))); assert(ys.every(y => y === ys[0]), name + ' หมวดเป็นแถบแถวเดียว'); }
+    let paged = 0;
+    for (const c of tabs) {
+      await p.getByTestId('shop-tab-' + c).click();
+      const want = await p.evaluate(c => nsItems(c).map(x => x.t ? 'shop-item-' + x.id : 'food-item-' + x.k).sort(), c), seen = new Set();
+      for (let guard = 0; guard < 20; guard++) {
+        const st = await p.evaluate(() => { const m = document.querySelector('.nsmain'); return { doc: document.documentElement.scrollHeight - innerHeight, main: m.scrollHeight - m.clientHeight, ids: [...m.querySelectorAll('[data-testid^="shop-item-"],[data-testid^="food-item-"]')].map(e => e.dataset.testid) }; });
+        assert(st.doc <= 1, `${name} ${c}: หน้าไม่ต้องเลื่อนขึ้นลง (เกิน ${st.doc} px)`);
+        assert(st.main <= 1, `${name} ${c}: รายการไม่ล้นจอคอม (เกิน ${st.main} px)`);
+        st.ids.forEach(i => seen.add(i));
+        const pager = p.getByTestId('shop-pager');
+        if (!(await pager.count())) break;
+        const [lab, prev, next] = [await p.getByTestId('shop-page').innerText(), p.getByTestId('shop-prev'), p.getByTestId('shop-next')];
+        const [, cur, all] = lab.match(/หน้า (\d+)\/(\d+)/).map(Number);
+        if (cur === 1) { assert(await prev.isDisabled(), name + ' หน้าแรกกดย้อนไม่ได้'); paged++; }
+        for (const bt of [prev, next]) { const bb = await bt.boundingBox(); assert(bb.width >= 44 && bb.height >= 44, name + ' ปุ่มเปลี่ยนหน้าใหญ่พอแตะ'); }
+        if (cur === all) { assert(await next.isDisabled(), name + ' หน้าสุดท้ายกดถัดไปไม่ได้'); break; }
+        await next.click();
+      }
+      assert.deepStrictEqual([...seen].sort(), want, `${name} ${c}: เปลี่ยนหน้าแล้วเห็นสินค้าครบทุกชิ้น`);
+      if (await p.getByTestId('shop-pager').count()) { await p.getByTestId('shop-tab-' + tabs[0]).click(); await p.getByTestId('shop-tab-' + c).click(); assert.match(await p.getByTestId('shop-page').innerText(), /หน้า 1\//, name + ' เปลี่ยนหมวดกลับหน้า 1'); }
+    }
+    assert(paged >= 1, name + ' มีอย่างน้อยหนึ่งหมวดที่แบ่งหน้า (เครื่องประดับมี 26 ชิ้น)');
+    await snap(p, 'shop-fit-' + vp.width);
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
