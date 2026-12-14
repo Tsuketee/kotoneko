@@ -1,5 +1,5 @@
 // e2e: สถิติ เป้าหมายต่อวัน ที่เก็บข้อมูล ส่งออก/นำเข้า บัตรโปรไฟล์ แท็บเรียน แถบล่าง หลักฐาน หน้าต่างกลางจอ · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, SEED, test, fresh, snap, mockCloud, cloudPage } = require('./harness');
+const { assert, fs, path, ROOT, SEED, test, fresh, snap, mockCloud, cloudPage, quest } = require('./harness');
 
 test('สถิติ: เปลี่ยนเป้าหมายต่อวันแล้วค่าถูกจำ', async (b, base) => {
   const p = await fresh(b, base);
@@ -14,16 +14,21 @@ test('สถิติ: เปลี่ยนเป้าหมายต่อว
 test('เป้าหมายต่อวัน: ตั้งเป้าต่ำกว่า 5 ข้อ ภารกิจทบทวนยังต้องถูก 5 ข้อ (เจ้าของอนุมัติ 2026-12-08 E3) · วงเป้าใช้ค่าที่ตั้ง', async (b, base) => {
   const p = await fresh(b, base);
   for (const [g, rev, neu] of [['1', 5, 3], ['4', 5, 3], ['5', 5, 3], ['12', 12, 6]]) {
+    await quest(p);
     await p.getByTestId('home-goal').click();
     await p.getByTestId('goal-input').fill(g); await p.getByTestId('goal-save').click();
+    await quest(p);
     assert.match(await p.getByTestId('home-today').innerText(), new RegExp('0\\s*/\\s*' + g + '$'), 'วงเป้า ' + g);
+    await quest(p);
     assert.match(await p.getByTestId('mission-rev').innerText(), new RegExp('0 / ' + rev + '\\b'), 'ทบทวน เป้า ' + g);
+    await quest(p);
     assert.match(await p.getByTestId('mission-neu').innerText(), new RegExp('0 / ' + neu + '\\b'), 'คำใหม่ เป้า ' + g);
   }
   assert.deepStrictEqual(p.errors, []);
 });
 test('เป้าหมายต่อวัน: พิมพ์เองได้ 1–200 · ค่าผิดไม่บันทึกและบอกเหตุผล · เปิดจากวงหน้าแรกและเมนูโปรไฟล์ · วง ภารกิจทบทวน และเมนูใช้ค่าเดียวกัน · จำหลังเปิดใหม่', async (b, base) => {
   const p = await fresh(b, base);
+  await quest(p);
   await p.getByTestId('home-goal').click();
   const inp = p.getByTestId('goal-input');
   assert.strictEqual(await inp.inputValue(), '20');
@@ -36,12 +41,17 @@ test('เป้าหมายต่อวัน: พิมพ์เองได
   await inp.fill('7');
   await inp.press('Enter');
   assert.strictEqual(await p.locator('.cov').count(), 0, 'บันทึกแล้วหน้าต่างต้องปิด');
+  await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*7/);
+  await quest(p);
   assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 7/);
+  await quest(p);
   assert.match(await p.getByTestId('mission-neu').innerText(), /0 \/ 4/);
   await p.reload();
+  await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*7/, 'เปิดใหม่แล้วต้องยังเป็น 7');
   // ยกเลิกไม่เปลี่ยนค่า
+  await quest(p);
   await p.getByTestId('home-goal').click();
   await p.getByTestId('goal-input').fill('99');
   await p.locator('.cov button:text-is("ยกเลิก")').click();
