@@ -124,6 +124,50 @@ test('ปุ่มไปเที่ยว: ตั๋วรถไฟญี่ป
   }
 });
 
+// เจ้าของเลือกสมุดเควสแบบ ก 2026-12-14 (หน้าเทียบ https://claude.ai/artifact/XHBBLMC7AH9Jz8nFxYfyNN · ค่าใน docs/PET_PIXEL.md)
+test('สมุดเควส: หน้าแรกไม่มีแผงภารกิจ · ไอคอนสมุดมุมขวาบนของฉาก เลขบอกจำนวนที่รับได้ · กดแล้วสมุดกางกลางจอ รับรางวัลในสมุดได้ · หน้าแรกพอดีจอทุกขนาด', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), tip: { carry: 1 } } };
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    await p.evaluate(() => { pens(); M.pet.d.rev = 99; M.pet.d.done.rev = 1; saveM(); goTab('home'); });
+    assert.strictEqual(await p.locator('#app .hmis').count(), 0, name + ' หน้าแรกไม่มีแผงภารกิจ');
+    const btn = p.getByTestId('quest-open'), [bb, sc] = [await btn.boundingBox(), await p.locator('.hscn .scn').boundingBox()];
+    assert.strictEqual(await p.locator('.hscn [data-testid="quest-open"]').count(), 1, name + ' ไอคอนอยู่บนฉาก');
+    assert(bb.x + bb.width / 2 > sc.x + sc.width * 0.75 && bb.y < sc.y + sc.height * 0.3, name + ' ไอคอนอยู่มุมขวาบนของฉาก');
+    assert(bb.width >= 44 && bb.height >= 44, name + ' ไอคอนใหญ่พอแตะ');
+    const un = await p.evaluate(() => punclaimed());
+    assert(un >= 1); assert.strictEqual(await p.getByTestId('quest-badge').innerText(), String(un), name + ' เลขบนไอคอน = จำนวนที่รับได้');
+    assert(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${name} หน้าแรกพอดีจอ ไม่ต้องเลื่อน (สูง ${await p.evaluate(() => document.documentElement.scrollHeight)})`);
+    const nav = await p.locator('#nav').boundingBox(), cta = await p.locator('.hcta').boundingBox();
+    assert(cta.y + cta.height <= nav.y + 0.5, name + ' ปุ่มเรียนอยู่เหนือแถบล่าง');
+    await btn.click();
+    const dlg = p.getByTestId('quest-dlg');
+    await dlg.waitFor();
+    assert.strictEqual(await dlg.locator('.qbk .hmis').count(), 1, name + ' สมุดมีปกและแผงภารกิจ');
+    assert(await dlg.getByTestId('home-goal').isVisible() && await dlg.getByTestId('home-tab-week').isVisible(), name + ' สมุดมีวงเป้าหมายและแท็บสัปดาห์นี้');
+    assert.strictEqual(await dlg.locator('.pzm').count(), 5, name + ' ภารกิจวันนี้ 5 อย่าง');
+    const db = await dlg.boundingBox();
+    assert(db.y >= 0 && db.y + db.height <= vp.height && Math.abs(db.x + db.width / 2 - vp.width / 2) < 2, name + ' สมุดกางกลางจอและอยู่ในจอ');
+    const e0 = await p.evaluate(() => M.pet.energy);
+    await dlg.getByTestId('mission-claim-rev').click();
+    assert(await p.evaluate(() => M.pet.energy) > e0, name + ' รับรางวัลในสมุดได้ Energy เพิ่ม');
+    assert(await dlg.isVisible() && /รับแล้ว/.test(await dlg.getByTestId('mission-rev').innerText()), name + ' สมุดยังเปิดอยู่และแสดงว่ารับแล้ว');
+    assert.strictEqual(await p.getByTestId('quest-badge').count(), un - 1 ? 1 : 0, name + ' เลขบนไอคอนลดลง');
+    await dlg.getByTestId('home-tab-week').click();
+    assert(await dlg.getByTestId('week-gift').isVisible(), name + ' แท็บสัปดาห์นี้ในสมุด');
+    await dlg.getByTestId('home-tab-day').click();
+    await dlg.getByTestId('mission-neu').click();
+    assert.strictEqual(await p.evaluate(() => tab), 'learn', name + ' แตะภารกิจที่ยังไม่ครบแล้วไปทำ');
+    assert.strictEqual(await p.getByTestId('quest-dlg').count(), 0, name + ' ไปทำภารกิจแล้วสมุดปิด');
+    await p.evaluate(() => goTab('home')); await p.locator('.walb.e .walp').click(); await p.locator('.walpop button').click();
+    await p.getByTestId('quest-dlg').waitFor();
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+
 test('iPad แนวตั้งและแนวนอน: หน้าหลักไม่มีแถบเลื่อนแนวนอน', async (b, base) => {
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     const p = await fresh(b, base, { viewport: vp });
