@@ -285,6 +285,32 @@ test('ก่อน git commit ใน repo แอป: ยังไม่ได้
   assert.strictEqual(commit('git add -A && git commit -qm x', gClean), null, 'repo อื่น (เช่น kotoneko-content) ไม่ตรวจ');
   for (const c of ['git commit-tree x', 'git log --grep commit', 'echo git commit']) assert.strictEqual(commit(c), null, c);
 });
+// ---------- ก่อน git push / แก้ PR ที่ merge แล้ว (approval-gate.js · PreToolUse Bash) · corrections-log "PR ที่ merge แล้ว ให้เริ่ม branch ใหม่" (2026-12-14: PR #60 merge ระหว่างทำงาน แล้วแก้คำอธิบาย PR ที่ merge แล้วผิด) ----------
+test('PR merge แล้ว: git push branch ที่ PR merge แล้วและไม่มี PR เปิดอยู่ → ขออนุญาต บอกให้เริ่ม branch ใหม่จาก origin/main · แก้ PR ที่ merge แล้ว (gh api -X PATCH .../pulls/N) → ขออนุญาต · PR ยังเปิด / ไม่มี PR / gh ใช้ไม่ได้ → ไม่ถาม', () => {
+  const d = repo(), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-gh-'));
+  execFileSync('git', ['remote', 'add', 'origin', 'https://github.com/o/r'], { cwd: d });
+  execFileSync('git', ['checkout', '-qb', 'claude/งาน'], { cwd: d });
+  fs.writeFileSync(path.join(bin, 'gh'), '#!/usr/bin/env node\nconst a=process.argv.slice(2).join(" "),m=JSON.parse(process.env.FAKE_GH||"{}");const k=Object.keys(m).find(x=>a.includes(x));if(!k)process.exit(1);process.stdout.write(JSON.stringify(m[k]));\n', { mode: 0o755 });
+  const run = (command, fake) => {
+    const r = spawnSync('node', [path.join(ROOT, 'tools/hooks/approval-gate.js')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: d }), env: { ...process.env, CLAUDE_PROJECT_DIR: tmp, PATH: bin + path.delimiter + process.env.PATH, FAKE_GH: JSON.stringify(fake) }, encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, r.stderr);
+    return r.stdout.trim() ? JSON.parse(r.stdout) : null;
+  };
+  const merged = { 'pulls?head=o:claude/งาน': [{ number: 60, state: 'closed', merged_at: '2026-12-14T00:00:00Z' }], 'pulls/60': { number: 60, state: 'closed', merged_at: '2026-12-14T00:00:00Z' } };
+  for (const c of ['git push -u origin claude/งาน', 'git push', 'git -c push.negotiate=false push -u origin HEAD']) {
+    const why = askedWhy(run(c, merged)); assert(why, c); assert.match(why, /#60/, c); assert.match(why, /merge แล้ว/, c); assert.match(why, /origin\/main/, c);
+  }
+  assert(askedWhy(run(`git -C "${d}" push origin claude/งาน`, merged)), '-C');
+  const pe = askedWhy(run('gh api -X PATCH repos/o/r/pulls/60 -f body=x', merged)); assert(pe, 'แก้ PR ที่ merge แล้ว'); assert.match(pe, /#60/);
+  assert.strictEqual(run('git push -u origin claude/งาน', { 'pulls?head=o:claude/งาน': [{ number: 60, state: 'closed', merged_at: '2026-12-14T00:00:00Z' }, { number: 62, state: 'open', merged_at: null }] }), null, 'มี PR เปิดใหม่บน branch เดิม');
+  assert.strictEqual(run('git push -u origin claude/งาน', { 'pulls?head=o:claude/งาน': [{ number: 61, state: 'open', merged_at: null }] }), null, 'PR ยังเปิด');
+  assert.strictEqual(run('git push -u origin claude/งาน', { 'pulls?head=o:claude/งาน': [{ number: 59, state: 'closed', merged_at: null }] }), null, 'PR ปิดโดยไม่ merge');
+  assert.strictEqual(run('git push -u origin claude/งาน', { 'pulls?head=o:claude/งาน': [] }), null, 'ไม่มี PR');
+  assert.strictEqual(run('git push -u origin claude/งาน', {}), null, 'gh ใช้ไม่ได้ ไม่ตัดสิน');
+  assert.strictEqual(run('gh api -X PATCH repos/o/r/pulls/61 -f body=x', { 'pulls/61': { number: 61, state: 'open', merged_at: null } }), null, 'แก้ PR ที่ยังเปิด');
+  for (const c of ['git fetch origin', 'gh api repos/o/r/pulls/60', 'echo git push']) assert.strictEqual(run(c, merged), null, c);
+  fs.rmSync(bin, { recursive: true, force: true });
+});
 // ---------- tools/same-output.js (พิสูจน์ว่างาน refactor ไม่เปลี่ยนสิ่งที่ผู้ใช้เห็น · skill verify-app) ----------
 test('same-output: cmp บอกค่าที่ต่าง (ค่าเดี่ยวและ computed style) · moved จับบรรทัดที่หาย/เกิน · code ไม่นับ comment แต่จับโค้ดเปลี่ยน', () => {
   const { cmpOut, movedLines, codeOnly } = require('../tools/same-output.js');
