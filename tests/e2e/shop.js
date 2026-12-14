@@ -397,7 +397,7 @@ test('ร้านออนไลน์: พอดีจอไม่ต้อง
       await p.getByTestId('shop-tab-' + c).click();
       const want = await p.evaluate(c => nsItems(c).map(x => x.t ? 'shop-item-' + x.id : 'food-item-' + x.k).sort(), c), seen = new Set();
       for (let guard = 0; guard < 20; guard++) {
-        const st = await p.evaluate(() => { const m = document.querySelector('.nsmain'); return { doc: document.documentElement.scrollHeight - innerHeight, main: m.scrollHeight - m.clientHeight, ids: [...m.querySelectorAll('[data-testid^="shop-item-"],[data-testid^="food-item-"]')].map(e => e.dataset.testid) }; });
+        const st = await p.evaluate(() => { const m = document.querySelector('.nsmain'); return { doc: document.documentElement.scrollHeight - innerHeight, main: m.scrollHeight - m.clientHeight, ids: [...m.querySelectorAll('[data-testid^="shop-item-"],[data-testid^="food-item-"]')].filter(e => e.offsetParent).map(e => e.dataset.testid) }; });
         assert(st.doc <= 1, `${name} ${c}: หน้าไม่ต้องเลื่อนขึ้นลง (เกิน ${st.doc} px)`);
         assert(st.main <= 1, `${name} ${c}: รายการไม่ล้นจอคอม (เกิน ${st.main} px)`);
         st.ids.forEach(i => seen.add(i));

@@ -382,6 +382,7 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
   assert.strictEqual((await p.getByTestId('shop-log').innerText()).match(/รับภารกิจ/g).length, 2);
   await rec.shot(p, 'shop');
   await p.getByTestId('shop-tab-old').click();
+  for (let i = 0; i < 10 && !(await p.getByTestId('food-item-milk').isVisible()); i++) await p.getByTestId('shop-next').click(); // ร้านแบ่งหน้า: กดหน้าถัดไปจนเจอ
   await p.getByTestId('food-item-milk').click();
   await p.getByTestId('shop-add').click();
   await p.getByTestId('ns-cart-open').click();

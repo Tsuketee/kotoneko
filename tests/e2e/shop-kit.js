@@ -20,8 +20,10 @@ const shop = p => p.getByTestId('nav-shop').click();
 const mastered = n => Object.fromEntries([...'一二三四五六七八九十百千万円日月火水木金土曜本人今年上下中大小山川田口目耳手足父母子女男先生学校'].slice(0, n).map(k => [k, { b: 4, d: '2026-01-01' }]));
 const T0 = new Date('2026-11-24T10:00:00').getTime();
 const cat = (p, c) => p.getByTestId('shop-tab-' + c).click();
-const add = async (p, c, id) => { await cat(p, c); await p.getByTestId((id.includes(':') ? 'shop-item-' : 'food-item-') + id).click(); await p.getByTestId('shop-add').click(); };
+// ร้านแบ่งหน้า (v242): กด "หน้าถัดไป" จนเห็นสินค้านั้น (เปลี่ยนหมวดแล้วเริ่มหน้า 1)
+const item = async (p, id) => { const l = p.getByTestId((id.includes(':') ? 'shop-item-' : 'food-item-') + id); for (let i = 0; i < 20 && !(await l.isVisible()); i++) { const nx = p.getByTestId('shop-next'); if (!(await nx.count()) || await nx.isDisabled()) break; await nx.click(); } return l; };
+const add = async (p, c, id) => { await cat(p, c); await (await item(p, id)).click(); await p.getByTestId('shop-add').click(); };
 const pay = async (p, ship = 'std') => { await p.getByTestId('ns-cart-open').click(); await p.getByTestId('ns-ship-' + ship).click(); await p.getByTestId('ns-pay').click(); await p.getByTestId('ns-track').waitFor(); };
 // รอให้กล่องถึง: เดินนาฬิกาแล้วกลับหน้าแรก กดเปิดกล่อง รับของ
 const arrive = async (p, ms) => { await p.clock.fastForward(ms); await p.getByTestId('nav-home').click(); await p.getByTestId('parcel-open').click(); await p.getByTestId('parcel-dialog').waitFor(); };
-module.exports = { open, kmeta, koban, shop, mastered, rich, T0, cat, add, pay, arrive };
+module.exports = { open, kmeta, koban, shop, mastered, rich, T0, cat, item, add, pay, arrive };

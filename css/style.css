@@ -611,3 +611,14 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 /* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
 .sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
 #app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:100vh}
+/* ร้านออนไลน์พอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): จอคอมยืดเต็มความสูงที่เหลือ · รายการแบ่งหน้า ‹ หน้า n/N › (nsFit) · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
+body[data-tab="shop"] main{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
+body[data-tab="shop"] .nspc{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+body[data-tab="shop"] .nspc>.nswin{flex:1;min-height:0;display:flex;flex-direction:column}
+body[data-tab="shop"] .nsbd{flex:1;min-height:0}
+body[data-tab="shop"] .nsmain{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body[data-tab="shop"] .nsmain[data-testid]{overflow-y:auto}
+body[data-tab="shop"] .nsside{overflow-y:auto}
+.nsrow.nsoff{display:none}
+.nspg{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:auto;padding-top:8px}.nspg span{font-family:ui-monospace,monospace;font-size:15px}.nspg .nsbtn{min-width:52px;min-height:44px;font-size:22px;line-height:1}.nspg .nsbtn:disabled{opacity:.35;box-shadow:none;cursor:default}
+@media (max-width:560px){body[data-tab="shop"] .nsside{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}body[data-tab="shop"] .nsside>*{flex:none}}
