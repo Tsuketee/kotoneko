@@ -256,9 +256,11 @@ test('หน้าจอไม่เด้งตามนิ้ว: หน้า
     await p.evaluate(() => { document.getElementById('tm-box').remove(); const d = document.createElement('div'); d.id = 'tm-long'; d.style.height = '3000px'; document.getElementById('app').appendChild(d); });
     const [prevented, y] = await drag(vp.width / 2, vp.height - 200, -300);
     assert.deepStrictEqual([prevented, y > 0], [false, true], name + ' หน้าที่ยาวกว่าจอต้องเลื่อนด้วยนิ้วได้');
-    await p.evaluate(() => { document.getElementById('tm-long').remove(); scrollTo(0, 0); goTab('me'); });
-    const rg = p.getByTestId('snd-vol');
-    if (await rg.count()) { await rg.scrollIntoViewIfNeeded(); const r = await rg.boundingBox(); await drag(r.x + r.width / 2, r.y + r.height / 2, 0.1); assert.strictEqual(await p.evaluate(() => window.tmLog.some(Boolean)), false, name + ' แถบเลื่อนระดับเพลง (input range) ต้องลากได้'); }
+    await p.evaluate(() => { document.getElementById('tm-long').remove(); scrollTo(0, 0); goTab('me'); goMe('sound'); });
+    const r = await p.getByTestId('snd-vol').boundingBox(), v0 = await p.getByTestId('snd-vol').inputValue();
+    await T('touchStart', r.x + r.width * 0.2, r.y + r.height / 2); for (let i = 1; i <= 8; i++) { await T('touchMove', r.x + r.width * (0.2 + 0.07 * i), r.y + r.height / 2); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(100);
+    assert.notStrictEqual(await p.getByTestId('snd-vol').inputValue(), v0, name + ' แถบเลื่อนระดับเพลง (input range) ต้องลากด้วยนิ้วได้');
+    assert.strictEqual(await p.getByTestId('snd-vol').evaluate(el => { const t = new Touch({ identifier: 9, target: el, clientX: 10, clientY: 10 }), o = { touches: [t], bubbles: true, cancelable: true }; el.dispatchEvent(new TouchEvent('touchstart', o)); const m = new TouchEvent('touchmove', o); el.dispatchEvent(m); return m.defaultPrevented; }), false, name + ' touchmove ที่เริ่มบนแถบเลื่อน/ช่องกรอกต้องไม่ถูกกัน (Safari ใช้ touchmove ลากแถบเลื่อน)');
     assert.deepStrictEqual(p.errors, []);
     await ctx.close();
   }
