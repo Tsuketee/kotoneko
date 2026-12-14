@@ -1,5 +1,5 @@
 // e2e: สัตว์เลี้ยง บทพูด ภารกิจรายวัน · แมวพิกเซลอยู่ cat.js cat-room.js · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, tplRe, test, fresh, newPage, SEED, snap } = require('./harness');
+const { assert, tplRe, test, fresh, newPage, SEED, snap, quest } = require('./harness');
 
 test('สัตว์เลี้ยง: บทพูดตามช่วงเวลาและฤดูคงที่ในชั่วโมงเดียว, เหตุการณ์ต่างๆ, ข้อความเด้งต่อคิว', async (b, base) => {
   const p = await fresh(b, base);
@@ -81,7 +81,8 @@ test('ภารกิจรายวัน: 5 อย่าง ประจำ 3 
   assert(sets.flat().every(id => ['write', 'gram', 'combo', 'miss', 'place', 'care'].includes(id)));
   await day();
   await p.evaluate(() => goTab('home'));
-  assert.strictEqual(await p.locator('.hmis .pzm').count(), 5, 'หน้าแรกมีภารกิจ 5 แถว');
+  await quest(p);
+  assert.strictEqual(await p.locator('.hmis .pzm').count(), 5, 'สมุดเควสมีภารกิจ 5 แถว');
   assert.match(await p.locator('.hmis').innerText(), /พิเศษวันนี้[\s\S]*ครบ 5 อย่างได้อีก \+10/);
   // แต่ละแบบนับจากการทำจริง
   const run = async (sp, fn) => p.evaluate(([sp, fn]) => { M.pet.d = null; pens(); M.pet.d.sp = sp; saveM(); eval(fn); return sp.map(id => !!M.pet.d.done[id]); }, [sp, fn]);
@@ -103,10 +104,13 @@ test('ภารกิจรายสัปดาห์: แท็บ วัน�
   const DAY = 864e5, WED = new Date('2026-12-09T10:00:00').getTime();
   const p = await newPage(b, { clock: WED });
   await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify({ ...s, kbl: [] })); }, SEED);
-  await p.goto(base); await p.getByTestId('home-goal').waitFor();
-  const week = async () => { await p.evaluate(() => goTab('home')); await p.getByTestId('home-tab-week').click(); };
+  await p.goto(base); await p.getByTestId('quest-open').waitFor();
+  await quest(p);
+  const week = async () => { await quest(p); await p.getByTestId('home-tab-week').click(); };
+  await quest(p);
   const prog = id => p.getByTestId('week-' + id).locator('.pmc').innerText();
   await week();
+  await quest(p);
   assert.strictEqual(await p.getByTestId('home-tab-week').getAttribute('aria-selected'), 'true');
   assert.strictEqual(await p.locator('.hmis [data-testid^="week-"]:not([data-testid^="week-claim"])').count(), 5, '4 ภารกิจ + ถุงของขวัญ');
   assert.match(await p.locator('.hmis').innerText(), /รีเซ็ตทุกวันจันทร์ · เหลือ 5 วัน/);
@@ -126,18 +130,22 @@ test('ภารกิจรายสัปดาห์: แท็บ วัน�
   assert.strictEqual(await p.evaluate(() => punclaimed()), 4 + 2, 'ป้ายบนแท็บนับภารกิจรายสัปดาห์ที่รอรับ (4) รวมกับพิเศษวันนี้ (2)');
   await snap(p, 'week');
   const e0 = await p.evaluate(() => M.pet.energy);
+  await quest(p);
   for (const id of ['goal5', 'mast20', 'dlg5', 'sp6']) { await p.getByTestId('week-claim-' + id).click(); if (id !== 'sp6') await week(); }
   const r = await p.evaluate(() => [M.pet.energy, M.kbl.filter(x => /^w[ag]?:/.test(x[0])).map(x => [x[1], x[3]]), (M.wkst || []).length]);
   assert.strictEqual(r[0] - e0, 30, 'ถึงเป้า 5 วัน +30 Energy');
   assert.deepStrictEqual(r[1], [[40, 'ภารกิจรายสัปดาห์: ถึงเป้ารายวัน 5 วัน'], [30, 'ภารกิจรายสัปดาห์: จำได้แม่นข้อใหม่ 20 ข้อ'], [15, 'ภารกิจรายสัปดาห์: อ่านบทสนทนา 5 บท'], [15, 'ภารกิจรายสัปดาห์: ทำภารกิจพิเศษ 6 อย่าง'], [20, 'ถุงของขวัญรายสัปดาห์']]);
   assert.strictEqual(r[2], 1, 'ได้ตราประจำสัปดาห์');
+  await quest(p);
   await week(); assert.match(await p.getByTestId('week-gift').innerText(), /ได้ถุงของขวัญสัปดาห์นี้แล้ว[\s\S]*ตราประจำสัปดาห์ 1 ดวง/);
   await p.evaluate(() => { pclaim('x'); }); // ไม่มีภารกิจนี้ ไม่พัง
   // จันทร์ถัดไป: เริ่มใหม่ ตราที่ได้ยังอยู่
   await p.clock.fastForward(3 * DAY);
   await week();
   assert.strictEqual(await prog('dlg5'), '0 / 5'); assert.strictEqual(await prog('mast20'), '0 / 20');
+  await quest(p);
   assert.strictEqual(await p.getByTestId('week-claim-dlg5').count(), 0);
+  await quest(p);
   assert.match(await p.locator('.hmis').innerText(), /เหลือ 7 วัน/);
   assert.strictEqual(await p.evaluate(() => (M.wkst || []).length), 1);
   assert.deepStrictEqual(p.errors, []);
@@ -150,6 +158,7 @@ test('ภารกิจรายวัน: ทำครบแล้วกด "�
   assert.deepStrictEqual(await p.evaluate(() => [M.pet.energy, !!M.pet.d.done.rev, punclaimed()]), [0, true, 1], 'ทำครบแล้วยังไม่ให้ Energy จนกว่าจะกดรับ');
   assert.strictEqual(await p.locator('#nav .nb').innerText(), '1');
   await p.evaluate(() => goTab('home'));
+  await quest(p);
   assert.strictEqual(await p.locator('.pzm.cl .pcl').count(), 1, 'ต้องมีปุ่มรับหนึ่งปุ่ม');
   await p.evaluate(() => document.querySelectorAll('.toast').forEach(e => e.remove()));
   await p.locator('.pcl').click();

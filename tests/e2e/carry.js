@@ -291,7 +291,7 @@ test('หยิบย้ายแมว: นิ้วกดค้างแล้
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
     p.on('pageerror', e => p.errors.push(e.message));
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, bond: 200, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
-    await p.goto(base); await p.locator('#petcv').waitFor(); await p.evaluate(() => { PixelCat._t.setBox(false); scrollTo(0, 0); });
+    await p.goto(base); await p.locator('#petcv').waitFor(); await p.evaluate(() => { PixelCat._t.setBox(false); document.getElementById('app').style.paddingBottom = '900px'; scrollTo(0, 0); }); // เติมที่ว่างใต้หน้าให้หน้าเลื่อนได้ แล้วตรวจว่ายกแมวไม่เลื่อนหน้า แต่ปัดที่อื่นยังเลื่อน
     await seat(p, 60);
     const at = await canvasAt(p), [x0, y0] = at(84, 76), cdp = await ctx.newCDPSession(p), name = vp.width + 'px';
     const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

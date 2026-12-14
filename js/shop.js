@@ -8,7 +8,7 @@ const FOODPX=Object.fromEntries(Object.entries(FOODART).map(([k,rows])=>[k,g=>ro
 function foodDraw(c){const g=c.getContext('2d'),f=FOOD.find(x=>x.k===c.dataset.food),k=f&&f.art||c.dataset.food;g.clearRect(0,0,32,32);if(FOODPX[k])FOODPX[k](g)}
 function shDraw(root){(root||document).querySelectorAll('canvas[data-food]').forEach(foodDraw);accIcons(root);if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'dark':'light';
  (root||document).querySelectorAll('canvas[data-coat]').forEach(c=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,c.dataset.coat,c.dataset.acc||'none'))}catch(e){console.warn('วาดตัวอย่างไม่ได้',c.dataset.coat,e)}});accIcons(root)}
-function shopMount(){shDraw()}
+function shopMount(){shDraw();nsFit()}
 // หน้าต่างกลางจอ (ถุงโชคดี · ของที่ได้ · ให้อาหาร) และแผ่นล่าง (ของในร้าน) ใช้ตัวเดียวกัน · คลิกพื้นหลังหรือปุ่มปิด = ปิด
 function shOpen(html,{sheet,tid}={}){const o=openDlg((sheet?'<span class="shgrab" aria-hidden="true"></span>':'')+html,{cls:'shov'+(sheet?' shsh':''),box:sheet?'shsd':'',tid,replace:'.shov',stack:true});shDraw(o);return o}
 const shClose=()=>document.querySelectorAll('.shov').forEach(x=>x.remove());

@@ -543,9 +543,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .walpop{position:absolute;z-index:20;width:min(280px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;display:grid;gap:6px;font-size:14px}
 .walpop span{color:var(--mut)}.walpop button{justify-self:start;font:inherit;font-size:14px;border:0;border-radius:999px;background:var(--ac);color:var(--onac);padding:6px 14px;min-height:40px;cursor:pointer}
 .hscn{position:relative}.hscn .scn{margin:0;border-radius:18px;box-shadow:0 4px 18px rgba(80,50,20,.10)}
-.hcols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+.hcols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:601px){.hpet{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:16px}.hpet>.hact{grid-column:2;grid-row:1/6;margin:0;align-self:center}}
 .hmis,.hpet{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
-.hmis.hflash{animation:hfl 1s ease}@keyframes hfl{30%{box-shadow:0 0 0 3px var(--ac)}}
 .hgoal{display:flex;gap:12px;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--bd)}.hgoal .ring{width:64px;height:64px}.hgoal .rt{font-size:12px}
 .hgoal b{display:block;font-size:15px}.hgoal>div>span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
 .hwk{display:flex;gap:3px;margin-top:4px}.hwk span{font-size:11px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--bg);color:var(--mut)}
@@ -573,19 +573,21 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tkx-s{display:grid;justify-items:center;align-content:center;gap:2px;border-left:2px dashed #c9bb9c;color:#b45428;font-size:12.5px}
 .hcta{margin:0;display:grid;justify-items:center;gap:0}.hcta small{font-size:12px;font-weight:400;opacity:.85}
 @media(orientation:landscape) and (min-width:900px){body[data-tab="home"] main{max-width:1140px}
- .hhome{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"top top" "ask ask" "scn mis" "pet mis" "cta mis";align-items:start}
- .htop{grid-area:top}.hscn{grid-area:scn}.hcols{display:contents}.hmis{grid-area:mis}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:16px}.hpet>.hact{grid-column:2;grid-row:1/6;margin:0;align-self:center}.hcta{grid-area:cta}
+ .hhome{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"top top" "ask ask" "scn pet" "scn cta";align-items:start}
+ .htop{grid-area:top}.hscn{grid-area:scn}.hcols{display:contents}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr)}.hpet>.hact{grid-column:auto;grid-row:auto;margin-top:6px}.hcta{grid-area:cta}
  .hhome>.bgmask{grid-area:ask}}
 @media(max-width:600px){.hcols{grid-template-columns:minmax(0,1fr)}.htop .st{display:none}}
 .hml{display:grid;gap:8px}
-/* หน้าแรกบนโทรศัพท์ (เจ้าของเลือกแบบ ค 2026-12-13): การ์ดภารกิจปัดแนวนอน · แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
+/* สมุดเควส (เจ้าของเลือกแบบ ก 2026-12-14): ไอคอนสมุดหนังมุมขวาบนของฉาก + เลขแดง · สมุดกางกลางจอ ปกหนังน้ำตาล หน้ากระดาษ · test e2e.js "สมุดเควส:" */
+.qbk-btn{position:absolute;top:10px;right:10px;z-index:3;width:56px;height:56px;display:grid;place-items:center;padding:0;border:2px solid #6b351c;border-radius:14px;background:#fff6e2;box-shadow:0 3px 0 #6b351c;cursor:pointer}.qbk-btn svg{width:40px;height:40px}.qbk-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6b351c}
+.hscn .scq{right:78px;top:21px} /* ปุ่ม ? คำแนะนำของในฉาก อยู่ซ้ายของสมุดเควส */
+.qbk-n{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d9493a;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.cdl.qbk{max-width:560px;padding:12px;background:#8a4b2a;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.qbk-pg{background:var(--card);border-radius:10px;padding:14px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
+.qbk .hmis{padding:0;border:0;background:none}.qbk .btns{margin-top:12px}
+/* หน้าแรกบนโทรศัพท์: แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
 @media(max-width:600px){
- body[data-tab="home"] .cthint,.hmis .hsp,.hmis .hall{display:none}
- .hml{grid-auto-flow:column;grid-auto-columns:minmax(132px,40%);overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
- .hml::-webkit-scrollbar{display:none}
- .hmis .hml .pzm{grid-template-columns:1fr;justify-items:start;align-content:start;gap:4px;padding:10px;border:1px solid var(--bd);border-radius:14px;background:var(--bg);scroll-snap-align:start}
- .hmis .hml .pzm.cl{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
- .hmis .hml .pmb{width:100%}
+ body[data-tab="home"] .cthint{display:none}
  .hpet{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px}
  .hpet .hph{flex:1 1 100%}.hpet .hchips,.hpet .hrow{display:none}
  .hpet .hact{flex:1 1 100%;margin:0;grid-template-columns:auto minmax(0,1fr)}
@@ -606,3 +608,17 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tko-pcv{width:100%;display:block;image-rendering:pixelated;border-radius:4px}
 .tko-pct{display:flex;justify-content:space-between;align-items:baseline;padding:6px 2px 0;font-weight:700}.tko-pct .st{font-weight:400;color:#806f61}
 .tko-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
+/* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
+.sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
+#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:100vh}
+/* ร้านออนไลน์พอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): จอคอมยืดเต็มความสูงที่เหลือ · รายการแบ่งหน้า ‹ หน้า n/N › (nsFit) · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
+body[data-tab="shop"] main{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
+body[data-tab="shop"] .nspc{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+body[data-tab="shop"] .nspc>.nswin{flex:1;min-height:0;display:flex;flex-direction:column}
+body[data-tab="shop"] .nsbd{flex:1;min-height:0}
+body[data-tab="shop"] .nsmain{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body[data-tab="shop"] .nsmain[data-testid]{overflow-y:auto}
+body[data-tab="shop"] .nsside{overflow-y:auto}
+.nsrow.nsoff{display:none}
+.nspg{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:auto;padding-top:8px}.nspg span{font-family:ui-monospace,monospace;font-size:15px}.nspg .nsbtn{min-width:52px;min-height:44px;font-size:22px;line-height:1}.nspg .nsbtn:disabled{opacity:.35;box-shadow:none;cursor:default}
+@media (max-width:560px){body[data-tab="shop"] .nsside{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}body[data-tab="shop"] .nsside>*{flex:none}}
