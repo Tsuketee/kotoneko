@@ -1,4 +1,4 @@
-# ส่งต่องาน · ถึง 2026-12-12 (main = v232 หลัง PR #59 · branch `claude/session-handoff-status-check-mbm16s` = v242 อยู่ใน PR #60 (เจ้าของเปิด · ยังไม่ merge) · กำหนดเปิดขายต้น ม.ค. 2570)
+# ส่งต่องาน · ถึง 2026-12-14 (main = v242 หลัง PR #60 (v233–v239) และ PR #61 (v240–v242) · กำหนดเปิดขายต้น ม.ค. 2570)
 
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
@@ -10,6 +10,11 @@
 - ตัวเลขแพ็ก (จาก `counts` ใน packs ของ repo เนื้อหา · ตัวเลขเท่านั้น ไม่คัดลอกเนื้อหา): N4 คันจิ 179 คำศัพท์ 630 ไวยากรณ์ 25 บทสนทนา 20 · N3 คันจิ 370 คำศัพท์ 1,715 ไวยากรณ์ 30 บทสนทนา 20
 - เจ้าของต้องทำเอง: ซื้อจริงแล้วคืนเงินตัวเอง · ยืนยันตัวตน/บัญชีธนาคารใน Stripe (ยังไม่ยืนยัน) · ผู้รู้กฎหมายตรวจ terms/privacy + นักบัญชี · ผู้รู้ภาษาญี่ปุ่นตรวจ N4 (อย่างน้อยไวยากรณ์ บทสนทนา) · อัปเกรด Supabase · ทดสอบ iPad จริงเส้นทางเงิน · ตรวจ SMTP อีเมลรหัส
 - E6 ของในแพ็ก (หน้าเทียบ https://claude.ai/artifact/WPa87M7ooojJYdutwgy9Um) AI แนะนำเลื่อนไปหลังเปิดขาย
+
+## สรุป session 2026-12-14 (`session-handoff-status-check`) · PR #60 #61 merged · ท้าย session branch `claude/session-wrapup-179725661626210`
+- **งานถัดไป** (คำสั่งเจ้าของ 2026-12-14): แท็บเรียน ความคืบหน้า โปรไฟล์ ให้พอดีจอไม่ต้องเลื่อน (แท็บบ้านและร้านพอดีแล้ว v240 v242 · ดู `e2e.js "พอดีจอไม่ต้องเลื่อน"`) · ฉากบ้านบน iPad แนวตั้งยังเหลือที่ว่าง ขยายฉากได้
+- รอเจ้าของ: E6 ของในแพ็ก (AI แนะนำหลังเปิดขาย) · ทดสอบเครื่องจริง: สมุดเควส · ปัดเปลี่ยนแท็บกับท่าปัดขอบจอของ Safari · ร้านตอนหมุนจอ · ยกแมว · ตั๋วรถไฟ · รูปสินค้า
+- ท้าย session (เจ้าของอนุมัติทั้งหมด): corrections-log เพิ่ม 2 แถว (ทดสอบด้วยนิ้วจำลอง · ตรวจความพร้อมขายต้องเปิดดูภาพจริง) · hook `approval-gate.js` ถามก่อน `git push` branch ที่ PR merge แล้ว หรือ `gh api -X PATCH .../pulls/N` ที่ merge แล้ว (`node tests/hooks.js` ข้อ "PR merge แล้ว") · skill verify-app (นิ้วจำลอง · ปุ่มไม่ทับกัน · about-shots · ตรวจก่อนขาย) · prototype-compare (`setTimeout` แทน `requestAnimationFrame`) · session-wrapup (force-push ถูกปฏิเสธ → branch ใหม่ + cherry-pick)
 
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
 1. `git fetch origin main` · ดู PR ล่าสุดของ branch ใน session ก่อนว่า merge แล้วหรือยัง (`gh api "repos/Tsuketee/kotoneko/pulls?state=all&per_page=5&sort=updated&direction=desc" --jq '.[] | [.number,.state,.merged_at,.head.ref] | @tsv'`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
