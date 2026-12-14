@@ -198,8 +198,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .scn.px{aspect-ratio:16/9}.scn.px>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.scn.px .scb{pointer-events:none;left:0;top:0;right:auto;max-width:62%;visibility:hidden;opacity:0;transition:opacity .4s ease,visibility 0s linear .4s;will-change:transform;z-index:1}.scn.px .scb.pl.on{visibility:visible;opacity:1;transition:opacity .2s ease}.scn.px .scb::after{content:'';position:absolute;left:var(--tl,50%);bottom:-6px;width:10px;height:10px;background:inherit;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);transform:translateX(-50%) rotate(45deg)}
 .scb{position:absolute;top:4%;left:3%;max-width:46%;margin:0;font-size:13px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12)}.scb.r{left:auto;right:3%}
 .scp{position:absolute;transform:translate(-50%,-100%);line-height:1}.scp .pet{display:block}
-.scgo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:64px;padding:0;border:0;border-radius:14px;font:inherit;text-align:left;cursor:pointer;overflow:hidden;background:var(--ac);color:var(--onac);box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 30%,transparent);-webkit-tap-highlight-color:transparent}.scgo::before,.scgo::after{content:"";position:absolute;right:76px;width:14px;height:14px;border-radius:50%;background:var(--card)}.scgo::before{top:-7px}.scgo::after{bottom:-7px}.scgo:active{transform:translateY(1px)}.scgo:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
-.scj{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;color:var(--ac);font-size:15px}
+.scgo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 62px;min-height:64px;padding:0;border:1.5px solid #d8ccb0;border-radius:12px;font:inherit;text-align:left;cursor:pointer;overflow:hidden;background:repeating-linear-gradient(135deg,#f6f1e1 0 6px,#eef0dc 6px 7px);color:#3b2e27;box-shadow:0 2px 0 #d8ccb0,0 4px 10px rgba(60,40,20,.12);-webkit-tap-highlight-color:transparent}.scgo::before,.scgo::after{content:"";position:absolute;right:55px;width:14px;height:14px;border-radius:50%;background:var(--card);border:1.5px solid #d8ccb0}.scgo::before{top:-8px}.scgo::after{bottom:-8px}.scgo:active{transform:translateY(1px)}.scgo:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 /* แผนที่เมือง (js/town.js): หน้าต่างไปเที่ยว · แผนที่เลื่อนได้ในกรอบ ชื่อเรื่องกับปุ่มปิดอยู่กับที่ · ป้ายเป็นปุ่มจริงวางตามพิกัดแผนที่ × --z · ภาพแผนที่สีเดียวทั้งสองโหมด */
 .cdl.tmd{position:relative;display:flex;flex-direction:column;max-height:100%;padding:18px 14px 14px}.cdl.tmd h2{margin:0 0 2px}.tmd>.st{margin-bottom:10px}.tmd>.btns{margin-top:12px}
 .tmw{flex:1 1 auto;min-height:160px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;background:#e8f5fb}
@@ -316,7 +315,7 @@ h1,h2,.hi{font-weight:700;letter-spacing:.005em}.pzm b,.big,.btns button{font-we
 .shlog{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:14px}.shlog li{display:flex;justify-content:space-between;gap:10px}.shlog b{color:var(--ok);font-variant-numeric:tabular-nums}.shlog b.neg{color:var(--err)}
 .pfk span{float:right;font-size:12.5px}
 button.pfi{font:inherit;color:var(--fg);cursor:pointer}button.pfi:disabled{cursor:default;opacity:.55}
-.shic{display:grid;place-items:center;width:64px;height:64px;color:var(--ac)}.shic.big{width:144px;height:144px;flex:none}
+
 .fdth{width:64px;height:64px;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .shov .cdl h2{margin:4px 0}
 .shsh{align-items:flex-end;padding-bottom:0}.cdl.shsd{border-radius:22px 22px 0 0;max-width:640px;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:shup .22s ease-out}
@@ -421,7 +420,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .nsmain{padding:10px;min-width:0}.nsh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:3px double var(--pcl);padding-bottom:4px;margin-bottom:4px;font:800 16px ui-monospace,"Noto Sans Thai",monospace}.nsh .st{font:12px var(--fb,inherit);color:var(--mut)}
 .nsrow{display:flex;align-items:center;gap:8px;border-bottom:1px dotted var(--pcl);padding:4px 0}
 .nsrb{flex:1;min-width:0;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:0;color:var(--pci);font:inherit;text-align:left;padding:4px 0;cursor:pointer}
-.nsth{display:grid;place-items:center;width:52px;height:52px}.nsth .fdth,.nsth .pfth{width:48px;height:48px}.nsth .shic{width:48px;height:48px}
+.nsth{display:grid;place-items:center;width:52px;height:52px}.nsth .fdth,.nsth .pfth{width:48px;height:48px}
 .nsnm b{display:block;font-size:15px}.nssub{font-size:12.5px;color:var(--mut)}.nsmv{color:var(--pcmv)}.nssoon{color:var(--pcmv);font-weight:700}.nsship{color:var(--pct);font-weight:700}
 .nspr{font-weight:800;display:flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.nsprb{font-size:20px;margin:6px 0}
 .nsbtn{min-height:44px;min-width:44px;border:2px solid var(--pcl);background:var(--pcy);box-shadow:2px 2px 0 var(--pcl);font:inherit;font-size:13px;padding:4px 10px;color:#111;cursor:pointer}.nsbtn.g{background:var(--pcg)}.nsbtn:disabled{background:var(--pcu);color:var(--mut);box-shadow:none}
@@ -519,7 +518,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .f-o-sky{fill:var(--o-sky)}.f-o-sky2{fill:var(--o-sky2)}.f-o-sun{fill:var(--o-sun)}.f-o-moon{fill:var(--o-moon)}.f-o-mtn{fill:var(--o-mtn)}.f-o-mtn2{fill:var(--o-mtn2)}.f-o-stone{fill:var(--o-stone)}.f-o-roof{fill:var(--o-roof)}.f-o-wall{fill:var(--o-wall)}.f-o-wood{fill:var(--o-wood)}.f-o-brick{fill:var(--o-brick)}.f-o-dark{fill:var(--o-dark)}.f-o-nor{fill:var(--o-nor)}.f-o-nort{fill:var(--o-nort)}.f-o-water{fill:var(--o-water)}.f-o-steam{fill:var(--o-steam);opacity:.6}.f-o-red{fill:var(--o-red)}
 .s-o-line{stroke:var(--o-line);stroke-width:3}
 /* เครื่องประดับ: ไอคอนพิกเซลเฉพาะชิ้นของ (js/accicon.js) · คลังสะสมแบ่งช่อง หัว/คอ/ตัว · ห้องแต่งตัวแบบ ข (dressOpen ใน js/profile.js) */
-.accic{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px}.accic.accbig{width:48px;height:48px;margin:4px auto}
+.accic{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px}.accic.accbig{width:48px;height:48px;margin:4px auto}.accic.shib{width:144px;height:144px;flex:none}
 .pfi.pfo .accic{opacity:.45;filter:grayscale(.6)}
 .acchd{display:flex;justify-content:space-between;align-items:center}.acchd span{float:none;font-size:13.5px}
 .accsl{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--ac);border-radius:8px;padding:1px 9px;margin:8px 0 6px}
@@ -566,14 +565,32 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .hpet .bar{height:7px;border-radius:4px;margin:5px 0 0}.hpet .pbar i{background:var(--ac)}
 .hact{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin-top:6px}
 .hfd{display:grid;justify-items:center;align-content:center;gap:2px;width:84px;min-height:64px;border-radius:14px;border:1.5px solid var(--ac);background:transparent;color:var(--ac);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.hfd:active{transform:scale(.97)}
-.htl{display:grid;align-content:center;padding:6px 12px;line-height:1.25;min-width:0}.htl small{font-size:11px;opacity:.85}.htl b{font-size:15px}.htl .scj{color:inherit;opacity:.9;font-size:12px}
-.htr{display:grid;justify-items:center;align-content:center;width:83px;border-left:2px dashed color-mix(in srgb,var(--onac) 55%,transparent);font-size:13px}
+/* ปุ่มไปเที่ยว = ตั๋วรถไฟญี่ปุ่น (เจ้าของเลือกแบบ ก 2026-12-13 · กระดาษสีอ่อนทุกโหมด) · test e2e.js "ปุ่มไปเที่ยว: ตั๋วรถไฟ" */
+.tkx-h .tkx-hole{flex:none;align-self:center;width:8px;height:8px;border-radius:50%;background:var(--card);box-shadow:inset 0 1px 1px rgba(0,0,0,.3)}
+.tkx-l{display:grid;align-content:center;gap:2px;padding:6px 8px 6px 10px;min-width:0}
+.tkx-h{display:flex;align-items:baseline;gap:5px;font-size:11.5px;color:#8a7a68;font-weight:400;white-space:nowrap}.tkx-h span{font-size:11px;font-weight:700;color:#2e7d5b;letter-spacing:.12em}
+.tkx-r{display:flex;align-items:baseline;min-width:0;font-size:14.5px;line-height:1.3}.tkx-r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3b2e27}.tkx-r b:last-child{flex:none}.tkx-r i{flex:none;font-style:normal;font-weight:700;color:#b45428}
+.tkx-s{display:grid;justify-items:center;align-content:center;gap:2px;border-left:2px dashed #c9bb9c;color:#b45428;font-size:12.5px}
 .hcta{margin:0;display:grid;justify-items:center;gap:0}.hcta small{font-size:12px;font-weight:400;opacity:.85}
 @media(orientation:landscape) and (min-width:900px){body[data-tab="home"] main{max-width:1140px}
  .hhome{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"top top" "ask ask" "scn mis" "pet mis" "cta mis";align-items:start}
  .htop{grid-area:top}.hscn{grid-area:scn}.hcols{display:contents}.hmis{grid-area:mis}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:16px}.hpet>.hact{grid-column:2;grid-row:1/6;margin:0;align-self:center}.hcta{grid-area:cta}
  .hhome>.bgmask{grid-area:ask}}
 @media(max-width:600px){.hcols{grid-template-columns:minmax(0,1fr)}.htop .st{display:none}}
+.hml{display:grid;gap:8px}
+/* หน้าแรกบนโทรศัพท์ (เจ้าของเลือกแบบ ค 2026-12-13): การ์ดภารกิจปัดแนวนอน · แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
+@media(max-width:600px){
+ body[data-tab="home"] .cthint,.hmis .hsp,.hmis .hall{display:none}
+ .hml{grid-auto-flow:column;grid-auto-columns:minmax(132px,40%);overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
+ .hml::-webkit-scrollbar{display:none}
+ .hmis .hml .pzm{grid-template-columns:1fr;justify-items:start;align-content:start;gap:4px;padding:10px;border:1px solid var(--bd);border-radius:14px;background:var(--bg);scroll-snap-align:start}
+ .hmis .hml .pzm.cl{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+ .hmis .hml .pmb{width:100%}
+ .hpet{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px}
+ .hpet .hph{flex:1 1 100%}.hpet .hchips,.hpet .hrow{display:none}
+ .hpet .hact{flex:1 1 100%;margin:0;grid-template-columns:auto minmax(0,1fr)}
+ .hpet .hfd{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;padding:0 14px}
+ .hcta{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:4}.hcta small{display:none}}
 .sta-tix button:not(:disabled){cursor:pointer;border-color:var(--ac);box-shadow:0 3px 0 color-mix(in srgb,var(--ac) 40%,transparent)}.sta-tix button:disabled{opacity:.7}.sta-tpr{display:inline-flex;align-items:center;justify-content:center;gap:2px;font-weight:700;font-variant-numeric:tabular-nums}
 /* เที่ยวไปกลับในวัน: แสตมป์แรลลี่ โปสการ์ด สมุดเที่ยว (js/trip.js · เจ้าของเลือกแบบ ข 2026-12-10) */
 .tko-card{border:2px dashed #b3401f;border-radius:14px;padding:10px;background:#fff8ef;color:#3b2e27;margin:10px 0}

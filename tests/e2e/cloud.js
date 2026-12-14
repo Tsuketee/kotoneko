@@ -151,9 +151,78 @@ test('เอกสารกฎหมาย: ใส่อีเมลติดต
   assert(sql.includes("delete from auth.users where id = (select auth.uid())"));
 });
 
+test('เอกสารกฎหมาย: หน้าแนะนำแอปและข้อกำหนดบอกว่าไม่เกี่ยวข้องกับผู้จัดสอบ JLPT (Japan Foundation · JEES)', async (b, base) => {
+  const p = await fresh(b, base);
+  for (const [f, sel] of [['about.html', '.ab'], ['terms.html', 'main.doc']]) {
+    await p.goto(base + f);
+    const line = (await p.locator(sel).innerText()).split('\n').find(x => x.includes('ไม่มีส่วนเกี่ยวข้อง')) || '';
+    for (const w of ['JLPT', 'เครื่องหมายการค้า', 'Japan Foundation', 'JEES']) assert(line.includes(w), f + ' ข้อความไม่มีส่วนเกี่ยวข้องต้องมี "' + w + '" ในบรรทัดเดียวกัน (เจอ: ' + line.slice(0, 160) + ')');
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หน้าขายแบบ ค (เจ้าของเลือก 2026-12-13 · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b) · ตัวเลขแพ็กจาก counts ของแพ็ก N4 202611130053 และ N3 202611130232
+test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี → N4 → N3 ราคาตรงกับ docs/PAYMENT.md พร้อมตัวเลขแพ็ก · ภาพหน้าจอ 5 ภาพถ่ายจากแอปปัจจุบัน (tools/about-shots.js --check)', async (b, base) => {
+  const pay = fs.readFileSync(path.join(ROOT, 'docs/PAYMENT.md'), 'utf8').match(/\*\*N4 ฿(\d+) · N3 ฿(\d+)\*\*/);
+  assert(pay, 'docs/PAYMENT.md ต้องมีราคา **N4 ฿… · N3 ฿…**');
+  const p = await fresh(b, base);
+  const n5 = await p.evaluate(() => [K.length, W.length + V.length, G.length, D.length]);
+  await p.goto(base + 'about.html');
+  assert(/N5[\s\S]*N3/.test(await p.locator('h1').innerText()), 'หัวหน้าบอกว่าเรียนได้ตั้งแต่ N5 ถึง N3');
+  const st = await p.locator('.ab-st').allInnerTexts();
+  assert.strictEqual(st.length, 3, 'เส้นทาง 3 ขั้น');
+  const want = [['N5', 'ฟรี', ...n5], ['N4', '฿' + pay[1], 179, 630, 25, 20], ['N3', '฿' + pay[2], 370, 1715, 30, 20]];
+  want.forEach(([lv, pr, k, w, g, d], i) => {
+    const t = st[i].replace(/\s+/g, ' ').replace(/(\d),(\d)/g, '$1$2');
+    for (const s of [lv, pr, 'คันจิ ' + k, 'คำศัพท์ ' + w, 'ไวยากรณ์ ' + g + ' บท', 'บทสนทนา ' + d + ' บท']) assert(t.includes(s), `ขั้นที่ ${i + 1} ต้องมี "${s}" (เจอ: ${t})`);
+  });
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const n of ['home', 'kanji', 'write', 'tokyo', 'shop']) {
+    assert.strictEqual(await p.locator(`.shots img[src="img/${n}.jpg"]`).count(), 1, 'หน้าแนะนำแอปต้องมีภาพ img/' + n + '.jpg');
+    assert(sw.includes(`'img/${n}.jpg'`), 'sw.js ต้องแคช img/' + n + '.jpg');
+  }
+  assert(!sw.includes('img/stats.jpg') && !fs.existsSync(path.join(ROOT, 'img/stats.jpg')), 'ลบภาพหน้าตาเก่า img/stats.jpg แล้ว');
+  const { execFileSync } = require('child_process');
+  let out;
+  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', 'home', 'kanji', 'write', 'tokyo', 'shop'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  assert.strictEqual((out.match(/✓/g) || []).length, 5, out);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ภาพแชร์ลิงก์ (เจ้าของเลือก 2026-12-13: แบบ ก ส้มอิฐ + แมวตัวใหญ่ + พื้นไม้ + รอยเท้าแมว · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b)
+test('แชร์ลิงก์: index.html และ about.html มี og: twitter: ภาพ img/og.jpg 1200×630 ที่ URL เต็มของเว็บ · ภาพตรงกับต้นฉบับ tools/og.html', async (b, base) => {
+  const SITE = 'https://tsuketee.github.io/kotoneko/';
+  assert(fs.readFileSync(path.join(ROOT, 'docs/CLOUD.md'), 'utf8').includes('Site URL: `' + SITE + '`'), 'URL เว็บต้องตรงกับ Site URL ใน docs/CLOUD.md');
+  const p = await fresh(b, base);
+  for (const [f, url] of [['index.html', SITE], ['about.html', SITE + 'about.html']]) {
+    await p.goto(base + f);
+    const m = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"],meta[name^="twitter:"]')].map(e => [e.getAttribute('property') || e.getAttribute('name'), e.content])));
+    assert.strictEqual(m['og:image'], SITE + 'img/og.jpg', f + ' og:image ต้องเป็น URL เต็ม');
+    assert.strictEqual(m['og:url'], url, f + ' og:url');
+    assert.strictEqual(m['og:type'], 'website'); assert.strictEqual(m['og:locale'], 'th_TH');
+    assert.strictEqual(m['og:image:width'], '1200'); assert.strictEqual(m['og:image:height'], '630');
+    assert(m['og:image:alt'] && /แมว/.test(m['og:image:alt']), f + ' og:image:alt บอกว่าในภาพมีอะไร');
+    assert.strictEqual(m['og:title'], await p.title(), f + ' og:title ตรงกับ <title>');
+    assert.strictEqual(m['og:description'], await p.locator('meta[name="description"]').getAttribute('content'), f + ' og:description ตรงกับ description');
+    assert.strictEqual(m['twitter:card'], 'summary_large_image');
+  }
+  const jpg = fs.readFileSync(path.join(ROOT, 'img/og.jpg'));
+  const sof = jpg.indexOf(Buffer.from([0xff, 0xc0])); assert(sof > 0, 'img/og.jpg เป็น JPEG');
+  assert.deepStrictEqual([jpg.readUInt16BE(sof + 7), jpg.readUInt16BE(sof + 5)], [1200, 630], 'img/og.jpg ขนาด 1200×630');
+  assert(jpg.length < 300 * 1024, 'img/og.jpg ไม่เกิน 300 KB (LINE/Facebook โหลดเร็ว)');
+  const { execFileSync } = require('child_process');
+  let out;
+  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', 'og'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('img/og.jpg ไม่ตรงกับ tools/og.html:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  assert.match(out, /✓ img\/og\.jpg/);
+  await p.goto(base + 'tools/og.html');
+  assert(await p.locator('#og [data-paw]').count() >= 3, 'ต้นฉบับมีรอยเท้าแมว');
+  assert.strictEqual(await p.locator('#og .og-floor').count(), 1, 'ต้นฉบับมีพื้นไม้');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('หน้าแนะนำแอป: เปิดได้ รูปโหลดครบ ลิงก์ถูก ไม่ล้นจอ แคชออฟไลน์ และมีลิงก์จากแอป', async (b, base) => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/stats.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
+  ['about.html', 'img/home.jpg', 'img/kanji.jpg', 'img/write.jpg', 'img/tokyo.jpg', 'img/shop.jpg'].forEach(f => { assert(sw.includes("'" + f + "'"), 'sw.js ต้องแคช ' + f); assert(fs.existsSync(path.join(ROOT, f)), 'ไม่พบ ' + f); });
   const p = await fresh(b, base);
   await p.goto(base + 'about.html');
   const txt = await p.locator('.ab').textContent();

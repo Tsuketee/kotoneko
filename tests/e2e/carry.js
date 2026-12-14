@@ -284,3 +284,37 @@ test('หยิบย้ายแมว: กรอบแตะแมวนับ
   assert((await p.getByTestId('shrine').innerText()).includes('เขียนเอมะ'), 'แตะช่องว่างข้างหูเปิดแผงเอมะ');
   assert.deepStrictEqual(p.errors, []);
 });
+
+// เจ้าของแจ้ง 2026-12-13: ยกแมวแล้วหน้าจอหลักยังเลื่อน · นิ้วจริง (touch) ไม่ใช่เมาส์ · โทรศัพท์หน้าแรกเลื่อนได้ (v234) iPad พอดีจอ
+test('หยิบย้ายแมว: นิ้วกดค้างแล้วลาก หน้าจอไม่เลื่อน แมวติดนิ้วจนปล่อย (โทรศัพท์และ iPad) · ปัดที่ฉากนอกตัวแมวยังเลื่อนหน้าได้', async (b, base) => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
+    const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
+    p.on('pageerror', e => p.errors.push(e.message));
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, bond: 200, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+    await p.goto(base); await p.locator('#petcv').waitFor(); await p.evaluate(() => { PixelCat._t.setBox(false); scrollTo(0, 0); });
+    await seat(p, 60);
+    const at = await canvasAt(p), [x0, y0] = at(84, 76), cdp = await ctx.newCDPSession(p), name = vp.width + 'px';
+    const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await T('touchStart', x0, y0); await p.waitForTimeout(700);
+    assert.strictEqual(await p.evaluate(() => PixelCat._t.carry() && PixelCat._t.carry().ph), 'carry', name + ' กดค้างครบแล้วยกแมว');
+    const g0 = await p.evaluate(() => PixelCat._t.carry().gx);
+    for (let i = 1; i <= 10; i++) { await T('touchMove', x0 + i * 4, y0 - i * 15); await p.waitForTimeout(30); }
+    const mid = await p.evaluate(() => ({ y: scrollY, c: PixelCat._t.carry() && PixelCat._t.carry().ph, gx: PixelCat._t.carry() && PixelCat._t.carry().gx }));
+    assert.strictEqual(mid.y, 0, name + ' ระหว่างลากแมว หน้าจอต้องไม่เลื่อน');
+    assert.strictEqual(mid.c, 'carry', name + ' ระหว่างลาก แมวยังติดนิ้ว');
+    assert(mid.gx > g0, name + ' แมวเลื่อนตามนิ้ว');
+    await T('touchEnd'); await p.waitForTimeout(400);
+    assert.notStrictEqual(await p.evaluate(() => PixelCat._t.carry() && PixelCat._t.carry().ph), 'carry', name + ' ปล่อยนิ้วแล้ววางแมว');
+    if (vp.width < 600) {
+      const [x1, y1] = at(150, 30);
+      await T('touchStart', x1, y1); for (let i = 1; i <= 12; i++) { await T('touchMove', x1, y1 - i * 15); await p.waitForTimeout(30); } await T('touchEnd'); await p.waitForTimeout(500);
+      assert((await p.evaluate(() => scrollY)) > 0, name + ' ปัดที่ฉากนอกตัวแมวยังเลื่อนหน้าได้');
+      await p.evaluate(() => scrollTo(0, 0)); await seat(p, 60); await p.waitForTimeout(200);
+      await T('touchStart', x0, y0); for (const d of [2, 4, 7, 11, 16, 30, 50, 75, 100, 130, 160, 190]) { await T('touchMove', x0, y0 - d); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(500);
+      assert((await p.evaluate(() => scrollY)) > 0, name + ' ปัดทันทีโดยเริ่มที่ตัวแมว (ไม่ได้กดค้าง) ยังเลื่อนหน้าได้');
+      assert.strictEqual(await p.evaluate(() => PixelCat._t.carry()), null, name + ' ปัดผ่านตัวแมวไม่ยกแมว');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await ctx.close();
+  }
+});

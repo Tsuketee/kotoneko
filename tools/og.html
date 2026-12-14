@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=1200">
+<title>ภาพแชร์ลิงก์ Kotoneko (1200×630)</title>
+<!-- ต้นฉบับ img/og.jpg · เจ้าของเลือก 2026-12-13: แบบ ก ส้มอิฐ + แมวตัวใหญ่ + พื้นไม้ + รอยเท้าแมว · สร้างภาพ: node tools/about-shots.js og -->
+<style>
+@font-face{font-family:Anuphan;src:url(../fonts/anuphan-thai-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Anuphan;src:url(../fonts/anuphan-latin-600-normal.woff2) format('woff2');font-weight:600;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Mali;src:url(../fonts/mali-latin-700-normal.woff2) format('woff2');font-weight:700;unicode-range:U+0000-00FF}
+*{box-sizing:border-box}
+body{margin:0;background:#3b2e27}
+#og{position:relative;width:1200px;height:630px;overflow:hidden;background:#b45428;font-family:Anuphan,sans-serif;font-weight:600;color:#fffaf3}
+.og-halo{position:absolute;right:40px;bottom:40px;width:560px;height:560px;border-radius:50%;background:#c2602f}
+.og-floor{position:absolute;left:0;right:0;bottom:0;height:70px;background:repeating-linear-gradient(90deg,#8f3f1c 0 118px,#7d3517 118px 122px);border-top:6px solid #6e2e13}
+.og-paw{position:absolute;width:40px;height:40px;image-rendering:pixelated}
+#cat{position:absolute;right:70px;bottom:40px;width:480px;height:480px;image-rendering:pixelated}
+.og-txt{position:absolute;left:72px;top:84px;width:620px}
+.og-t{font-family:Mali,sans-serif;font-weight:700;font-size:96px;line-height:1.05}
+.og-jp{font-family:"Noto Serif CJK JP","Noto Serif JP",serif;font-weight:400;font-size:44px;margin-top:6px;opacity:.9}
+.og-s{font-size:34px;margin-top:30px;line-height:1.45}
+.og-k{font-size:24px;margin-top:22px;opacity:.85}
+.og-p{display:inline-block;margin-top:26px;background:#fffaf3;color:#b45428;border-radius:999px;padding:8px 26px;font-size:26px}
+</style></head><body>
+<div id="og">
+<div class="og-halo"></div>
+<div class="og-floor"></div>
+<div id="paws"></div>
+<canvas id="cat" width="48" height="48"></canvas>
+<div class="og-txt">
+<div class="og-t">Kotoneko</div><div class="og-jp" lang="ja">言葉ねこ</div>
+<div class="og-s">ทบทวนภาษาญี่ปุ่น JLPT N5<br>ทุกวันกับเพื่อนแมวพิกเซล</div>
+<div class="og-k">คานะ · คันจิ · คำศัพท์ · บทสนทนา · ฝึกเขียน</div>
+<div class="og-p">N5 ใช้ฟรี · N4 / N3 ซื้อเพิ่ม</div>
+</div>
+</div>
+<script src="../js/rand.js"></script>
+<script src="../js/scenes.js"></script>
+<script src="../js/scenes-home.js"></script>
+<script src="../js/scenes-town.js"></script>
+<script src="../js/scenes-hill.js"></script>
+<script src="../js/pixelcat.js"></script>
+<script>
+{
+  const T = PixelCat._t, x = document.getElementById('cat').getContext('2d'), g = T.frame('happy', 0, 'light', 'cream', 'none');
+  for (let j = 0; j < g.length; j++) for (let i = 0; i < g[j].length; i++) if (g[j][i]) { x.fillStyle = g[j][i]; x.fillRect(i, j, 1, 1); }
+  // รอยเท้าเดินบนพื้นไม้จากซ้ายเข้าหาแมว (ซ้าย-ขวาสลับ)
+  const PAW = '<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><g fill="#fffaf3" opacity=".4"><rect x="1" y="3" width="5" height="3"/><rect x="0" y="1" width="1" height="2"/><rect x="2" y="0" width="1" height="2"/><rect x="4" y="0" width="1" height="2"/><rect x="6" y="1" width="1" height="2"/></g></svg>';
+  document.getElementById('paws').innerHTML = [[60, 588], [130, 574], [200, 590], [270, 576], [340, 592], [410, 578], [480, 592], [550, 578]]
+    .map(([l, t], i) => `<div class="og-paw" data-paw style="left:${l}px;top:${t}px;transform:rotate(${i % 2 ? 12 : -8}deg)">${PAW}</div>`).join('');
+}
+</script>
+</body></html>

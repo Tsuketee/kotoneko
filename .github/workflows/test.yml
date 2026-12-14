@@ -36,6 +36,8 @@ jobs:
       - run: npm ci
       - name: ติดตั้ง Chromium ของ Playwright
         run: npx playwright install --with-deps chromium
+      - name: ฟอนต์ญี่ปุ่นแบบเดียวกับเครื่องพัฒนา (Noto CJK) · ภาพหน้าจอของหน้าแนะนำแอปเทียบด้วย tools/about-shots.js --check
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk && fc-match "serif:lang=ja"
       - run: npm run check
         env:
           CHECK_BASE: origin/${{ github.base_ref || 'main' }}

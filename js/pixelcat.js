@@ -1361,6 +1361,7 @@ function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;S.coat=COATS[o.coat]?o.c
  cv.addEventListener('click',e=>{if(noClick){noClick=false;return}if(!SPOT_CB)return;const id=spotAt(...pt(e));if(id)SPOT_CB(id)}); // ปล่อยแมวบนของในฉากไม่เปิดของนั้น
  cv.addEventListener('pointerup',()=>{carryDrop();endHold(true)});cv.addEventListener('pointercancel',()=>{carryDrop();endHold(false)});
  cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);if(CARRY)return carryMove(x,y);if(!hold||hold.done)return;if(Math.hypot(x-hold.x,y-hold.y)>6)endHold(true)}); // ลากออกไปก่อนครบเวลา = นับเป็นแตะ
+ cv.addEventListener('touchmove',e=>{if(CARRY||(hold&&hold.lf))e.preventDefault()},{passive:false}); // นิ้วกดค้างที่ตัวหรือกำลังยกแมว = หน้าจอไม่เลื่อนตาม (test e2e.js "นิ้วกดค้างแล้วลาก")
  cv.addEventListener('contextmenu',e=>e.preventDefault()); // กดค้างไม่ให้เมนูของระบบเด้ง
  cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();poke()}});
  if('IntersectionObserver'in window){io=new IntersectionObserver(es=>{vis=es[0].isIntersecting;sLast=''});io.observe(cv)} // ไม่อยู่บนจอ = ไม่คำนวณ ไม่วาด
