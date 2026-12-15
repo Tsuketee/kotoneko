@@ -4,7 +4,7 @@
 //     เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น
 //   - จะ git commit ใน repo แอป แต่ยังไม่ได้รัน npm run check กับโค้ดชุดนี้ หรือรันแล้วไม่ผ่าน (ลายนิ้วมือไม่นับ .md · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ)
 //     corrections-log "ทำทีละข้อ" ครบ 3 ครั้ง 2026-12-07: แต่ละข้อจบด้วย npm run check ผ่านแล้วค่อย commit แยก
-//   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
+//   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout <ไฟล์> · checkout <ref> <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
 //   - จะ git push branch ที่ PR merge แล้ว (ไม่มี PR เปิดอยู่) หรือแก้ PR ที่ merge แล้วด้วย gh api -X PATCH .../pulls/N (ถาม GitHub ผ่าน gh · gh ใช้ไม่ได้ = ไม่ตัดสิน)
 //     corrections-log "PR ที่ merge แล้ว ให้เริ่ม branch ใหม่" · 2026-12-14: PR #60 merge ระหว่างทำงาน แล้วแก้คำอธิบาย PR ที่ merge แล้วผิด
@@ -49,6 +49,7 @@ function overwrites(words, cwd) {
   }
   const sub = words[i], args = words.slice(i + 1), has = (...o) => args.some(a => o.includes(a));
   if (sub === 'checkout' && (has('--', '.', '-f', '--force'))) return 'checkout ที่ระบุไฟล์ (--, .) หรือ -f เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง';
+  if (sub === 'checkout' && !has('-b', '-B', '--orphan') && args.some(a => !a.startsWith('-') && fs.existsSync(path.resolve(dir, a)))) return 'checkout <ไฟล์> เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง (ย้อนการแก้ชั่วคราวให้แก้กลับด้วย Edit/sed แทน)';
   if (sub === 'switch' && has('--discard-changes', '-f', '--force')) return 'switch --discard-changes ทิ้งไฟล์ที่ยังไม่ commit';
   if (sub === 'reset' && has('--hard')) return 'reset --hard ทิ้งไฟล์ที่ยังไม่ commit';
   if (sub === 'restore' && (!has('--staged', '-S') || has('--worktree', '-W'))) return 'restore เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง';
