@@ -233,6 +233,39 @@ test('PWA: คำขอไปคลาวด์ (ต่างโดเมน) �
 });
 
 // เจ้าของเลือกแบบ ก เลื่อนตามกัน 2026-12-14 (หน้าเทียบ https://claude.ai/artifact/XHBBLMC7AH9Jz8nFxYfyNN · ค่าใน docs/PET_PIXEL.md)
+test('หน้าจอไม่เด้งตามนิ้ว: หน้าที่พอดีจอลากนิ้วขึ้นลงแล้วหน้าไม่เลื่อน/ไม่เด้ง (iPad แนวนอนและแนวตั้ง) · กล่องที่เลื่อนได้ หน้าที่ยาวกว่าจอ และแถบเลื่อนระดับเสียงยังลากได้', async (b, base) => {
+  // เจ้าของเจอ 2026-12-14 (วิดีโอ iPad แนวนอน): หน้าแรกพอดีจอแล้ว แต่ลากนิ้วแล้วทั้งหน้าเด้งขึ้นลง แถบล่างอยู่กับที่
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
+    const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
+    p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    const name = vp.width + '×' + vp.height;
+    assert.deepStrictEqual(await p.evaluate(() => [getComputedStyle(document.documentElement).overscrollBehaviorY, getComputedStyle(document.body).overscrollBehaviorY]), ['none', 'none'], name + ' html/body ต้อง overscroll-behavior-y:none (Safari เด้งหน้าทั้งหน้าแม้เนื้อหาพอดีจอ)');
+    await p.evaluate(() => { window.tmLog = []; addEventListener('touchmove', e => window.tmLog.push(e.defaultPrevented)); });
+    const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const drag = async (x, y, dy) => { await p.evaluate(() => { window.tmLog = []; }); await T('touchStart', x, y); for (let i = 1; i <= 8; i++) { await T('touchMove', x, y + dy * i / 8); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(100); return p.evaluate(() => [window.tmLog.length > 0 && window.tmLog.every(Boolean), scrollY]); };
+    const fits = await p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight);
+    assert(fits, name + ' หน้าแรกต้องพอดีจอ');
+    const box = await p.locator('.hpet').boundingBox();
+    assert.deepStrictEqual(await drag(box.x + box.width / 2, box.y + box.height / 2, -250), [true, 0], name + ' หน้าแรก: ลากนิ้วขึ้นบนแผงแมว หน้าต้องไม่เลื่อน (touchmove ถูกกัน)');
+    assert.deepStrictEqual(await drag(vp.width / 2, vp.height - 140, 250), [true, 0], name + ' หน้าแรก: ลากนิ้วลงบนที่ว่างใต้เนื้อหา หน้าต้องไม่เด้ง');
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'tm-box'; d.style.cssText = 'position:fixed;left:20px;top:120px;width:300px;height:200px;overflow:auto;z-index:99;background:#fff'; d.innerHTML = '<div style="height:1200px">ยาว</div>'; document.body.appendChild(d); });
+    await drag(170, 260, -150);
+    assert.deepStrictEqual(await p.evaluate(() => [window.tmLog.some(Boolean), document.getElementById('tm-box').scrollTop > 0]), [false, true], name + ' กล่องที่เลื่อนได้ (overflow:auto ที่เนื้อหายาวกว่ากล่อง) ต้องลากเลื่อนได้');
+    await p.evaluate(() => { document.getElementById('tm-box').remove(); const d = document.createElement('div'); d.id = 'tm-long'; d.style.height = '3000px'; document.getElementById('app').appendChild(d); });
+    const [prevented, y] = await drag(vp.width / 2, vp.height - 200, -300);
+    assert.deepStrictEqual([prevented, y > 0], [false, true], name + ' หน้าที่ยาวกว่าจอต้องเลื่อนด้วยนิ้วได้');
+    await p.evaluate(() => { document.getElementById('tm-long').remove(); scrollTo(0, 0); goTab('me'); goMe('sound'); });
+    const r = await p.getByTestId('snd-vol').boundingBox(), v0 = await p.getByTestId('snd-vol').inputValue();
+    await T('touchStart', r.x + r.width * 0.2, r.y + r.height / 2); for (let i = 1; i <= 8; i++) { await T('touchMove', r.x + r.width * (0.2 + 0.07 * i), r.y + r.height / 2); await p.waitForTimeout(16); } await T('touchEnd'); await p.waitForTimeout(100);
+    assert.notStrictEqual(await p.getByTestId('snd-vol').inputValue(), v0, name + ' แถบเลื่อนระดับเพลง (input range) ต้องลากด้วยนิ้วได้');
+    assert.strictEqual(await p.getByTestId('snd-vol').evaluate(el => { const t = new Touch({ identifier: 9, target: el, clientX: 10, clientY: 10 }), o = { touches: [t], bubbles: true, cancelable: true }; el.dispatchEvent(new TouchEvent('touchstart', o)); const m = new TouchEvent('touchmove', o); el.dispatchEvent(m); return m.defaultPrevented; }), false, name + ' touchmove ที่เริ่มบนแถบเลื่อน/ช่องกรอกต้องไม่ถูกกัน (Safari ใช้ touchmove ลากแถบเลื่อน)');
+    assert.deepStrictEqual(p.errors, []);
+    await ctx.close();
+  }
+});
+
 test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', async (b, base) => {
   for (const reduce of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];

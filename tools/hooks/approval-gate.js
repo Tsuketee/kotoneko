@@ -4,8 +4,10 @@
 //     เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น
 //   - จะ git commit ใน repo แอป แต่ยังไม่ได้รัน npm run check กับโค้ดชุดนี้ หรือรันแล้วไม่ผ่าน (ลายนิ้วมือไม่นับ .md · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ)
 //     corrections-log "ทำทีละข้อ" ครบ 3 ครั้ง 2026-12-07: แต่ละข้อจบด้วย npm run check ผ่านแล้วค่อย commit แยก
-//   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
+//   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout <ไฟล์> · checkout <ref> <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
+//   - จะ git push branch ที่ PR merge แล้ว (ไม่มี PR เปิดอยู่) หรือแก้ PR ที่ merge แล้วด้วย gh api -X PATCH .../pulls/N (ถาม GitHub ผ่าน gh · gh ใช้ไม่ได้ = ไม่ตัดสิน)
+//     corrections-log "PR ที่ merge แล้ว ให้เริ่ม branch ใหม่" · 2026-12-14: PR #60 merge ระหว่างทำงาน แล้วแก้คำอธิบาย PR ที่ merge แล้วผิด
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
@@ -47,6 +49,7 @@ function overwrites(words, cwd) {
   }
   const sub = words[i], args = words.slice(i + 1), has = (...o) => args.some(a => o.includes(a));
   if (sub === 'checkout' && (has('--', '.', '-f', '--force'))) return 'checkout ที่ระบุไฟล์ (--, .) หรือ -f เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง';
+  if (sub === 'checkout' && !has('-b', '-B', '--orphan') && args.some(a => !a.startsWith('-') && fs.existsSync(path.resolve(dir, a)))) return 'checkout <ไฟล์> เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง (ย้อนการแก้ชั่วคราวให้แก้กลับด้วย Edit/sed แทน)';
   if (sub === 'switch' && has('--discard-changes', '-f', '--force')) return 'switch --discard-changes ทิ้งไฟล์ที่ยังไม่ commit';
   if (sub === 'reset' && has('--hard')) return 'reset --hard ทิ้งไฟล์ที่ยังไม่ commit';
   if (sub === 'restore' && (!has('--staged', '-S') || has('--worktree', '-W'))) return 'restore เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง';
@@ -70,6 +73,40 @@ function commitDir(words, cwd) {
   }
   return words[i] === 'commit' ? dir : '';
 }
+// คืนข้อมูล git push ของช่วงนี้ { dir, branch } ไม่ใช่ push คืน null
+function pushOf(words, cwd) {
+  let i = 0;
+  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+  if (words[i] !== 'git') return null;
+  let dir = cwd;
+  for (i++; i < words.length && words[i].startsWith('-'); i++) {
+    if (words[i] === '-C') dir = path.resolve(dir, words[++i] || '');
+    else if (words[i] === '-c') i++;
+  }
+  if (words[i] !== 'push') return null;
+  const pos = words.slice(i + 1).filter(a => !a.startsWith('-'));
+  let branch = (pos[1] || '').replace(/^\+/, '').split(':').pop().replace(/^refs\/heads\//, '');
+  if (!branch || branch === 'HEAD') { const r = spawnSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: dir, encoding: 'utf8' }); branch = r.status === 0 ? r.stdout.trim() : ''; }
+  return branch ? { dir, branch } : null;
+}
+const ghRepo = dir => { const r = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: dir, encoding: 'utf8' }); const m = r.status === 0 && r.stdout.trim().match(/github\.com[/:]([^/]+)\/([^/\s]+?)(\.git)?$/); return m ? { owner: m[1], name: m[2] } : null; };
+const ghJSON = endpoint => { const r = spawnSync('gh', ['api', endpoint], { encoding: 'utf8', timeout: 15000 }); if (r.status !== 0) return null; try { return JSON.parse(r.stdout); } catch { return null; } };
+const MERGED_FIX = 'งานที่ push ต่อจะไม่เข้า main · เริ่ม branch ใหม่จาก origin/main (git checkout -b claude/<เรื่อง>-<เวลา> origin/main) แล้ว cherry-pick เฉพาะ commit ที่ยังไม่ merge · ต้องให้เจ้าของอนุญาต';
+function mergedPush(p) {
+  const g = ghRepo(p.dir); if (!g) return '';
+  const prs = ghJSON(`repos/${g.owner}/${g.name}/pulls?head=${g.owner}:${p.branch}&state=all&per_page=100`);
+  if (!Array.isArray(prs) || prs.some(x => x.state === 'open')) return '';
+  const m = prs.find(x => x.merged_at);
+  return m ? `PR #${m.number} ของ branch ${p.branch} merge แล้ว (${m.merged_at}) · ${MERGED_FIX}` : '';
+}
+function mergedEdit(words) {
+  if (words[0] !== 'gh' || words[1] !== 'api') return '';
+  const a = words.slice(2), mi = a.findIndex(x => x === '-X' || x === '--method'), method = mi >= 0 ? (a[mi + 1] || '').toUpperCase() : '';
+  const ep = a.find(x => /^\/?repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(x));
+  if (!ep || !['PATCH', 'POST', 'PUT'].includes(method)) return '';
+  const pr = ghJSON(ep.replace(/^\//, ''));
+  return pr && pr.merged_at ? `PR #${pr.number} merge แล้ว (${pr.merged_at}) แก้ชื่อ/คำอธิบายตอนนี้ไม่เปลี่ยนสิ่งที่เข้า main และทำให้บันทึกของ PR ไม่ตรงกับที่ merge จริง · ${MERGED_FIX}` : '';
+}
 const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
 
 // คำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (อ่านอย่างเดียว เช่น cat grep sed -n node --check ไม่นับ)
@@ -88,6 +125,8 @@ if (input.tool_name === 'Bash') {
       if (!st || st.hash !== fingerprint(ROOT).hash) ask('ยังไม่ได้รัน npm run check กับโค้ดชุดที่จะ commit (แก้โค้ดหลังรันครั้งล่าสุด หรือยังไม่เคยรันครบทุกขั้น) · รัน npm run check ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
       if (!st.passed) ask('npm run check รอบล่าสุดไม่ผ่าน (' + (st.failed || []).join(' ') + ') · แก้ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
     }
+    const p = pushOf(words, cwd), pm = p ? mergedPush(p) : mergedEdit(words);
+    if (pm) ask(pm);
     const why = overwrites(words, cwd);
     if (why) ask(`คำสั่ง \`${words.join(' ')}\` ทับไฟล์ในเครื่อง: ${why} · งานที่ยังไม่ commit อาจหาย · ถ้าจะพักงานไว้ให้ commit แทน · ต้องให้เจ้าของอนุญาต`);
   }
