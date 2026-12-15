@@ -21,6 +21,10 @@
 - รอเจ้าของ: E6 ของในแพ็ก (AI แนะนำหลังเปิดขาย) · ทดสอบเครื่องจริง: สมุดเควส · ปัดเปลี่ยนแท็บกับท่าปัดขอบจอของ Safari · ร้านตอนหมุนจอ · ยกแมว · ตั๋วรถไฟ · รูปสินค้า
 - ท้าย session (เจ้าของอนุมัติทั้งหมด): corrections-log เพิ่ม 2 แถว (ทดสอบด้วยนิ้วจำลอง · ตรวจความพร้อมขายต้องเปิดดูภาพจริง) · hook `approval-gate.js` ถามก่อน `git push` branch ที่ PR merge แล้ว หรือ `gh api -X PATCH .../pulls/N` ที่ merge แล้ว (`node tests/hooks.js` ข้อ "PR merge แล้ว") · skill verify-app (นิ้วจำลอง · ปุ่มไม่ทับกัน · about-shots · ตรวจก่อนขาย) · prototype-compare (`setTimeout` แทน `requestAnimationFrame`) · session-wrapup (force-push ถูกปฏิเสธ → branch ใหม่ + cherry-pick)
 
+## งาน 2026-12-15 (หลัง PR #62 merge) · branch `claude/fit-daily-guide-*`
+- คำสั่งเจ้าของ: แท็บเรียนกับโปรไฟล์ให้พอดีจอ · เพิ่ม "ระบบแนะนำว่าวันนึงต้องทำอะไรบ้าง (เช่น สุ่มเซียมซี ซื้อของ เรียน)"
+- คำตอบเจ้าของเรื่องระบบแนะนำประจำวัน (2026-12-15): **ไม่มีรางวัล แค่เตือน** · หมวด **เรียน** (ถึงเป้า · ทบทวนคำถึงกำหนด · รับรางวัลภารกิจ) **ดูแลแมว** (ให้อาหารเมื่อหิว · ออนเซ็นเมื่อสกปรก) **เซียมซีวันนี้** **ซื้อของ** (คอนบินิเติมของ 6 โมง · ตลาดเช้า · กล่องพัสดุ · ตู้กับข้าวใกล้หมด) ครบทุกหมวด · กิจกรรมที่ยังล็อก **แสดงเป็นเป้าหมายถัดไป** (จาง + บอกวิธีปลดล็อก)
+
 ## เริ่ม session ใหม่ → ตรวจก่อนทำอย่างอื่น
 1. `git fetch origin main` · ดู PR ล่าสุดของ branch ใน session ก่อนว่า merge แล้วหรือยัง (`gh api "repos/Tsuketee/kotoneko/pulls?state=all&per_page=5&sort=updated&direction=desc" --jq '.[] | [.number,.state,.merged_at,.head.ref] | @tsv'`) · งานใหม่เริ่ม branch จาก main ล่าสุดหลัง merge · main มี ruleset ต้องผ่าน PR ที่ CI ผ่าน
 2. ดู CI ด้วย `gh api repos/Tsuketee/kotoneko/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'` **แยกรอบ push กับรอบ PR** · `gh pr` ใช้ไม่ได้ ใช้ `gh api` REST · เปิด PR: `gh api repos/Tsuketee/kotoneko/pulls -f title=… -f head=<branch> -f base=main -F body=@<ไฟล์>`
