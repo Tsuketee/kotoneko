@@ -1,5 +1,5 @@
 // e2e: สถิติ เป้าหมายต่อวัน ที่เก็บข้อมูล ส่งออก/นำเข้า บัตรโปรไฟล์ แท็บเรียน แถบล่าง หลักฐาน หน้าต่างกลางจอ · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, SEED, test, fresh, snap, mockCloud, cloudPage, quest } = require('./harness');
+const { assert, fs, path, ROOT, SEED, test, fresh, newPage, snap, mockCloud, cloudPage, quest } = require('./harness');
 
 test('สถิติ: เปลี่ยนเป้าหมายต่อวันแล้วค่าถูกจำ', async (b, base) => {
   const p = await fresh(b, base);
@@ -9,6 +9,55 @@ test('สถิติ: เปลี่ยนเป้าหมายต่อว
   await p.getByTestId('goal-save').click();
   assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')).goal), 50);
   assert.match(await p.locator('.glr').innerText(), /50\s*ข้อต่อวัน/);
+});
+
+// เจ้าของเลือกแบบ ค การ์ดสะสมตรา 2026-12-15 ("ขอเพิ่มเป็นจำนวนของรายเดือนนั้นๆ ทำเป็น 1 ปีเลย") · หน้าเทียบ https://claude.ai/artifact/Qn6nZMryqkupCMkeCbv3XF
+test('ความคืบหน้า: การ์ดสะสมตรารายเดือน ช่องเท่าจำนวนวันของเดือน วันที่ถึงเป้าได้ตรารอยเท้าแมว ย้อนดูได้ 12 เดือน · พอดีจอไม่ต้องเลื่อน iPad แนวนอน แนวตั้ง โทรศัพท์', async (b, base) => {
+  const days = { '2026-12-01': 20, '2026-12-02': 25, '2026-12-03': 8, '2026-12-05': 30, '2026-12-08': 20, '2026-12-09': 12, '2026-12-10': 20, '2026-12-12': 21, '2026-12-14': 20, '2026-12-15': 5, '2026-11-20': 20, '2026-11-21': 22, '2026-01-05': 20, '2025-12-31': 20 };
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp, clock: new Date('2026-12-15T10:00:00').getTime() }), name = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); }, { ...SEED, days, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base); await p.evaluate(() => goTab('stats')); await p.getByTestId('stamp-month').waitFor();
+    assert(await p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight), name + ' หน้าความคืบหน้าต้องพอดีจอ ไม่ต้องเลื่อน');
+    const navTop = await p.evaluate(() => document.getElementById('nav').getBoundingClientRect().top);
+    for (const sel of ['stamp-month', 'stamp-prev', 'stamp-next', 'stamp-sum', 'stats-goal']) { const r = await p.getByTestId(sel).boundingBox(); assert(r && r.y >= 0 && r.y + r.height <= navTop + 1, `${name} ${sel} ต้องอยู่ในจอเหนือแถบล่าง ${JSON.stringify(r)} nav ${navTop}`); }
+    const cats = await p.getByTestId('stats-cat').evaluateAll(els => els.map(e => e.getBoundingClientRect().bottom));
+    assert(cats.length === 5 && Math.max(...cats) <= navTop + 1, `${name} หมวดครบ 5 หมวดและอยู่เหนือแถบล่าง ${cats} nav ${navTop}`);
+    assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'ธันวาคม 2569', name);
+    const cells = await p.getByTestId('stamp-day').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { d: +e.dataset.d, ok: e.hasAttribute('data-ok'), fut: e.hasAttribute('data-fut'), now: e.getAttribute('aria-current'), col: getComputedStyle(e).gridColumnStart, t: e.innerText.replace(/\s+/g, ' ').trim(), w: r.width, h: r.height, b: r.bottom }; }));
+    assert.deepStrictEqual(cells.map(c => c.d), [...Array(31)].map((_, i) => i + 1), name + ' ธันวาคมมี 31 ช่อง');
+    assert.strictEqual(cells[0].col, '3', name + ' 1 ธ.ค. 2569 เป็นวันอังคาร = คอลัมน์ที่ 3 (เริ่มวันอาทิตย์)');
+    assert.deepStrictEqual(cells.filter(c => c.ok).map(c => c.d), [1, 2, 5, 8, 10, 12, 14], name + ' วันที่ทำถึงเป้า 20 ข้อได้ตรา');
+    assert(cells[2].t.includes('8') && cells[8].t.includes('12') && cells[14].t.includes('5'), name + ' วันที่ยังไม่ถึงเป้าแสดงจำนวนข้อ ' + JSON.stringify([cells[2].t, cells[8].t, cells[14].t]));
+    assert.deepStrictEqual([cells[14].now, cells[13].now], ['date', null], name + ' วันนี้ (15) มีกรอบเน้น');
+    assert.deepStrictEqual(cells.filter(c => c.fut).map(c => c.d), [...Array(16)].map((_, i) => i + 16), name + ' วันที่ยังมาไม่ถึงเป็นช่องว่าง');
+    const minSide = vp.width < 600 ? 30 : 48;
+    assert(cells.every(c => Math.abs(c.w - c.h) <= 2 && c.w >= minSide && c.b <= navTop + 1), `${name} ช่องตราเป็นสี่เหลี่ยมจัตุรัสอย่างน้อย ${minSide}px และอยู่เหนือแถบล่าง ${JSON.stringify(cells.map(c => [c.w, c.h, c.b]).slice(-3))}`);
+    assert.match(await p.getByTestId('stamp-sum').innerText(), /ได้ตรา\s*7\s*\/\s*31[\s\S]*181\s*ข้อ/, name + ' สรุปเดือน: จำนวนตราและจำนวนข้อทั้งเดือน');
+    if (vp.width >= 700) {
+      const [h, s] = await Promise.all([p.locator('#app h1').boundingBox(), p.locator('.pgs').boundingBox()]);
+      assert(s.y < h.y + h.height && s.y + s.height > h.y, name + ' ชื่อหน้ากับปุ่มภาพรวม/ผิดบ่อยอยู่บรรทัดเดียวกัน');
+    }
+    await snap(p, 'การ์ดสะสมตรา-' + name);
+    if (vp.width === 1180) {
+      assert(await p.getByTestId('stamp-next').isDisabled(), 'เดือนปัจจุบันไปเดือนถัดไปไม่ได้');
+      await p.getByTestId('stamp-prev').click();
+      assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'พฤศจิกายน 2569');
+      const nov = await p.getByTestId('stamp-day').evaluateAll(els => [els.length, getComputedStyle(els[0]).gridColumnStart, els.filter(e => e.hasAttribute('data-ok')).map(e => +e.dataset.d), els.filter(e => e.hasAttribute('data-fut') || e.getAttribute('aria-current')).length]);
+      assert.deepStrictEqual(nov, [30, '1', [20, 21], 0], 'พฤศจิกายน 30 ช่อง เริ่มวันอาทิตย์ · ตรา 20 21 · ไม่มีวันนี้/วันอนาคต');
+      assert.match(await p.getByTestId('stamp-sum').innerText(), /ได้ตรา\s*2\s*\/\s*30[\s\S]*42\s*ข้อ/);
+      for (let i = 0; i < 10; i++) await p.getByTestId('stamp-prev').click();
+      assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'มกราคม 2569', 'ย้อนได้ 11 เดือน (รวมเดือนนี้ = 12 เดือน)');
+      assert(await p.getByTestId('stamp-prev').isDisabled(), 'ย้อนเกิน 12 เดือนไม่ได้');
+      assert.deepStrictEqual(await p.getByTestId('stamp-day').evaluateAll(els => [els.length, els.filter(e => e.hasAttribute('data-ok')).map(e => +e.dataset.d)]), [31, [5]]);
+      await p.getByTestId('stamp-next').click();
+      assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'กุมภาพันธ์ 2569');
+      assert.strictEqual(await p.getByTestId('stamp-day').count(), 28);
+      assert(await p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight), 'เดือน 28 วันก็พอดีจอ');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
 });
 
 test('เป้าหมายต่อวัน: ตั้งเป้าต่ำกว่า 5 ข้อ ภารกิจทบทวนยังต้องถูก 5 ข้อ (เจ้าของอนุมัติ 2026-12-08 E3) · วงเป้าใช้ค่าที่ตั้ง', async (b, base) => {
@@ -236,7 +285,7 @@ test('แถบล่าง 5 หมวด: หน้าแรก เรีย�
   // ความคืบหน้า: ภาพรวม ↔ ผิดบ่อย แถบล่างเน้นความคืบหน้าทั้งสองหน้า · ไม่มีส่วนบัญชี/สำรองข้อมูลแล้ว
   await p.locator('#nav button:has-text("ความคืบหน้า")').click();
   let t = await p.locator('#app').innerText();
-  assert(t.includes('14 วันล่าสุด') && t.includes('เป้าหมายต่อวัน') && !t.includes('สำรองข้อมูล') && !t.includes('เกี่ยวกับและเครดิต'), t.slice(0, 300));
+  assert(t.includes('การ์ดสะสมตรา') && t.includes('ข้อต่อวัน') && !t.includes('สำรองข้อมูล') && !t.includes('เกี่ยวกับและเครดิต'), t.slice(0, 300));
   await p.locator('.pgs button:text-is("ผิดบ่อย")').click();
   assert.deepStrictEqual(await p.evaluate(() => [tab, document.querySelector('#nav .on').textContent, document.querySelector('.pgs .on').textContent]), ['mis', 'ความคืบหน้า', 'ผิดบ่อย']);
   assert((await p.locator('#app').innerText()).includes('ผิดตั้งแต่ 2 ครั้ง'));
