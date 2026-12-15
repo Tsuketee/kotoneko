@@ -54,6 +54,9 @@ test('ความคืบหน้า: การ์ดสะสมตราร
       assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'กุมภาพันธ์ 2569');
       assert.strictEqual(await p.getByTestId('stamp-day').count(), 28);
       assert(await p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight), 'เดือน 28 วันก็พอดีจอ');
+      await p.evaluate(() => { M.pet.rv = '2026-12-10'; M.days = { '2026-12-12': 3 }; stcGo(-99); });
+      const miss = await p.getByTestId('stamp-day').evaluateAll(els => els.filter(e => e.hasAttribute('data-miss')).map(e => +e.dataset.d));
+      assert.deepStrictEqual(miss, [10, 11, 13, 14], 'ลายขีด "วันที่ขาด" เฉพาะวันที่ผ่านมาแล้วตั้งแต่วันเริ่มใช้แอป · วันก่อนเริ่มและวันนี้ (ยังทำได้) ไม่ขีด');
     }
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
@@ -285,7 +288,7 @@ test('แถบล่าง 5 หมวด: หน้าแรก เรีย�
   // ความคืบหน้า: ภาพรวม ↔ ผิดบ่อย แถบล่างเน้นความคืบหน้าทั้งสองหน้า · ไม่มีส่วนบัญชี/สำรองข้อมูลแล้ว
   await p.locator('#nav button:has-text("ความคืบหน้า")').click();
   let t = await p.locator('#app').innerText();
-  assert(t.includes('การ์ดสะสมตรา') && t.includes('ข้อต่อวัน') && !t.includes('สำรองข้อมูล') && !t.includes('เกี่ยวกับและเครดิต'), t.slice(0, 300));
+  assert(t.includes('ได้ตรา') && t.includes('ข้อต่อวัน') && !t.includes('สำรองข้อมูล') && !t.includes('เกี่ยวกับและเครดิต'), t.slice(0, 300));
   await p.locator('.pgs button:text-is("ผิดบ่อย")').click();
   assert.deepStrictEqual(await p.evaluate(() => [tab, document.querySelector('#nav .on').textContent, document.querySelector('.pgs .on').textContent]), ['mis', 'ความคืบหน้า', 'ผิดบ่อย']);
   assert((await p.locator('#app').innerText()).includes('ผิดตั้งแต่ 2 ครั้ง'));

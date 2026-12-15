@@ -72,11 +72,35 @@ h2{font-size:16px;margin:20px 0 10px}
 .kp div{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 6px;text-align:center}
 .kp b{display:block;font-size:22px}
 .kp span{font-size:12px;color:var(--mut)}
-.chart{display:flex;gap:4px;height:130px;align-items:stretch}
-.col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
-.bw{flex:1;width:100%;display:flex;align-items:flex-end}
-.bb{width:100%;background:var(--ac);border-radius:4px 4px 0 0}
-.col span{font-size:10px;color:var(--mut);margin-top:3px}
+/* ความคืบหน้า (js/stats.js): พอดีจอ · การ์ดสะสมตรารายเดือน กระดาษสีอ่อนทุกโหมด · ช่องวันเป็นสี่เหลี่ยมจัตุรัสขนาดตามที่ว่าง (container query) */
+body[data-tab="stats"] main{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 12px);overflow:hidden}
+@media(orientation:landscape) and (min-width:900px){body[data-tab="stats"] main{max-width:1120px}}
+@media(orientation:portrait) and (min-width:700px){body[data-tab="stats"] main{max-width:760px}}
+.stc-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.stc-hd h1{margin:0;flex:1;white-space:nowrap}.stc-hd .seg.pgs{margin:0;flex:0 0 260px}
+@media(max-width:600px){.stc-hd{gap:8px}.stc-hd .seg.pgs{flex:1 1 100%}}
+.stc-g{flex:1;min-height:0;display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.stc-l{display:flex;flex-direction:column;gap:12px;min-height:0}.stc-l .kp{margin:0}.stc-l .glr{margin:0;padding:8px 10px 8px 16px}
+.stc-card{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;border-radius:14px;padding:12px 16px 8px;background:repeating-linear-gradient(0deg,transparent 0 27px,rgba(160,120,70,.10) 27px 28px),#fbf3e2;border:2px solid #d9b98a;box-shadow:0 3px 0 #d9b98a;color:#5a3a1e}
+.stc-card::before{content:"";position:absolute;left:50%;top:-9px;width:46px;height:16px;transform:translateX(-50%) rotate(-2deg);background:rgba(230,200,140,.75);border-radius:2px}
+.stc-ct{display:flex;align-items:center;gap:6px;margin-bottom:6px}.stc-ct h2{margin:0;font-size:18px;color:#5a3a1e;min-width:7.5em;text-align:center}
+.stc-nv{min-width:40px;min-height:40px;padding:0;border-radius:50%;border:2px solid #d9b98a;background:#fffaf0;color:#5a3a1e;font-size:22px;line-height:1}.stc-nv:disabled{opacity:.35}
+.stc-sum{flex:1;text-align:right;font-size:13px}
+.stc-sw{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.stc-st{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(100cqw,calc(7 * (100cqh - 48px) / 6 + 6px))}
+.stc-wd{text-align:center;font-size:12px;color:#9a7a55;line-height:18px}
+.stc-d{position:relative;aspect-ratio:1;border:2px dashed #d9b98a;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.45);color:#c8372d}
+.stc-d i{position:absolute;left:5px;top:2px;font-style:normal;font-size:11px;color:#9a7a55}
+.stc-d u{text-decoration:none;font-size:15px;font-weight:700;color:#9a7a55}
+.stc-d[aria-current]{border-style:solid;border-color:var(--ac);background:#fff}
+.stc-d[data-fut]{opacity:.5}
+.stc-d.ok svg{width:72%;height:72%;transform:rotate(var(--r));opacity:.9}
+.stc-d[data-miss]{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(160,120,70,.08) 6px 8px)}
+.stc-ft{margin-top:4px;font-size:12px;text-align:center;color:#9a7a55}
+.stc-cat{min-height:0;margin:0;padding:12px 16px;display:flex;flex-direction:column;text-align:left}.stc-cat h2{margin:0 0 2px;font-size:17px}
+.stc-row{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:10px;border-top:1px solid var(--bd)}.stc-row:first-of-type{border-top:0}
+.stc-row b{font-size:15px}.stc-row span{font-size:13px;color:var(--mut)}.stc-row .bar{grid-column:1/3;margin:6px 0 0}
+@media(orientation:portrait){.stc-g{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.stc-row{flex:none;padding:7px 0}}
+@media(max-width:600px){.stc-g{gap:10px;margin-top:10px}.stc-row{padding:4px 0}.stc-l{gap:8px}.stc-card{padding:8px 8px 6px}.stc-st{gap:3px;width:min(100cqw,calc(7 * (100cqh - 40px) / 6 + 3px))}.stc-d{border-radius:7px}.stc-d i{font-size:9px;left:3px;top:0}.stc-d u{font-size:12px}.stc-ct h2{font-size:15px;min-width:6.5em}.stc-nv{min-width:34px;min-height:34px;font-size:18px}.stc-sum{font-size:11.5px}.stc-ft{display:none}.stc-l .kp{gap:6px}.stc-l .kp div{padding:6px 2px}.stc-l .kp b{font-size:17px}.stc-l .kp span{font-size:10.5px}.stc-l .glr{padding:4px 6px 4px 12px}.stc-l .glr b{font-size:17px}.stc-l .glr button{min-height:32px;font-size:13px}.stc-cat{padding:6px 12px}.stc-row b{font-size:12.5px}.stc-row span{font-size:11.5px}.stc-row .bar{margin-top:3px}.stc-cat h2{font-size:14px}}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ok);color:var(--onac);padding:10px 18px;border-radius:20px;font-size:15px;z-index:10;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:fd .3s ease both}
 @keyframes fd{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1}}

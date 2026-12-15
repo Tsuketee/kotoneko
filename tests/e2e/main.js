@@ -221,7 +221,7 @@ test('ไวยากรณ์: เปิดรายการ อ่านบ�
   // ไม่ล้นจอ iPad และส่งออกมี kg1
   assert(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0);
   await p.evaluate(() => goTab('stats'));
-  assert(await p.locator('.mi:has-text("ไวยากรณ์")').count() === 1);
+  assert(await p.locator('[data-testid=stats-cat]:has-text("ไวยากรณ์")').count() === 1);
   await p.evaluate(() => goMe('backup'));
   const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('button:text-is("ส่งออก")').click()]);
   const f = path.join(require('os').tmpdir(), 'kanji-e2e-g-' + Date.now() + '.json'); await dl.saveAs(f);
