@@ -226,6 +226,10 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
     assert(await lp.isVisible() && await lp.getByTestId('quest-log-month').innerText() === monthOf(11), name + ' สลับแท็บสัปดาห์นี้ หน้าซ้ายยังอยู่เดือนที่ย้อนดู');
     await dlg.getByTestId('quest-close').click();
     assert.strictEqual(await p.getByTestId('quest-dlg').count(), 0, name + ' ริบบิ้นปิดสมุดได้');
+    await p.evaluate(() => { document.querySelector('[data-testid=quest-open]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 240 }) });
+    await snap(p, `${vp.width}x${vp.height}-cover`, { animations: true });
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play()));
+    await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor();
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   }
