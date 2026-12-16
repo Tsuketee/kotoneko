@@ -173,7 +173,7 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
 });
 
 // เจ้าของเลือก 2026-12-16 (หน้าเทียบ https://claude.ai/artifact/XiRXBWv3ELcZX84uMvA7et รอบสอง r2 "ใช้ได้ แต่ขอทำให้เร็วกว่านี้หน่อย")
-test('สมุดเควสกาง 2 หน้า: ปกหนังพลิกเปิดภายใน 0.8 วิ แล้วกางสองหน้า ซ้าย = บันทึกการเรียน (วงเป้า ปฏิทินตราของเดือน ย้อนได้ 12 เดือน ถุงของขวัญ 8 สัปดาห์) ขวา = ภารกิจ · โทรศัพท์หน้าเดียวสลับด้วยที่คั่น · ลดการเคลื่อนไหว = เปิดทันที', async (b, base) => {
+test('สมุดเควสกาง 2 หน้า: ปกหนังตราอุ้งมือแมวพลิกเปิดภายใน 0.8 วิ แล้วกางสองหน้า ซ้าย = บันทึกการเรียน (วงเป้า ปฏิทินตราของเดือน ย้อนได้ 12 เดือน ถุงของขวัญ 8 สัปดาห์) ขวา = ภารกิจ · โทรศัพท์หน้าเดียวสลับด้วยที่คั่น · ลดการเคลื่อนไหว = เปิดทันที', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   const monthOf = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return TH[d.getMonth()] + ' ' + (d.getFullYear() + 543) };
@@ -193,11 +193,16 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังพล
       const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 230 });
       const lb = d.querySelector('.qbk-lid').getBoundingClientRect(), pb = d.querySelector('.qbk-pg').getBoundingClientRect();
       out.closed = { lid: lb.x + lb.width / 2 - innerWidth / 2, w: lb.width / pb.width };
+      const lid = d.querySelector('.qbk-lid'), em = lid.querySelector('[data-testid=quest-cover-paw]'), eb = em && em.getBoundingClientRect();
+      out.cover = { paw: !!(em && em.querySelector('svg')), cat: !!lid.querySelector('canvas'), dx: eb ? eb.x + eb.width / 2 - (lb.x + lb.width / 2) : null, round: eb ? Math.abs(eb.width - eb.height) : null, big: eb ? eb.width / lb.width : 0,
+        corners: lid.querySelectorAll('.qbk-cn').length, text: lid.innerText.replace(/\s+/g, ' ').trim() };
       as.forEach(a => a.play());
       const iv = setInterval(() => { if (!d.hasAttribute('data-anim')) { clearInterval(iv); out.ms = performance.now() - t0; out.lidAfter = !!d.querySelector('.qbk-lid'); res(out) } }, 10);
     }));
     assert(r.anim && r.lid, name + ' กดแล้วเห็นปกหนัง (qbk-lid) และสมุดกำลังเล่นอนิเมชัน (data-anim) ' + JSON.stringify(r));
     assert(Math.abs(r.closed.lid) < 12 && Math.abs(r.closed.w - 1) < .05, name + ' ตอนปิด สมุดขนาดหน้าเดียวอยู่กลางจอ ' + JSON.stringify(r.closed));
+    assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .4, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก ' + JSON.stringify(r.cover));
+    assert(r.cover.corners === 4 && r.cover.text === 'สมุดเควส KOTONEKO', name + ' ปกมีมุมทอง 4 มุม ป้ายชื่อสมุดเควส และ KOTONEKO ' + JSON.stringify(r.cover));
     assert(r.ms >= 400 && r.ms <= 900 && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + Math.round(r.ms) + ' ms');
     const dlg = p.getByTestId('quest-dlg'), lp = dlg.getByTestId('quest-log'), pg = dlg.locator('.qbk-pg');
     const [lb, pb, db] = [await lp.boundingBox(), await pg.boundingBox(), await dlg.boundingBox()];
