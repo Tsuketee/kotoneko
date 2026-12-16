@@ -539,3 +539,42 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
     await ctx.close();
   }
 });
+
+// เจ้าของเลือก 2026-12-16 (docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): "เอากลับไปหน้านี้ดีกว่า แล้วเอาพื้นไม้เป็นแถบของเมนูทั้ง 5" (แบบ ก ห้องเดียวกันทั้งแอป)
+test('พื้นหลังทุกหน้า: วอลเปเปอร์ลายจุดเดียวกันทุกแท็บทั้งสองธีม ติดจอ · แถบเมนูล่าง 5 ปุ่มเป็นพื้นไม้ ตัวหนังสือบนพื้นไม้อ่านได้ (contrast ≥ 4.5) · ไม่มีพื้นไม้แยกในร้านค้า · ปัดเปลี่ยนแท็บหน้าเลื่อนบนผนังเดิม', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
+  await p.getByTestId('pet-canvas').waitFor();
+  const read = t => p.evaluate(t => {
+    if (t === 'card') { openDs('k'); mode = 'card'; go() } else if (t === 'quiz') { openDs('k'); mode = 'quiz'; go() } else goTab(t);
+    const rs = getComputedStyle(document.documentElement), tok = n => { const h = rs.getPropertyValue(n).trim(), v = parseInt(h.slice(1, 7), 16); return `rgb(${v >> 16}, ${(v >> 8) & 255}, ${v & 255})` };
+    const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), nav = document.getElementById('nav'), ns = getComputedStyle(nav);
+    const lum = c => { const [r, g, bl] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * bl };
+    const ratio = (a, c) => { const [x, y] = [lum(a), lum(c)].sort((m, n) => n - m); return (x + .05) / (y + .05) };
+    const btns = [...nav.querySelectorAll(':scope > button')].map(x => { const cs = getComputedStyle(x), bg = cs.backgroundColor, own = bg !== 'rgba(0, 0, 0, 0)';
+      return { on: x.classList.contains('on'), txt: x.innerText.trim(), min: Math.min(...(own ? [bg] : [tok('--wood1'), tok('--wood2')]).map(c => ratio(cs.color, c))) } });
+    const sw = document.createElement('div'); sw.className = 'sw-old'; document.body.appendChild(sw); const swBg = getComputedStyle(sw).backgroundColor; sw.remove();
+    document.getElementById('app').classList.add('sw-anim'); const appBg = getComputedStyle(document.getElementById('app')).backgroundColor; document.getElementById('app').classList.remove('sw-anim');
+    return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallPos: bs.position, wallZ: +bs.zIndex, wp1: tok('--wp1'), wp2: tok('--wp2'), floorStrip: as.content !== 'none' && as.position === 'fixed',
+      nav: ns.backgroundImage + ' ' + ns.backgroundColor, wood1: tok('--wood1'), wood2: tok('--wood2'), btns, swBg, appBg };
+  }, t);
+  for (const dk of [false, true]) {
+    if (dk) await p.evaluate(() => thSet('dark'));
+    const seen = {};
+    for (const t of ['home', 'learn', 'card', 'quiz', 'stats', 'shop', 'me']) {
+      const r = await read(t), nm = (dk ? 'มืด ' : 'สว่าง ') + t;
+      assert(r.wallPos === 'fixed' && r.wallZ < 0, nm + ' ผนังติดจออยู่หลังเนื้อหา (iPad ไม่รองรับ background-attachment:fixed) ' + JSON.stringify([r.wallPos, r.wallZ]));
+      assert(r.wall.includes(r.wp2) && r.wall.includes(r.wp1), nm + ' วอลเปเปอร์ลายจุด --wp1/--wp2 ' + r.wall);
+      assert(!r.floorStrip, nm + ' ไม่มีแถบพื้นไม้แยกเหนือเมนู (พื้นไม้คือแถบเมนู)');
+      assert(r.nav.includes(r.wood1) && r.nav.includes(r.wood2), nm + ' แถบเมนูเป็นพื้นไม้ --wood1/--wood2 ' + r.nav);
+      assert.strictEqual(r.btns.length, 5, nm + ' เมนู 5 ปุ่ม');
+      r.btns.forEach(x => assert(x.min >= 4.5, nm + ' ปุ่ม ' + x.txt + (x.on ? ' (เลือกอยู่)' : '') + ' ตัวหนังสืออ่านได้บนพื้นไม้ contrast ' + x.min.toFixed(2)));
+      assert.strictEqual(r.btns.filter(x => x.on).length, 1, nm + ' มีปุ่มที่เลือกอยู่ 1 ปุ่ม');
+      assert(r.swBg === 'rgba(0, 0, 0, 0)' && r.appBg === 'rgba(0, 0, 0, 0)', nm + ' ระหว่างปัดเปลี่ยนแท็บหน้าโปร่งใส เห็นผนังเดิม ' + JSON.stringify([r.swBg, r.appBg]));
+      seen[t] = r.wall;
+      await snap(p, (dk ? 'dark-' : 'light-') + t);
+    }
+    assert.strictEqual(new Set(Object.values(seen)).size, 1, (dk ? 'มืด' : 'สว่าง') + ' ทุกหน้าผนังเดียวกัน ' + JSON.stringify(seen));
+  }
+  assert.deepStrictEqual(p.errors, []);
+  await p.context().close();
+});
