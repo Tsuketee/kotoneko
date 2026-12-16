@@ -266,6 +266,50 @@ test('หน้าจอไม่เด้งตามนิ้ว: หน้า
   }
 });
 
+// เจ้าของเลือกแบบ ก + ข 2026-12-16 (หน้าเทียบ https://claude.ai/artifact/8uionmhmhNj4mGVZ13BSuG): ตราบนตั๋ว + ป้ายบนหมุดแผนที่ + ป้ายไฟสถานีใต้ฉาก · ครอบคลุมคอนบินิลดของสด 22–05 และตลาดเช้าเปิด 5–12 · ไม่เพิ่มกติการาคาใหม่
+test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว + ป้ายไฟ "ร้านสะดวกซื้อ ของสดลด 20–30% ถึง 5:00" + หมุดร้านในแผนที่มีป้าย · 07:30 ตลาดเช้า 朝市 ถึง 12:00 · 15:00 ไม่มี · ที่ยังล็อกไม่ขึ้น · หน้าแรกยังพอดีจอทุกขนาด', async (b, base) => {
+  const at = h => { const d = new Date('2026-12-15T00:00:00'); d.setHours(Math.floor(h), Math.round(h % 1 * 60)); return d.getTime(); };
+  const open = async (vp, h, got = ['station', 'konbini', 'market']) => {
+    const p = await newPage(b, { viewport: vp, clock: at(h) });
+    await p.addInitScript(([s, got]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, place: { at: 'room', got }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, [SEED, got]);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); return p;
+  };
+  const fits = p => p.evaluate(() => { const nav = document.getElementById('nav').getBoundingClientRect().top, c = document.querySelector('.hcta').getBoundingClientRect(), l = document.querySelector('[data-testid=sale-led]'); return document.scrollingElement.scrollHeight <= innerHeight && c.bottom <= nav + 1 && (!l || l.getBoundingClientRect().bottom <= nav + 1); });
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    const p = await open(vp, 22.5), name = vp.width + '×' + vp.height;
+    assert.strictEqual(await p.locator('.scgo [data-testid=sale-stamp]').innerText(), '夜割', name + ' ตราบนตั๋ว');
+    const led = await p.getByTestId('sale-led').innerText();
+    assert(/夜割/.test(led) && /ร้านสะดวกซื้อ/.test(led) && /20–30%/.test(led) && /ถึง 5:00/.test(led), name + ' ป้ายไฟ: ' + led);
+    const [s, t] = await Promise.all([p.locator('.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
+    assert(t.y >= s.y + s.height - 1 && t.y - (s.y + s.height) < 20 && t.x >= s.x - 1 && t.x + t.width <= s.x + s.width + 1, name + ' ป้ายไฟอยู่ใต้ฉากพอดีกว้างฉาก ' + JSON.stringify([s, t]));
+    const [st, tk, tr] = await Promise.all([p.getByTestId('sale-stamp').boundingBox(), p.locator('.scgo').boundingBox(), p.locator('.scgo .tkx-r').boundingBox()]);
+    assert(st.x >= tk.x && st.x + st.width <= tk.x + tk.width && st.y >= tk.y - 1 && st.y + st.height <= tk.y + tk.height + 1, name + ' ตราอยู่ในตั๋ว ' + JSON.stringify([st, tk]));
+    assert(st.y + st.height <= tr.y + 2 || st.x >= tr.x + tr.width - 2, name + ' ตราไม่ทับชื่อที่ "→ ?" ' + JSON.stringify([st, tr]));
+    assert(await fits(p), name + ' หน้าแรกพอดีจอเมื่อมีป้ายไฟ');
+    await snap(p, 'ช่วงลดราคา-' + name);
+    if (vp.width === 1180) {
+      await p.getByTestId('sale-led').click(); await p.locator('.tmp[data-p="konbini"]').waitFor();
+      assert.strictEqual(await p.locator('.tmp[data-p="konbini"] .tmsale').innerText(), 'ลดราคา ถึง 5:00', 'แตะป้ายไฟเปิดแผนที่ · หมุดร้านสะดวกซื้อมีป้าย');
+      assert.strictEqual(await p.locator('.tmsale').count(), 1, 'ที่อื่นไม่มีป้าย');
+      await snap(p, 'ช่วงลดราคา-แผนที่');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  let p = await open({ width: 1180, height: 820 }, 7.5);
+  assert.strictEqual(await p.getByTestId('sale-stamp').innerText(), '朝市');
+  assert.match(await p.getByTestId('sale-led').innerText(), /朝市[\s\S]*ตลาดเช้า[\s\S]*ถึง 12:00/);
+  await p.locator('.scgo').click(); await p.locator('.tmp[data-p="market"]').waitFor();
+  assert.deepStrictEqual(await p.locator('.tmsale').allInnerTexts(), ['เปิดอยู่ ถึง 12:00'], '07:30 ตลาดเช้าเปิด · คอนบินิไม่ลดราคา');
+  assert.strictEqual(await p.locator('.tmp[data-p="market"] .tmsale').count(), 1);
+  assert.deepStrictEqual(p.errors, []); await p.context().close();
+  for (const [h, got, why] of [[15, ['station', 'konbini', 'market'], '15:00 ไม่มีช่วงไหนเป็นอยู่'], [22.5, ['station'], 'คอนบินิยังล็อก'], [7.5, ['station', 'konbini'], 'ตลาดเช้ายังล็อก']]) {
+    p = await open({ width: 1180, height: 820 }, h, got);
+    assert.deepStrictEqual([await p.getByTestId('sale-stamp').count(), await p.getByTestId('sale-led').count()], [0, 0], why + ': ไม่มีตราและป้ายไฟ');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
 test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', async (b, base) => {
   for (const reduce of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];
