@@ -424,6 +424,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .kbregw{display:grid;gap:12px;margin-top:10px;padding:12px;border-radius:14px;background:var(--kbreg)}
 .kbbub{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--card)}.kbclerk{font-family:var(--fd);font-size:20px;color:var(--fg)}
 .kbregg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+/* แคชเชียร์ถาม (kbnAsk · เจ้าของสั่ง 2026-12-16): เคาน์เตอร์ | ใบเสร็จ | คำถามของพนักงานขวาสุด · จอแคบคำถามขึ้นบน */
+.kbregg.kbreg3{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.kbreg3>.kbbub{align-self:start}
+@media (max-width:560px){.kbregg.kbreg3{grid-template-columns:1fr}.kbreg3>.kbbub{order:-1}}
 .kbctr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;min-height:92px;padding:14px 10px;border-radius:12px;background:var(--kbbk);border:3px solid var(--kbbk2)}.kbctr .kbfd{width:40px;height:40px;margin-left:0}
 .kbrc{padding:10px 12px 20px;background:#fffdf7;color:#2a2a2a;font-size:14px;clip-path:polygon(0 0,100% 0,100% 100%,97% calc(100% - 6px),94% 100%,91% calc(100% - 6px),88% 100%,85% calc(100% - 6px),82% 100%,79% calc(100% - 6px),76% 100%,73% calc(100% - 6px),70% 100%,67% calc(100% - 6px),64% 100%,61% calc(100% - 6px),58% 100%,55% calc(100% - 6px),52% 100%,49% calc(100% - 6px),46% 100%,43% calc(100% - 6px),40% 100%,37% calc(100% - 6px),34% 100%,31% calc(100% - 6px),28% 100%,25% calc(100% - 6px),22% 100%,19% calc(100% - 6px),16% 100%,13% calc(100% - 6px),10% 100%,7% calc(100% - 6px),4% 100%,0 calc(100% - 6px))}
 .kbrc-h{padding-bottom:6px;border-bottom:1px dashed #999999;letter-spacing:.1em}
@@ -620,7 +623,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .hscn .scq{right:78px;top:21px} /* ปุ่ม ? คำแนะนำของในฉาก อยู่ซ้ายของสมุดเควส */
 .qbk-n{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d9493a;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .cdl.qbk{max-width:560px;padding:12px;background:#8a4b2a;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.qbk-pg{background:var(--card);border-radius:10px;padding:14px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
+.qbk-pg{position:relative;background:var(--card);border-radius:10px;padding:14px}.qbk-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--bd);background:var(--card);color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}.qbk-x:active{transform:scale(.94)}.qbk-pg>.qbk-h{padding-right:52px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
 .qbk .hmis{padding:0;border:0;background:none}.qbk .btns{margin-top:12px}
 /* หน้าแรกบนโทรศัพท์: แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
 @media(max-width:600px){
