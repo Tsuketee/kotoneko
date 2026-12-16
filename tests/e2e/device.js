@@ -185,6 +185,7 @@ test('สมุดเควส: ตัวเลขความคืบหน้
     for (const t of ['day', 'week']) {
       await dlg.getByTestId('home-tab-' + t).click();
       const rs = await rows();
+      await snap(p, `${vp.width}x${vp.height}-${t}`);
       assert(rs.length >= 4, `${name} ${t}: มีแถวภารกิจ`);
       for (const r of rs) {
         const w = `${name} ${t} ${r.id}`;
