@@ -571,7 +571,7 @@ test('พื้นหลังทุกหน้า: วอลเปเปอร
       assert.strictEqual(r.btns.filter(x => x.on).length, 1, nm + ' มีปุ่มที่เลือกอยู่ 1 ปุ่ม');
       assert(r.swBg === 'rgba(0, 0, 0, 0)' && r.appBg === 'rgba(0, 0, 0, 0)', nm + ' ระหว่างปัดเปลี่ยนแท็บหน้าโปร่งใส เห็นผนังเดิม ' + JSON.stringify([r.swBg, r.appBg]));
       seen[t] = r.wall;
-      await snap(p, (dk ? 'dark-' : 'light-') + t);
+      await p.waitForTimeout(500); await snap(p, (dk ? 'dark-' : 'light-') + t); // การ์ดค่อยๆ ขึ้น รอให้นิ่งก่อนถ่าย
     }
     assert.strictEqual(new Set(Object.values(seen)).size, 1, (dk ? 'มืด' : 'สว่าง') + ' ทุกหน้าผนังเดียวกัน ' + JSON.stringify(seen));
   }

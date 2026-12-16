@@ -372,11 +372,13 @@ button.pfi{font:inherit;color:var(--fg);cursor:pointer}button.pfi:disabled{curso
 @keyframes bgflash{0%{opacity:0;transform:scale(.4)}50%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
 @media (prefers-reduced-motion:reduce){.cdl.shsd,.shpop{animation:none}}
 /* ร้านค้าแบบสมุดเมนู: พื้นหลังห้องแมว วอลเปเปอร์ลายจุด + พื้นไม้ · สมุดกระดาษครีม เส้นด้ายเย็บ แท็บแฟ้ม */
-:root{--wp1:#f7e6cf;--wp2:#efd6b6;--wood1:#c99766;--wood2:#b58252;--paper:#fff9ee;--paper2:#f4e6cf;--stitch:#d6b48c;--book:#8a5a3c;--tab:#e8cfae;--coin:#f3c74b}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wp1:#2a221d;--wp2:#342a23;--wood1:#4a3526;--wood2:#3c2b1f;--paper:#2f2722;--paper2:#3a3029;--stitch:#6d5643;--book:#a06d4a;--tab:#46382e;--coin:#efc45a}}
-:root[data-theme="dark"]{--wp1:#2a221d;--wp2:#342a23;--wood1:#4a3526;--wood2:#3c2b1f;--paper:#2f2722;--paper2:#3a3029;--stitch:#6d5643;--book:#a06d4a;--tab:#46382e;--coin:#efc45a}
-body[data-tab="shop"]{background:radial-gradient(circle at 12px 12px,var(--wp2) 2.5px,transparent 3px) 0 0/24px 24px,linear-gradient(var(--wp1),var(--wp1));background-attachment:fixed}
-body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-index:-1;background:repeating-linear-gradient(90deg,var(--wood1) 0 58px,var(--wood2) 58px 60px),var(--wood1);box-shadow:inset 0 6px 0 var(--wood2)}
+:root{--navfg:#2b1d14;--wp1:#f7e6cf;--wp2:#efd6b6;--wood1:#c99766;--wood2:#b58252;--paper:#fff9ee;--paper2:#f4e6cf;--stitch:#d6b48c;--book:#8a5a3c;--tab:#e8cfae;--coin:#f3c74b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navfg:#f4ece3;--wp1:#2a221d;--wp2:#342a23;--wood1:#4a3526;--wood2:#3c2b1f;--paper:#2f2722;--paper2:#3a3029;--stitch:#6d5643;--book:#a06d4a;--tab:#46382e;--coin:#efc45a}}
+:root[data-theme="dark"]{--navfg:#f4ece3;--wp1:#2a221d;--wp2:#342a23;--wood1:#4a3526;--wood2:#3c2b1f;--paper:#2f2722;--paper2:#3a3029;--stitch:#6d5643;--book:#a06d4a;--tab:#46382e;--coin:#efc45a}
+/* ห้องเดียวกันทั้งแอป (เจ้าของเลือก 2026-12-16 · docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): วอลเปเปอร์ลายจุดติดจอทุกแท็บ · พื้นไม้คือแถบเมนูล่าง #nav · test e2e.js "พื้นหลังทุกหน้า" */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12px 12px,var(--wp2) 2.5px,transparent 3px) 0 0/24px 24px,var(--wp1)}
+#nav{background:repeating-linear-gradient(90deg,var(--wood1) 0 58px,var(--wood2) 58px 60px),var(--wood1);border-top:0;box-shadow:inset 0 5px 0 var(--wood2),0 -2px 6px rgba(60,35,15,.12)}
+#nav button{color:var(--navfg);border-radius:12px;margin:2px 3px 0}#nav button.on{background:var(--card);color:var(--ac);box-shadow:0 2px 0 var(--wood2)}
 .shtop{display:flex;align-items:center;gap:8px}.shtop h1{margin:0;flex:1}
 .shchip{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:4px 12px 4px 8px;border-radius:999px;background:var(--paper);border:2px solid var(--book);color:var(--fg);font:inherit}.shchip b{font-family:var(--fd);font-variant-numeric:tabular-nums}
 .shlogb{padding:4px 9px;cursor:pointer}.shsub{margin:6px 0 10px}
@@ -670,8 +672,8 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tko-pct{display:flex;justify-content:space-between;align-items:baseline;padding:6px 2px 0;font-weight:700}.tko-pct .st{font-weight:400;color:#806f61}
 .tko-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
 /* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
-.sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
-#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:var(--vh)}
+.sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+#app.sw-anim{position:relative;z-index:4;min-height:var(--vh)}
 /* ร้านออนไลน์พอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): จอคอมยืดเต็มความสูงที่เหลือ · รายการแบ่งหน้า ‹ หน้า n/N › (nsFit) · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
 body[data-tab="shop"] main{height:var(--vh);display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
 body[data-tab="shop"] .nspc{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
