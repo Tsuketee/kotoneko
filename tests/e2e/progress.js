@@ -99,9 +99,9 @@ test('เป้าหมายต่อวัน: ตั้งเป้าต่
     await quest(p);
     assert.match(await p.getByTestId('home-today').innerText(), new RegExp('0\\s*/\\s*' + g + '$'), 'วงเป้า ' + g);
     await quest(p);
-    assert.match(await p.getByTestId('mission-rev').innerText(), new RegExp('0 / ' + rev + '\\b'), 'ทบทวน เป้า ' + g);
+    assert.match(await p.getByTestId('mission-rev').innerText(), new RegExp('0/' + rev + '\\b'), 'ทบทวน เป้า ' + g);
     await quest(p);
-    assert.match(await p.getByTestId('mission-neu').innerText(), new RegExp('0 / ' + neu + '\\b'), 'คำใหม่ เป้า ' + g);
+    assert.match(await p.getByTestId('mission-neu').innerText(), new RegExp('0/' + neu + '\\b'), 'คำใหม่ เป้า ' + g);
   }
   assert.deepStrictEqual(p.errors, []);
 });
@@ -123,9 +123,9 @@ test('เป้าหมายต่อวัน: พิมพ์เองได
   await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*7/);
   await quest(p);
-  assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 7/);
+  assert.match(await p.getByTestId('mission-rev').innerText(), /0\/7/);
   await quest(p);
-  assert.match(await p.getByTestId('mission-neu').innerText(), /0 \/ 4/);
+  assert.match(await p.getByTestId('mission-neu').innerText(), /0\/4/);
   await p.reload();
   await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*7/, 'เปิดใหม่แล้วต้องยังเป็น 7');

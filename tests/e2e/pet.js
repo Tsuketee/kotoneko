@@ -90,7 +90,7 @@ test('ภารกิจรายวัน: เซียมซีวันนี
   assert.strictEqual(await p.locator('.hmis .pzm').count(), 6, 'ปลดล็อกแล้ว: ประจำ 4 + พิเศษ 2');
   assert.match(await p.getByTestId('home-tab-day').innerText(), /0\/6/);
   assert.match(await p.locator('.hmis').innerText(), /ครบ 6 อย่างได้อีก \+10/);
-  assert.strictEqual(await p.getByTestId('mission-omi').locator('.pmc').innerText(), '0 / 1');
+  assert.strictEqual(await p.getByTestId('mission-omi').locator('.pmc').innerText(), '0/1');
   const r = await p.evaluate(() => { M.pet.energy = 0; M.pet.bond = 0; M.kbl = []; M.omi = null; saveM(); shrLuckDraw(); document.querySelectorAll('.cov').forEach(e => e.remove()); const k0 = kbBal(); const d0 = !!M.pet.d.done.omi; shrLuckDraw(); document.querySelectorAll('.cov').forEach(e => e.remove()); return { d0, n: M.pet.d.omi, k0, kbl: M.kbl.length }; });
   assert.deepStrictEqual([r.d0, r.n], [true, 1], 'เสี่ยงเซียมซีแล้วภารกิจครบ · เสี่ยงซ้ำวันเดียวกันไม่นับเพิ่ม');
   await quest(p);
@@ -147,17 +147,17 @@ test('ภารกิจรายสัปดาห์: แท็บ วัน�
   assert.match(await p.locator('.hmis').innerText(), /รีเซ็ตทุกวันจันทร์ · เหลือ 5 วัน/);
   // ถึงเป้ารายวัน: นับเฉพาะวันในสัปดาห์นี้ (จันทร์ 7 ธ.ค. เป็นต้นไป) · วันอาทิตย์ก่อนหน้าไม่นับ
   await p.evaluate(() => { for (const d of ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']) M.days[d] = M.goal; saveM(); });
-  await week(); assert.strictEqual(await prog('goal5'), '3 / 5');
+  await week(); assert.strictEqual(await prog('goal5'), '3/5');
   // แม่นใหม่: นับจากตอนเริ่มสัปดาห์ (ผู้ใช้เดิมที่จำได้แม่นอยู่แล้วไม่ได้นับ)
   await p.evaluate(() => { const o = {}; for (let i = 0; i < 20; i++) o['k' + i] = { b: 4, d: 1 }; localStorage.setItem('kn5', JSON.stringify(o)); });
-  await week(); assert.strictEqual(await prog('mast20'), '20 / 20');
+  await week(); assert.strictEqual(await prog('mast20'), '20/20');
   await p.evaluate(() => { for (let i = 0; i < 5; i++) pdd(i); });
-  await week(); assert.strictEqual(await prog('dlg5'), '5 / 5');
+  await week(); assert.strictEqual(await prog('dlg5'), '5/5');
   // พิเศษ: นับตอนทำครบ (3 วัน วันละ 2 อย่าง)
   for (let i = 0; i < 3; i++) { if (i) await p.clock.fastForward(DAY); await p.evaluate(() => { pens(); M.pet.d.sp.forEach(id => ptrack(id, 99)); }); }
-  await week(); assert.strictEqual(await prog('sp6'), '6 / 6');
+  await week(); assert.strictEqual(await prog('sp6'), '6/6');
   await p.evaluate(() => { M.days['2026-12-10'] = M.goal; M.days['2026-12-11'] = M.goal; saveM(); });
-  await week(); assert.strictEqual(await prog('goal5'), '5 / 5');
+  await week(); assert.strictEqual(await prog('goal5'), '5/5');
   assert.strictEqual(await p.evaluate(() => punclaimed()), 4 + 2, 'ป้ายบนแท็บนับภารกิจรายสัปดาห์ที่รอรับ (4) รวมกับพิเศษวันนี้ (2)');
   await snap(p, 'week');
   const e0 = await p.evaluate(() => M.pet.energy);
@@ -173,7 +173,7 @@ test('ภารกิจรายสัปดาห์: แท็บ วัน�
   // จันทร์ถัดไป: เริ่มใหม่ ตราที่ได้ยังอยู่
   await p.clock.fastForward(3 * DAY);
   await week();
-  assert.strictEqual(await prog('dlg5'), '0 / 5'); assert.strictEqual(await prog('mast20'), '0 / 20');
+  assert.strictEqual(await prog('dlg5'), '0/5'); assert.strictEqual(await prog('mast20'), '0/20');
   await quest(p);
   assert.strictEqual(await p.getByTestId('week-claim-dlg5').count(), 0);
   await quest(p);
