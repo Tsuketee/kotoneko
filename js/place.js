@@ -114,3 +114,19 @@ function placeAsk() {
     season: () => PixelCat.season(), tod: plTod, date: () => new Date(), sale: salePin,
     go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }
+
+// ฉากหลังทุกหน้า (เจ้าของเลือก 2026-12-16 · docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): ผนังลายจุดและแถบพื้นไม้ของห้องแมว ทุกแท็บทุกสถานที่ สีจากฉากห้อง (เปลี่ยนตามธีม) · ลายอยู่ใน css/style.css body::before ::after
+// แมวอยู่กลางแจ้ง (ไม่มีหลังคา) มีของตามฤดูร่วงช้าๆ 6 ชิ้น วันเดียวกับที่ฉากมีของตก สีเดียวกับในฉาก · ในร่มไม่ร่วง · ลดการเคลื่อนไหว = ไม่ร่วง · test e2e.js "พื้นหลังทุกหน้า"
+const PG_OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
+const PG_SHP = { spring: 'M2 0h2v1h1v2h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v-1z', autumn: 'M3 0h1v2h1v-1h2v2h-1v1h1v1h-2v2h-1v-2h-2v-1h1v-1h-1v-2h2v1h1z', winter: 'M3 0h1v2h1v-1h1v1h-1v1h2v1h-2v1h1v1h-1v-1h-1v2h-1v-2h-1v1h-1v-1h1v-1h-2v-1h2v-1h-1v-1h1v1h1z' };
+const PG_RM = matchMedia('(prefers-reduced-motion: reduce)');
+function pgBg() {
+  const b = document.body, sk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark' ? 'dark' : 'light', k = PixelCat.pal('room', sk);
+  ['wall', 'wall2', 'floor', 'floor2'].forEach(n => b.style.setProperty('--pg-' + n, k[n]));
+  const se = PixelCat.season(), C = PG_OUT.includes(plState().at) && !PG_RM.matches && PG_SHP[se] && PixelCat.falling() && PixelCat.fallC(se, sk), key = C ? se + C.join() : '';
+  let f = document.getElementById('pgfall'); if ((f ? f.dataset.k : '') === key) return; if (f) f.remove(); if (!C) return;
+  f = document.createElement('div'); f.id = 'pgfall'; f.className = 'pgf'; f.dataset.testid = 'page-fall'; f.dataset.k = key; f.setAttribute('aria-hidden', 'true');
+  f.innerHTML = Array.from({ length: 6 }, (_, i) => `<i style="left:${(i * 37 + 7) % 100}%;--s:${14 + i % 3 * 4}px;animation-duration:${16 + i * 7 % 10}s;animation-delay:${-i * 3.1}s"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="${C[1] || C[0]}" transform="translate(1 1)" d="${PG_SHP[se]}"/><path fill="${C[0]}" d="${PG_SHP[se]}"/></svg></i>`).join('');
+  b.appendChild(f);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (document.getElementById('nav').childElementCount) pgBg() });
