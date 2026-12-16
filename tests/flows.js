@@ -300,7 +300,7 @@ test('07-reward', 'รางวัล: ตอบควิซถูกครบ�
   const p = await open(b);
   await onboard(p, '5 ข้อ');
   await quest(p);
-  assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 5/);
+  assert.match(await p.getByTestId('mission-rev').innerText(), /0\/5/);
   assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '0');
   assert.match(await p.getByTestId('pet-bond').innerText(), /0 \/ 120/);
   await openKanji(p);
@@ -315,7 +315,7 @@ test('07-reward', 'รางวัล: ตอบควิซถูกครบ�
   assert.strictEqual(await p.getByTestId('nav-home').getAttribute('aria-label'), 'หน้าแรก มีรางวัลรอรับ 2');
   await nav(p, 'home');
   await quest(p);
-  assert.match(await p.getByTestId('mission-rev').innerText(), /5 \/ 5/);
+  assert.match(await p.getByTestId('mission-rev').innerText(), /5\/5/);
   await rec.shot(p, 'before-claim');
   await quest(p);
   await p.getByTestId('mission-claim-rev').click();
@@ -337,7 +337,7 @@ test('08-goal', 'เป้าหมายต่อวัน: คำตอบต�
   await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*10/);
   await quest(p);
-  assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 10/);
+  assert.match(await p.getByTestId('mission-rev').innerText(), /0\/10/);
   await quest(p);
   await p.getByTestId('home-goal').click();
   await p.getByTestId('goal-input').fill('500');
@@ -351,7 +351,7 @@ test('08-goal', 'เป้าหมายต่อวัน: คำตอบต�
   await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*12/);
   await quest(p);
-  assert.match(await p.getByTestId('mission-rev').innerText(), /0 \/ 12/);
+  assert.match(await p.getByTestId('mission-rev').innerText(), /0\/12/);
   await p.reload();
   await quest(p);
   assert.match(await p.getByTestId('home-today').innerText(), /0\s*\/\s*12/, 'เปิดใหม่แล้วเป้าต้องยังเป็น 12');
