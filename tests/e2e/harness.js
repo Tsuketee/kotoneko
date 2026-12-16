@@ -152,7 +152,7 @@ async function travel(p, name) { await p.locator('.tmi .go').click(); await p.wa
   await p.locator('.tmd h2').click(); await p.waitForSelector('.cov', { state: 'detached', timeout: 5000 }) }
 async function home(p) { await p.evaluate(() => { tab = 'home'; render() }); return p.locator('#app').innerText() }
 // เปิดสมุดเควสบนหน้าแรก (ภารกิจ วงเป้าหมาย สตรีค อยู่ในสมุด · เจ้าของเลือกแบบ ก 2026-12-14) · เปิดอยู่แล้วไม่ต้องกดซ้ำ
-async function quest(p) { if (await p.getByTestId('quest-dlg').count()) return p.getByTestId('quest-dlg'); await p.evaluate(() => { if (tab !== 'home') goTab('home'); }); await p.getByTestId('quest-open').click(); await p.getByTestId('quest-dlg').waitFor(); return p.getByTestId('quest-dlg'); }
+async function quest(p) { if (await p.getByTestId('quest-dlg').count()) return p.getByTestId('quest-dlg'); await p.evaluate(() => { if (tab !== 'home') goTab('home'); }); await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor(); return p.getByTestId('quest-dlg'); }
 async function learnHub(p) { await p.evaluate(() => goTab('learn')); return p.locator('#app').innerText() } // การ์ดระดับอยู่ในหน้ารวมของแท็บเรียน (v73)
 
 const setRec = r => { rec = r; };

@@ -168,6 +168,86 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
   }
 });
 
+// เจ้าของเลือก 2026-12-16 (หน้าเทียบ https://claude.ai/artifact/XiRXBWv3ELcZX84uMvA7et รอบสอง r2 "ใช้ได้ แต่ขอทำให้เร็วกว่านี้หน่อย")
+test('สมุดเควสกาง 2 หน้า: ปกหนังพลิกเปิดภายใน 0.8 วิ แล้วกางสองหน้า ซ้าย = บันทึกการเรียน (วงเป้า ปฏิทินตราของเดือน ย้อนได้ 12 เดือน ถุงของขวัญ 8 สัปดาห์) ขวา = ภารกิจ · โทรศัพท์หน้าเดียวสลับด้วยที่คั่น · ลดการเคลื่อนไหว = เปิดทันที', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const monthOf = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return TH[d.getMonth()] + ' ' + (d.getFullYear() + 543) };
+  const prep = async p => {
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    return p.evaluate(() => { pens(); const n = new Date(); for (let i = 1; i <= 50; i++) { const d = new Date(n); d.setDate(d.getDate() - i); if (i % 3) M.days[dstr(d)] = i % 2 ? M.goal + 3 : 4 } M.days[dstr(n)] = 7; saveM(); goTab('home');
+      const y = n.getFullYear(), m = n.getMonth(); let ok = 0; for (let d = 1; d <= 31; d++) { const k = dstr(new Date(y, m, d)); if (new Date(y, m, d).getMonth() === m && (M.days[k] || 0) >= M.goal) ok++ } return ok });
+  };
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
+    const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height, ok = await prep(p);
+    // อนิเมชัน: หยุดทุกอนิเมชันที่ 0.23 วิ (สมุดปิดค้างกลางจอ) วัดแล้วเล่นต่อ · จบเมื่อ data-anim หายจากสมุด
+    const r = await p.evaluate(() => new Promise(res => {
+      const t0 = performance.now(); document.querySelector('[data-testid=quest-open]').click();
+      const d = document.querySelector('[data-testid=quest-dlg]'), out = { anim: d && d.hasAttribute('data-anim'), lid: !!(d && d.querySelector('.qbk-lid')) };
+      if (!out.anim) return res(out);
+      const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 230 });
+      const lb = d.querySelector('.qbk-lid').getBoundingClientRect(), pb = d.querySelector('.qbk-pg').getBoundingClientRect();
+      out.closed = { lid: lb.x + lb.width / 2 - innerWidth / 2, w: lb.width / pb.width };
+      as.forEach(a => a.play());
+      const iv = setInterval(() => { if (!d.hasAttribute('data-anim')) { clearInterval(iv); out.ms = performance.now() - t0; out.lidAfter = !!d.querySelector('.qbk-lid'); res(out) } }, 10);
+    }));
+    assert(r.anim && r.lid, name + ' กดแล้วเห็นปกหนัง (qbk-lid) และสมุดกำลังเล่นอนิเมชัน (data-anim) ' + JSON.stringify(r));
+    assert(Math.abs(r.closed.lid) < 12 && Math.abs(r.closed.w - 1) < .05, name + ' ตอนปิด สมุดขนาดหน้าเดียวอยู่กลางจอ ' + JSON.stringify(r.closed));
+    assert(r.ms >= 400 && r.ms <= 900 && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + Math.round(r.ms) + ' ms');
+    const dlg = p.getByTestId('quest-dlg'), lp = dlg.getByTestId('quest-log'), pg = dlg.locator('.qbk-pg');
+    const [lb, pb, db] = [await lp.boundingBox(), await pg.boundingBox(), await dlg.boundingBox()];
+    assert(await lp.isVisible() && Math.abs(lb.x + lb.width - pb.x) < 2 && Math.abs(lb.y - pb.y) < 2 && Math.abs(lb.width - pb.width) < 4, name + ' กางสองหน้าเท่ากัน ซ้ายบันทึก ขวาภารกิจ ' + JSON.stringify([lb, pb]));
+    assert(Math.abs(db.x + db.width / 2 - vp.width / 2) < 2 && db.y >= 0 && db.y + db.height <= vp.height && db.x >= 0, name + ' สมุดกางกลางจอและอยู่ในจอ ' + JSON.stringify(db));
+    await snap(p, `${vp.width}x${vp.height}-spread`);
+    assert(await lp.getByTestId('home-goal').isVisible() && await dlg.locator('.qbk-pg .hgoal').count() === 0, name + ' วงเป้าย้ายมาหน้าซ้าย หน้าขวาเหลือแต่ภารกิจ');
+    assert.match(await lp.innerText(), /ต่อเนื่อง \d+ วัน · สูงสุด \d+ วัน/);
+    assert.strictEqual(await lp.getByTestId('quest-log-month').innerText(), monthOf(0), name + ' ปฏิทินเริ่มที่เดือนนี้');
+    assert.strictEqual(await lp.locator('[data-testid=quest-log-day][data-ok]').count(), ok, name + ' ตรารอยเท้าแมว = วันที่ถึงเป้าในเดือนนี้');
+    assert.strictEqual(await lp.locator('[data-testid=quest-log-week]').count(), 8, name + ' ถุงของขวัญ 8 สัปดาห์ล่าสุด');
+    assert(await lp.getByTestId('quest-log-next').isDisabled(), name + ' เดือนนี้ไปข้างหน้าไม่ได้');
+    await lp.getByTestId('quest-log-prev').click();
+    assert.strictEqual(await dlg.locator('.qbk-sheet').count(), 1, name + ' กด ‹ แล้วกระดาษเดือนเดิมพลิกออก');
+    await p.waitForFunction(() => !document.querySelector('.qbk-sheet'));
+    assert.strictEqual(await lp.getByTestId('quest-log-month').innerText(), monthOf(1), name + ' ย้อนไปเดือนก่อน');
+    for (let i = 0; i < 12; i++) if (await lp.getByTestId('quest-log-prev').isEnabled()) await lp.getByTestId('quest-log-prev').click();
+    assert.strictEqual(await lp.getByTestId('quest-log-month').innerText(), monthOf(11), name + ' ย้อนได้ 12 เดือน (เดือนนี้ + 11)');
+    await snap(p, `${vp.width}x${vp.height}-back`);
+    await dlg.getByTestId('home-tab-week').click();
+    assert(await lp.isVisible() && await lp.getByTestId('quest-log-month').innerText() === monthOf(11), name + ' สลับแท็บสัปดาห์นี้ หน้าซ้ายยังอยู่เดือนที่ย้อนดู');
+    await dlg.getByTestId('quest-close').click();
+    assert.strictEqual(await p.getByTestId('quest-dlg').count(), 0, name + ' ริบบิ้นปิดสมุดได้');
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  { // โทรศัพท์: หน้าเดียว เปิดที่หน้าภารกิจ · ที่คั่น "บันทึก" สลับไปหน้าบันทึก · ริบบิ้นปิดได้ทั้งสองหน้า
+    const p = await newPage(b, { viewport: { width: 390, height: 844 } }); await prep(p);
+    await p.getByTestId('quest-open').click();
+    const dlg = p.getByTestId('quest-dlg'); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor();
+    assert(!(await dlg.getByTestId('quest-log').isVisible()) && await dlg.locator('.qbk-pg').isVisible(), 'โทรศัพท์เปิดที่หน้าภารกิจ');
+    const tb = dlg.getByTestId('quest-log-tab');
+    assert.strictEqual((await tb.innerText()).trim(), 'บันทึก');
+    await tb.click();
+    assert(await dlg.getByTestId('quest-log').isVisible() && !(await dlg.locator('.qbk-pg').isVisible()) && await dlg.getByTestId('home-goal').isVisible(), 'แตะที่คั่นแล้วเห็นหน้าบันทึก');
+    assert.strictEqual((await tb.innerText()).trim(), 'ภารกิจ');
+    const db = await dlg.boundingBox();
+    assert(db.x >= 0 && db.x + db.width <= 390 && db.y >= 0 && db.y + db.height <= 844, 'หน้าบันทึกอยู่ในจอ ' + JSON.stringify(db));
+    await snap(p, '390x844-log');
+    await dlg.getByTestId('quest-close').click();
+    assert.strictEqual(await p.getByTestId('quest-dlg').count(), 0, 'ปิดสมุดจากหน้าบันทึกได้');
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  { // ตั้งเครื่องให้ลดการเคลื่อนไหว: เปิดทันที ไม่มีปก ไม่มีอนิเมชัน
+    const p = await newPage(b, { reduce: true }); await prep(p);
+    const r = await p.evaluate(() => { document.querySelector('[data-testid=quest-open]').click(); const d = document.querySelector('[data-testid=quest-dlg]'); return { anim: d.hasAttribute('data-anim'), lid: !!d.querySelector('.qbk-lid'), n: document.getAnimations().length, log: !!d.querySelector('[data-testid=quest-log]') } });
+    assert.deepStrictEqual(r, { anim: false, lid: false, n: 0, log: true }, 'ลดการเคลื่อนไหว = กางสองหน้าทันที');
+    await p.evaluate(() => qbLogGo(1));
+    assert.strictEqual(await p.locator('.qbk-sheet').count(), 0, 'ย้อนเดือนไม่พลิกกระดาษ');
+    await p.context().close();
+  }
+});
+
 // เจ้าของสั่ง 2026-12-16: "ย้ายจำนวนที่ต้องทำมาต่อตรงชื่อเควส เช่น 20/20, 0/1 เอามาต่อหลังชื่อเควสเลย"
 test('สมุดเควส: ตัวเลขความคืบหน้าต่อท้ายชื่อเควส (เช่น "ทบทวนให้ถูก 20/20") ทั้งแท็บวันนี้และสัปดาห์นี้ · ป้ายรางวัล/ปุ่มรับยังชิดขวา', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
