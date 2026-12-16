@@ -201,7 +201,7 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
     }));
     assert(r.anim && r.lid, name + ' กดแล้วเห็นปกหนัง (qbk-lid) และสมุดกำลังเล่นอนิเมชัน (data-anim) ' + JSON.stringify(r));
     assert(Math.abs(r.closed.lid) < 12 && Math.abs(r.closed.w - 1) < .05, name + ' ตอนปิด สมุดขนาดหน้าเดียวอยู่กลางจอ ' + JSON.stringify(r.closed));
-    assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .4, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก ' + JSON.stringify(r.cover));
+    assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .38 && r.cover.big < .48, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก กว้างราว 44% ของปก (เจ้าของขอให้เล็กลงจาก 58%) ' + JSON.stringify(r.cover));
     assert(r.cover.corners === 4 && r.cover.text === 'สมุดเควส KOTONEKO', name + ' ปกมีมุมทอง 4 มุม ป้ายชื่อสมุดเควส และ KOTONEKO ' + JSON.stringify(r.cover));
     assert(r.ms >= 400 && r.ms <= 900 && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + Math.round(r.ms) + ' ms');
     const dlg = p.getByTestId('quest-dlg'), lp = dlg.getByTestId('quest-log'), pg = dlg.locator('.qbk-pg');
