@@ -136,7 +136,11 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
     const dlg = p.getByTestId('quest-dlg');
     await dlg.waitFor();
     assert(/\bqbk\b/.test(await dlg.getAttribute('class')) && await dlg.locator('.qbk-pg .hmis').count() === 1, name + ' สมุดมีปก (qbk) และแผงภารกิจในหน้ากระดาษ');
-    assert(await dlg.getByTestId('home-goal').isVisible() && await dlg.getByTestId('home-tab-week').isVisible(), name + ' สมุดมีวงเป้าหมายและแท็บสัปดาห์นี้');
+    await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor();
+    assert(await dlg.getByTestId('home-tab-week').isVisible(), name + ' สมุดมีแท็บสัปดาห์นี้');
+    if (vp.width < 720) await dlg.getByTestId('quest-log-tab').click();
+    assert(await dlg.getByTestId('home-goal').isVisible(), name + ' สมุดมีวงเป้าหมาย (หน้าบันทึกด้านซ้าย · โทรศัพท์แตะที่คั่น "บันทึก")');
+    if (vp.width < 720) await dlg.getByTestId('quest-log-tab').click();
     assert.strictEqual(await dlg.locator('.pzm').count(), 5, name + ' ภารกิจวันนี้ 5 อย่าง');
     const db = await dlg.boundingBox();
     // เจ้าของสั่ง 2026-12-16: ปุ่มปิดเหลือแค่ × ที่มุมขวาบนของสมุด (ไม่มีปุ่ม "ปิด" ใต้สมุด)
