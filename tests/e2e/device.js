@@ -540,41 +540,56 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
   }
 });
 
-// เจ้าของเลือก 2026-12-16 (docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): "เอากลับไปหน้านี้ดีกว่า แล้วเอาพื้นไม้เป็นแถบของเมนูทั้ง 5" (แบบ ก ห้องเดียวกันทั้งแอป)
-test('พื้นหลังทุกหน้า: วอลเปเปอร์ลายจุดเดียวกันทุกแท็บทั้งสองธีม ติดจอ · แถบเมนูล่าง 5 ปุ่มเป็นพื้นไม้ ตัวหนังสือบนพื้นไม้อ่านได้ (contrast ≥ 4.5) · ไม่มีพื้นไม้แยกในร้านค้า · ปัดเปลี่ยนแท็บหน้าเลื่อนบนผนังเดิม', async (b, base) => {
+// เจ้าของเลือก 2026-12-16 (docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): ส่งภาพต้นแบบรอบสองแบบห้อง "ขอเอาเป็นฉากหลังอันนี้ ทุกหน้าทุกสถานที่เลย แล้วฟีเจอร์ฤดูร่วงช้าๆ ในกรณีที่อยู่ข้างนอกที่ไม่มีหลังคาบัง ถ้าอยู่ในห้องก็ไม่ต้องมีอนิเมชันร่วง"
+test('พื้นหลังทุกหน้า: ผนังลายจุดและแถบพื้นไม้ของห้องแมว (สีจากฉากห้องทั้งสองธีม) ทุกแท็บทุกสถานที่ ติดจอ · แถบเมนูสีการ์ดเดิม · อยู่กลางแจ้งมีของตามฤดูร่วงช้าๆ ไม่เกิน 8 ชิ้น ในร่มไม่มี · ร่วงวันเดียวกับฉาก · ลดการเคลื่อนไหว = ไม่ร่วง', async (b, base) => {
+  const IN = ['room', 'cafe', 'classroom', 'konbini', 'station'], OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
   const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
   await p.getByTestId('pet-canvas').waitFor();
-  const read = t => p.evaluate(t => {
-    if (t === 'card') { openDs('k'); mode = 'card'; go() } else if (t === 'quiz') { openDs('k'); mode = 'quiz'; go() } else goTab(t);
-    const rs = getComputedStyle(document.documentElement), tok = n => { const h = rs.getPropertyValue(n).trim(), v = parseInt(h.slice(1, 7), 16); return `rgb(${v >> 16}, ${(v >> 8) & 255}, ${v & 255})` };
-    const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), nav = document.getElementById('nav'), ns = getComputedStyle(nav);
-    const lum = c => { const [r, g, bl] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * bl };
-    const ratio = (a, c) => { const [x, y] = [lum(a), lum(c)].sort((m, n) => n - m); return (x + .05) / (y + .05) };
-    const btns = [...nav.querySelectorAll(':scope > button')].map(x => { const cs = getComputedStyle(x), bg = cs.backgroundColor, own = bg !== 'rgba(0, 0, 0, 0)';
-      return { on: x.classList.contains('on'), txt: x.innerText.trim(), min: Math.min(...(own ? [bg] : [tok('--wood1'), tok('--wood2')]).map(c => ratio(cs.color, c))) } });
+  assert.deepStrictEqual([...IN, ...OUT].sort(), [...await p.evaluate(() => PixelCat.places)].sort(), 'ทุกสถานที่ต้องระบุว่าในร่ม (มีหลังคา) หรือกลางแจ้ง');
+  const look = (id, se, t = 'learn') => p.evaluate(([id, se, t]) => {
+    const T = PixelCat._t; T.setSeason(se); T.setSnow(true);
+    const trip = id === 'tokyo'; M.trip = trip ? { to: 'tokyo', d: dstr(new Date()) } : null; // โตเกียวไปได้แค่เที่ยววันเดียว (js/trip.js)
+    M.place = { at: trip ? 'room' : id, got: PixelCat.places.filter(x => x !== 'room') };
+    if (t === 'card') { openDs('k'); mode = 'card'; go() } else goTab(t);
+    const rgb = h => { const n = parseInt(h.slice(1, 7), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` };
+    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = T.palOf('room', dk ? 'dark' : 'light');
+    const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), f = document.querySelector('[data-testid=page-fall]'), fs = f && getComputedStyle(f), nav = getComputedStyle(document.getElementById('nav'));
     const sw = document.createElement('div'); sw.className = 'sw-old'; document.body.appendChild(sw); const swBg = getComputedStyle(sw).backgroundColor; sw.remove();
-    document.getElementById('app').classList.add('sw-anim'); const appBg = getComputedStyle(document.getElementById('app')).backgroundColor; document.getElementById('app').classList.remove('sw-anim');
-    return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallPos: bs.position, wallZ: +bs.zIndex, wp1: tok('--wp1'), wp2: tok('--wp2'), floorStrip: as.content !== 'none' && as.position === 'fixed',
-      nav: ns.backgroundImage + ' ' + ns.backgroundColor, wood1: tok('--wood1'), wood2: tok('--wood2'), btns, swBg, appBg };
-  }, t);
+    return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallFix: bs.position, wallZ: +bs.zIndex, floor: as.backgroundImage + ' ' + as.backgroundColor, floorFix: as.position,
+      w1: rgb(k.wall), w2: rgb(k.wall2), f1: rgb(k.floor), f2: rgb(k.floor2), nav: nav.backgroundImage + ' ' + nav.backgroundColor, card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim(), swBg,
+      fall: f ? f.querySelectorAll('i').length : 0, fallZ: fs ? +fs.zIndex : null, fallPe: fs ? fs.pointerEvents : null, fallFix: fs ? fs.position : null, fallHtml: f ? f.innerHTML.toLowerCase() : '' };
+  }, [id, se, t]);
   for (const dk of [false, true]) {
     if (dk) await p.evaluate(() => thSet('dark'));
-    const seen = {};
-    for (const t of ['home', 'learn', 'card', 'quiz', 'stats', 'shop', 'me']) {
-      const r = await read(t), nm = (dk ? 'มืด ' : 'สว่าง ') + t;
-      assert(r.wallPos === 'fixed' && r.wallZ < 0, nm + ' ผนังติดจออยู่หลังเนื้อหา (iPad ไม่รองรับ background-attachment:fixed) ' + JSON.stringify([r.wallPos, r.wallZ]));
-      assert(r.wall.includes(r.wp2) && r.wall.includes(r.wp1), nm + ' วอลเปเปอร์ลายจุด --wp1/--wp2 ' + r.wall);
-      assert(!r.floorStrip, nm + ' ไม่มีแถบพื้นไม้แยกเหนือเมนู (พื้นไม้คือแถบเมนู)');
-      assert(r.nav.includes(r.wood1) && r.nav.includes(r.wood2), nm + ' แถบเมนูเป็นพื้นไม้ --wood1/--wood2 ' + r.nav);
-      assert.strictEqual(r.btns.length, 5, nm + ' เมนู 5 ปุ่ม');
-      r.btns.forEach(x => assert(x.min >= 4.5, nm + ' ปุ่ม ' + x.txt + (x.on ? ' (เลือกอยู่)' : '') + ' ตัวหนังสืออ่านได้บนพื้นไม้ contrast ' + x.min.toFixed(2)));
-      assert.strictEqual(r.btns.filter(x => x.on).length, 1, nm + ' มีปุ่มที่เลือกอยู่ 1 ปุ่ม');
-      assert(r.swBg === 'rgba(0, 0, 0, 0)' && r.appBg === 'rgba(0, 0, 0, 0)', nm + ' ระหว่างปัดเปลี่ยนแท็บหน้าโปร่งใส เห็นผนังเดิม ' + JSON.stringify([r.swBg, r.appBg]));
-      seen[t] = r.wall;
-      await p.waitForTimeout(500); await snap(p, (dk ? 'dark-' : 'light-') + t); // การ์ดค่อยๆ ขึ้น รอให้นิ่งก่อนถ่าย
+    const walls = new Set();
+    for (const id of [...IN, ...OUT]) {
+      const r = await look(id, 'spring'), nm = (dk ? 'มืด ' : 'สว่าง ') + id;
+      assert(r.wallFix === 'fixed' && r.wallZ < 0 && r.floorFix === 'fixed', nm + ' ผนังและพื้นติดจออยู่หลังเนื้อหา (iPad ไม่รองรับ background-attachment:fixed) ' + JSON.stringify([r.wallFix, r.wallZ, r.floorFix]));
+      assert(r.wall.includes(r.w1) && r.wall.includes(r.w2), nm + ' ผนังลายจุดสีผนังห้อง ' + r.wall + ' · ' + r.w1 + ' ' + r.w2);
+      assert(r.floor.includes(r.f1) && r.floor.includes(r.f2), nm + ' แถบพื้นไม้สีพื้นห้อง ' + r.floor);
+      assert(!r.nav.includes('gradient'), nm + ' แถบเมนูไม่ใช่ลายไม้ ' + r.nav);
+      assert.strictEqual(r.swBg, 'rgba(0, 0, 0, 0)', nm + ' ระหว่างปัดเปลี่ยนแท็บหน้าโปร่งใส เห็นผนังเดิม');
+      if (OUT.includes(id)) assert(r.fall >= 3 && r.fall <= 8 && r.fallZ < 0 && r.fallPe === 'none' && r.fallFix === 'fixed', nm + ' กลางแจ้งมีของร่วงไม่กี่ชิ้น อยู่หลังเนื้อหา แตะทะลุ ' + JSON.stringify([r.fall, r.fallZ, r.fallPe, r.fallFix]));
+      else assert.strictEqual(r.fall, 0, nm + ' ในร่มไม่มีของร่วง');
+      if (OUT.includes(id)) assert(r.fallHtml.includes(dk ? '#b98399' : '#f7c4d2'), nm + ' กลีบซากุระสีเดียวกับที่ร่วงในฉาก');
+      walls.add(r.wall + r.floor);
+      if (id === 'room' || id === 'garden') { await p.waitForTimeout(400); await snap(p, (dk ? 'dark-' : 'light-') + id, { animations: true }) }
     }
-    assert.strictEqual(new Set(Object.values(seen)).size, 1, (dk ? 'มืด' : 'สว่าง') + ' ทุกหน้าผนังเดียวกัน ' + JSON.stringify(seen));
+    assert.strictEqual(walls.size, 1, (dk ? 'มืด' : 'สว่าง') + ' ทุกสถานที่ฉากหลังเดียวกัน');
   }
+  await p.evaluate(() => thSet('light'));
+  const tabs = new Set();
+  for (const t of ['home', 'learn', 'card', 'stats', 'shop', 'me']) { const r = await look('garden', 'autumn', t); tabs.add(r.wall + r.floor + r.fall); await p.waitForTimeout(400); await snap(p, 'tab-' + t, { animations: true }) }
+  assert.strictEqual(tabs.size, 1, 'ทุกแท็บรวมร้านค้าฉากหลังเดียวกัน ' + [...tabs].join(' | '));
+  const au = await look('garden', 'autumn');
+  assert(au.fall > 0 && au.fallHtml.includes('#e8735a'), 'ใบไม้ร่วงสีเดียวกับฉาก');
+  assert.strictEqual((await look('garden', 'summer')).fall, 0, 'หน้าร้อนไม่มีของร่วง (ฉากก็ไม่มี)');
+  assert((await look('garden', 'winter')).fall > 0, 'วันหิมะตกมีหิมะร่วง');
+  assert.strictEqual(await p.evaluate(() => { PixelCat._t.setSnow(false); render(); return document.querySelectorAll('[data-testid=page-fall] i').length }), 0, 'หน้าหนาววันที่ฉากไม่มีหิมะ หน้าอื่นก็ไม่มี');
   assert.deepStrictEqual(p.errors, []);
   await p.context().close();
+  const q = await newPage(b, { reduce: true }); await q.addInitScript(s => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(s)) }, SEED); await q.goto(base); await q.waitForFunction(() => window.PixelCat);
+  const rm = await q.evaluate(() => { PixelCat._t.setSeason('spring'); M.place = { at: 'garden', got: [] }; goTab('learn'); return { fall: document.querySelectorAll('[data-testid=page-fall] i').length, wall: getComputedStyle(document.body, '::before').position } });
+  assert.deepStrictEqual(rm, { fall: 0, wall: 'fixed' }, 'ลดการเคลื่อนไหว = มีฉากหลัง แต่ไม่มีของร่วง');
+  await q.context().close();
 });
