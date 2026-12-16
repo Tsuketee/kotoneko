@@ -194,14 +194,14 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
       const lb = d.querySelector('.qbk-lid').getBoundingClientRect(), pb = d.querySelector('.qbk-pg').getBoundingClientRect();
       out.closed = { lid: lb.x + lb.width / 2 - innerWidth / 2, w: lb.width / pb.width };
       const lid = d.querySelector('.qbk-lid'), em = lid.querySelector('[data-testid=quest-cover-paw]'), eb = em && em.getBoundingClientRect();
-      out.cover = { paw: !!(em && em.querySelector('svg')), cat: !!lid.querySelector('canvas'), dx: eb ? eb.x + eb.width / 2 - (lb.x + lb.width / 2) : null, round: eb ? Math.abs(eb.width - eb.height) : null, big: eb ? eb.width / lb.width : 0,
+      out.cover = { paw: !!(em && em.querySelector('svg')), cat: !!lid.querySelector('canvas'), dx: eb ? eb.x + eb.width / 2 - (lb.x + lb.width / 2) : null, round: eb ? Math.abs(eb.width - eb.height) : null, big: eb ? eb.width / lb.width : 0, px: eb ? Math.round(eb.width) : 0,
         corners: lid.querySelectorAll('.qbk-cn').length, text: lid.innerText.replace(/\s+/g, ' ').trim() };
       as.forEach(a => a.play());
       const iv = setInterval(() => { if (!d.hasAttribute('data-anim')) { clearInterval(iv); out.ms = performance.now() - t0; out.lidAfter = !!d.querySelector('.qbk-lid'); res(out) } }, 10);
     }));
     assert(r.anim && r.lid, name + ' กดแล้วเห็นปกหนัง (qbk-lid) และสมุดกำลังเล่นอนิเมชัน (data-anim) ' + JSON.stringify(r));
     assert(Math.abs(r.closed.lid) < 12 && Math.abs(r.closed.w - 1) < .05, name + ' ตอนปิด สมุดขนาดหน้าเดียวอยู่กลางจอ ' + JSON.stringify(r.closed));
-    assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .38 && r.cover.big < .48, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก กว้างราว 44% ของปก (เจ้าของขอให้เล็กลงจาก 58%) ' + JSON.stringify(r.cover));
+    assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .3 && r.cover.big < .48 && r.cover.px >= 150 && r.cover.px <= 182, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก กว้างไม่เกิน 44% ของปกและไม่เกิน 180px (เจ้าของขอให้เล็กลงจาก 58% สูงสุด 230px) ' + JSON.stringify(r.cover));
     assert(r.cover.corners === 4 && r.cover.text === 'สมุดเควส KOTONEKO', name + ' ปกมีมุมทอง 4 มุม ป้ายชื่อสมุดเควส และ KOTONEKO ' + JSON.stringify(r.cover));
     assert(r.ms >= 400 && r.ms <= 900 && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + Math.round(r.ms) + ' ms');
     const dlg = p.getByTestId('quest-dlg'), lp = dlg.getByTestId('quest-log'), pg = dlg.locator('.qbk-pg');
