@@ -259,3 +259,17 @@ test('ธีม A และไอคอนเส้น: ตัวแปรสี
   assert.deepStrictEqual(bad, [], 'อิโมจิหลงเหลือ');
   assert.deepStrictEqual(p.errors, []);
 });
+// corrections-log "ต้นแบบหน้าจอที่เลียนของจริง … ไม่ใช่ปุ่มสีเรียบๆ" ครบ 3 ครั้ง 2026-12-16 (B3): ปุ่มปิดของหน้าต่างที่มีธีมต้องเป็นแบบของหน้าต่างนั้น
+test('หน้าต่างที่มีธีม: ปุ่มปิดเป็นแบบของหน้าต่างนั้น (สมุดเควส = ที่คั่นหนังสือพิกเซล) ไม่ใช่ปุ่มพื้นฐาน "ปิด" หรือวงกลมขาว', async (b, base) => {
+  const p = await fresh(b, base);
+  for (const [name, open, tid] of [['สมุดเควส', () => { goTab('home'); qbOpen(); }, 'quest-close']]) {
+    await p.evaluate(open);
+    const x = p.getByTestId(tid);
+    const r = await x.evaluate(e => ({ cls: e.className, text: e.innerText.trim(), label: e.getAttribute('aria-label') || '', pixel: !!e.querySelector('svg[shape-rendering="crispEdges"]'), bg: getComputedStyle(e).backgroundColor }));
+    assert(!/\bsec\b/.test(r.cls) && r.text === '' && /^ปิด/.test(r.label), name + ': ไม่ใช่ปุ่มพื้นฐานที่เขียนว่า "ปิด" ' + JSON.stringify(r));
+    assert(r.pixel && /rgba\(0, 0, 0, 0\)|transparent/.test(r.bg), name + ': ปุ่มปิดเป็นภาพพิกเซลเข้าชุดกับหน้าต่าง ไม่มีพื้นวงกลมทั่วไป ' + JSON.stringify(r));
+    await x.click();
+    assert.strictEqual(await p.getByTestId(tid).count(), 0, name + ': กดแล้วปิด');
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
