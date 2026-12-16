@@ -140,6 +140,12 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
     assert(await dlg.getByTestId('home-goal').isVisible() && await dlg.getByTestId('home-tab-week').isVisible(), name + ' สมุดมีวงเป้าหมายและแท็บสัปดาห์นี้');
     assert.strictEqual(await dlg.locator('.pzm').count(), 5, name + ' ภารกิจวันนี้ 5 อย่าง');
     const db = await dlg.boundingBox();
+    // เจ้าของสั่ง 2026-12-16: ปุ่มปิดเหลือแค่ × ที่มุมขวาบนของสมุด (ไม่มีปุ่ม "ปิด" ใต้สมุด)
+    const xb = await dlg.getByTestId('quest-close').boundingBox(), pg = await dlg.locator('.qbk-pg').boundingBox();
+    assert.strictEqual((await dlg.getByTestId('quest-close').innerText()).trim(), '', name + ' ปุ่มปิดเป็นไอคอน × ไม่มีคำว่าปิด');
+    assert.strictEqual(await dlg.getByTestId('quest-close').getAttribute('aria-label'), 'ปิดสมุดเควส');
+    assert(xb.x + xb.width / 2 > pg.x + pg.width * 0.85 && xb.y + xb.height / 2 < pg.y + 40 && xb.width >= 40 && xb.height >= 40, name + ' ปุ่ม × อยู่มุมขวาบนของหน้ากระดาษ แตะง่าย ' + JSON.stringify([xb, pg]));
+    assert.strictEqual(await dlg.locator('.btns').count(), 0, name + ' ไม่มีแถวปุ่มใต้สมุด');
     assert(db.y >= 0 && db.y + db.height <= vp.height && Math.abs(db.x + db.width / 2 - vp.width / 2) < 2, name + ' สมุดกางกลางจอและอยู่ในจอ');
     const e0 = await p.evaluate(() => M.pet.energy);
     await dlg.getByTestId('mission-claim-rev').click();
