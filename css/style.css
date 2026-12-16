@@ -623,7 +623,8 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .hscn .scq{right:78px;top:21px} /* ปุ่ม ? คำแนะนำของในฉาก อยู่ซ้ายของสมุดเควส */
 .qbk-n{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d9493a;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .cdl.qbk{max-width:560px;padding:12px;background:#8a4b2a;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.qbk-pg{position:relative;background:var(--card);border-radius:10px;padding:14px}.qbk-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--bd);background:var(--card);color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}.qbk-x:active{transform:scale(.94)}.qbk-pg>.qbk-h{padding-right:52px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
+.qbk-pg{position:relative;background:var(--card);border-radius:10px;padding:14px}/* ปุ่มปิดสมุดเควส = ที่คั่นหนังสือริบบิ้นแดงห้อยจากขอบบนขวา × สีทองพิกเซล (เจ้าของเลือกแบบ ข 2026-12-16) */
+.qbk-x{position:absolute;top:-14px;right:14px;width:40px;height:62px;padding:0;border:0;background:none;cursor:pointer}.qbk-x svg{width:40px;height:62px;display:block;filter:drop-shadow(0 2px 1px rgba(60,20,10,.35))}.qbk-x:active{transform:translateY(3px)}.qbk-pg>.qbk-h{padding-right:56px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
 .qbk .hmis{padding:0;border:0;background:none}.qbk .btns{margin-top:12px}
 /* หน้าแรกบนโทรศัพท์: แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
 @media(max-width:600px){

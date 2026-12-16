@@ -146,6 +146,7 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
     assert.strictEqual(await dlg.getByTestId('quest-close').getAttribute('aria-label'), 'ปิดสมุดเควส');
     assert(xb.x + xb.width / 2 > pg.x + pg.width * 0.85 && xb.y + xb.height / 2 < pg.y + 40 && xb.width >= 40 && xb.height >= 40, name + ' ปุ่ม × อยู่มุมขวาบนของหน้ากระดาษ แตะง่าย ' + JSON.stringify([xb, pg]));
     assert.strictEqual(await dlg.locator('.btns').count(), 0, name + ' ไม่มีแถวปุ่มใต้สมุด');
+    assert(xb.y < pg.y && xb.height >= 56 && xb.height > xb.width, name + ' ปุ่มปิดเป็นที่คั่นหนังสือริบบิ้นห้อยจากขอบบน (เจ้าของเลือกแบบ ข 2026-12-16) ' + JSON.stringify([xb, pg]));
     assert(db.y >= 0 && db.y + db.height <= vp.height && Math.abs(db.x + db.width / 2 - vp.width / 2) < 2, name + ' สมุดกางกลางจอและอยู่ในจอ');
     const e0 = await p.evaluate(() => M.pet.energy);
     await dlg.getByTestId('mission-claim-rev').click();
