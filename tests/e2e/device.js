@@ -360,6 +360,20 @@ test('ขอบปลอดภัยของ iPad (แถบสถานะ 24p
   }
 });
 
+// เจ้าของ 2026-12-16 (ภาพยอดเงินมุมขวาบน): "แก้ไขสีของโคบังหน่อย เอาเป็นสีฟ้าก็ได้ จะได้มองแยกจากสีของพลังงานชัดเจน"
+test('สีโคบัง: ไอคอนโคบัง (ยอดเงินมุมขวาบน และ .kb-i ทั้งแอป) เป็นสีฟ้า แยกจากสีทองของ Energy ชัด ทั้งโหมดสว่างและมืด', async (b, base) => {
+  const p = await fresh(b, base);
+  const rgb = c => c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  for (const th of ['light', 'dark']) {
+    await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply(); goTab('home'); document.body.insertAdjacentHTML('beforeend', '<span id="kbt" class="kb-i">x</span>'); }, th);
+    const c = await p.evaluate(() => ({ k: getComputedStyle(document.querySelector('.walb.k .ic2')).color, e: getComputedStyle(document.querySelector('.walb.e .ic2')).color, i: getComputedStyle(document.getElementById('kbt')).color }));
+    for (const [w, v] of [['ยอดโคบัง', c.k], ['ไอคอน .kb-i', c.i]]) { const [r, , bl] = rgb(v); assert(bl > r + 60 && bl > 150, `${th} ${w} ต้องเป็นสีฟ้า ได้ ${v}`); }
+    const [er, , eb] = rgb(c.e); assert(er > eb + 60, `${th} Energy ยังเป็นสีทอง ${c.e}`);
+    await p.evaluate(() => document.getElementById('kbt').remove());
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', async (b, base) => {
   for (const reduce of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];
