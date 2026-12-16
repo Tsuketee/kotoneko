@@ -277,7 +277,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   const o = { season: a.season, tod: a.tod, date: a.date, here: a.at, locked, places: pl, cat: a.cat }; let m = null;
   let Z = 2;
   const pins = () => { box.querySelectorAll('.tmp[data-p]').forEach(b => { const p = pl.find(q => q.id === b.dataset.p), ok = a.has(p), hr = p.id === o.here, nm = p.map.n || p.n;
-    b.className = 'tmp' + (ok ? hr ? ' here' : '' : ' tlk'); b.innerHTML = `${ok ? '' : lk}<span>${esc(nm)}</span><span class="j" lang="ja">${esc(p.jp.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'))}</span>`;
+    b.className = 'tmp' + (ok ? hr ? ' here' : '' : ' tlk'); const sl = ok && a.sale ? a.sale(p.id) : null; b.innerHTML = `${ok ? '' : lk}<span>${esc(nm)}</span><span class="j" lang="ja">${esc(p.jp.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'))}</span>${sl ? `<span class="tmsale tmsale-${sl.k}">${esc(sl.t)}</span>` : ''}`;
     b.setAttribute('aria-label', nm + (hr ? ' อยู่ที่นี่' : ok ? '' : ' ยังล็อก')) });
     const ln = (p, k) => `<line class="${k}" x1="${p.map.lb[0]}" y1="${p.map.lb[1]}" x2="${p.map.at[0]}" y2="${p.map.at[1]}"/>`;
     svg.innerHTML = pl.map(p => ln(p, 'h')).join('') + pl.map(p => ln(p, 'l') + `<circle cx="${p.map.at[0]}" cy="${p.map.at[1]}" r="1.2"/>`).join('') };
