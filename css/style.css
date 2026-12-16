@@ -338,7 +338,7 @@ body,button,input,select,textarea{font-family:var(--ff)}
 h1,h2,.hi,.big,.btns button,.pzm b,.rt b,.kp b,.scgo,.cdl h2,#nav button{font-family:var(--fd)}
 h1,h2,.hi{font-weight:700;letter-spacing:.005em}.pzm b,.big,.btns button{font-weight:600}
 /* ร้านค้าโคบัง (js/shop.js) · หน้าต่างให้อาหาร · หลอดความหิว */
-.kb-i{color:var(--m3)}
+.kb-i{color:#2f80d0}:root[data-theme="dark"] .kb-i{color:#7cc2ff}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .kb-i{color:#7cc2ff}}
 .card.shwal{min-height:0;padding:14px 16px;text-align:left;margin:12px 0}
 .shlog{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:14px}.shlog li{display:flex;justify-content:space-between;gap:10px}.shlog b{color:var(--ok);font-variant-numeric:tabular-nums}.shlog b.neg{color:var(--err)}
 .pfk span{float:right;font-size:12.5px}
@@ -569,7 +569,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .wal{display:flex;gap:8px;flex:none}
 .walb{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 4px 0 10px;border-radius:999px;background:color-mix(in srgb,var(--fg) 82%,var(--bg));color:var(--bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .walb b{font-size:16px;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
-.walb.e .ic2{color:var(--hlt)}.walb.k .ic2{color:#e8b53a}
+.walb.e .ic2{color:var(--hlt)}/* โคบังสีฟ้า แยกจากสีทองของ Energy (เจ้าของ 2026-12-16) */.walb.k .ic2{color:#6cc4ff}
 .walp{position:relative;width:30px;height:30px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--bg) 92%,transparent);color:color-mix(in srgb,var(--fg) 82%,var(--bg));font:700 18px/1 var(--ff);cursor:pointer;margin-left:2px}.walp::after{content:"";position:absolute;inset:-7px}
 .walpop{position:absolute;z-index:20;width:min(280px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;display:grid;gap:6px;font-size:14px}
 .walpop span{color:var(--mut)}.walpop button{justify-self:start;font:inherit;font-size:14px;border:0;border-radius:999px;background:var(--ac);color:var(--onac);padding:6px 14px;min-height:40px;cursor:pointer}
