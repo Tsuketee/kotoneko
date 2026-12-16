@@ -26,7 +26,7 @@ function recorder(browser, suite) {
     p.on('console', m => t.log.push({ n, type: m.type(), text: m.text(), url: m.type() === 'error' ? (m.location() || {}).url : '' }));
     p.on('pageerror', e => t.log.push({ n, type: 'pageerror', text: e.message }));
   }
-  const file = (t, s) => `${t.id}-${s}.png`;
+  const file = (t, s) => `${t.id}-${String(s).replace(/["':<>|*?\\/\r\n]/g, '-')}.png`; // actions/upload-artifact ไม่รับ " : < > | * ? ในชื่อไฟล์
   return {
     dir,
     begin(id, name) { cur = { id, name, ctx: [], pages: [], log: [], shots: [], t0: Date.now() }; return cur; },

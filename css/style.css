@@ -303,6 +303,10 @@ body[data-tab="stats"] main{height:100dvh;box-sizing:border-box;display:flex;fle
 .mni{display:flex;color:var(--ac)}.mnt{flex:1;min-width:0}.mnx{color:var(--mut);font-size:13.5px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mnc{color:var(--mut);font-size:22px;line-height:1}
 .mehd+.mnh{margin-top:14px}.mnth{cursor:default}.seg2{display:flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden;flex:none}.seg2 button{font:inherit;font-size:14px;min-height:40px;padding:0 13px;border:0;background:transparent;color:var(--fg);cursor:pointer}.seg2 button+button{border-left:1px solid var(--bd)}.seg2 button[aria-pressed="true"]{background:var(--ac);color:var(--onac);font-weight:600} /* ปุ่มสลับธีม */
 .mnrg{flex:1;min-height:44px;accent-color:var(--ac)}
+/* เมนูโปรไฟล์พอดีจอ (เจ้าของสั่ง 2026-12-15): แนวนอนแบ่งสองฝั่ง ซ้าย บัตรเจ้าของ ปุ่มลัด บัญชี · ขวา การตั้งค่า ช่วยเหลือ · โทรศัพท์ย่อแถวและลิงก์ช่วยเหลือเป็นสองคอลัมน์ */
+@media(orientation:landscape) and (min-width:900px){body[data-tab="me"] main:has(.mncols){max-width:1120px}.mncols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:14px}.mncols .mnh,.mncl>h2:first-child{margin-top:0}}
+body[data-tab="me"] main:has(.mncols){padding-bottom:calc(var(--navh,64px) + 12px)}
+@media(max-width:600px){.mncols .mnh{padding:10px 12px}.mncols .mnqs{margin-top:8px}.mncols .mnq{padding:8px 4px;gap:3px}.mncols h2{margin:14px 0 6px;font-size:16px}.mncols .mnr{min-height:44px;padding:4px 0;font-size:15px}.mnhp{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.mnhp .mnr{border-bottom:0;font-size:13.5px;gap:6px}.mnhp .mnc{display:none}.mncols .mnv{margin:8px 0 4px}.mncols .mno{min-height:44px;margin:4px 0 0}}
 .mnv{text-align:center;color:var(--mut);font-size:13px;margin:18px 0 8px;min-height:1em}
 .mno{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:6px 0 18px;border-radius:999px;border:1.5px solid var(--ac);background:transparent;color:var(--ac);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 /* แถบล่าง 5 หมวด: ป้ายสั้นพอดีจอมือถือ · หัวความคืบหน้าสลับภาพรวม/ผิดบ่อย · แถวลิงก์ในหน้าโปรไฟล์/ร้านค้า · หน้าร้านค้าเร็วๆ นี้ */
@@ -420,6 +424,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .kbregw{display:grid;gap:12px;margin-top:10px;padding:12px;border-radius:14px;background:var(--kbreg)}
 .kbbub{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--card)}.kbclerk{font-family:var(--fd);font-size:20px;color:var(--fg)}
 .kbregg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+/* แคชเชียร์ถาม (kbnAsk · เจ้าของสั่ง 2026-12-16): เคาน์เตอร์ | ใบเสร็จ | คำถามของพนักงานขวาสุด · จอแคบคำถามขึ้นบน */
+.kbregg.kbreg3{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.kbreg3>.kbbub{align-self:start}
+@media (max-width:560px){.kbregg.kbreg3{grid-template-columns:1fr}.kbreg3>.kbbub{order:-1}}
 .kbctr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;min-height:92px;padding:14px 10px;border-radius:12px;background:var(--kbbk);border:3px solid var(--kbbk2)}.kbctr .kbfd{width:40px;height:40px;margin-left:0}
 .kbrc{padding:10px 12px 20px;background:#fffdf7;color:#2a2a2a;font-size:14px;clip-path:polygon(0 0,100% 0,100% 100%,97% calc(100% - 6px),94% 100%,91% calc(100% - 6px),88% 100%,85% calc(100% - 6px),82% 100%,79% calc(100% - 6px),76% 100%,73% calc(100% - 6px),70% 100%,67% calc(100% - 6px),64% 100%,61% calc(100% - 6px),58% 100%,55% calc(100% - 6px),52% 100%,49% calc(100% - 6px),46% 100%,43% calc(100% - 6px),40% 100%,37% calc(100% - 6px),34% 100%,31% calc(100% - 6px),28% 100%,25% calc(100% - 6px),22% 100%,19% calc(100% - 6px),16% 100%,13% calc(100% - 6px),10% 100%,7% calc(100% - 6px),4% 100%,0 calc(100% - 6px))}
 .kbrc-h{padding-bottom:6px;border-bottom:1px dashed #999999;letter-spacing:.1em}
@@ -566,7 +573,15 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .walp{position:relative;width:30px;height:30px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--bg) 92%,transparent);color:color-mix(in srgb,var(--fg) 82%,var(--bg));font:700 18px/1 var(--ff);cursor:pointer;margin-left:2px}.walp::after{content:"";position:absolute;inset:-7px}
 .walpop{position:absolute;z-index:20;width:min(280px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;display:grid;gap:6px;font-size:14px}
 .walpop span{color:var(--mut)}.walpop button{justify-self:start;font:inherit;font-size:14px;border:0;border-radius:999px;background:var(--ac);color:var(--onac);padding:6px 14px;min-height:40px;cursor:pointer}
-.hscn{position:relative}.hscn .scn{margin:0;border-radius:18px;box-shadow:0 4px 18px rgba(80,50,20,.10)}
+.hscn{position:relative}
+/* ช่วงลดราคา (เจ้าของเลือกแบบ ก + ข 2026-12-16 · js/place.js saleNow): ตราวงกลมบนตั๋ว · ป้ายไฟสถานี 電光掲示板 ใต้ฉาก · ป้ายบนหมุดแผนที่ */
+.sal-st{position:absolute;right:68px;top:2px;z-index:2;width:27px;height:27px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;background:rgba(255,255,255,.85);pointer-events:none}.sal-st i{font-style:normal;font-family:var(--fd);font-size:9.5px;line-height:1;transform:rotate(-14deg)}
+.sal-st.sal-kb{color:#c8372d}.sal-st.sal-mk{color:#3f7d4f}
+.sal-led{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;min-height:44px;padding:6px 12px;border:3px solid #2b2b2b;border-radius:8px;background:radial-gradient(circle,#2a1a08 1px,transparent 1.2px) 0 0/4px 4px,#111;color:#ffb547;font:inherit;font-size:14px;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px #444,0 2px 0 rgba(0,0,0,.25);text-shadow:0 0 6px rgba(255,170,60,.7)}
+.sal-led b{font-family:var(--fd);font-size:16px;color:#ff6a3d;text-shadow:0 0 6px rgba(255,90,50,.8);flex:none}.sal-led span{flex:1;min-width:0}.sal-led em{font-style:normal;color:#7dffb0;text-shadow:0 0 6px rgba(90,255,160,.6);font-size:13px;flex:none}
+.sal-led.sal-mk b{color:#7dffb0;text-shadow:0 0 6px rgba(90,255,160,.6)}
+@media(max-width:600px){.sal-led{font-size:12.5px;gap:8px;padding:5px 10px}.sal-led b{font-size:14px}.sal-led em{font-size:12px}}
+.tmsale{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;color:#fff;padding:2px 7px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}.tmsale-kb{background:#c8372d}.tmsale-mk{background:#3f7d4f}.hscn .scn{margin:0;border-radius:18px;box-shadow:0 4px 18px rgba(80,50,20,.10)}
 .hcols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:601px){.hpet{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:16px}.hpet>.hact{grid-column:2;grid-row:1/6;margin:0;align-self:center}}
 .hmis,.hpet{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
@@ -574,6 +589,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .hgoal b{display:block;font-size:15px}.hgoal>div>span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
 .hwk{display:flex;gap:3px;margin-top:4px}.hwk span{font-size:11px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--bg);color:var(--mut)}
 .hwk span.ok{background:var(--hlt);color:#3b2e27}.hwk span.td{outline:2px solid var(--ac)}
+.hmis .pzm-lk{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center;padding:5px 6px;border:1.5px dashed var(--bd);border-radius:10px;color:var(--mut);font-size:14px;cursor:pointer}.pzm-lk .pmb small{display:block;font-size:12px}
 .hmis .pzm{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 6px;margin:0;border:0;border-radius:10px;background:none;font-size:14px}
 .hmis .pzm.cl{border:0;background:color-mix(in srgb,var(--ok) 9%,var(--card))}
 .hmis .pmi{width:30px;height:30px;border-radius:9px}.hmis .pmb b{font-weight:400;font-size:14px}.hmis .pmb .bar{height:5px;margin:4px 0 0}
@@ -596,9 +612,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tkx-r{display:flex;align-items:baseline;min-width:0;font-size:14.5px;line-height:1.3}.tkx-r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3b2e27}.tkx-r b:last-child{flex:none}.tkx-r i{flex:none;font-style:normal;font-weight:700;color:#b45428}
 .tkx-s{display:grid;justify-items:center;align-content:center;gap:2px;border-left:2px dashed #c9bb9c;color:#b45428;font-size:12.5px}
 .hcta{margin:0;display:grid;justify-items:center;gap:0}.hcta small{font-size:12px;font-weight:400;opacity:.85}
-@media(orientation:landscape) and (min-width:900px){body[data-tab="home"] main{max-width:1140px}
- .hhome{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"top top" "ask ask" "scn pet" "scn cta";align-items:start}
- .htop{grid-area:top}.hscn{grid-area:scn}.hcols{display:contents}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr)}.hpet>.hact{grid-column:auto;grid-row:auto;margin-top:6px}.hcta{grid-area:cta}
+@media(orientation:landscape) and (min-width:900px){body[data-tab="home"] main{max-width:min(1340px,100%)}
+ .hhome{grid-template-columns:minmax(0,2.6fr) minmax(220px,1fr);grid-template-areas:"top top" "ask ask" "scn scn" "pet cta";align-items:stretch}
+ .htop{grid-area:top}.hscn{grid-area:scn;justify-self:center;width:100%}.hcols{display:contents}.hpet{grid-area:pet;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(300px,1.5fr);column-gap:14px;row-gap:6px;padding:10px 14px;align-items:center}.hpet>.hact{grid-column:3;grid-row:1/4;margin:0;align-self:center}.hpet>.hchips{justify-content:flex-end}.hcta{grid-area:cta;align-self:stretch;margin:0}
  .hhome>.bgmask{grid-area:ask}}
 @media(max-width:600px){.hcols{grid-template-columns:minmax(0,1fr)}.htop .st{display:none}}
 .hml{display:grid;gap:8px}
@@ -607,7 +623,8 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .hscn .scq{right:78px;top:21px} /* ปุ่ม ? คำแนะนำของในฉาก อยู่ซ้ายของสมุดเควส */
 .qbk-n{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d9493a;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .cdl.qbk{max-width:560px;padding:12px;background:#8a4b2a;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.qbk-pg{background:var(--card);border-radius:10px;padding:14px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
+.qbk-pg{position:relative;background:var(--card);border-radius:10px;padding:14px}/* ปุ่มปิดสมุดเควส = ที่คั่นหนังสือริบบิ้นแดงห้อยจากขอบบนขวา × สีทองพิกเซล (เจ้าของเลือกแบบ ข 2026-12-16) */
+.qbk-x{position:absolute;top:-14px;right:14px;width:40px;height:62px;padding:0;border:0;background:none;cursor:pointer}.qbk-x svg{width:40px;height:62px;display:block;filter:drop-shadow(0 2px 1px rgba(60,20,10,.35))}.qbk-x:active{transform:translateY(3px)}.qbk-pg>.qbk-h{padding-right:56px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
 .qbk .hmis{padding:0;border:0;background:none}.qbk .btns{margin-top:12px}
 /* หน้าแรกบนโทรศัพท์: แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
 @media(max-width:600px){

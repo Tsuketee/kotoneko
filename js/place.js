@@ -95,10 +95,22 @@ ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span c
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
+// ช่วงลดราคา/เวลาเปิดที่เป็นอยู่ตอนนี้ (เจ้าของเลือกแบบ ก + ข 2026-12-16): ตราบนตั๋ว saleStamp · ป้ายไฟใต้ฉาก saleLed · ป้ายบนหมุดแผนที่ (TownMap opt sale)
+// เฉพาะที่ปลดล็อกแล้ว · ไม่ขึ้นระหว่างเที่ยวต่างเมือง · กติการาคาอยู่ที่ js/konbini.js (kbnNight kbnDisc) และ js/market.js (mktOpen)
+function saleNow(ms = Date.now()) {
+  if (tripNow()) return [];
+  const d = new Date(ms), L = [], P = id => PLACES.find(p => p.id === id);
+  if (plHas(P('konbini')) && kbnNight(d)) L.push({ id: 'konbini', k: 'kb', jp: '夜割', n: 'ร้านสะดวกซื้อ', t: 'ของสดลด 20–30%', tag: 'ลดราคา', end: '5:00' });
+  if (plHas(P('market')) && mktOpen(ms)) L.push({ id: 'market', k: 'mk', jp: '朝市', n: 'ตลาดเช้า', t: 'เปิดอยู่ · ของสดตามฤดู', tag: 'เปิดอยู่', end: MKT_CLOSE + ':00' });
+  return L;
+}
+const saleStamp = () => saleNow().map(x => `<span class="sal-st sal-${x.k}" data-testid="sale-stamp" aria-hidden="true"><i lang="ja">${x.jp}</i></span>`).join('');
+const saleLed = () => saleNow().map(x => `<button class="sal-led sal-${x.k}" data-testid="sale-led" onclick="placeAsk()"><b lang="ja">${x.jp}</b><span>${x.n} ${x.t}</span><em>ถึง ${x.end}</em></button>`).join('');
+const salePin = id => { const x = saleNow().find(y => y.id === id); return x ? { t: x.tag + ' ถึง ' + x.end, k: x.k } : null };
 function placeAsk() {
   const st = plState(), sp = (M.pet && M.pet.sp) || 0;
   TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc, dust: onsDustN(onsDirt()) } : null, emoji: SPC[sp][0],
-    season: () => PixelCat.season(), tod: plTod, date: () => new Date(),
+    season: () => PixelCat.season(), tod: plTod, date: () => new Date(), sale: salePin,
     go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }

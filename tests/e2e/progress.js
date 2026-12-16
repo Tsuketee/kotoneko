@@ -63,6 +63,33 @@ test('ความคืบหน้า: การ์ดสะสมตราร
   }
 });
 
+// เจ้าของสั่ง 2026-12-15 "ทำแท็บเรียนกับโปรไฟล์ให้พอดีจอ" (ต่อจากคำสั่ง 2026-12-14 ทุกแท็บในแถบล่างพอดีจอ)
+test('พอดีจอ: แท็บเรียน (หน้ารวม) และโปรไฟล์ (เมนู · ทั้งยังไม่เข้าและเข้าสู่ระบบแล้ว) ไม่ต้องเลื่อน iPad แนวนอน แนวตั้ง โทรศัพท์ · โปรไฟล์แนวนอนแบ่งสองฝั่ง', async (b, base) => {
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base);
+    const fits = async what => {
+      const r = await p.evaluate(() => { const nav = document.getElementById('nav').getBoundingClientRect().top, els = [...document.querySelectorAll('#app button, #app a, #app h2')].filter(e => e.offsetParent); return { sh: document.scrollingElement.scrollHeight, ih: innerHeight, low: Math.max(...els.map(e => e.getBoundingClientRect().bottom)), nav }; });
+      assert(r.sh <= r.ih && r.low <= r.nav + 1, `${name} ${what} ต้องพอดีจอ ไม่ต้องเลื่อน · ปุ่มล่างสุดอยู่เหนือแถบล่าง ${JSON.stringify(r)}`);
+    };
+    await p.evaluate(() => goTab('learn')); await fits('แท็บเรียน');
+    await p.evaluate(() => goTab('me')); await fits('โปรไฟล์ (ยังไม่เข้าสู่ระบบ)');
+    for (const k of ['บัญชีและข้อมูล', 'สำรองข้อมูล', 'ระดับที่เรียน', 'เป้าหมายต่อวัน', 'ธีม', 'เพลงและเสียงอ่าน', 'ช่วยเหลือและข้อมูล', 'แนะนำแอป', 'ลิขสิทธิ์และเครดิต', 'นโยบายความเป็นส่วนตัว', 'ข้อกำหนดการใช้งาน']) assert((await p.locator('#app').innerText()).includes(k), name + ' เมนูขาด ' + k);
+    assert(await p.locator('#app .mnr, #app .mnq, #app .mne, #app .seg2 button').evaluateAll(els => els.every(e => e.getBoundingClientRect().height >= 40)), name + ' ปุ่มเมนูสูงอย่างน้อย 40px (แตะง่าย)');
+    if (vp.width === 1180) {
+      const [a, h] = await Promise.all([p.locator('.mnh').boundingBox(), p.locator('h2:text-is("ช่วยเหลือและข้อมูล")').boundingBox()]);
+      assert(h.x > a.x + a.width, name + ' แนวนอน: ส่วนช่วยเหลืออยู่อีกฝั่งของบัตรเจ้าของ');
+    }
+    await snap(p, 'โปรไฟล์พอดีจอ-' + name);
+    await p.evaluate(() => { CS.rt = 'rt'; CS.uid = 'u1'; CS.email = 'someone@example.com'; render(); });
+    assert.strictEqual(await p.locator('.mno').count(), 1, 'เข้าสู่ระบบแล้วมีปุ่มออกจากระบบ');
+    await fits('โปรไฟล์ (เข้าสู่ระบบแล้ว)');
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+
 test('เป้าหมายต่อวัน: ตั้งเป้าต่ำกว่า 5 ข้อ ภารกิจทบทวนยังต้องถูก 5 ข้อ (เจ้าของอนุมัติ 2026-12-08 E3) · วงเป้าใช้ค่าที่ตั้ง', async (b, base) => {
   const p = await fresh(b, base);
   for (const [g, rev, neu] of [['1', 5, 3], ['4', 5, 3], ['5', 5, 3], ['12', 12, 6]]) {
@@ -335,6 +362,9 @@ test('หลักฐาน: snap(p, ชื่อ, { animations: true }) ถ่�
   assert.match(mid, /-anim-mid\.png$/); assert.match(end, /-anim-end\.png$/);
   const img = f => fs.readFileSync(path.join(ROOT, 'test-results/e2e', f));
   assert(!img(mid).equals(img(end)), 'ภาพกลางอนิเมชัน (ยังจางเกือบขาว) ต้องต่างจากภาพที่รอให้อนิเมชันจบ (แดงเต็ม)');
+  // CI อัปโหลดภาพหลักฐานไม่ได้ถ้าชื่อไฟล์มี " : < > | * ? (2026-12-16 ชื่อขั้น "15:30" ทำให้ CI ล้ม) → ตัวบันทึกแทนด้วย -
+  const odd = await snap(p, 'เวลา 15:30 "a" <b>|c*?');
+  assert(!/["':<>|*?]/.test(odd) && fs.existsSync(path.join(ROOT, 'test-results/e2e', odd)), 'ชื่อไฟล์ภาพไม่มีอักขระที่ CI ไม่รับ: ' + odd);
 });
 
 test('หน้าต่าง: ทุกหน้าต่างกลางจอสร้างด้วย openDlg ใน js/core.js · role=dialog aria-modal · ปิดด้วย Escape/พื้นหลังเฉพาะที่ปิดได้ · ไม่เปิดซ้อน', async (b, base) => {

@@ -32,7 +32,7 @@ function shrLuckSlip(L,again){shrView(`<h2>เซียมซีแมวกว�
 <div data-testid="shr-slip"><div class="shr-slip"><span class="shr-big"><ruby><span data-testid="shr-slip-luck">${L.jp}</span><rt data-testid="shr-slip-rd">${L.rd}</rt></ruby></span><span class="shr-v" lang="ja">${shrRb(L.line)}</span></div>
 <p class="shr-cap"><b>${L.n}</b><br>${L.th}${L.kb?`<br>${icx('koban',14,'kb-i')} ${again?'ได้ไปแล้ว':'ได้'} +${L.kb} โคบัง`:'<br>ผูกใบเซียมซีไว้ที่ราว ให้โชคร้ายอยู่ที่ศาลเจ้า ไม่เสียอะไร'}${again?'<br><b>วันนี้เสี่ยงแล้ว พรุ่งนี้มาเสี่ยงใหม่นะ</b>':''}</p></div>
 <div class="btns"><button class="g" data-testid="shr-luck-ok" data-x="1">${L.kb?'เก็บใบเซียมซี':'ผูกไว้ที่ราว'}</button></div>`)}
-function shrLuckDraw(){const had=shrLuck();if(had)return shrLuckSlip(had,true);const L=shrRoll(),d=shrToday();M.omi={d,k:L.k};if(L.kb)kbAdd('omi:'+d,L.kb,'เซียมซีวันนี้ได้'+L.jp,1);saveM();shClose();shrCut('luck',{rare:L.k==='daikichi',no:SHR_LUCK.indexOf(L),luck:L},()=>shrLuckSlip(L,false))}
+function shrLuckDraw(){const had=shrLuck();if(had)return shrLuckSlip(had,true);const L=shrRoll(),d=shrToday();M.omi={d,k:L.k};ptrack('omi');if(L.kb)kbAdd('omi:'+d,L.kb,'เซียมซีวันนี้ได้'+L.jp,1);saveM();shClose();shrCut('luck',{rare:L.k==='daikichi',no:SHR_LUCK.indexOf(L),luck:L},()=>shrLuckSlip(L,false))}
 // ---------- เอมะ (แบบ ค: แผ่นเอมะใหญ่ + ประโยคขอพร + เลื่อนเลือกลาย) ----------
 function shrEmaView(){const all=shrCoats(),it=kbItem(shrEma)||all.find(x=>!kbOwns(x.id))||all[0];shrEma=it.id;const own=kbOwns(it.id),bal=kbBal(),short=it.p-bal;
  shrView(`<h2>เขียนเอมะ 絵馬 ขอลายขน</h2><p class="st">เลือกลายที่อยากได้ แตะเพื่อดูบนแผ่นเอมะ · ราคาเต็ม</p>

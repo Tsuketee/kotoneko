@@ -176,6 +176,9 @@ test('คอนบินิ: แคชเชียร์แบบ ค ถาม�
   const ud = await p.getByTestId('kbn-rc-fudon').innerText();
   assert(ud.includes('れいとううどん') && ud.includes('อุด้งแช่แข็ง') && ud.includes('45') && !/こ\s*×/.test(ud), 'ชิ้นเดียวไม่มีบรรทัดจำนวน: ' + ud);
   assert.match(await p.getByTestId('kbn-receipt').innerText(), /ごうけい[\s\S]*120/);
+  // เจ้าของสั่ง 2026-12-16: คำถามของพนักงานอยู่คอลัมน์ที่ 3 ขวาสุด (เคาน์เตอร์ | ใบเสร็จ | คำถาม) · จอแคบ (โทรศัพท์) คำถามอยู่บน
+  const [ctr, rcb, bub] = await Promise.all([p.getByTestId('kbn-counter').boundingBox(), p.getByTestId('kbn-receipt').boundingBox(), reg.locator('.kbbub').boundingBox()]);
+  assert(ctr.x + ctr.width <= rcb.x + 1 && rcb.x + rcb.width <= bub.x + 1 && bub.y < rcb.y + rcb.height && rcb.y < bub.y + bub.height, 'คำถามอยู่ขวาของใบเสร็จในแถวเดียวกัน ' + JSON.stringify([ctr, rcb, bub]));
   await snap(p, 'warm-ask');
   await p.getByTestId('kbn-yes').click();
   assert.match(await reg.innerText(), /ふくろ/);

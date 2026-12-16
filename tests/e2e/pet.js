@@ -69,6 +69,37 @@ test('สัตว์เลี้ยง: บทพูดตามช่วงเ
 });
 
 // ภารกิจรายวัน 5 อย่าง (เจ้าของอนุมัติ 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC): ประจำ 3 + พิเศษ 2 หมุนเวียนตามวันที่จาก 6 แบบ
+// เจ้าของอนุมัติ 2026-12-15: ภารกิจประจำ "เสี่ยงเซียมซีวันนี้" หลังปลดล็อกศาลเจ้า · ก่อนปลดล็อกขึ้นจางเป็นเป้าหมายถัดไป (ไม่นับ) · รางวัลเท่าภารกิจประจำอื่น +20 Energy +2 ความสนิท +5 โคบัง
+test('ภารกิจรายวัน: เซียมซีวันนี้ ศาลเจ้ายังล็อก = แถวจางบอกคำที่ต้องจำ ไม่นับ (แตะแล้วเปิดแผนที่) · ปลดล็อกแล้ว = ภารกิจประจำ เสี่ยงเซียมซีแล้วรับ +20 Energy +2 ความสนิท +5 โคบัง · เสี่ยงซ้ำไม่นับซ้ำ', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.evaluate(() => { M.pet.d = null; pens(); M.pet.d.sp = ['care', 'gram']; saveM(); goTab('home'); });
+  await quest(p);
+  const lock = p.getByTestId('mission-omi-lock');
+  assert.strictEqual(await lock.count(), 1, 'ศาลเจ้ายังล็อก: มีแถวเซียมซีแบบจาง');
+  assert.match(await lock.innerText(), /เซียมซี[\s\S]*อีก 10 คำ/, 'บอกจำนวนคำที่ต้องจำ');
+  assert.strictEqual(await p.getByTestId('mission-omi').count(), 0);
+  assert.strictEqual(await p.locator('.hmis .pzm').count(), 5, 'ยังล็อก: ภารกิจนับ 5 อย่างเหมือนเดิม');
+  assert.match(await p.getByTestId('home-tab-day').innerText(), /0\/5/);
+  await lock.click(); await p.locator('.tmp[data-p="shrine"]').waitFor(); await p.keyboard.press('Escape');
+  await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); M.pet.d.sp = ['place', 'gram']; saveM(); render(); });
+  await quest(p); await p.getByTestId('mission-place').click();
+  assert.strictEqual(await p.locator('.tmp[data-p="shrine"]').count(), 1, 'ภารกิจพิเศษ "ที่ที่แมวอยู่" ตอนอยู่ห้อง: แตะแล้วปิดสมุดและเปิดแผนที่ (เดิมหน้าต่างไม่เปิดซ้อนจึงเงียบ)');
+  await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); plSave({ ...plState(), got: [...plState().got, 'shrine'] }); render(); });
+  await quest(p);
+  assert.strictEqual(await p.getByTestId('mission-omi-lock').count(), 0, 'ปลดล็อกแล้วไม่มีแถวจาง');
+  assert.strictEqual(await p.locator('.hmis .pzm').count(), 6, 'ปลดล็อกแล้ว: ประจำ 4 + พิเศษ 2');
+  assert.match(await p.getByTestId('home-tab-day').innerText(), /0\/6/);
+  assert.match(await p.locator('.hmis').innerText(), /ครบ 6 อย่างได้อีก \+10/);
+  assert.strictEqual(await p.getByTestId('mission-omi').locator('.pmc').innerText(), '0 / 1');
+  const r = await p.evaluate(() => { M.pet.energy = 0; M.pet.bond = 0; M.kbl = []; M.omi = null; saveM(); shrLuckDraw(); document.querySelectorAll('.cov').forEach(e => e.remove()); const k0 = kbBal(); const d0 = !!M.pet.d.done.omi; shrLuckDraw(); document.querySelectorAll('.cov').forEach(e => e.remove()); return { d0, n: M.pet.d.omi, k0, kbl: M.kbl.length }; });
+  assert.deepStrictEqual([r.d0, r.n], [true, 1], 'เสี่ยงเซียมซีแล้วภารกิจครบ · เสี่ยงซ้ำวันเดียวกันไม่นับเพิ่ม');
+  await quest(p);
+  await p.getByTestId('mission-claim-omi').click();
+  assert.deepStrictEqual(await p.evaluate(k0 => [M.pet.energy, M.pet.bond, kbBal() - k0], r.k0), [20, 2, 5], 'รับ +20 Energy +2 ความสนิท +5 โคบัง');
+  assert.deepStrictEqual(await p.evaluate(() => { M.pet.d = null; pens(); return [!!M.pet.d.done.omi, pall().some(m => m.id === 'omi')]; }), [false, true], 'วันใหม่เริ่มนับใหม่');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ภารกิจรายวัน: 5 อย่าง ประจำ 3 + พิเศษ 2 เปลี่ยนตามวัน (ทุกเครื่องได้ชุดเดียวกัน) · แต่ละแบบนับจากการทำจริง · พิเศษได้ 10 Energy + 3 โคบัง · ครบ 5 อย่าง +10 โคบัง', async (b, base) => {
   const p = await fresh(b, base);
   const day = () => p.evaluate(() => { M.pet.d = null; pens(); return M.pet.d.sp; });

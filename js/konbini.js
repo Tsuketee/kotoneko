@@ -67,7 +67,7 @@ ${bag?`<div class="kbrl"><span><span lang="ja">レジぶくろ</span><small>ถ�
 const kbnRegHead=()=>kbnHead(`แคชเชียร์ <span class="kbjp" lang="ja">レジ</span>`);
 const kbnBub=(jp,th)=>`<div class="kbbub"><span class="kbclerk" lang="ja">${jp}</span><span class="st">${th}</span></div>`;
 function kbnAsk(jp,th,yes,no){const L=kbnLines(false);
- shOpen(kbnRegHead()+`<div class="kbregw">${kbnBub(jp,th)}<div class="kbregg"><div><div class="kbctr" data-testid="kbn-counter">${L.flatMap(l=>Array.from({length:l.n},()=>foodImg(l.f,'kbfd'))).join('')}</div><p class="st">ตะกร้าบนเคาน์เตอร์ ${kbnCount()} ชิ้น</p></div>${kbnRcHtml(L)}</div></div>
+ shOpen(kbnRegHead()+`<div class="kbregw"><div class="kbregg kbreg3"><div><div class="kbctr" data-testid="kbn-counter">${L.flatMap(l=>Array.from({length:l.n},()=>foodImg(l.f,'kbfd'))).join('')}</div><p class="st">ตะกร้าบนเคาน์เตอร์ ${kbnCount()} ชิ้น</p></div>${kbnRcHtml(L)}${kbnBub(jp,th)}</div></div>
 <div class="btns"><button class="sec" data-testid="kbn-no" lang="ja" onclick="${no}">いいえ</button><button class="g" data-testid="kbn-yes" lang="ja" onclick="${yes}">はい</button></div>`,{sheet:1,tid:'kbn-register'}).querySelector('.cdl').classList.add('kbsheet')}
 function kbnPay(){kbnFlyClear();if(!kbnCount())return shOpen(kbnRegHead()+`<div class="kbregw">${kbnBub('いらっしゃいませ！','ยินดีต้อนรับค่ะ · ตะกร้ายังว่าง แตะชั้นวางหรือตู้แช่เพื่อหยิบของก่อนนะ')}</div>`,{sheet:1,tid:'kbn-register'}).querySelector('.cdl').classList.add('kbsheet');
  kbnWarm=false;if(Object.keys(kbnCart).some(k=>kbnFood(k).warm))return kbnAsk('あたためますか？','อุ่นให้ไหมคะ (อาหารแช่แข็ง/ข้าวกล่อง · อุ่นแล้วความสนิท +2)','kbnWarm=true;kbnBagAsk()','kbnBagAsk()');kbnBagAsk()}

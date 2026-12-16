@@ -1,14 +1,19 @@
 // ภารกิจรายวัน · รับ Energy (+ โคบัง js/koban.js) · ความสนิทและร่าง · เหรียญ · ถึงเป้ารายวัน · แยกจาก js/pet.js (ถอนวัชพืชข้อ 13)
 // ทบทวนอย่างน้อย PMIN ข้อ (= เป้าต่ำสุดที่ให้เลือกตอนตั้งค่า GPRE) แม้ตั้งเป้าต่ำกว่า เพราะรางวัลเท่าเดิม (เจ้าของอนุมัติ 2026-12-08 E3)
 const PMIN=5;
-const PM=[{id:'rev',n:'ทบทวนให้ถูก',e:20,ic:'check',go:"pgo('k')",t:()=>Math.max(PMIN,M.goal)},{id:'neu',n:'เจอคำ/คันจิใหม่',e:20,ic:'sprout',go:"pgo('w')",t:()=>Math.max(3,Math.round(M.goal/2))},{id:'dlg',n:'อ่านบทสนทนาจบ 1 บท',e:30,ic:'book',go:"pgo('d')",t:()=>1}];
+const PM=[{id:'rev',n:'ทบทวนให้ถูก',e:20,ic:'check',go:"pgo('k')",t:()=>Math.max(PMIN,M.goal)},{id:'neu',n:'เจอคำ/คันจิใหม่',e:20,ic:'sprout',go:"pgo('w')",t:()=>Math.max(3,Math.round(M.goal/2))},{id:'dlg',n:'อ่านบทสนทนาจบ 1 บท',e:30,ic:'book',go:"pgo('d')",t:()=>1},
+ {id:'omi',n:'เสี่ยงเซียมซีวันนี้ที่ศาลเจ้า',e:20,ic:'star',go:'placeAsk()',t:()=>1,need:()=>pomiOk()}];
+// ภารกิจเซียมซีวันนี้ (เจ้าของอนุมัติ 2026-12-15): เป็นภารกิจประจำเมื่อปลดล็อกศาลเจ้าแล้ว · ก่อนนั้นสมุดเควสแสดงแถวจาง pomiLock() บอกคำที่ต้องจำ (ไม่นับ) · นับจาก shrLuckDraw ครั้งแรกของวัน
+const pomiP=()=>typeof PLACES!=='undefined'?PLACES.find(p=>p.id==='shrine'):null;
+const pomiOk=()=>{const s=pomiP();return !!s&&typeof plHas==='function'&&plHas(s)};
+const pomiLeft=()=>{const s=pomiP();return s?Math.max(0,s.unlock.n-plCount(s.unlock.cats)):0};
 // ภารกิจพิเศษวันนี้ 2 อย่าง (เจ้าของอนุมัติ 2026-12-09): สุ่มตามวันที่จาก PSP ทุกเครื่องได้ชุดเดียวกัน · ได้ 10 Energy + 3 โคบัง · ครบ 5 อย่าง +10 โคบัง (js/koban.js kbClaim)
 // ตัวนับใน M.pet.d: write (เขียนแล้วกดตัวต่อไป) gram (ไวยากรณ์จบชุด) combo (ถูกติดกันมากสุดวันนี้ · cbn = ตอนนี้) miss (ถูกในหมวดผิดบ่อย) place (ถูกคำหมวดของที่ที่อยู่) care (ให้อาหาร)
 const PSP=[{id:'write',n:'ฝึกเขียนตามลำดับขีด 3 ตัว',ic:'pen',go:"pgoW()",t:()=>3},{id:'gram',n:'ทำแบบฝึกไวยากรณ์จบ 1 ชุด',ic:'book',go:"pgo('g')",t:()=>1},
  {id:'combo',n:'ตอบถูกติดกัน 10 ข้อ',ic:'flame',go:'resume()',t:()=>10},{id:'miss',n:'ทบทวนคำที่เคยผิดให้ถูก 5 ข้อ',ic:'alert',go:"goMis('k')",t:()=>5},
  {id:'place',n:'ตอบถูกคำหมวดของที่ที่แมวอยู่ 5 ข้อ',ic:'ticket',go:'placeCats()?resume():placeAsk()',t:()=>5},{id:'care',n:'ให้อาหารสัตว์เลี้ยง 1 ครั้ง',ic:'rice',go:'pfeed()',t:()=>1}].map(m=>({...m,e:10,sp:1}));
 function pspPick(day){const R=seedRng(strHash(day));R();R();R();const a=Math.floor(R()*PSP.length);let b=Math.floor(R()*(PSP.length-1));if(b>=a)b++;return [PSP[a].id,PSP[b].id]}
-const pall=()=>{const d=M.pet&&M.pet.d;return [...PM,...((d&&d.sp)||[]).map(id=>PSP.find(x=>x.id===id)).filter(Boolean)]};
+const pall=()=>{const d=M.pet&&M.pet.d;return [...PM.filter(m=>!m.need||m.need()),...((d&&d.sp)||[]).map(id=>PSP.find(x=>x.id===id)).filter(Boolean)]};
 function pgoW(){tab='learn';nv('k');mode='write';render()}
 // ภารกิจรายสัปดาห์ (เจ้าของอนุมัติ 2026-12-09): รีเซ็ตวันจันทร์ · M.wk = {w: วันจันทร์, m0: จำได้แม่นรวมตอนเริ่มสัปดาห์, dlg, sp, cl: {รับแล้ว}} · M.wkst = [สัปดาห์ที่ได้ตรา]
 // ครบ 4 อย่าง = ถุงของขวัญ KB.wg โคบัง + ตราประจำสัปดาห์ · e2e.js "ภารกิจรายสัปดาห์"
