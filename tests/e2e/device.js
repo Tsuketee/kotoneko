@@ -168,6 +168,39 @@ test('สมุดเควส: หน้าแรกไม่มีแผงภ
   }
 });
 
+// เจ้าของสั่ง 2026-12-16: "ย้ายจำนวนที่ต้องทำมาต่อตรงชื่อเควส เช่น 20/20, 0/1 เอามาต่อหลังชื่อเควสเลย"
+test('สมุดเควส: ตัวเลขความคืบหน้าต่อท้ายชื่อเควส (เช่น "ทบทวนให้ถูก 20/20") ทั้งแท็บวันนี้และสัปดาห์นี้ · ป้ายรางวัล/ปุ่มรับยังชิดขวา', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    await p.evaluate(() => { pens(); M.pet.d.rev = 99; M.pet.d.done.rev = 1; saveM(); goTab('home'); });
+    await p.getByTestId('quest-open').click();
+    const dlg = p.getByTestId('quest-dlg'); await dlg.waitFor();
+    const rows = () => dlg.evaluate(d => [...d.querySelectorAll('.hmis .pzm')].map(r => {
+      const nm = r.querySelector('.pmb b'), c = r.querySelector('.pmc'), bar = r.querySelector('.pmb .bar'), end = r.lastElementChild, box = e => e && e.getBoundingClientRect();
+      return { id: r.dataset.testid, name: nm && nm.textContent.replace(/\s+/g, ' ').trim(), c: c && c.textContent, inName: !!(c && nm && nm.contains(c)), loose: r.querySelectorAll(':scope > .pmc').length, cb: box(c), bb: box(bar), eb: box(end), rb: box(r), end: end.className };
+    }));
+    for (const t of ['day', 'week']) {
+      await dlg.getByTestId('home-tab-' + t).click();
+      const rs = await rows();
+      assert(rs.length >= 4, `${name} ${t}: มีแถวภารกิจ`);
+      for (const r of rs) {
+        const w = `${name} ${t} ${r.id}`;
+        assert.strictEqual(r.loose, 0, w + ' ไม่มีตัวเลขเป็นคอลัมน์แยกทางขวาแล้ว');
+        assert(r.inName && /^\d+\/\d+$/.test(r.c), w + ' ตัวเลขอยู่ในบรรทัดชื่อเควส รูปแบบ 20/20 · ได้ ' + JSON.stringify(r.c));
+        assert(r.name.endsWith(' ' + r.c), w + ' ตัวเลขต่อท้ายชื่อ · ได้ ' + JSON.stringify(r.name));
+        assert(r.cb.y + r.cb.height <= r.bb.y + 0.5, w + ' ตัวเลขอยู่เหนือหลอด ไม่ใช่ข้างหลอด');
+        assert(r.cb.x + r.cb.width <= r.eb.x + 0.5 && /pzp|pcl/.test(r.end) && r.rb.x + r.rb.width - (r.eb.x + r.eb.width) < 12, w + ' ป้ายรางวัล/ปุ่มรับยังชิดขวา ตัวเลขไม่ทับ');
+      }
+    }
+    await dlg.getByTestId('home-tab-day').click();
+    assert.match(await dlg.getByTestId('mission-rev').locator('.pmb b').innerText(), /^\S.* (\d+)\/\1$/, name + ' ทบทวนครบแล้ว เช่น "ทบทวนให้ถูก 20/20"');
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
 test('iPad แนวตั้งและแนวนอน: หน้าหลักไม่มีแถบเลื่อนแนวนอน', async (b, base) => {
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     const p = await fresh(b, base, { viewport: vp });
