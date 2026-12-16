@@ -26,8 +26,7 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert.match(await tix.innerText(), /ร้านสะดวกซื้อ[\s\S]*ไปเที่ยว/);
     assert.strictEqual(await p.locator('#app .hmis').count(), 0, name + ': ภารกิจอยู่ในสมุดเควส ไม่อยู่บนหน้าแรก (เจ้าของเลือก 2026-12-14)');
     const [scb, pet] = [await p.locator('.hscn').boundingBox(), await p.locator('.hpet').boundingBox()];
-    if (name === 'port') assert(pet.y >= scb.y + scb.height - 1, 'แนวตั้ง: แผงแมวอยู่ใต้ฉาก');
-    else assert(pet.x >= scb.x + scb.width - 1, 'แนวนอน: ฉากซ้าย แผงแมวขวา');
+    assert(pet.y >= scb.y + scb.height - 1, name + ': แผงแมวอยู่ใต้ฉาก (แนวนอนเจ้าของเลือก "ฉากบน แถบแมวล่าง" 2026-12-16)');
     const [qb, hq] = [await p.getByTestId('quest-open').boundingBox(), await p.getByTestId('kbn-hint').boundingBox()];
     assert(qb.x >= hq.x + hq.width || hq.x >= qb.x + qb.width || qb.y >= hq.y + hq.height || hq.y >= qb.y + qb.height, name + ': ปุ่ม ? ไม่ถูกไอคอนสมุดเควสบัง');
     assert.strictEqual(await p.locator('.sctip').count(), 0, 'คำแนะนำฉากไม่ค้างใต้ฉาก');
@@ -314,6 +313,29 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
     p = await open({ width: 1180, height: 820 }, h, got);
     assert.deepStrictEqual([await p.getByTestId('sale-stamp').count(), await p.getByTestId('sale-led').count()], [0, 0], why + ': ไม่มีตราและป้ายไฟ');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+// เจ้าของ 2026-12-16 "ขยายหน้าต่างสัตว์เลี้ยงหน่อย ยังมีพื้นที่เหลืออยู่ด้านล่าง" → เลือกแบบ ข ฉากบนกลางจอ + แถบแมวล่าง (ภาพเทียบ 3 แบบส่งในแชท)
+test('หน้าแรกแนวนอน: ฉากใหญ่กลางจอขยายเต็มที่ว่าง · แผงแมวเป็นแถบใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน · ไอคอนสมุด/ป้ายไฟชิดฉาก · พอดีจอแม้มีแถบชวนเปิดเพลงหรือป้ายไฟ', async (b, base) => {
+  const at = h => { const d = new Date('2026-12-15T00:00:00'); d.setHours(h, 30); return d.getTime(); };
+  for (const [vp, minW, h, ask] of [[{ width: 1180, height: 820 }, 700, 15, false], [{ width: 1180, height: 820 }, 640, 22, true], [{ width: 1366, height: 1024 }, 1000, 22, false], [{ width: 1024, height: 768 }, 600, 15, false]]) {
+    const p = await newPage(b, { viewport: vp, clock: at(h) }), name = `${vp.width}×${vp.height} ${h}:30${ask ? ' มีแถบเพลง' : ''}`;
+    await p.addInitScript(([s, ask]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, place: { at: 'room', got: ['station', 'konbini'] }, pet: { ...s.pet, tip: { carry: 1 } } })); if (!ask) localStorage.setItem('kn_bgm_ask', '1'); }, [SEED, ask]);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(150);
+    const r = await p.evaluate(() => { const B = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().toJSON(); }; return { scn: B('.hscn .scn'), hscn: B('.hscn'), pet: B('.hpet'), cta: B('.hcta'), qb: B('[data-testid=quest-open]'), led: B('[data-testid=sale-led]'), ask: B('[data-testid=bgm-ask]'), nav: B('#nav'), main: B('#app'), sh: document.scrollingElement.scrollHeight, ih: innerHeight }; });
+    if (ask) assert(r.ask, name + ' มีแถบชวนเปิดเพลง');
+    assert.strictEqual(!!r.led, h === 22, name + ' ป้ายไฟเฉพาะตอนคอนบินิลดราคา');
+    assert(r.sh <= r.ih && r.cta.bottom <= r.nav.top + 1 && r.pet.bottom <= r.nav.top + 1, name + ' พอดีจอ ' + JSON.stringify({ sh: r.sh, cta: r.cta.bottom, pet: r.pet.bottom, nav: r.nav.top }));
+    assert(r.scn.width >= minW, `${name} ฉากกว้างอย่างน้อย ${minW}px (เดิม 625) ได้ ${Math.round(r.scn.width)}`);
+    assert(Math.abs(r.scn.left + r.scn.width / 2 - (r.main.left + r.main.width / 2)) < 3, name + ' ฉากอยู่กลางจอ');
+    assert(r.pet.top >= r.hscn.bottom - 1 && r.cta.left >= r.pet.right - 1 && r.cta.top < r.pet.bottom && r.pet.top < r.cta.bottom, name + ' แผงแมวใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน');
+    assert(r.qb.right <= r.scn.right + 1 && r.qb.right > r.scn.right - 60 && r.qb.top >= r.scn.top - 1 && r.qb.top < r.scn.top + 40, name + ' ไอคอนสมุดเควสอยู่มุมขวาบนของฉาก');
+    if (r.led) assert(Math.abs(r.led.width - r.scn.width) < 2 && Math.abs(r.led.left - r.scn.left) < 2 && r.led.top >= r.scn.bottom - 1, name + ' ป้ายไฟใต้ฉากกว้างเท่าฉาก');
+    assert(r.sh <= r.ih && r.nav.top - Math.max(r.pet.bottom, r.cta.bottom) < 90, name + ' ใช้พื้นที่ด้านล่างคุ้ม (เหลือว่างไม่เกิน 90px)');
+    await snap(p, 'หน้าแรกแนวนอน-' + name);
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
   }
 });
 
