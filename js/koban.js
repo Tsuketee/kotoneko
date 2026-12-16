@@ -75,7 +75,7 @@ const kbMastPaid=()=>{const old=new Set(kbL().map(r=>(/^mast:([^:]+):\d+$/.exec(
 const kbMastTop=()=>Math.max(kbMastAll(),kbMastPaid(),...kbL().map(r=>+(/^mast:[^:]+:(\d+)$/.exec(r[0])||[0,0])[1]));
 function kbMast(quiet){const n=kbMastAll(),was=kbMastPaid();return n>was?kbAdd('mast:all:'+n,(n-was)*KB.mast,'จำได้แม่นเพิ่ม '+(n-was)+' ข้อ',quiet):0}
 // รับภารกิจ: คืนจำนวนโคบังที่ได้ ให้ข้อความเด้งตอนกดรับรวมไว้ในข้อความเดียว
-function kbClaim(id){const d=M.pet.d,sp=!PM.some(m=>m.id===id);return kbAdd('m:'+d.date+':'+id,sp?KB.sp:KB.claim,sp?'รับภารกิจพิเศษ':'รับภารกิจ',1)+(pall().every(m=>d.cl[m.id])?kbAdd('m5:'+d.date,KB.all,'ภารกิจครบ 5 อย่าง',1):0)}
+function kbClaim(id){const d=M.pet.d,sp=!PM.some(m=>m.id===id);return kbAdd('m:'+d.date+':'+id,sp?KB.sp:KB.claim,sp?'รับภารกิจพิเศษ':'รับภารกิจ',1)+(pall().every(m=>d.cl[m.id])?kbAdd('m5:'+d.date,KB.all,'ภารกิจครบ '+pall().length+' อย่าง',1):0)}
 // สตรีค: +30 ทุก 7 วัน และ +100 ทุก 30 วันตลอดรอบ (เจ้าของอนุมัติ 2026-12-08 E7) · คีย์ = วันแรกของรอบ + ครั้งที่ (ครั้งแรกคีย์เดิม s7:<วัน>) · ให้เฉพาะครั้งล่าสุด ไม่จ่ายย้อนหลังรวดเดียว
 function kbStreak(){const n=streak();if(n<7)return;const d=new Date();if((M.days[dstr(d)]||0)<M.goal)d.setDate(d.getDate()-1);d.setDate(d.getDate()-(n-1));const k=dstr(d);
  const at=(t,per,amt)=>{const i=Math.floor(n/per);if(i>=1)kbAdd(t+':'+k+(i>1?':'+i:''),amt,'เรียนติดกัน '+i*per+' วัน')};at('s7',7,KB.s7);at('s30',30,KB.s30)}
