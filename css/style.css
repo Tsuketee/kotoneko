@@ -1,4 +1,4 @@
-:root{--bg:#fff8ef;--fg:#3b2e27;--mut:#806f61;--card:#fff;--ac:#b45428;--onac:#ffffff;--ok:#497c5d;--err:#bc4d45;--hl:#a57218;--hlt:#e8a93a;--bd:#f0e0cc;--grid:#d8b494;--m1:#8a5226;--m2:#6b7379;--m3:#b8810a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+:root{--bg:#fff8ef;--fg:#3b2e27;--mut:#806f61;--card:#fff;--ac:#b45428;--onac:#ffffff;--ok:#497c5d;--err:#bc4d45;--hl:#a57218;--hlt:#e8a93a;--bd:#f0e0cc;--grid:#d8b494;--m1:#8a5226;--m2:#6b7379;--m3:#b8810a;box-sizing:border-box;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--vh:calc(100dvh - var(--sat) - var(--sab));padding-top:var(--sat);padding-bottom:var(--sab);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1a16;--fg:#f4ece3;--mut:#b6a696;--card:#2b241f;--ac:#ef9a6e;--onac:#231a14;--ok:#86c49b;--err:#ee8f84;--hl:#f0bb55;--hlt:#f0bb55;--bd:#40372f;--grid:#6b5646;--m1:#d79a68;--m2:#b5bcc2;--m3:#efc45a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1f1a16;--fg:#f4ece3;--mut:#b6a696;--card:#2b241f;--ac:#ef9a6e;--onac:#231a14;--ok:#86c49b;--err:#ee8f84;--hl:#f0bb55;--hlt:#f0bb55;--bd:#40372f;--grid:#6b5646;--m1:#d79a68;--m2:#b5bcc2;--m3:#efc45a;color-scheme:dark}
 *{box-sizing:border-box}
@@ -73,7 +73,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .kp b{display:block;font-size:22px}
 .kp span{font-size:12px;color:var(--mut)}
 /* ความคืบหน้า (js/stats.js): พอดีจอ · การ์ดสะสมตรารายเดือน กระดาษสีอ่อนทุกโหมด · ช่องวันเป็นสี่เหลี่ยมจัตุรัสขนาดตามที่ว่าง (container query) */
-body[data-tab="stats"] main{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 12px);overflow:hidden}
+body[data-tab="stats"] main{height:var(--vh);box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 12px);overflow:hidden}
 @media(orientation:landscape) and (min-width:900px){body[data-tab="stats"] main{max-width:1120px}}
 @media(orientation:portrait) and (min-width:700px){body[data-tab="stats"] main{max-width:760px}}
 .stc-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.stc-hd h1{margin:0;flex:1;white-space:nowrap}.stc-hd .seg.pgs{margin:0;flex:0 0 260px}
@@ -338,7 +338,7 @@ body,button,input,select,textarea{font-family:var(--ff)}
 h1,h2,.hi,.big,.btns button,.pzm b,.rt b,.kp b,.scgo,.cdl h2,#nav button{font-family:var(--fd)}
 h1,h2,.hi{font-weight:700;letter-spacing:.005em}.pzm b,.big,.btns button{font-weight:600}
 /* ร้านค้าโคบัง (js/shop.js) · หน้าต่างให้อาหาร · หลอดความหิว */
-.kb-i{color:var(--m3)}
+.kb-i{color:#2f80d0}:root[data-theme="dark"] .kb-i{color:#7cc2ff}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .kb-i{color:#7cc2ff}}
 .card.shwal{min-height:0;padding:14px 16px;text-align:left;margin:12px 0}
 .shlog{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:14px}.shlog li{display:flex;justify-content:space-between;gap:10px}.shlog b{color:var(--ok);font-variant-numeric:tabular-nums}.shlog b.neg{color:var(--err)}
 .pfk span{float:right;font-size:12.5px}
@@ -486,7 +486,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .shr-boxi{width:56px;margin:0 auto}
 .shr-oma{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}.shr-oma button{display:grid;justify-items:center;gap:2px;border:2px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);font:inherit;padding:8px 4px;min-height:44px}.shr-oma button:disabled{opacity:.6}.shr-oma b{font-size:15px}
 .shr-cut{display:grid;place-items:center;align-content:center;gap:10px;background:rgba(20,14,10,.92);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-.shr-cutc{display:block;width:min(86vw,480px,calc((100vh - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.shr-cutc{display:block;width:min(86vw,480px,calc((var(--vh) - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 .shr-cutcap{margin:0;min-height:1.5em;color:#f4ece3;font-size:17px;font-weight:600;text-align:center}.shr-cutsk{color:#f4ece3;opacity:.8;font-size:14px;border:1.5px solid currentColor;border-radius:999px;padding:3px 12px}
 @media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -569,7 +569,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .wal{display:flex;gap:8px;flex:none}
 .walb{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 4px 0 10px;border-radius:999px;background:color-mix(in srgb,var(--fg) 82%,var(--bg));color:var(--bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .walb b{font-size:16px;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
-.walb.e .ic2{color:var(--hlt)}.walb.k .ic2{color:#e8b53a}
+.walb.e .ic2{color:var(--hlt)}/* โคบังสีฟ้า แยกจากสีทองของ Energy (เจ้าของ 2026-12-16) */.walb.k .ic2{color:#6cc4ff}
 .walp{position:relative;width:30px;height:30px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--bg) 92%,transparent);color:color-mix(in srgb,var(--fg) 82%,var(--bg));font:700 18px/1 var(--ff);cursor:pointer;margin-left:2px}.walp::after{content:"";position:absolute;inset:-7px}
 .walpop{position:absolute;z-index:20;width:min(280px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;display:grid;gap:6px;font-size:14px}
 .walpop span{color:var(--mut)}.walpop button{justify-self:start;font:inherit;font-size:14px;border:0;border-radius:999px;background:var(--ac);color:var(--onac);padding:6px 14px;min-height:40px;cursor:pointer}
@@ -651,9 +651,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tko-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
 /* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
 .sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
-#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:100vh}
+#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:var(--vh)}
 /* ร้านออนไลน์พอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): จอคอมยืดเต็มความสูงที่เหลือ · รายการแบ่งหน้า ‹ หน้า n/N › (nsFit) · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
-body[data-tab="shop"] main{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
+body[data-tab="shop"] main{height:var(--vh);display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
 body[data-tab="shop"] .nspc{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
 body[data-tab="shop"] .nspc>.nswin{flex:1;min-height:0;display:flex;flex-direction:column}
 body[data-tab="shop"] .nsbd{flex:1;min-height:0}

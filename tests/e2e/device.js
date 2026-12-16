@@ -339,6 +339,41 @@ test('หน้าแรกแนวนอน: ฉากใหญ่กลาง
   }
 });
 
+// เจ้าของส่งวิดีโอ iPad จริง 2026-12-16 "ขอบจอยังบังอยู่หน่อย หน้าบางหน้ายังเลื่อนได้อยู่เลย": หน้าความคืบหน้า/ร้านค้าสูง 100dvh บวกขอบปลอดภัย (แถบสถานะ + ขีดโฮม) จึงเลื่อนได้ หัวหน้าไปซ่อนใต้แถบสถานะ
+// Chromium ไม่มีขอบปลอดภัย จึงจำลองด้วย --sat/--sab (ค่าที่แอปใช้แทน env(safe-area-inset-*)) และ padding ของ html แบบเครื่องจริง
+test('ขอบปลอดภัยของ iPad (แถบสถานะ 24px · ขีดโฮม 20px): ทุกแท็บในแถบล่างไม่ต้องเลื่อน หัวหน้าไม่อยู่ใต้แถบสถานะ · CSS ไม่ใช้ 100dvh ตรงๆ', async (b, base) => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8').replace(/--vh:calc\(100dvh[^;]*;/, '');
+  assert(!/100dvh|100vh/.test(css), 'หน้าที่สูงเต็มจอใช้ var(--vh) (หักแถบสถานะ/ขีดโฮมแล้ว) ไม่ใช้ 100dvh/100vh ตรงๆ');
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
+    const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    await p.evaluate(() => { const r = document.documentElement.style; r.setProperty('--sat', '24px'); r.setProperty('--sab', '20px'); r.paddingTop = '24px'; r.paddingBottom = '20px'; });
+    for (const t of ['home', 'learn', 'stats', 'shop', 'me']) {
+      await p.evaluate(t => { goTab(t); scrollTo(0, 0); }, t); await p.waitForTimeout(150);
+      const r = await p.evaluate(() => { const h = document.querySelector('#app h1, #app .htop, #app .nshd'); return { sh: document.scrollingElement.scrollHeight, ih: innerHeight, top: h ? h.getBoundingClientRect().top : null }; });
+      assert(r.sh <= r.ih, `${name} ${t}: ไม่ต้องเลื่อนเมื่อมีขอบปลอดภัย (สูง ${r.sh} จอ ${r.ih})`);
+      assert(r.top == null || r.top >= 24, `${name} ${t}: หัวหน้าไม่อยู่ใต้แถบสถานะ (top ${r.top})`);
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+
+// เจ้าของ 2026-12-16 (ภาพยอดเงินมุมขวาบน): "แก้ไขสีของโคบังหน่อย เอาเป็นสีฟ้าก็ได้ จะได้มองแยกจากสีของพลังงานชัดเจน"
+test('สีโคบัง: ไอคอนโคบัง (ยอดเงินมุมขวาบน และ .kb-i ทั้งแอป) เป็นสีฟ้า แยกจากสีทองของ Energy ชัด ทั้งโหมดสว่างและมืด', async (b, base) => {
+  const p = await fresh(b, base);
+  const rgb = c => c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  for (const th of ['light', 'dark']) {
+    await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply(); goTab('home'); document.body.insertAdjacentHTML('beforeend', '<span id="kbt" class="kb-i">x</span>'); }, th);
+    const c = await p.evaluate(() => ({ k: getComputedStyle(document.querySelector('.walb.k .ic2')).color, e: getComputedStyle(document.querySelector('.walb.e .ic2')).color, i: getComputedStyle(document.getElementById('kbt')).color }));
+    for (const [w, v] of [['ยอดโคบัง', c.k], ['ไอคอน .kb-i', c.i]]) { const [r, , bl] = rgb(v); assert(bl > r + 60 && bl > 150, `${th} ${w} ต้องเป็นสีฟ้า ได้ ${v}`); }
+    const [er, , eb] = rgb(c.e); assert(er > eb + 60, `${th} Energy ยังเป็นสีทอง ${c.e}`);
+    await p.evaluate(() => document.getElementById('kbt').remove());
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', async (b, base) => {
   for (const reduce of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];
