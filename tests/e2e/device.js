@@ -341,7 +341,9 @@ test('หน้าแรกแนวนอน: ฉากใหญ่กลาง
 
 // เจ้าของส่งวิดีโอ iPad จริง 2026-12-16 "ขอบจอยังบังอยู่หน่อย หน้าบางหน้ายังเลื่อนได้อยู่เลย": หน้าความคืบหน้า/ร้านค้าสูง 100dvh บวกขอบปลอดภัย (แถบสถานะ + ขีดโฮม) จึงเลื่อนได้ หัวหน้าไปซ่อนใต้แถบสถานะ
 // Chromium ไม่มีขอบปลอดภัย จึงจำลองด้วย --sat/--sab (ค่าที่แอปใช้แทน env(safe-area-inset-*)) และ padding ของ html แบบเครื่องจริง
-test('ขอบปลอดภัยของ iPad (แถบสถานะ 24px · ขีดโฮม 20px): ทุกแท็บในแถบล่างไม่ต้องเลื่อน หัวหน้าไม่อยู่ใต้แถบสถานะ', async (b, base) => {
+test('ขอบปลอดภัยของ iPad (แถบสถานะ 24px · ขีดโฮม 20px): ทุกแท็บในแถบล่างไม่ต้องเลื่อน หัวหน้าไม่อยู่ใต้แถบสถานะ · CSS ไม่ใช้ 100dvh ตรงๆ', async (b, base) => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8').replace(/--vh:calc\(100dvh[^;]*;/, '');
+  assert(!/100dvh|100vh/.test(css), 'หน้าที่สูงเต็มจอใช้ var(--vh) (หักแถบสถานะ/ขีดโฮมแล้ว) ไม่ใช้ 100dvh/100vh ตรงๆ');
   for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
     const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height;
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);

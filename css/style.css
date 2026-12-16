@@ -1,4 +1,4 @@
-:root{--bg:#fff8ef;--fg:#3b2e27;--mut:#806f61;--card:#fff;--ac:#b45428;--onac:#ffffff;--ok:#497c5d;--err:#bc4d45;--hl:#a57218;--hlt:#e8a93a;--bd:#f0e0cc;--grid:#d8b494;--m1:#8a5226;--m2:#6b7379;--m3:#b8810a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+:root{--bg:#fff8ef;--fg:#3b2e27;--mut:#806f61;--card:#fff;--ac:#b45428;--onac:#ffffff;--ok:#497c5d;--err:#bc4d45;--hl:#a57218;--hlt:#e8a93a;--bd:#f0e0cc;--grid:#d8b494;--m1:#8a5226;--m2:#6b7379;--m3:#b8810a;box-sizing:border-box;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--vh:calc(100dvh - var(--sat) - var(--sab));padding-top:var(--sat);padding-bottom:var(--sab);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1a16;--fg:#f4ece3;--mut:#b6a696;--card:#2b241f;--ac:#ef9a6e;--onac:#231a14;--ok:#86c49b;--err:#ee8f84;--hl:#f0bb55;--hlt:#f0bb55;--bd:#40372f;--grid:#6b5646;--m1:#d79a68;--m2:#b5bcc2;--m3:#efc45a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1f1a16;--fg:#f4ece3;--mut:#b6a696;--card:#2b241f;--ac:#ef9a6e;--onac:#231a14;--ok:#86c49b;--err:#ee8f84;--hl:#f0bb55;--hlt:#f0bb55;--bd:#40372f;--grid:#6b5646;--m1:#d79a68;--m2:#b5bcc2;--m3:#efc45a;color-scheme:dark}
 *{box-sizing:border-box}
@@ -73,7 +73,7 @@ h2{font-size:16px;margin:20px 0 10px}
 .kp b{display:block;font-size:22px}
 .kp span{font-size:12px;color:var(--mut)}
 /* ความคืบหน้า (js/stats.js): พอดีจอ · การ์ดสะสมตรารายเดือน กระดาษสีอ่อนทุกโหมด · ช่องวันเป็นสี่เหลี่ยมจัตุรัสขนาดตามที่ว่าง (container query) */
-body[data-tab="stats"] main{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 12px);overflow:hidden}
+body[data-tab="stats"] main{height:var(--vh);box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 12px);overflow:hidden}
 @media(orientation:landscape) and (min-width:900px){body[data-tab="stats"] main{max-width:1120px}}
 @media(orientation:portrait) and (min-width:700px){body[data-tab="stats"] main{max-width:760px}}
 .stc-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.stc-hd h1{margin:0;flex:1;white-space:nowrap}.stc-hd .seg.pgs{margin:0;flex:0 0 260px}
@@ -486,7 +486,7 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .shr-boxi{width:56px;margin:0 auto}
 .shr-oma{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}.shr-oma button{display:grid;justify-items:center;gap:2px;border:2px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);font:inherit;padding:8px 4px;min-height:44px}.shr-oma button:disabled{opacity:.6}.shr-oma b{font-size:15px}
 .shr-cut{display:grid;place-items:center;align-content:center;gap:10px;background:rgba(20,14,10,.92);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-.shr-cutc{display:block;width:min(86vw,480px,calc((100vh - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.shr-cutc{display:block;width:min(86vw,480px,calc((var(--vh) - 150px)*.75));height:auto;aspect-ratio:3/4;image-rendering:pixelated;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
 .shr-cutcap{margin:0;min-height:1.5em;color:#f4ece3;font-size:17px;font-weight:600;text-align:center}.shr-cutsk{color:#f4ece3;opacity:.8;font-size:14px;border:1.5px solid currentColor;border-radius:999px;padding:3px 12px}
 @media (max-width:560px){.shr-oma{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -651,9 +651,9 @@ body[data-tab="shop"]::after{content:"";position:fixed;left:0;right:0;bottom:0;h
 .tko-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
 /* ปัดเปลี่ยนแท็บ: หน้าเก่าเลื่อนออก หน้าใหม่เลื่อนเข้า (js/core.js swGo) */
 .sw-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;background:var(--bg)}
-#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:100vh}
+#app.sw-anim{position:relative;z-index:4;background:var(--bg);min-height:var(--vh)}
 /* ร้านออนไลน์พอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): จอคอมยืดเต็มความสูงที่เหลือ · รายการแบ่งหน้า ‹ หน้า n/N › (nsFit) · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
-body[data-tab="shop"] main{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
+body[data-tab="shop"] main{height:var(--vh);display:flex;flex-direction:column;padding-bottom:calc(var(--navh,64px) + 10px);box-sizing:border-box}
 body[data-tab="shop"] .nspc{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
 body[data-tab="shop"] .nspc>.nswin{flex:1;min-height:0;display:flex;flex-direction:column}
 body[data-tab="shop"] .nsbd{flex:1;min-height:0}
