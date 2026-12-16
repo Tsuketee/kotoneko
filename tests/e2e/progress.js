@@ -362,6 +362,9 @@ test('หลักฐาน: snap(p, ชื่อ, { animations: true }) ถ่�
   assert.match(mid, /-anim-mid\.png$/); assert.match(end, /-anim-end\.png$/);
   const img = f => fs.readFileSync(path.join(ROOT, 'test-results/e2e', f));
   assert(!img(mid).equals(img(end)), 'ภาพกลางอนิเมชัน (ยังจางเกือบขาว) ต้องต่างจากภาพที่รอให้อนิเมชันจบ (แดงเต็ม)');
+  // CI อัปโหลดภาพหลักฐานไม่ได้ถ้าชื่อไฟล์มี " : < > | * ? (2026-12-16 ชื่อขั้น "15:30" ทำให้ CI ล้ม) → ตัวบันทึกแทนด้วย -
+  const odd = await snap(p, 'เวลา 15:30 "a" <b>|c*?');
+  assert(!/["':<>|*?]/.test(odd) && fs.existsSync(path.join(ROOT, 'test-results/e2e', odd)), 'ชื่อไฟล์ภาพไม่มีอักขระที่ CI ไม่รับ: ' + odd);
 });
 
 test('หน้าต่าง: ทุกหน้าต่างกลางจอสร้างด้วย openDlg ใน js/core.js · role=dialog aria-modal · ปิดด้วย Escape/พื้นหลังเฉพาะที่ปิดได้ · ไม่เปิดซ้อน', async (b, base) => {
