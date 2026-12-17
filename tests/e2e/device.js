@@ -594,12 +594,12 @@ test('พื้นหลังทุกหน้า: ผนังลายจุ
   await q.context().close();
 });
 
-// เจ้าของสั่ง 2026-12-16: "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วยดีกว่า" (กลับด้านของตอนเปิด v254) · 2026-12-17: "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า"
-test('สมุดเควสปิด: กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.75 วิ · ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ', async (b, base) => {
+// เจ้าของสั่ง 2026-12-16: "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วยดีกว่า" (กลับด้านของตอนเปิด v254) · 2026-12-17: "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า" · "ทำตอนปิดให้เร็วกว่านี้หน่อย"
+test('สมุดเควสปิด: กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ · ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
   const open = async p => { await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor() };
-  // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.36 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · เล่นต่อจนภาพหาย
+  // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.24 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · 0.42 วิ (ใกล้จบ) วัดว่าอยู่ที่ไอคอน · เล่นต่อจนภาพหาย
   const shut = (p, how) => p.evaluate(how => new Promise(res => {
     const t0 = performance.now(), d = document.querySelector('[data-testid=quest-dlg]'), cov = d.closest('.cov');
     if (how === 'x') d.querySelector('[data-testid=quest-close]').click(); else if (how === 'bg') cov.dispatchEvent(new MouseEvent('click', { bubbles: true })); else cov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -607,13 +607,13 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
     if (!w) return res(out);
     out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid]').length; out.lid = !!w.querySelector('.qbk-lid');
     out.reopen = !!(qbOpen(), document.querySelector('[data-testid=quest-dlg]')); document.querySelector('[data-testid=quest-dlg]').closest('.cov').remove();
-    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 360 });
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 240 });
     const lb = w.querySelector('.qbk-lid').getBoundingClientRect(), pb = w.querySelector('.qbk-pg').getBoundingClientRect();
     out.closed = { x: Math.round(lb.x + lb.width / 2 - innerWidth / 2), w: +(lb.width / pb.width).toFixed(2) };
-    as.forEach(a => { a.currentTime = 600 }); // ใกล้จบ: สมุดย่อลงไปอยู่ที่ไอคอนสมุดเควส
+    as.forEach(a => { a.currentTime = 420 }); // ใกล้จบ: สมุดย่อลงไปอยู่ที่ไอคอนสมุดเควส
     const cb = w.querySelector('.cdl').getBoundingClientRect(), ib = document.querySelector('[data-testid=quest-open]').getBoundingClientRect();
     out.icon = { d: Math.round(Math.hypot(cb.x + cb.width / 2 - ib.x - ib.width / 2, cb.y + cb.height / 2 - ib.y - ib.height / 2)), w: Math.round(cb.width), iw: Math.round(ib.width) };
-    as.forEach(a => { a.currentTime = 360 }); as.forEach(a => a.play());
+    as.forEach(a => { a.currentTime = 240 }); as.forEach(a => a.play());
     const iv = setInterval(() => { if (!document.querySelector('.qbk-cls')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10);
   }), how);
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
@@ -626,10 +626,10 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
       assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
       if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
       assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
-      assert(r.ms >= 400 && r.ms <= 750, n2 + ' ปิดเสร็จภายใน 0.75 วิ · ' + Math.round(r.ms) + ' ms');
+      assert(r.ms >= 300 && r.ms <= 520, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) · ' + Math.round(r.ms) + ' ms');
     }
     await open(p);
-    await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 200 }) });
+    await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
     await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
     await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
     assert.deepStrictEqual(p.errors, []);
