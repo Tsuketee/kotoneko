@@ -139,6 +139,23 @@ function sndAsk(on) { writeStr('kn_bgm_ask', '1'); if (on) return sndSet(true); 
 function sndSetVol(v) { writeStr('kn_bgm_vol', String(v)); sndRamp(.2) }
 function sndSetRate(v) { writeStr('kn_tts_rate', String(v)); render(); speak('ねこ') }
 function sndSetVoice(id) { writeStr('kn_tts_voice', id); render(); speak('ねこ') }
+// ---------- เสียงประกอบ (เจ้าของอนุมัติ 2026-12-17) ----------
+// กระดาษพับ/กาง (แผนที่ สมุดเควส) · ตอกตั๋ว · ตั๋วรับ · สังเคราะห์สดเหมือนเพลง ไม่มีไฟล์เสียง · ต่อตรงลำโพง ไม่ผ่านระดับเพลง (เพลงปิดก็ดังได้)
+// kn_sfx ('on'/'off') · ยังไม่ตั้ง = ตามเพลงพื้นหลัง (ติดตั้งใหม่ไม่มีเสียง ตามคำตัดสิน 2026-12-07) · test e2e.js "เสียงประกอบ"
+const sfxOn = () => { const v = readStr('kn_sfx'); return v ? v === 'on' : sndOn() };
+const SFX_R = seedRng(23);
+function sfxHiss(c, dst, t, dur, f, v) { const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.G.noise; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.3;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(bp); bp.connect(g); g.connect(dst); s.start(t, SFX_R() * .6, dur + .03) }
+function sfxRustle(c, dst, t, v) { for (let i = 0; i < 5; i++) sfxHiss(c, dst, t + i * .02 + SFX_R() * .012, .05 + SFX_R() * .05, 1800 + SFX_R() * 3000, v * (1 - i * .14)) }
+function sfxThunk(c, dst, t, v, f0 = 190) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * .38, t + .09);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g); g.connect(dst); o.start(t); o.stop(t + .15); sfxHiss(c, dst, t, .03, 3200, v * .45) }
+// open = ตอกตั๋ว แล้วกางฝาขวา (0.16 วิ) ฝาล่าง (0.40 วิ) · close = พับฝาล่าง ฝาขวา แล้วตั๋วรับ (0.44 วิ) · book/bookShut = ปกสมุดพลิก
+const SFX = { open: (c, d, t) => { sfxHiss(c, d, t, .025, 6000, .5); sfxThunk(c, d, t + .01, .35, 240); sfxRustle(c, d, t + .16, .32); sfxRustle(c, d, t + .4, .28) },
+  close: (c, d, t) => { sfxRustle(c, d, t, .28); sfxRustle(c, d, t + .13, .3); sfxThunk(c, d, t + .44, .3, 170) },
+  book: (c, d, t) => { sfxRustle(c, d, t + .05, .3); sfxThunk(c, d, t + .5, .18, 150) }, bookShut: (c, d, t) => { sfxRustle(c, d, t, .26); sfxThunk(c, d, t + .26, .28, 140) } };
+function sfx(k) { if (!sfxOn() || !SFX[k]) return; if (!SND.c) { SND.gesture = true; if (!sndStart()) return } const c = SND.c; if (c.state !== 'running') c.resume().catch(e => console.warn('เปิดเสียงประกอบไม่ได้', e));
+  const g = c.createGain(); g.gain.value = .7; g.connect(c.destination); SFX[k](c, g, c.currentTime + .01); setTimeout(() => g.disconnect(), 1500) }
+function sfxSet(on) { writeStr('kn_sfx', on ? 'on' : 'off'); render(); if (on) sfx('open') }
 // ตัวช่วย test
 const sndState = () => ({ song: SND.song, level: SND.song ? +sndLevel().toFixed(3) : 0, ctx: SND.c ? SND.c.state : 'none', talk: SND.talk });
 

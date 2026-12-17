@@ -384,7 +384,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   // หมุนจอ: ซูมใหม่ตามช่อง ส่วนที่ดูอยู่คงที่ (ชิดขอบไหนก็ชิดขอบนั้น ไม่งั้นจุดกลางเดิม) · ระหว่างเดินทางกล้องตามแมวเอง
   let vc = null; const track = () => { const w = wrap; vc = { x: (w.scrollLeft + w.clientWidth / 2) / Z, y: (w.scrollTop + w.clientHeight / 2) / Z, l: w.scrollLeft <= 1, t: w.scrollTop <= 1, r: w.scrollLeft >= w.scrollWidth - w.clientWidth - 1, b: w.scrollTop >= w.scrollHeight - w.clientHeight - 1 } };
   const onResize = () => { const v = vc; layout(); if (!v || o.trip) return; wrap.scrollLeft = v.r && !v.l ? 1e6 : v.l && !v.r ? 0 : v.x * Z - wrap.clientWidth / 2; wrap.scrollTop = v.b && !v.t ? 1e6 : v.t && !v.b ? 0 : v.y * Z - wrap.clientHeight / 2; track() };
-  wrap.addEventListener('scroll', track, { passive: true }); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov && !RMQ.matches && !d.dataset.anim) foldShut(d, a.from); if (ov) ov.remove(); else d.remove(); const t = ov && a.from && a.from(); if (t && t.isConnected) t.focus({ preventScroll: true }) };
+  wrap.addEventListener('scroll', track, { passive: true }); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov && typeof sfx === 'function') sfx('close'); if (ov && !RMQ.matches && !d.dataset.anim) foldShut(d, a.from); if (ov) ov.remove(); else d.remove(); const t = ov && a.from && a.from(); if (t && t.isConnected) t.focus({ preventScroll: true }) };
   const unInfo = () => { const i = d.querySelector('.tmi'); if (!i) return false; slideOut(i, d); i.remove(); if (ov) d.focus({ preventScroll: true }); return true };
   const info = p => { const old = d.querySelector('.tmi'); if (old) old.remove(); const s = document.createElement('div'); s.className = 'tmi';
     if (!p) s.innerHTML = `<div class="tmh"><b>แปลงว่าง</b></div><div class="st">สถานที่ใหม่กำลังจะมาที่นี่ เร็วๆ นี้นะ</div><div class="btns"><button type="button" class="g" data-c="1">ปิด</button></div>`;
@@ -413,7 +413,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   m = mount(cv, o); addEventListener('resize', onResize); pins(); layout();
   // เปิดมาแล้วเลื่อนให้แมวอยู่กลางช่อง (แผนที่สูงราว 1,200 พิกเซลที่ 3.5 เท่า)
   const q = pl.find(p => p.id === o.here); if (q) { wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2); wrap.scrollLeft = Math.max(0, (q.map.cat[0] + EX) * Z - wrap.clientWidth / 2) } track();
-  if (ov) { d.tabIndex = -1; d.focus({ preventScroll: true }); if (!RMQ.matches) foldOpen(d, a.from) }
+  if (ov) { d.tabIndex = -1; d.focus({ preventScroll: true }); if (typeof sfx === 'function') sfx('open'); if (!RMQ.matches) foldOpen(d, a.from) }
   return { close, info: id => info(pl.find(p => p.id === id) || null) } }
 window.TownMap = { W, H, EX, WW, outskirts, warm, LOTS, SITE, PAL, mount, ask, festOf, trainHead, base, trip, paths: { RIVER, RAIL, MAIN, ONS, SHOT, WEST, HILL, SCH, RES1, RES2, RES3, LANES }, cross };
 })();
