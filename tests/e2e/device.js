@@ -858,3 +858,18 @@ test('กล่องข้อมูลแผนที่: แตะป้าย
   assert.deepStrictEqual([o2, await q.locator('.tmi,.tmi-gh').count()], [[], 0], 'ลดการเคลื่อนไหว: ไม่มีอนิเมชัน ปิดแล้วหายทันที');
   await q.context().close();
 });
+
+// iPhone แนวนอน (จอเตี้ย ≤ 500 px): หัวหน้าต่างแผนที่ย่อลง ช่องแผนที่สูงขึ้น (เดิม 278 px) · หัวยังอ่านได้ ริบบิ้นอยู่ในจอ
+test('แผนที่จอเตี้ย: iPhone แนวนอน 844×390 และ 667×375 ช่องแผนที่สูง ≥ 300 / 290 px · หัว "แผนที่เมือง" ยังเห็น ตัวอักษร ≥ 14 px · ริบบิ้นปิดอยู่ในจอ · iPad ไม่เปลี่ยน', async (b, base) => {
+  for (const [vp, min] of [[{ width: 844, height: 390 }, 300], [{ width: 667, height: 375 }, 290], [{ width: 1180, height: 820 }, 640]]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+    const g = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'), h = d.querySelector('h2'), x = d.querySelector('[data-testid=map-close]').getBoundingClientRect(), hr = h.getBoundingClientRect();
+      return { ch: d.querySelector('.tmw').clientHeight, h2: h.textContent.trim(), fs: parseFloat(getComputedStyle(h).fontSize), hv: hr.height > 0 && hr.top >= 0, x: [x.top >= 0, x.right <= innerWidth, x.bottom <= innerHeight] } });
+    if (vp.height < 500) await snap(p, nm + '-แผนที่จอเตี้ย');
+    assert(g.ch >= min, nm + ' ช่องแผนที่สูง ' + g.ch + ' (ต้อง ≥ ' + min + ')');
+    assert.deepStrictEqual([g.h2, g.fs >= 14, g.hv, g.x], ['แผนที่เมือง', true, true, [true, true, true]], nm + ' หัวและริบบิ้น ' + JSON.stringify(g));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
