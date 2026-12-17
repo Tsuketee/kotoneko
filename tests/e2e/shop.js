@@ -414,6 +414,12 @@ test('ร้านออนไลน์: พอดีจอไม่ต้อง
       if (await p.getByTestId('shop-pager').count()) { await p.getByTestId('shop-tab-' + tabs[0]).click(); await p.getByTestId('shop-tab-' + c).click(); assert.match(await p.getByTestId('shop-page').innerText(), /หน้า 1\//, name + ' เปลี่ยนหมวดกลับหน้า 1'); }
     }
     assert(paged >= 1, name + ' มีอย่างน้อยหนึ่งหมวดที่แบ่งหน้า (เครื่องประดับมี 26 ชิ้น)');
+    // เจ้าของ 2026-12-17 (วิดีโอ iPad แนวตั้ง): "หน้าไอแพดของร้านค้าออนไลน์ยาวไป" → iPad แนวตั้งจอคอมกว้างขึ้น สัดส่วน 4:3 ไม่ยืดลงถึงแถบล่าง
+    if (vp.width === 820) {
+      const pc = await p.locator('.nspc').boundingBox(), nav = await p.locator('#nav').boundingBox();
+      assert(pc.width >= 700 && Math.abs(pc.height - pc.width * 3 / 4) <= 2, `${name}: จอคอมกว้าง ≥ 700 สัดส่วน 4:3 (${Math.round(pc.width)}×${Math.round(pc.height)})`);
+      assert(nav.y - (pc.y + pc.height) >= 200, `${name}: จอคอมไม่ยืดลงถึงแถบล่าง (ห่าง ${Math.round(nav.y - pc.y - pc.height)} px)`);
+    }
     await snap(p, 'shop-fit-' + vp.width);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
