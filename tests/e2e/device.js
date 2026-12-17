@@ -540,6 +540,39 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
   }
 });
 
+// เจ้าของส่งวิดีโอ iPad 2026-12-17: "ปรับปรุงความเสถียรของการเลื่อนหน้าจอซ้ายขวา ยังมีความกระตุก องค์ประกอบเลื่อนอยู่" (จอคอมร้านค้าหดตอนเริ่มปัด หน้าแรกขยับก่อนเลื่อนออก)
+test('ปัดเปลี่ยนแท็บลื่น: หน้าเก่าที่กำลังเลื่อนออกหน้าตาเหมือนก่อนปัดทุกชิ้น (ขนาดและตำแหน่งในหน้า) · หน้าเก่า/ใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ · ระหว่างเลื่อนและหลังจบหน้าใหม่ไม่ขยับ ไม่ยาวจนเลื่อนได้', async (b, base) => {
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
+    const p = await newPage(b, { viewport: vp, reduce: false }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    const boxes = root => [...root.querySelectorAll('*')].filter(e => e.getClientRects().length).slice(0, 80).map(e => { const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(); return [e.tagName, Math.round(r.left - o.left), Math.round(r.top - o.top), Math.round(r.width), Math.round(r.height)].join(' ') });
+    const TABS = ['home', 'learn', 'stats', 'shop', 'me'];
+    for (let i = 0; i < TABS.length; i++) for (const dir of [1, -1]) {
+      const j = i + dir; if (j < 0 || j >= TABS.length) continue;
+      await p.evaluate(t => goTab(t), TABS[i]); await p.waitForTimeout(250);
+      const r = await p.evaluate(([dir, boxesSrc]) => {
+        const boxes = eval(boxesSrc), app = document.getElementById('app'), before = boxes(app);
+        swGo(dir);
+        const w = document.querySelector('.sw-old'), old = w && w.firstElementChild, anims = document.getAnimations().filter(a => a.effect && (a.effect.target === w || a.effect.target === app));
+        anims.forEach(a => { a.pause(); a.currentTime = 170; });
+        const mid = boxes(app), sh = document.scrollingElement.scrollHeight;
+        anims.forEach(a => a.finish());
+        return { before, during: old ? boxes(old) : [], anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
+      }, [dir, boxes.toString()]);
+      const what = `${nm} ${TABS[i]} → ${TABS[j]}`;
+      const diff = r.before.findIndex((x, k) => x !== r.during[k]);
+      assert(diff < 0, `${what}: หน้าเก่าระหว่างเลื่อนต้องหน้าตาเดิม ชิ้นที่ ${diff} ก่อน "${r.before[diff]}" ระหว่าง "${r.during[diff]}"`);
+      assert.strictEqual(r.anims, 2, what + ': หน้าเก่าและหน้าใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ (ไม่ขยับทีละเฟรมด้วยสคริปต์)');
+      assert.deepStrictEqual(r.mid, r.after, what + ': หน้าใหม่ระหว่างเลื่อนกับหลังจบหน้าตาเดียวกัน (ไม่ขยับตอนจบ)');
+      assert(r.sh <= r.ih, `${what}: ระหว่างเลื่อนหน้าไม่ยาวจนเลื่อนได้ (สูง ${r.sh} จอ ${r.ih})`);
+      assert.strictEqual(r.left, 0, what + ': จบแล้วไม่เหลือหน้าเก่า');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+});
+
 // เจ้าของเลือก 2026-12-16 (docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): ส่งภาพต้นแบบรอบสองแบบห้อง "ขอเอาเป็นฉากหลังอันนี้ ทุกหน้าทุกสถานที่เลย แล้วฟีเจอร์ฤดูร่วงช้าๆ ในกรณีที่อยู่ข้างนอกที่ไม่มีหลังคาบัง ถ้าอยู่ในห้องก็ไม่ต้องมีอนิเมชันร่วง"
 test('พื้นหลังทุกหน้า: ผนังลายจุดและแถบพื้นไม้ของห้องแมว (สีจากฉากห้องทั้งสองธีม) ทุกแท็บทุกสถานที่ ติดจอ · แถบเมนูสีการ์ดเดิม · อยู่กลางแจ้งมีของตามฤดูร่วงช้าๆ ไม่เกิน 8 ชิ้น ในร่มไม่มี · ร่วงวันเดียวกับฉาก · ลดการเคลื่อนไหว = ไม่ร่วง', async (b, base) => {
   const IN = ['room', 'cafe', 'classroom', 'konbini', 'station'], OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
