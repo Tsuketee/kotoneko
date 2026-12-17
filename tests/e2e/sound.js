@@ -166,3 +166,28 @@ test('เสียงอ่าน: รายชื่อเสียงมาช
   assert.strictEqual(await p.evaluate(() => window.__said[0].voice), 'O-ren');
   assert.deepStrictEqual(p.errors, []);
 });
+
+// เสียงประกอบ (เจ้าของอนุมัติข้อเสนอ 2026-12-17): กระดาษพับ (แผนที่ สมุดเควส) · ตอกตั๋ว · ค่าแยกจากเพลง ยังไม่ตั้ง = ตามเพลงพื้นหลัง (ติดตั้งใหม่ไม่มีเสียง)
+// นับเสียงที่สร้างจริงจากเครื่องเสียงของเบราว์เซอร์ (oscillator/buffer source) · เพลงพื้นหลังปิดตลอดข้อนี้ เสียงที่นับได้จึงมาจากเสียงประกอบเท่านั้น
+test('เสียงประกอบ: ติดตั้งใหม่ไม่มี · เปิดแยกจากเพลงในหน้าเพลงและเสียงอ่าน · เปิดแผนที่ (ตอกตั๋ว + กระดาษกาง) ปิดแผนที่ (กระดาษพับ) สมุดเควสเปิด/ปิดมีเสียงกระดาษ · ปิดแล้วเงียบ · เพลงยังปิดอยู่', async (b, base) => {
+  const p = await newPage(b);
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }
+    window.__n = 0; const P = BaseAudioContext.prototype; ['createOscillator', 'createBufferSource'].forEach(k => { const f = P[k]; P[k] = function () { window.__n++; return f.apply(this, arguments) } }) }, SEED);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const n = () => p.evaluate(() => window.__n), zero = () => p.evaluate(() => { window.__n = 0 });
+  const map = async () => { await p.locator('.scgo').click(); const a = await n(); await p.waitForTimeout(900); await p.getByTestId('map-close').click(); await p.waitForTimeout(700); return [a, await n() - a] };
+  const book = async () => { await p.getByTestId('quest-open').click(); await p.getByTestId('quest-dlg').waitFor(); const a = await n(); await p.waitForTimeout(1000); await p.getByTestId('quest-close').click(); await p.waitForTimeout(700); return [a, await n() - a] };
+  const fresh = await map();
+  await toSound(p); assert.strictEqual(await p.getByTestId('snd-sfx-off').getAttribute('aria-pressed'), 'true', 'ติดตั้งใหม่เสียงประกอบปิด (ตามเพลง)');
+  await p.getByTestId('snd-sfx-on').click(); assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_sfx')), 'on');
+  await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('pet-canvas').waitFor(); await zero();
+  const m = await map(), q = await book();
+  const bgm = await p.evaluate(() => sndState().song);
+  await toSound(p); await p.getByTestId('snd-sfx-off').click(); await p.locator('#nav button:has-text("หน้าแรก")').click(); await p.getByTestId('pet-canvas').waitFor(); await zero();
+  const off = await map();
+  assert.deepStrictEqual(fresh, [0, 0], 'ติดตั้งใหม่: เปิด/ปิดแผนที่ไม่มีเสียง');
+  assert(m[0] > 0 && m[1] > 0 && q[0] > 0 && q[1] > 0, 'เปิดเสียงประกอบ: แผนที่เปิด/ปิด สมุดเปิด/ปิดมีเสียง ' + JSON.stringify([m, q]));
+  assert.strictEqual(bgm, null, 'เพลงพื้นหลังยังปิดอยู่');
+  assert.deepStrictEqual(off, [0, 0], 'ปิดเสียงประกอบแล้วเงียบ');
+  assert.deepStrictEqual(p.errors, []);
+});
