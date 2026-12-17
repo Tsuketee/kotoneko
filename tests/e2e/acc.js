@@ -2,6 +2,7 @@
 // คำตัดสินของเจ้าของ 2026-12-04 → 05: docs/PET_PIXEL.md หัวข้อ "เจ้าของตัดสินของตกแต่งแมวใหม่" (หน้าเทียบ https://claude.ai/artifact/TK32qe84rNv98wGW2rdgh4)
 // M.pet.acc เก็บของที่ใส่เป็นสตริงคั่นด้วย , เรียงหัว คอ ตัว (เช่น 'straw,oma-gaku,hanten') · 'none' = ไม่ใส่ · ข้อมูลเก่าที่ใส่ชิ้นเดียว ('bow') ใช้ได้เหมือนเดิม
 const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
+const { item } = require('./shop-kit');
 
 async function open(b, base, { pet = {}, meta = {}, store = {}, clock, viewport } = {}) {
   const p = await newPage(b, { viewport, clock });
@@ -212,7 +213,7 @@ test('ของตกแต่ง: ห้องแต่งตัวแบบ �
 test('ของตกแต่ง: ลองใส่ในร้านออนไลน์รวมกับของที่ใส่อยู่ (แทนเฉพาะช่องเดียวกัน)', async (b, base) => {
   const p = await open(b, base, { pet: { acc: 'bow,scarf' }, meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ['buy:acc:bow', 0, 1, 'ทดสอบ'], ['buy:acc:scarf', 0, 1, 'ทดสอบ']] } });
   await p.getByTestId('nav-shop').click(); await p.getByTestId('shop-tab-acc').click();
-  await p.getByTestId('shop-item-acc:megane').click();
+  await (await item(p, 'acc:megane')).click();
   assert.strictEqual(await p.locator('[data-testid="shop-sheet"] canvas[data-acc]').first().getAttribute('data-acc'), 'megane,scarf', 'แว่นแทนโบว์ ผ้าพันคอยังอยู่');
   assert.deepStrictEqual(p.errors, []);
 });

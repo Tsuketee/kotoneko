@@ -4,7 +4,7 @@
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid เท่านั้น
 // สมุดโคบัง kn_meta.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · คีย์ buy:<รหัส> / bag:<รหัส> = ของที่มี
 const { assert, test, snap, FAKE_PACK, quest } = require('./harness');
-const { open, kmeta, koban, shop, mastered, rich, T0, cat, add, pay, arrive } = require('./shop-kit');
+const { open, kmeta, koban, shop, mastered, rich, T0, cat, item, add, pay, arrive } = require('./shop-kit');
 
 test('ร้านโคบัง: ได้โคบังจากผลการเรียน (จำได้แม่นย้อนหลัง +2/ข้อ · รับภารกิจ +5 · ครบ 3 อย่าง +5 · สตรีค 7/30 วัน) · ไม่ได้ซ้ำ · ลืมแล้วจำได้ใหม่ไม่ได้อีก', async (b, base) => {
   const p = await open(b, base, { store: { kn5: mastered(31) }, streak: 7, missions: true });
@@ -57,7 +57,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual(await koban(p), 500);
   // แตะ → หน้าต่างลองใส่ (ยังไม่จ่าย)
   await cat(p, 'old');
-  await p.getByTestId('shop-item-coat:siamese').click();
+  await (await item(p, 'coat:siamese')).click();
   const sh = p.getByTestId('shop-sheet');
   assert((await sh.innerText()).includes('วิเชียรมาศ') && (await sh.innerText()).includes('หายาก'));
   assert.strictEqual(await p.getByTestId('shop-preview').getAttribute('data-coat'), 'siamese', 'ลองใส่ลายที่แตะ');
@@ -79,7 +79,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual((await kmeta(p)).pet.coat || 'cream', 'cream');
   // ระหว่างส่ง: ในร้านขึ้น "กำลังส่ง" · คลังสะสมยังใส่ไม่ได้ · หน้าแรกไม่มีกล่อง
   await cat(p, 'old');
-  assert((await p.getByTestId('shop-item-coat:siamese').innerText()).includes('กำลังส่ง'));
+  assert((await (await item(p, 'coat:siamese')).innerText()).includes('กำลังส่ง'));
   await shop(p); await p.getByTestId('shop-go-col').click();
   assert.strictEqual(await p.getByTestId('col-coat:siamese').count(), 0, 'ของที่ยังไม่มาใส่ไม่ได้');
   assert((await p.locator('#app').innerText()).includes('กำลังส่ง'));
@@ -103,7 +103,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual((await kmeta(p)).pet.coat, 'siamese');
   // โคบังไม่พอ: ปุ่มสั่งกดไม่ได้และบอกว่าขาดเท่าไร
   await shop(p);
-  assert((await p.getByTestId('shop-item-coat:siamese').innerText()).includes('ใส่อยู่'));
+  assert((await (await item(p, 'coat:siamese')).innerText()).includes('ใส่อยู่'));
   await add(p, 'old', 'coat:orange'); await add(p, 'old', 'coat:white');
   await p.getByTestId('ns-cart-open').click();
   assert(await p.getByTestId('ns-pay').isDisabled());
@@ -112,12 +112,12 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert(!(await p.getByTestId('ns-pay').isDisabled()), 'เอาออกแล้วพอจ่าย');
   // สามสีได้จากเป้าการเรียน · ของแต่งบ้านยังไม่ได้วาด = เร็วๆ นี้ สั่งไม่ได้
   await shop(p); await cat(p, 'old');
-  await p.getByTestId('shop-item-coat:calico').click();
+  await (await item(p, 'coat:calico')).click();
   assert((await p.getByTestId('shop-sheet').innerText()).includes('จำได้แม่นครบ 250 ข้อ'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 0);
   await p.getByTestId('shop-sheet-close').click();
   // ของแต่งบ้านวาดลงห้องแล้ว (v196) สั่งได้
-  await cat(p, 'home'); await p.getByTestId('shop-item-room:daruma').click();
+  await cat(p, 'home'); await (await item(p, 'room:daruma')).click();
   assert(!(await p.getByTestId('shop-sheet').innerText()).includes('เร็วๆ นี้'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 1, 'ดารุมะใส่ตะกร้าได้');
   await p.getByTestId('shop-sheet-close').click();
