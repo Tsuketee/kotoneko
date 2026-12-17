@@ -358,7 +358,7 @@ function slideOut(e, host) { if (RMQ.matches || !e.isConnected) return; const g 
   g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(14px)', opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => g.remove(), 140) }
 function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date())); outskirts(se); sheet() }
 function ask(a, host) {
-  const ov = host ? null : openDlg('', { box: 'tmd', tid: 'map-dlg', label: 'แผนที่เมือง', close: false }); if (!host && !ov) return;
+  const ov = host ? null : openDlg('', { cls: 'tmov', box: 'tmd', tid: 'map-dlg', label: 'แผนที่เมือง', close: false }); if (!host && !ov) return;
   const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'แผนที่เมือง') }
   const pl = a.places.filter(p => p.map), locked = pl.filter(p => !a.has(p)).map(p => p.id), lk = a.icon ? a.icon('lock', 13) : '';
   d.innerHTML = `${['tl', 'tr', 'bl', 'br'].map(k => `<i class="tmcn tm-${k}" aria-hidden="true">${CORNER}</i>`).join('')}<h2 class="tmt">${COMPASS}แผนที่เมือง</h2>
