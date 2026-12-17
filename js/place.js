@@ -107,11 +107,13 @@ function saleNow(ms = Date.now()) {
 const saleStamp = () => saleNow().map(x => `<span class="sal-st sal-${x.k}" data-testid="sale-stamp" aria-hidden="true"><i lang="ja">${x.jp}</i></span>`).join('');
 const saleLed = () => saleNow().map(x => `<button class="sal-led sal-${x.k}" data-testid="sale-led" onclick="placeAsk()"><b lang="ja">${x.jp}</b><span>${x.n} ${x.t}</span><em>ถึง ${x.end}</em></button>`).join('');
 const salePin = id => { const x = saleNow().find(y => y.id === id); return x ? { t: x.tag + ' ถึง ' + x.end, k: x.k } : null };
+const plMapArgs = () => ({ places: PLACES, has: plHas, season: () => PixelCat.season(), tod: plTod, date: () => new Date() });
+const placeWarm = () => (window.requestIdleCallback || setTimeout)(() => { if (document.querySelector('.scgo')) TownMap.warm(plMapArgs()) });
 function placeAsk() {
   const st = plState(), sp = (M.pet && M.pet.sp) || 0;
-  TownMap.ask({ places: PLACES, at: st.at, has: plHas, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
+  TownMap.ask({ ...plMapArgs(), at: st.at, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc, dust: onsDustN(onsDirt()) } : null, emoji: SPC[sp][0],
-    season: () => PixelCat.season(), tod: plTod, date: () => new Date(), sale: salePin,
+    sale: salePin, from: () => document.querySelector('.scgo'), rib: QB_RIB.replace('quest-close', 'map-close').replace('ปิดสมุดเควส', 'ปิดแผนที่'),
     go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }
 

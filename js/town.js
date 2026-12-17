@@ -118,7 +118,7 @@ const SITE = {
     rect(c, 136, 288, 1, 3, C.lane); rect(c, 137, 290, 1, 3, C.lane); dot(c, 145, 289, '#d9503c'); if (wi) { rect(c, 131, 275, 13, 1, C.snow); rect(c, 129, 287, 17, 3, C.snow) } }
 };
 // ---------- ภาพนิ่ง ----------
-function sky(c) { const a = hex('#bfe2f4'), b = hex('#e8f5fb'); for (let y = 0; y < 44; y++) for (let x = 0; x < W; x++) c.fillStyle = dcol(x, y, mix(a, b, Math.min(1, y / 36))), c.fillRect(x, y, 1, 1) }
+function sky(c, x0 = 0, x1 = W) { const a = hex('#bfe2f4'), b = hex('#e8f5fb'); for (let y = 0; y < 44; y++) for (let x = x0; x < x1; x++) c.fillStyle = dcol(x, y, mix(a, b, Math.min(1, y / 36))), c.fillRect(x, y, 1, 1) }
 // ฟูจิ: กรวยกว้างสมมาตร ยอดตัดแบน เชิงเขาบานออก (เว้าเข้า) · ไล่เฉดแบบมองไกล ฟ้าอมเทา ด้านซ้ายรับแสง ขวาเงา จางเป็นหมอกที่ฐาน
 // หิมะตามฤดูแบบเดียวกับฉากสวน: ร้อนไม่มี ใบไม้ร่วงหิมะแรกที่ยอด ใบไม้ผลิมาก หนาวลงถึงไหล่เขา · ขอบหิมะเป็นริ้วตามร่องเขา
 const FX = 56, FT = 4, FB = 46, fhw = y => 3 + (y - FT) * .8 + (y - FT) ** 2 * .034;
@@ -132,9 +132,9 @@ function fuji(c, se) { const sh = PAL[se].snow, lit = hex('#9cb4cf'), shd = hex(
 // ลำธารต้นน้ำบนเขา (ไม่ให้แม่น้ำดูเหมือนไหลขึ้นเขา): เนินวาดแบบมองข้าง ต้นน้ำจึงเป็นเส้นน้ำเล็กไหลลงร่องเขา หายเข้าแนวป่า แล้วแม่น้ำค่อยโผล่จากชายป่า (RIVER เริ่มใต้แนวป่า)
 const BROOK = spline([[118, 30], [119, 34], [121, 38], [122, 42], [124, 47]]);
 const brook = (c, se, y0) => BROOK.forEach(([x, y], i) => { if (y < y0) return; const wi = se === 'winter'; dot(c, x, y, wi ? (i % 4 ? '#9fc6dd' : '#e3eef4') : i % 4 ? '#7fbadb' : '#d9f0fa'); if (y > 36) dot(c, x + 1, y, wi ? '#c4dceb' : '#8fcbe6') });
-function hills(c, se) { const P = PAL[se];
-  for (let x = 0; x < W; x++) { const y = Math.round(31 + 3.5 * Math.sin(x / 21 + .6) + 1.6 * Math.sin(x / 8.5 + 2)); rect(c, x, y, 1, 56 - y, P.h1); dot(c, x, y, P.h1b); for (let yy = y + 2; yy < 46; yy++) if (bay(x, yy) < .16 && (x + yy) % 3) dot(c, x, yy, se === 'winter' ? '#b9c8d4' : P.h2) }
-  for (let x = 0; x < W; x++) { const y = Math.round(39 + 2.6 * Math.sin(x / 15 + 2.2) + 1.2 * Math.sin(x / 6 + .4)); rect(c, x, y, 1, 58 - y, P.h2); dot(c, x, y, P.h2b); if (x % 4 === 1) { dot(c, x, y - 1, P.h2); dot(c, x + 1, y - 1, P.h2) } if ((x * 13) % 7 < 2) dot(c, x, y + 3 + (x % 3), se === 'winter' ? '#9fb09f' : P.fo[1]) }
+function hills(c, se, x0 = 0, x1 = W) { const P = PAL[se];
+  for (let x = x0; x < x1; x++) { const y = Math.round(31 + 3.5 * Math.sin(x / 21 + .6) + 1.6 * Math.sin(x / 8.5 + 2)); rect(c, x, y, 1, 56 - y, P.h1); dot(c, x, y, P.h1b); for (let yy = y + 2; yy < 46; yy++) if (bay(x, yy) < .16 && (x + yy) % 3) dot(c, x, yy, se === 'winter' ? '#b9c8d4' : P.h2) }
+  for (let x = x0; x < x1; x++) { const y = Math.round(39 + 2.6 * Math.sin(x / 15 + 2.2) + 1.2 * Math.sin(x / 6 + .4)); rect(c, x, y, 1, 58 - y, P.h2); dot(c, x, y, P.h2b); if (x % 4 === 1) { dot(c, x, y - 1, P.h2); dot(c, x + 1, y - 1, P.h2) } if ((x * 13) % 7 < 2) dot(c, x, y + 3 + (x % 3), se === 'winter' ? '#9fb09f' : P.fo[1]) }
   brook(c, se, 0) }
 function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = seedRng(sd), wi = se === 'winter';
   for (let y = y0; y < y0 + h; y += 7) for (let x = x0; x < x0 + w; x += 9 + ((y >> 3) % 3)) { const ww = Math.min(8 + ((x + y) % 3), x0 + w - x - 1), hh = Math.min(6, y0 + h - y - 1); if (ww < 3 || hh < 3) continue; const k = r() < .2 ? 2 : r() < .5 ? 1 : 0; rect(c, x, y, ww, hh, P.pad[k]);
@@ -212,6 +212,42 @@ function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' 
   Object.keys(SITE).forEach(id => { const lk = locked.includes(id); if (!lk) return SITE[id](c, se, L); const t = mk(), tc = t.getContext('2d'), tl = []; SITE[id](tc, se, tl); c.globalAlpha = .5; c.drawImage(t, 0, 0); c.globalAlpha = 1 });
   festBase(c, fest, L);
   return cache[key] = { v, o, L } }
+// ---------- ชานเมืองสองข้าง (เจ้าของ 2026-12-17 "ขยายขนาดแผนที่ให้เต็มหน้าต่าง สามารถวาดเพิ่มได้ แต่ยังเลื่อนได้"): ผืนผ้าใบอีกแผ่นกว้าง WW วางหลังเมือง ----------
+// เมืองเดิม W×H ทับตรงกลาง พิกัดเมืองไม่เปลี่ยน · ฟ้า เนินเขา ป่าที่คร่อมขอบเมือง วาดด้วยสูตรเดียวกันจึงต่อกันเนียน · ถนน คันนา รางรถไฟที่ออกขอบเมืองวิ่งต่อจนสุดผืน
+const EX = 64, WW = W + 2 * EX;
+// ต่อปลายเส้นที่ออกขอบซ้าย/ขวา: เดินตามทิศปลายเส้น ค่อยๆ เลี้ยวเป็นแนวนอน · คืน [ต่อจากต้นเส้น | null, ต่อจากปลายเส้น | null] (จุดแรกคือปลายเส้นเดิม)
+const reach = S => [S[0], S[S.length - 1]].map((e, k) => { if (e[0] > 1 && e[0] < W - 1) return null; const b = k ? S[Math.max(0, S.length - 7)] : S[Math.min(S.length - 1, 6)]; let [x, y] = e, dx = e[0] - b[0], dy = e[1] - b[1], n = Math.hypot(dx, dy); dx /= n; dy /= n;
+  const sx = e[0] < W / 2 ? -1 : 1, o = [[x, y]]; while (x > -EX - 4 && x < W + EX + 4) { dx += (sx - dx) * .04; dy *= .96; n = Math.hypot(dx, dy); dx /= n; dy /= n; x += dx; y += dy; o.push([x, y]) } return o });
+const RAILX = reach(RAIL);
+// ภูเขาไกลข้างฟูจิ: ยอดมน สีจางอมฟ้า (ไกลกว่าฟูจิ) หิมะตามฤดูที่ยอด
+function ridge(c, se, cx, top, hw) { const sh = PAL[se].snow, lit = hex('#b4c6da'), shd = hex('#98adc6'), haze = hex('#dbe8f2');
+  for (let y = top; y < 46; y++) { const t = (y - top) / (46 - top), w = hw * Math.sqrt(t) * (1 + t * .6); for (let x = Math.ceil(cx - w); x <= cx + w; x++) { const s = (x + .5 - cx) / Math.max(1, w);
+    c.fillStyle = sh && y < top + sh * .35 + 1 ? dcol(x, y, hex('#f4f7fb')) : dcol(x, y, mix(mix(lit, shd, .5 + s * .4), haze, t * .5)); c.fillRect(x, y, 1, 1) } } }
+const OUT = {};
+function outskirts(se) { if (OUT[se]) return OUT[se];
+  const v = document.createElement('canvas'); v.width = WW; v.height = H; const c = v.getContext('2d'), P = PAL[se], R = seedRng(19), wi = se === 'winter', L = [];
+  c.translate(EX, 0); sky(c, -EX, W + EX); ridge(c, se, -34, 16, 30); ridge(c, se, W + 38, 20, 34); hills(c, se, -EX, W + EX);
+  rect(c, -EX, 50, WW, H - 50, P.gr); for (let i = 0; i < 560; i++) rect(c, -EX + R() * WW, 50 + R() * (H - 50), 1, 2, P.gr2);
+  for (let y = 238; y < H; y++) for (let x = W; x < W + EX; x++) { const h = Math.min(1, (x - 100) / 60 * .7 + (y - 238) / 102 * .3); if (bay(x, y) < (h - .2) * .7) dot(c, x, y, P.gr3) }
+  forest(c, 80, 53, 92, 8, se, 3, .15); forest(c, 29, 74, 30, 23, se, 7, .2); forest(c, 161, 300, 9, 56, se, 21, .2); forest(c, 136, 345, 22, 6, se, 22, .2);
+  forest(c, -36, 78, 30, 22, se, 41, .25); forest(c, -46, 322, 22, 22, se, 42, .3); forest(c, W + 34, 72, 34, 20, se, 43, .25); forest(c, W + 46, 268, 22, 36, se, 44, .3); bamboo(c, -22, 300, 10, 16, se);
+  paddy(c, se, -EX + 2, 104, EX - 4, 36, 51); paddy(c, se, -EX + 2, 168, EX - 6, 52, 52); paddy(c, se, -EX + 4, 230, EX - 8, 52, 53); paddy(c, se, W + 2, 104, EX - 6, 40, 54); paddy(c, se, W + 2, 178, EX - 8, 22, 55);
+  blob(c, 5, 300, 6, 4.2, '#9fae8f'); blob(c, 5, 300, 5, 3.4, wi ? C.water2 : C.water3); blob(c, 5, 299.6, 4, 2.6, wi ? '#e3edf3' : C.water);
+  [[-36, 206, 8, 5], [W + 26, 134, 9, 5], [W + 4, 242, 7, 5]].forEach(([x, y, w, h]) => { rect(c, x, y, w, h, P.veg[0]); for (let yy = y + 1; yy < y + h; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) dot(c, xx, yy, P.veg[1]) });
+  LANES.forEach(S => reach(S).forEach(E => E && stroke(c, E, 0, C.lane)));
+  [[MAIN, 2, 1], [WEST, 2, 0], [SHOT, 2, 0], [HILL, 1, 0], [ONS, 1, 0], [SCH, 1, 0], [RES1, 1, 0], [RES2, 1, 0], [RES3, 1, 0]].forEach(([S, r, ln]) => reach(S).forEach(E => E && road(c, E, r, ln)));
+  RAILX.forEach(E => { if (!E) return; stroke(c, E, 2, C.ballast); E.forEach(([x, y], i) => { if (i % 3 === 0) rect(c, x, y - 2, 1, 5, C.sleeper) }); E.forEach(([x, y]) => { dot(c, x, y - 1, C.rail); dot(c, x, y + 1, C.rail) }) });
+  [[-50, 122, 9], [-22, 196, 8], [-48, 248, 9], [-14, 284, 8], [W + 30, 118, 9], [W + 14, 210, 8], [W + 42, 226, 9]].forEach(([x, y, w]) => { house(c, x, y, w, '#4f5a63', '#3d464e', L, '#efe4d0'); dot(c, x + 1, y - 1, '#4f5a63'); if (wi) rect(c, x, y, w, 1, C.snow) });
+  [[W + 6, 258], [W + 22, 270], [W + 10, 290], [W + 28, 304], [W + 8, 322], [W + 40, 318]].forEach(([x, y], i) => { house(c, x, y, 7 + (i % 2), i % 3 ? C.tile : C.roof3, C.tile2, L); if (wi) rect(c, x, y, 7 + (i % 2), 1, C.snow) });
+  [[-6, 104], [-58, 164], [-34, 224], [-4, 262], [-28, 140], [W + 20, 108], [W + 54, 152], [W + 6, 236], [W + 54, 204]].forEach(([x, y]) => tree(c, x, y, se, 'dec', 1.1));
+  return OUT[se] = { v, L } }
+// ผืนชานเมืองทุกเฟรม: ภาพนิ่งของฤดู → แสงตามเวลา → รถไฟที่วิ่งเลยขอบเมือง → ของตกตามฤดู
+function paintOut(cv, o) { const c = cv.getContext('2d'), se = o.season(), ms = o.date().getTime(), B = outskirts(se), P = !RMQ.matches;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(B.v, 0, 0); c.translate(EX, 0);
+  if (P) { const h = trainHead(ms), n = RAIL.length; if (h != null) for (let k = 0; k < TRAIN; k++) { const i = Math.round(h) - TRAIN + k, E = i < 0 ? RAILX[0] : i >= n ? RAILX[1] : null, q = E && E[i < 0 ? -i : i - n + 1]; if (!q) continue; const g = k % 14 === 0;
+    rect(c, q[0], q[1] - 2, 1, 4, g ? '#8f959c' : C.train); if (!g) dot(c, q[0], q[1], C.train2); if (k % 3 === 1 && !g) dot(c, q[0], q[1] - 1, C.glass) } }
+  light(c, o.tod(), B.L, -EX, WW);
+  if (P && window.PixelCat && PixelCat.fall) PixelCat.fall(c, se, [-EX, 36, WW, H - 36], Math.round((se === 'winter' ? 50 : 20) * WW / W), ms); c.setTransform(1, 0, 0, 1, 0, 0) }
 // ---------- ของขยับ ----------
 const TRAIN = 42, CYC = 30000, TI = (() => { const [, i] = near(RAIL, 64, 145); return i })();
 // รถไฟ: เข้าจากตะวันออก ชะลอจอดที่สถานี 4 วินาที แล้วออกไปทางตะวันตก ว่างช่วงหนึ่งก่อนขบวนถัดไป (คิดจากเวลาล้วน)
@@ -249,7 +285,7 @@ function tripCat(c, T, cat, now) { const walk = T.k < 1, g = PixelCat.frame(walk
   if (T.arr) { const t = (now - T.arr) / 900; if (t < 1) [[-9, -18], [8, -20], [-4, -24], [5, -15]].forEach(([dx, dy], i) => { const up = Math.round(t * 6), on = ((now / 120 | 0) + i) % 2; if (on) { dot(c, T.pos[0] + dx, T.pos[1] + dy - up, '#ffd34a'); dot(c, T.pos[0] + dx + 1, T.pos[1] + dy - up, '#fff3b0') } }) } }
 // แสงตามเวลา: ย้อมทั้งภาพตาม PixelCat.tod() (รุ่งเช้า/พลบค่ำอุ่น กลางคืนน้ำเงินเข้ม) แล้วเปิดไฟหน้าต่าง ตู้แช่ร้าน สถานี โคม
 const TINT = { dawn: ['rgba(255,196,160,.42)', .5], dusk: ['rgba(255,160,110,.5)', .8], night: ['rgba(52,62,120,.7)', 1] };
-function light(c, td, L) { const T = TINT[td]; if (!T) return; c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = T[0]; c.fillRect(0, 0, W, H); c.restore();
+function light(c, td, L, x0 = 0, w = W) { const T = TINT[td]; if (!T) return; c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = T[0]; c.fillRect(x0, 0, w, H); c.restore();
   L.forEach(([x, y, w, h, k], i) => { if (T[1] < 1 && (i * 7) % 10 > T[1] * 10) return; if (k === 2 || w * h > 6) { c.globalAlpha = .28; blob(c, x + w / 2, y + h / 2, w / 2 + 2.5, h / 2 + 2, C.glow); c.globalAlpha = 1 } rect(c, x, y, w, h, k === 1 ? '#ffb27a' : C.lamp) }) }
 // ---------- วาดแผนที่ลงผืนผ้าใบ · o: {season(), tod(), date(), here, locked[], places[{id, map}], cat: {coat, acc, dust} | null} ----------
 const RMQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -260,21 +296,64 @@ function paint(cv, o, now) { const c = cv.getContext('2d'), se = o.season(), d =
   const q = o.places.find(p => p.id === o.here), PC = o.cat && window.PixelCat && PixelCat.frame;
   if (PC && o.trip) tripCat(c, o.trip, o.cat, now); else if (PC && q) { const g = PixelCat.frame('sit', 0, 'light', o.cat.coat, o.cat.acc || 'none'), bob = P ? Math.round(Math.sin(now / 300)) : 0; sprite(c, g, q.map.cat[0], q.map.cat[1], bob); catDust(c, g, o.cat, q.map.cat[0], q.map.cat[1] + bob) }
   if (P && window.PixelCat && PixelCat.fall) PixelCat.fall(c, se, [0, 36, W, H - 36], se === 'winter' ? 50 : 20, ms) }
-function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) return; paint(cv, o, now || 0); if (o.onFrame) o.onFrame(now || 0); if (!RMQ.matches) raf = requestAnimationFrame(loop) }; loop(performance.now()); return { stop: () => cancelAnimationFrame(raf), redraw: () => paint(cv, o, performance.now()) } }
+function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) return; paint(cv, o, now || 0); if (o.out) paintOut(o.out, o); if (o.onFrame) o.onFrame(now || 0); if (!RMQ.matches) raf = requestAnimationFrame(loop) }; loop(performance.now()); return { stop: () => cancelAnimationFrame(raf), redraw: () => paint(cv, o, performance.now()) } }
 // ---------- หน้าต่าง "ไปเที่ยวที่ไหนดี": แผนที่ + ป้ายเป็นปุ่ม HTML (ตัวหนังสือจริง) + เส้นชี้ + กล่องข้อมูล ----------
 // a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
+// ---------- หน้าต่างแบบแผนที่พับ (เจ้าของเลือกแบบ ค 2026-12-17 · หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) ----------
+// เปิด: แผ่นพับสี่ลอยออกจากตั๋ว 0.18 → กางฝาขวา 0.26 → กางฝาล่าง 0.26 (รวม 0.7 วิ) · ปิด: พับฝาล่าง 0.13 → พับฝาขวา 0.13 → ลอยกลับเข้าตั๋ว 0.18 (0.44 วิ) ตั๋วเด้งรับ
+// ฝาพับมีสองหน้า: ด้านในเป็นกระดาษ ด้านนอกเป็นปกหนังเข็มทิศทอง · a.from() = ปุ่มตั๋วที่กดเปิด (ไม่มีบนจอ = ยุบลงจาง)
+const COMPASS = '<svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f6d872" d="M9 1h2v6h-2zM9 13h2v6h-2zM1 9h6v2H1zM13 9h6v2h-6z"/><path fill="#d9a333" d="M8 7h4v6H8zM7 8h6v4H7z"/><path fill="#c8372d" d="M9 2h2v7H9z"/><path fill="#fff6e2" d="M9 11h2v7H9z"/><path fill="#5c2c15" d="M9 9h2v2H9z"/></svg>';
+const CORNER = '<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h12v2H2v10H0z"/><path fill="currentColor" opacity=".8" d="M3 3h5v1H4v4H3z"/><path fill="currentColor" d="M5 5h2v2H5z"/></svg>';
+const fEase = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, fCut = a => a > 90 ? 50 : 50 * (1 - Math.cos(a * Math.PI / 180)), R3 = 'perspective(2400px) ';
+const tkRect = from => { const e = from && from(); return e && e.isConnected ? e.getBoundingClientRect() : null };
+const toTicket = (r, tk) => { if (!tk) return { transform: 'translateY(40px) scale(.5)', opacity: 0 }; const s = Math.max(.06, Math.min(tk.width / r.width, tk.height / r.height));
+  return { transform: `translate(${tk.left + tk.width / 2 - (r.left + r.width / 2)}px,${tk.top + tk.height / 2 - (r.top + r.height / 2)}px) scale(${s})`, opacity: .35 } };
+// ฝาพับ: 'r' ครึ่งขวาของแถวบน (หมุนรอบเส้นกลางแนวตั้ง) · 'b' ครึ่งล่างทั้งแผ่น (หมุนรอบเส้นกลางแนวนอน)
+function flap(d, k) { const f = document.createElement('div'), w = d.offsetWidth, h = d.offsetHeight; f.className = 'tmf tmf-' + k; f.setAttribute('aria-hidden', 'true'); f.innerHTML = `<i class="tmf-in"></i><div class="tmf-out"><div>${COMPASS}<span>แผนที่เมือง</span></div></div>`;
+  Object.assign(f.style, k === 'r' ? { left: w / 2 + 'px', top: 0, width: w / 2 + 'px', height: h / 2 + 'px', transformOrigin: 'left center' } : { left: 0, top: h / 2 + 'px', width: w + 'px', height: h / 2 + 'px', transformOrigin: 'center top' }); d.appendChild(f); return f }
+function foldOpen(d, from) { const cov = d.closest('.cov'), P = 160, F = 240, T = P + 2 * F, N = 14, b = d.getBoundingClientRect(), w = b.width, h = b.height, mv = `translate(${w / 4}px,${h / 4}px)`, q = 'inset(0 50% 50% 0 round 14px)';
+  d.dataset.anim = 1; const fb = flap(d, 'b'), fr = flap(d, 'r'), st = toTicket({ left: b.left + w / 4, top: b.top + h / 4, width: w / 2, height: h / 2 }, tkRect(from)), e1 = (P + F) / T;
+  const kd = [{ offset: 0, transform: st.transform + ' ' + mv, opacity: st.opacity, clipPath: q }, { offset: P / T, transform: mv, opacity: 1, clipPath: q }], kr = [{ offset: 0, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' }, { offset: P / T, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' }], kb = [{ offset: 0, transform: R3 + 'rotateX(180deg)' }, { offset: e1, transform: R3 + 'rotateX(180deg)' }];
+  for (let i = 1; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * (1 - e), o1 = (P + F * t) / T;
+    kr.push({ offset: o1, transform: R3 + `rotateY(${-a}deg)`, visibility: i === N ? 'hidden' : 'visible' }); kd.push({ offset: o1, transform: `translate(${w / 4 * (1 - e)}px,${h / 4}px)`, opacity: 1, clipPath: `inset(0 ${fCut(a)}% 50% 0 round 14px)` }) }
+  for (let i = 1; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * (1 - e), o2 = (P + F + F * t) / T;
+    kb.push({ offset: o2, transform: R3 + `rotateX(${a}deg)`, visibility: i === N ? 'hidden' : 'visible' }); kd.push({ offset: o2, transform: `translate(0px,${h / 4 * (1 - e)}px)`, opacity: 1, clipPath: `inset(0 0 ${fCut(a)}% 0 round 14px)` }) }
+  kr.push({ offset: 1, transform: R3 + 'rotateY(0deg)', visibility: 'hidden' });
+  cov.animate([{ background: 'rgba(0,0,0,0)' }, { background: 'rgba(0,0,0,.45)' }], { duration: P, easing: 'ease-out' });
+  d.animate(kd, { duration: T }); fr.animate(kr, { duration: T, fill: 'forwards' }); fb.animate(kb, { duration: T, fill: 'forwards' });
+  setTimeout(() => { fr.remove(); fb.remove(); delete d.dataset.anim }, T) }
+// ปิด: หน้าต่างจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) ภาพสำเนา .tmg ที่กดทะลุเล่นพับกลับ
+function foldShut(d, from) { const b = d.getBoundingClientRect(), w = b.width, h = b.height, F = 130, P = 180, T = 2 * F + P, N = 10, tk = tkRect(from), c = d.cloneNode(true), g = document.createElement('div');
+  const A = d.querySelectorAll('canvas'), B = c.querySelectorAll('canvas'); A.forEach((x, i) => B[i].getContext('2d').drawImage(x, 0, 0));
+  c.querySelectorAll('[data-testid],[id]').forEach(e => { e.removeAttribute('data-testid'); e.removeAttribute('id') }); ['data-testid', 'role', 'aria-modal', 'aria-label', 'data-anim'].forEach(k => c.removeAttribute(k)); c.querySelectorAll('[data-x]').forEach(e => e.remove()); c.querySelectorAll('[data-p],[data-s]').forEach(e => { e.removeAttribute('data-p'); e.removeAttribute('data-s') });
+  Object.assign(c.style, { position: 'absolute', left: b.left + 'px', top: b.top + 'px', width: w + 'px', height: h + 'px', margin: 0 });
+  g.className = 'tmg'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.appendChild(c); document.body.appendChild(g);
+  const sa = d.querySelectorAll('.tmw'), sb = c.querySelectorAll('.tmw'); sa.forEach((x, i) => { sb[i].scrollLeft = x.scrollLeft; sb[i].scrollTop = x.scrollTop });
+  const fb = flap(c, 'b'), fr = flap(c, 'r'), to = toTicket({ left: b.left + w / 4, top: b.top + h / 4, width: w / 2, height: h / 2 }, tk), mv = `translate(${w / 4}px,${h / 4}px)`, kd = [], kb = [], kr = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * e, o1 = F * t / T;
+    kb.push({ offset: o1, transform: R3 + `rotateX(${a}deg)`, visibility: 'visible' }); kr.push({ offset: o1, transform: R3 + 'rotateY(0deg)', visibility: 'hidden' });
+    kd.push({ offset: o1, transform: `translate(0px,${h / 4 * e}px)`, clipPath: `inset(0 0 ${fCut(a)}% 0 round 14px)`, opacity: 1 }) }
+  for (let i = 1; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * e, o2 = (F + F * t) / T;
+    kr.push({ offset: o2, transform: R3 + `rotateY(${-a}deg)`, visibility: 'visible' }); kb.push({ offset: o2, transform: R3 + 'rotateX(180deg)', visibility: 'hidden' });
+    kd.push({ offset: o2, transform: `translate(${w / 4 * e}px,${h / 4}px)`, clipPath: `inset(0 ${fCut(a)}% 50% 0 round 14px)`, opacity: 1 }) }
+  kd[kd.length - 1].easing = 'cubic-bezier(.4,0,.7,.6)'; kd.push({ offset: 1, transform: to.transform + ' ' + mv, clipPath: 'inset(0 50% 50% 0 round 14px)', opacity: to.opacity });
+  kb.push({ offset: 1, transform: R3 + 'rotateX(180deg)', visibility: 'hidden' }); kr.push({ offset: 1, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' });
+  c.animate(kd, { duration: T, fill: 'forwards' }); fb.animate(kb, { duration: T, fill: 'forwards' }); fr.animate(kr, { duration: T, fill: 'forwards' });
+  g.animate([{ background: 'rgba(0,0,0,.45)' }, { background: 'rgba(0,0,0,0)' }], { duration: T, fill: 'forwards' });
+  setTimeout(() => { g.remove(); const e = from && from(); if (e) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08,.86)' }, { transform: 'scale(.97,1.05)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }) }, T) }
+function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date())); outskirts(se) }
 function ask(a, host) {
-  const ov = host ? null : openDlg('', { box: 'tmd', label: 'ไปเที่ยวที่ไหนดี', close: false }); if (!host && !ov) return;
-  const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'ไปเที่ยวที่ไหนดี') }
+  const ov = host ? null : openDlg('', { box: 'tmd', tid: 'map-dlg', label: 'แผนที่เมือง', close: false }); if (!host && !ov) return;
+  const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'แผนที่เมือง') }
   const pl = a.places.filter(p => p.map), locked = pl.filter(p => !a.has(p)).map(p => p.id), lk = a.icon ? a.icon('lock', 13) : '';
-  d.innerHTML = `<h2>ไปเที่ยวที่ไหนดี</h2><div class="st">แตะป้ายบนแผนที่ อยู่ที่ไหน ปุ่มทบทวนจะเอาคำในหมวดของที่นั้นขึ้นก่อน ที่ที่มีกุญแจปลดล็อกได้ด้วยการเรียน</div>
-<div class="tmw"><div class="tmc"><canvas width="${W}" height="${H}" role="img" aria-label="แผนที่เมืองเนโกะมาจิ ฟูจิอยู่ทางเหนือ แม่น้ำไหลผ่านกลางเมือง"></canvas><svg class="tml" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"></svg>
-<span class="tmn" lang="ja" title="北 (きた) = ทิศเหนือ" aria-label="ทิศเหนืออยู่ด้านบน"><i></i>北</span>${MARKS.map(([t]) => `<span class="tmk" lang="ja" aria-hidden="true">${t}</span>`).join('')}
+  d.innerHTML = `${['tl', 'tr', 'bl', 'br'].map(k => `<i class="tmcn tm-${k}" aria-hidden="true">${CORNER}</i>`).join('')}<h2 class="tmt">${COMPASS}แผนที่เมือง</h2>
+<div class="tmpp"><span class="tmn" lang="ja" title="北 (きた) = ทิศเหนือ" aria-label="ทิศเหนืออยู่ด้านบน"><i></i>北</span><div class="tmw"><div class="tmc"><canvas width="${W}" height="${H}" role="img" aria-label="แผนที่เมืองเนโกะมาจิ ฟูจิอยู่ทางเหนือ แม่น้ำไหลผ่านกลางเมือง แตะป้ายเพื่อดูที่นั้น ที่ที่มีกุญแจปลดล็อกได้ด้วยการเรียน"></canvas><canvas class="tmo" width="${WW}" height="${H}" aria-hidden="true"></canvas><svg class="tml" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"></svg>
+${MARKS.map(([t]) => `<span class="tmk" lang="ja" aria-hidden="true">${t}</span>`).join('')}
 ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).join('')}${LOTS.map(q => `<button type="button" class="tmp soon" data-s="${q.id}" aria-label="แปลงว่าง เร็วๆ นี้">เร็วๆ นี้</button>`).join('')}${a.cat ? '' : `<span class="tme" aria-hidden="true">${a.emoji || ''}</span>`}</div></div>
-<div class="btns"><button type="button" class="g" data-x="1">ปิด</button></div>`;
+</div>${a.rib || '<button type="button" class="tmx" data-x="1" data-testid="map-close">ปิด</button>'}`;
   const cv = d.querySelector('canvas'), wrap = d.querySelector('.tmw'), box = d.querySelector('.tmc'), svg = d.querySelector('.tml');
-  const o = { season: a.season, tod: a.tod, date: a.date, here: a.at, locked, places: pl, cat: a.cat }; let m = null;
+  const o = { season: a.season, tod: a.tod, date: a.date, here: a.at, locked, places: pl, cat: a.cat, out: d.querySelector('.tmo') }; let m = null;
   let Z = 2;
   const pins = () => { box.querySelectorAll('.tmp[data-p]').forEach(b => { const p = pl.find(q => q.id === b.dataset.p), ok = a.has(p), hr = p.id === o.here, nm = p.map.n || p.n;
     b.className = 'tmp' + (ok ? hr ? ' here' : '' : ' tlk'); const sl = ok && a.sale ? a.sale(p.id) : null; b.innerHTML = `${ok ? '' : lk}<span>${esc(nm)}</span><span class="j" lang="ja">${esc(p.jp.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'))}</span>${sl ? `<span class="tmsale tmsale-${sl.k}">${esc(sl.t)}</span>` : ''}`;
@@ -282,16 +361,17 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
     const ln = (p, k) => `<line class="${k}" x1="${p.map.lb[0]}" y1="${p.map.lb[1]}" x2="${p.map.at[0]}" y2="${p.map.at[1]}"/>`;
     svg.innerHTML = pl.map(p => ln(p, 'h')).join('') + pl.map(p => ln(p, 'l') + `<circle cx="${p.map.at[0]}" cy="${p.map.at[1]}" r="1.2"/>`).join('') };
   // วางตามพิกัดแผนที่ · ป้ายที่กว้างเกินขอบถูกดันเข้ามาในแผนที่ (เส้นชี้ยังชี้อาคารเดิม)
-  const place = (el, x, y) => { const h = el.offsetWidth / 2 + 3; el.style.left = Math.max(h, Math.min(W * Z - h, x * Z)) + 'px'; el.style.top = y * Z + 'px' };
-  const fit = () => Math.max(1.5, Math.min(3, Math.floor((wrap.clientWidth || 320) / W * 2) / 2));
-  const layout = z => { Z = typeof z === 'number' ? z : fit(); box.style.width = W * Z + 'px'; box.style.height = H * Z + 'px'; box.style.setProperty('--z', Z);
+  const place = (el, x, y) => { const h = el.offsetWidth / 2 + 3; el.style.left = Math.max(h, Math.min(WW * Z - h, (x + EX) * Z)) + 'px'; el.style.top = y * Z + 'px' };
+  // ซูม: ทีละครึ่งเท่า ราว 1 เท่าต่อ 200 px ของช่อง (iPad แนวตั้ง 3.5 · แนวนอน 4 · iPhone 2) และไม่น้อยกว่าที่ผืนทั้งผืนคลุมช่องพอดี (ไม่มีที่ว่าง)
+  const fit = () => { const cw = wrap.clientWidth || 320, ch = wrap.clientHeight || 400, up = v => Math.ceil(v * 2) / 2; return Math.max(2, Math.min(4, Math.floor(cw / 200 * 2) / 2), up(cw / WW), up(ch / H)) };
+  const layout = z => { Z = typeof z === 'number' ? z : fit(); box.style.width = WW * Z + 'px'; box.style.height = H * Z + 'px'; box.style.setProperty('--z', Z); box.style.setProperty('--ex', EX * Z + 'px');
     box.querySelectorAll('.tmp[data-p]').forEach(b => { const p = pl.find(q => q.id === b.dataset.p); place(b, ...p.map.lb) }); box.querySelectorAll('.tmp[data-s]').forEach(b => { const q = LOTS.find(l => l.id === b.dataset.s); place(b, ...q.at) });
-    box.querySelectorAll('.tmk').forEach((e, i) => place(e, MARKS[i][1], MARKS[i][2])); place(box.querySelector('.tmn'), 9, 9); const e = box.querySelector('.tme'), q = pl.find(p => p.id === o.here); if (e && q) place(e, q.map.cat[0], q.map.cat[1] - 6) };
-  const onResize = () => layout(); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov) ov.remove(); else d.remove() };
+    box.querySelectorAll('.tmk').forEach((e, i) => place(e, MARKS[i][1], MARKS[i][2])); const e = box.querySelector('.tme'), q = pl.find(p => p.id === o.here); if (e && q) place(e, q.map.cat[0], q.map.cat[1] - 6) };
+  const onResize = () => layout(); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov && !RMQ.matches && !d.dataset.anim) foldShut(d, a.from); if (ov) ov.remove(); else d.remove() };
   const info = p => { const old = d.querySelector('.tmi'); if (old) old.remove(); const s = document.createElement('div'); s.className = 'tmi';
     if (!p) s.innerHTML = `<div class="tmh"><b>แปลงว่าง</b></div><div class="st">สถานที่ใหม่กำลังจะมาที่นี่ เร็วๆ นี้นะ</div><div class="btns"><button type="button" class="g" data-c="1">ปิด</button></div>`;
     else { const ok = a.has(p), hr = p.id === o.here, n = p.unlock ? Math.min(a.count(p), p.unlock.n) : 0;
-      s.innerHTML = `<div class="tmh"><b>${esc(p.n)}</b><span class="j" lang="ja">${a.rb(p.jp)}</span></div><div class="st">${p.cats.length ? 'ทบทวนคำหมวด' + esc(p.note) + 'ก่อน' : esc(p.note)}</div>${ok ? '' : `<div class="st">${lk} ${esc(p.unlock.t)} ${n}/${p.unlock.n} คำ</div><div class="bar"><i style="width:${n / p.unlock.n * 100}%"></i></div>${a.study ? `<div class="st">จำได้แม่น = ทบทวนถูกต่อเนื่องจนเว้นระยะได้ 7 วัน (เร็วสุดราว 4 วันต่อคำ · ตอบผิดถอยลงครึ่งหนึ่ง)</div><div class="tmcs">${a.study(p).map(x => `<button type="button" class="tmc" data-testid="tm-study-${esc(x.c)}" data-study="${esc(x.c)}">เรียนคำหมวด${esc(x.c)} <b>${x.n}/${x.t}</b></button>`).join('')}</div>` : ''}`}
+      s.innerHTML = `<div class="tmh"><b>${esc(p.n)}</b><span class="j" lang="ja">${a.rb(p.jp)}</span></div><div class="st">${p.cats.length ? 'ทบทวนคำหมวด' + esc(p.note) + 'ก่อน' : esc(p.note)}</div>${ok ? '' : `<div class="st">${lk} ${esc(p.unlock.t)} ${n}/${p.unlock.n} คำ</div><div class="bar"><i style="width:${n / p.unlock.n * 100}%"></i></div>${a.study ? `<div class="st">จำได้แม่น = ทบทวนถูกต่อเนื่องจนเว้นระยะได้ 7 วัน (เร็วสุดราว 4 วันต่อคำ · ตอบผิดถอยลงครึ่งหนึ่ง)</div><div class="tmcs">${a.study(p).map(x => `<button type="button" data-testid="tm-study-${esc(x.c)}" data-study="${esc(x.c)}">เรียนคำหมวด${esc(x.c)} <b>${x.n}/${x.t}</b></button>`).join('')}</div>` : ''}`}
 <div class="btns"><button type="button" class="go"${ok && !hr ? '' : ' disabled'}>${hr ? 'อยู่ที่นี่แล้ว' : ok ? 'ไปเที่ยวที่นี่' : 'ยังล็อกอยู่'}</button><button type="button" class="g" data-c="1">ปิด</button></div>` }
     s.setAttribute('role', 'group'); s.setAttribute('aria-label', p ? p.n : 'แปลงว่าง'); d.appendChild(s); const f = s.querySelector('.go:not(:disabled)') || s.querySelector('[data-c]'); if (f) f.focus({ preventScroll: true });
     s.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.c) return s.remove(); if (b.dataset.study && a.learn) { close(); return a.learn(b.dataset.study) } if (b.classList.contains('go') && p) { s.remove(); go(p) } } };
@@ -304,16 +384,17 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
     const s = document.createElement('div'); s.className = 'tmi tmv'; s.setAttribute('role', 'status');
     s.innerHTML = `<div class="tmh"><b>${ic('paw')} <span>กำลังเดินไป${esc(nm)}</span></b></div><div class="st">ระยะทางราว ${km.toLocaleString('th-TH')} ม. · เดินราว ${min} นาที</div><div class="bar"><i></i></div><div class="st tmk2">แตะที่ไหนก็ได้เพื่อข้าม</div>`; d.appendChild(s);
     // กล้อง: ค่อยๆ ซูมเข้า 1 เท่า (สูงสุด 4) แล้วตามแมวไปทั้งแนวตั้งแนวนอน ให้แมวอยู่กลางส่วนที่ไม่ถูกกล่องบัง
-    const bar = s.querySelector('.bar i'), ZT = Math.min(4, fit() + 1); o.onFrame = () => { const T = o.trip; if (!T || !T.pos) return; bar.style.width = T.k * 100 + '%'; if (Z < ZT - .01) layout(Z + (ZT - Z) * .12);
-      const vh = wrap.clientHeight - s.offsetHeight - 10; wrap.scrollLeft = T.pos[0] * Z - wrap.clientWidth / 2; wrap.scrollTop = T.pos[1] * Z - Math.max(80, vh) / 2; if (e) place(e, T.pos[0], T.pos[1] - 6);
+    const bar = s.querySelector('.bar i'), ZT = Math.min(4.5, fit() + 1); o.onFrame = () => { const T = o.trip; if (!T || !T.pos) return; bar.style.width = T.k * 100 + '%'; if (Z < ZT - .01) layout(Z + (ZT - Z) * .12);
+      const vh = wrap.clientHeight - s.offsetHeight - 10; wrap.scrollLeft = (T.pos[0] + EX) * Z - wrap.clientWidth / 2; wrap.scrollTop = T.pos[1] * Z - Math.max(80, vh) / 2; if (e) place(e, T.pos[0], T.pos[1] - 6);
       if (T.k >= 1 && !T.arr) { T.arr = performance.now(); s.querySelector('b').innerHTML = `${ic('sparkle')} <span>ถึง${esc(nm)}แล้ว!</span>`; s.querySelector('.tmk2').textContent = ''; setTimeout(fin, 900) } } };
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (o.trip) { if (b && b.dataset.x) return close(); if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur; return }
     if (b && b.dataset.x) return close(); if (b && b.dataset.p) return info(pl.find(p => p.id === b.dataset.p)); if (b && b.dataset.s) return info(null);
     if (!e.target.closest('.tmi')) { const i = d.querySelector('.tmi'); if (i) i.remove() } });
   if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }) } else host.appendChild(d);
   m = mount(cv, o); addEventListener('resize', onResize); pins(); layout();
-  // เปิดมาแล้วเลื่อนไปตรงที่แมวอยู่ (แผนที่สูงราว 1,000 พิกเซลที่ 3 เท่า)
-  const q = pl.find(p => p.id === o.here); if (q) wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2);
+  // เปิดมาแล้วเลื่อนให้แมวอยู่กลางช่อง (แผนที่สูงราว 1,200 พิกเซลที่ 3.5 เท่า)
+  const q = pl.find(p => p.id === o.here); if (q) { wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2); wrap.scrollLeft = Math.max(0, (q.map.cat[0] + EX) * Z - wrap.clientWidth / 2) }
+  if (ov && !RMQ.matches) foldOpen(d, a.from);
   return { close, info: id => info(pl.find(p => p.id === id) || null) } }
-window.TownMap = { W, H, LOTS, SITE, PAL, mount, ask, festOf, trainHead, base, trip, paths: { RIVER, RAIL, MAIN, ONS, SHOT, WEST, HILL, SCH, RES1, RES2, RES3, LANES }, cross };
+window.TownMap = { W, H, EX, WW, outskirts, warm, LOTS, SITE, PAL, mount, ask, festOf, trainHead, base, trip, paths: { RIVER, RAIL, MAIN, ONS, SHOT, WEST, HILL, SCH, RES1, RES2, RES3, LANES }, cross };
 })();

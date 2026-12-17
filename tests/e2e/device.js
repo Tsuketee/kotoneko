@@ -684,28 +684,28 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
 // เจ้าของเลือกแบบ ค "แผนที่พับ" 2026-12-17 (หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) แล้วสั่ง: "เอาชื่อสถานที่ออก ขยายขนาดแผนที่ให้เต็มหน้าต่างเลย สามารถวาดเพิ่มได้ แต่ยังคงให้สามารถเลื่อนฉากบนแผนที่ได้อยู่"
 test('แผนที่เมืองแบบแผนที่พับ: กรอบหนังมุมทอง หัว "แผนที่เมือง" อ่านง่าย ริบบิ้นปิด ไม่มีแถบรายชื่อ · แผนที่เต็มหน้าต่าง (iPad แนวตั้ง แนวนอน iPhone) ใหญ่กว่าเดิม · ชานเมืองวาดต่อสองข้าง ถนนรางรถไฟวิ่งถึงขอบ · เลื่อนได้ทั้งแนวตั้งแนวนอน · เปิดกางจากตั๋วไม่เกิน 0.8 วิ ปิดพับลอยกลับเข้าตั๋วไม่เกิน 0.5 วิ · ลดการเคลื่อนไหว = ไม่มีอนิเมชัน', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
-  const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+  const prep = async p => { await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
   const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
   // เปิด: หยุดอนิเมชันที่ 0 วิ (ส่วนที่เห็นต้องอยู่ที่ตั๋ว) · 0.3 วิ (กำลังกาง มีฝาพับ) · เล่นต่อจนฝาพับหาย
   const opening = p => p.evaluate(() => new Promise(res => {
     const t0 = performance.now(), tk = document.querySelector('.scgo').getBoundingClientRect(); document.querySelector('.scgo').click();
     const d = document.querySelector('[data-testid=map-dlg]'), out = { as: document.getAnimations().length }; if (!out.as) return res(out);
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 0 });
-    const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-r.width / 4, -r.height / 4));
-    out.start = Math.round(Math.hypot(r.left + r.width / 2 + q.x - tk.left - tk.width / 2, r.top + r.height / 2 + q.y - tk.top - tk.height / 2));
+    const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-d.offsetWidth / 4, -d.offsetHeight / 4));
+    out.start = Math.round(Math.hypot(r.left + r.width / 2 - m.e + q.x - tk.left - tk.width / 2, r.top + r.height / 2 - m.f + q.y - tk.top - tk.height / 2));
     as.forEach(a => { a.currentTime = 300 }); out.flaps = d.querySelectorAll('.tmf').length;
     as.forEach(a => a.play()); const iv = setInterval(() => { if (!d.querySelector('.tmf') && !d.dataset.anim) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }));
   const closing = (p, how) => p.evaluate(how => new Promise(res => {
     const t0 = performance.now(), d = document.querySelector('[data-testid=map-dlg]'), cov = d.closest('.cov');
     if (how === 'x') d.querySelector('[data-testid=map-close]').click(); else cov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const w = document.querySelector('.tmg'), out = { real: document.querySelectorAll('[data-testid=map-dlg]').length, fly: !!w }; if (!w) return res(out);
-    out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid]').length;
+    out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid],[data-p],[data-s]').length + (w.inert ? 0 : 1);
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 420 });
-    const c = w.querySelector('.cdl'), r = c.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(c).transform), tk = document.querySelector('.scgo').getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight;
+    const c = w.querySelector('.cdl'), m = new DOMMatrix(getComputedStyle(c).transform), tk = document.querySelector('.scgo').getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight;
     const q = m.transformPoint(new DOMPoint(-W / 4, -H / 4)), cx = c.offsetLeft + W / 2 + q.x, cy = c.offsetTop + H / 2 + q.y; out.end = Math.round(Math.hypot(cx - tk.left - tk.width / 2, cy - tk.top - tk.height / 2)); out.endW = Math.round(m.a * W / 2);
     as.forEach(a => a.play()); const iv = setInterval(() => { if (!document.querySelector('.tmg')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }), how);
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
-    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p);
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p); await p.waitForTimeout(800); // ผู้ใช้เห็นหน้าห้องก่อนแตะตั๋ว · แผนที่วาดเก็บไว้ล่วงหน้าตอนหน้าว่าง (placeWarm)
     const op = await opening(p);
     assert(op.as > 0 && op.start < 30, nm + ' เปิดแล้วแผ่นพับเริ่มจากตั๋ว ' + JSON.stringify(op));
     assert.strictEqual(op.flaps, 2, nm + ' ระหว่างกางมีฝาพับขวาและล่าง');
@@ -714,7 +714,7 @@ test('แผนที่เมืองแบบแผนที่พับ: ก
       const names = PLACES.map(q => q.map && (q.map.n || q.n)).filter(Boolean), rest = d.cloneNode(true); rest.querySelector('.tmc').remove(); rest.querySelectorAll('.tmi').forEach(e => e.remove());
       const x = o.getContext('2d'), col = (cx, y0, y1) => { const s = new Set(), D = x.getImageData(cx, y0, 1, y1 - y0).data; for (let i = 0; i < D.length; i += 4) s.add(D[i] + ',' + D[i + 1] + ',' + D[i + 2]); return s };
       const rail = cx => [...col(cx, 140, 190)].includes('111,106,115'), side = (x0, x1) => { const s = new Set(); for (let cx = x0; cx < x1; cx += 4) col(cx, 0, T.H).forEach(v => s.add(v)); return s.size };
-      const cat = PLACES.find(q => q.id === 'room').map.cat, h2 = d.querySelector('h2'), bg = getComputedStyle(d).backgroundColor;
+      const h2 = d.querySelector('h2'), bg = getComputedStyle(d).backgroundColor;
       w.scrollLeft = 0; w.scrollTop = 0; const s0 = [w.scrollLeft, w.scrollTop]; w.scrollLeft = 40; w.scrollTop = 40; const s1 = [w.scrollLeft, w.scrollTop];
       return { vw: innerWidth, vh: innerHeight, dw: dr.width, dh: dr.height, cw: w.clientWidth, ch: w.clientHeight, ww: cr.width, wh: cr.height, Z, oW: o.width, oH: o.height, WW: T.WW, W: T.W, EX: T.EX, off: vr.left - cr.left, ow: o.getBoundingClientRect().width,
         names: names.filter(n => rest.textContent.includes(n)), h2: h2.textContent.trim(), fg: getComputedStyle(h2).color, bg, rib: !!d.querySelector('[data-testid=map-close][data-x]'), btns: d.querySelectorAll(':scope > .btns').length,
