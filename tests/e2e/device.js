@@ -831,7 +831,7 @@ test('หน้าต่างกลางจอทุกบาน: เปิด
   const q = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(900);
   q.push(await p.getByTestId('quest-dlg').count(), await p.evaluate(() => document.activeElement.dataset.testid || document.activeElement.tagName));
   assert.deepStrictEqual(q, [true, true, 0, 'quest-open'], 'สมุดเควส: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับไอคอน]');
-  await p.evaluate(() => goTab('me')); await p.getByRole('button', { name: 'แก้ชื่อ' }).focus(); await p.keyboard.press('Enter'); await p.locator('#pfnm').waitFor();
+  await p.evaluate(() => goProf()); await p.getByRole('button', { name: 'แก้ชื่อ' }).focus(); await p.keyboard.press('Enter'); await p.locator('#pfnm').waitFor();
   const r = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   r.push(await p.locator('#pfnm').count(), await p.evaluate(() => document.activeElement.getAttribute('aria-label')));
   assert.deepStrictEqual(r, [true, true, 0, 'แก้ชื่อ'], 'แก้ชื่อ: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับปุ่มดินสอ]');
