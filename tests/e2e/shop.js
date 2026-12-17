@@ -3,7 +3,7 @@
 // ส่งปกติ 4 ชม. · ส่งด่วน 1 ชม. (+10 Energy ถ้ามีอาหาร · +20 โคบัง ถ้ามีของอื่น) · จ่ายตอนสั่ง ได้ของตอนเปิดกล่อง · ถุงโชคดียังได้ของทันทีเหมือนเดิม
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid เท่านั้น
 // สมุดโคบัง kn_meta.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · คีย์ buy:<รหัส> / bag:<รหัส> = ของที่มี
-const { assert, test, snap, FAKE_PACK, quest } = require('./harness');
+const { assert, test, snap, FAKE_PACK, quest, SEED } = require('./harness');
 const { open, kmeta, koban, shop, mastered, rich, T0, cat, item, add, pay, arrive } = require('./shop-kit');
 
 test('ร้านโคบัง: ได้โคบังจากผลการเรียน (จำได้แม่นย้อนหลัง +2/ข้อ · รับภารกิจ +5 · ครบ 3 อย่าง +5 · สตรีค 7/30 วัน) · ไม่ได้ซ้ำ · ลืมแล้วจำได้ใหม่ไม่ได้อีก', async (b, base) => {
@@ -423,5 +423,29 @@ test('ร้านออนไลน์: พอดีจอไม่ต้อง
     await snap(p, 'shop-fit-' + vp.width);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
+  }
+});
+
+// ชั้นวางในห้องใต้จอคอม (iPad แนวตั้ง · เจ้าของเลือกแบบ ค รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): เต็มที่ว่างถึงแถบล่าง · กล่องพัสดุตามคำสั่งซื้อ ป้ายเวลาถึง แตะแล้วดูพัสดุ · ขวดโหลอาหารในตู้ ป้ายจำนวน · แนวนอน/iPhone ไม่มีชั้นวาง
+test('ร้านออนไลน์ชั้นวาง: iPad แนวตั้งมีชั้นวางใต้จอคอมเต็มที่ว่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · กล่องพัสดุ 2 กล่องป้าย "ถึง hh:mm" แตะแล้วเปิดหน้าติดตาม · ขวดโหลอาหาร 3 ขวดป้าย ×จำนวน · โหมดมืดก็วาด · แนวนอนและ iPhone ไม่มีชั้นวาง', async (b, base) => {
+  const now = Date.parse('2026-05-12T12:00:00'), hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
+  const seed = { ...SEED, tips: { room: 1 }, ord: [{ id: 'NK-0412', it: { salmon: 2 }, sh: 'std', at: now - 36e5, eta: now + 3 * 36e5 }, { id: 'NK-0413', it: { pate: 1 }, sh: 'exp', at: now - 6e5, eta: now + 30 * 6e4 }], pet: { ...SEED.pet, tip: { carry: 1 }, food: { salmon: 2, chicken: 1, milk: 3, pate: 0 } } };
+  for (const [vp, dark, want] of [[{ width: 820, height: 1180 }, false, true], [{ width: 820, height: 1180 }, true, true], [{ width: 1180, height: 820 }, false, false], [{ width: 390, height: 844 }, false, false]]) {
+    const ctx = await b.newContext({ viewport: vp, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.clock.setFixedTime(new Date(now)); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("ร้านค้า")').click(); await p.getByTestId('ns-pc').waitFor(); await p.waitForTimeout(300);
+    const nm = vp.width + '×' + vp.height + (dark ? ' มืด' : '');
+    const g = await p.evaluate(() => { const s = document.querySelector('[data-testid=ns-shelf]'), vis = !!s && s.getClientRects().length > 0 && s.offsetHeight > 0, nav = document.getElementById('nav').getBoundingClientRect().top;
+      if (!vis) return { vis };
+      const c = s.querySelector('canvas'), D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let op = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 0) op++;
+      return { vis, gap: Math.round(nav - s.getBoundingClientRect().bottom), scroll: document.documentElement.scrollHeight - innerHeight, drawn: op / (D.length / 4) > .9,
+        parcels: [...s.querySelectorAll('[data-testid=ns-shelf-parcel]')].map(e => e.textContent.trim()), jars: [...s.querySelectorAll('[data-testid=ns-shelf-jar]')].map(e => e.textContent.trim()) } });
+    if (!want) { assert.deepStrictEqual(g, { vis: false }, nm + ' ไม่มีชั้นวาง'); await ctx.close(); continue }
+    if (!dark) await snap(p, 'ชั้นวางร้าน');
+    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1 && g.drawn, nm + ' ชั้นวางเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    assert.deepStrictEqual(g.parcels.map(t => t.replace(/\s+/g, ' ')), ['ถึง ' + hm(now + 3 * 36e5), 'ถึง ' + hm(now + 30 * 6e4) + ' · ด่วน'], nm + ' ป้ายพัสดุ');
+    assert.deepStrictEqual(g.jars, ['×2', '×1', '×3'], nm + ' ขวดโหลอาหาร');
+    await p.getByTestId('ns-shelf-parcel').first().click(); await p.getByTestId('ns-track').waitFor();
+    assert.deepStrictEqual(errs, []); await ctx.close();
   }
 });
