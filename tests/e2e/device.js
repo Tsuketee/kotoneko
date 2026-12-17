@@ -873,3 +873,17 @@ test('แผนที่จอเตี้ย: iPhone แนวนอน 844×39
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
 });
+
+// ป้ายบนแผนที่ (เจ้าของเลือกแบบ ข 2026-12-17): iPad 14 px (คำญี่ปุ่น 12.5 px) · iPhone คง 12 px · ป้ายไม่ล้นผืนแผนที่
+test('ป้ายแผนที่ 14 px: iPad แนวตั้ง/แนวนอน ป้ายสถานที่ 14 px คำญี่ปุ่น 12.5 px · iPhone 12 px · ทุกป้ายอยู่ในผืนแผนที่', async (b, base) => {
+  for (const [vp, fs, js] of [[{ width: 820, height: 1180 }, 14, 12.5], [{ width: 1180, height: 820 }, 14, 12.5], [{ width: 390, height: 844 }, 12, 11]]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+    const g = await p.evaluate(() => { const c = document.querySelector('.tmc').getBoundingClientRect(), L = [...document.querySelectorAll('.tmc .tmp[data-p]')];
+      return { fs: [...new Set(L.map(e => parseFloat(getComputedStyle(e).fontSize)))], js: [...new Set(L.map(e => parseFloat(getComputedStyle(e.querySelector('.j')).fontSize)))], out: L.filter(e => { const r = e.getBoundingClientRect(); return r.left < c.left - 1 || r.right > c.right + 1 }).map(e => e.dataset.p) } });
+    if (vp.width === 820) await snap(p, 'ป้ายแผนที่-14px');
+    assert.deepStrictEqual(g, { fs: [fs], js: [js], out: [] }, nm + ' ขนาดป้าย ' + JSON.stringify(g));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
