@@ -921,7 +921,22 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
     assert(g.done.includes('plan-dlg') && !g.done.includes('plan-rev') && !g.done.includes('plan-neu') && g.btns, nm + ' ติ๊กข้อที่ทำครบ ' + JSON.stringify(g));
     assert(g.cards && g.cat && g.flags === g.rows.length && g.okf === g.done.length, nm + ' ทางเดิน การ์ด แมว ธง ' + JSON.stringify(g));
     assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' ทางเดินเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
-    await p.getByTestId('plan-neu').locator('button').click(); assert.strictEqual(await p.evaluate(() => view), 'w', 'ปุ่มคำใหม่พาไปเรียนคำ');
+    await p.getByTestId('plan-neu').locator('button').click(); assert.deepStrictEqual(await p.evaluate(() => [view, ds]), ['s', 'w'], 'ปุ่มคำใหม่พาไปหน้าเรียนคำที่เขียนด้วยคันจิ');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
+});
+
+// ภาพพิกเซลตกแต่ง (ทางเดินหน้าเรียน · ชั้นวางร้าน) ไม่กินนิ้ว: ปัดบนภาพแล้วเปลี่ยนแท็บได้เหมือนพื้นที่อื่น (ต่างจากฉากแมวที่ตั้งใจไม่รับ)
+test('ปัดบนทางเดินหน้าเรียนและชั้นวางร้าน: iPad แนวตั้งปัดนิ้วบนภาพแล้วเปลี่ยนแท็บได้', async (b, base) => {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }, SEED);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const swipe = async (sel, dx) => { const r = await p.locator(sel).first().boundingBox(), x0 = r.x + r.width / 2 - dx / 2, y0 = r.y + r.height - 40; await T('touchStart', x0, y0); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y0); await p.waitForTimeout(16) } await T('touchEnd'); await p.waitForTimeout(600); return p.evaluate(() => tab) };
+  await p.evaluate(() => goTab('learn')); await p.getByTestId('learn-trail').waitFor();
+  const a = await swipe('[data-testid=learn-trail] canvas', -300);
+  await p.evaluate(() => goTab('shop')); await p.getByTestId('ns-shelf').waitFor();
+  const c = await swipe('[data-testid=ns-shelf] canvas', 300);
+  assert.deepStrictEqual([a, c], ['stats', 'stats'], 'ปัดบนทางเดิน → ความคืบหน้า · ปัดบนชั้นวาง → ความคืบหน้า');
+  assert.deepStrictEqual(errs, []); await ctx.close();
 });

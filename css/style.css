@@ -706,9 +706,23 @@ main[data-tab="shop"] .nsside{overflow-y:auto}
 /* ร้านออนไลน์ iPad แนวตั้ง (เจ้าของ 2026-12-17 "หน้าไอแพดของร้านค้าออนไลน์ยาวไป"): จอคอมกว้างขึ้น สัดส่วน 4:3 ไม่ยืดลงถึงแถบล่าง · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
 @media(orientation:portrait) and (min-width:700px){main[data-tab="shop"]{max-width:760px}main[data-tab="shop"] .nspc{flex:0 1 auto;aspect-ratio:4/3}}
 .nsshelf{display:none}
-@media(orientation:portrait) and (min-width:700px){main[data-tab="shop"] .nsshelf{display:block;position:relative;flex:1 1 0;min-height:150px;margin-top:10px;overflow:hidden}.nsshelf>canvas{display:block;image-rendering:pixelated}
+@media(orientation:portrait) and (min-width:700px){main[data-tab="shop"] .nsshelf{display:block;position:relative;flex:1 1 0;min-height:150px;margin-top:10px;overflow:hidden}.nsshelf>canvas{display:block;image-rendering:pixelated;pointer-events:none}
 .nsst{position:absolute;left:18px;padding:2px 10px;border-radius:6px;background:rgba(92,44,21,.88);color:#fff3cf;font-size:12px;font-weight:700;pointer-events:none}.nsst2{position:absolute;transform:translateY(-50%);padding:2px 8px;border-radius:6px;background:#fff8e6;color:#5c2c15;font-size:12px;font-weight:700}
 .nsspc{position:absolute;padding:0;border:0;background:none;cursor:pointer;border-radius:4px}.nsspc:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .nstg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:2px 8px 2px 14px;border-radius:4px;background:#fff8e6;color:#5c2c15;font-size:12px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.3);white-space:nowrap}
 .nstg::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;border-radius:50%;background:#b98552;transform:translateY(-50%)}
 .nsjar{position:absolute;transform:translateX(-50%);padding:0 7px;border-radius:999px;background:#3f8a4a;color:#fff;font-size:12px;font-weight:700;pointer-events:none}}
+/* หน้าเรียน iPad แนวตั้ง: ตารางเรียนวันนี้ + ทางเดินพิกเซล (js/learn.js lpRender · เจ้าของเลือกแบบ ก รอบสอง 2026-12-17) */
+.lpplan{position:relative;box-sizing:border-box;margin-top:12px;border-radius:18px;padding:12px 14px 8px;background:var(--card);border:1px solid var(--bd);box-shadow:0 3px 0 var(--bd),0 6px 16px rgba(80,50,20,.08)}
+.lpplan::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;border-radius:50%;background:#c8372d;box-shadow:inset -2px -2px 0 rgba(0,0,0,.25);transform:translateX(-50%)}
+.lpplan h2{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;font-size:17px}.lpplan h2 small{font-weight:400;color:var(--mut);font-size:13px}.lpplan h2 em{margin-left:auto;font-style:normal;font-size:13px;color:#3f8a4a;font-weight:700}
+.lprow{display:grid;grid-template-columns:28px 1fr 82px auto;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--bd)}
+.lpck{width:24px;height:24px;border-radius:8px;border:2px solid #c9b28a;display:grid;place-items:center;color:#fff}.lprow.ok .lpck{background:#3f8a4a;border-color:#3f8a4a}.lpck .ic2{width:16px;height:16px}
+.lpn b{font-size:14.5px}.lpn small,.lppg small{display:block;font-size:12px;color:var(--mut)}.lprow.ok .lpn b{color:var(--mut);text-decoration:line-through}.lppg .bar{margin:0}
+.lprow button{min-width:84px;min-height:44px;border-radius:10px;border:0;background:var(--ac);color:var(--onac,#fff);font:inherit;font-weight:700}.lprow.ok button{background:var(--bd);color:var(--mut)}
+.lptrail{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(80,50,20,.12)}
+.lptrail>canvas.lpbg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}[data-theme="dark"] .lptrail>canvas.lpbg{filter:brightness(.72) saturate(.9)}
+.lptrail .pc{position:absolute;width:40%;margin:0;box-sizing:border-box;padding:8px 11px;gap:8px;opacity:1;background:var(--card);box-shadow:0 3px 10px rgba(40,60,20,.25);cursor:pointer}
+.lptrail .pc .pg{font-size:20px}.lptrail .pc .pn{display:none}.lptrail .pc .st:first-of-type{display:none}.lptrail .pc.big1 .st{display:none}.lptrail .pc.big1 .st:last-of-type{display:block}
+.lpcat{position:absolute;z-index:1;width:84px;height:84px;image-rendering:pixelated;pointer-events:none;transform:translate(-50%,-88%);font-size:48px;line-height:84px;text-align:center}
+.lpflag{position:absolute;z-index:1;transform:translate(-50%,-100%);font-size:11px;font-weight:700;color:#fff;padding:1px 5px;border-radius:4px;background:#b9a27a;pointer-events:none}.lpflag.ok{background:#3f8a4a}
