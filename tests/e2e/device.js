@@ -843,7 +843,7 @@ test('กล่องข้อมูลแผนที่: แตะป้าย
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: ['garden', 'cafe'] }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const go = async reduce => { const p = await newPage(b, { viewport: { width: 820, height: 1180 }, reduce }); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900); return p };
-  const anim = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getAnimations().map(a => { const k = a.effect.getKeyframes(); return [a.effect.getTiming().duration, k[0].opacity, k[0].transform] }) : null }, sel);
+  const anim = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getAnimations().map(a => { const k = a.effect.getKeyframes(); return [a.effect.getTiming().duration, Number(k[0].opacity), k[0].transform] }) : null }, sel);
   const p = await go(false);
   await p.locator('.tmp[data-p=garden]').click(); const open = await anim(p, '.tmi');
   await p.locator('.tmi [data-c]').click();
