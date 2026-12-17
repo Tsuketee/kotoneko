@@ -680,3 +680,71 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
   assert.deepStrictEqual(r, [0, 0], 'ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ');
   await q.context().close();
 });
+
+// เจ้าของเลือกแบบ ค "แผนที่พับ" 2026-12-17 (หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) แล้วสั่ง: "เอาชื่อสถานที่ออก ขยายขนาดแผนที่ให้เต็มหน้าต่างเลย สามารถวาดเพิ่มได้ แต่ยังคงให้สามารถเลื่อนฉากบนแผนที่ได้อยู่"
+test('แผนที่เมืองแบบแผนที่พับ: กรอบหนังมุมทอง หัว "แผนที่เมือง" อ่านง่าย ริบบิ้นปิด ไม่มีแถบรายชื่อ · แผนที่เต็มหน้าต่าง (iPad แนวตั้ง แนวนอน iPhone) ใหญ่กว่าเดิม · ชานเมืองวาดต่อสองข้าง ถนนรางรถไฟวิ่งถึงขอบ · เลื่อนได้ทั้งแนวตั้งแนวนอน · เปิดกางจากตั๋วไม่เกิน 0.8 วิ ปิดพับลอยกลับเข้าตั๋วไม่เกิน 0.5 วิ · ลดการเคลื่อนไหว = ไม่มีอนิเมชัน', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+  const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
+  // เปิด: หยุดอนิเมชันที่ 0 วิ (ส่วนที่เห็นต้องอยู่ที่ตั๋ว) · 0.3 วิ (กำลังกาง มีฝาพับ) · เล่นต่อจนฝาพับหาย
+  const opening = p => p.evaluate(() => new Promise(res => {
+    const t0 = performance.now(), tk = document.querySelector('.scgo').getBoundingClientRect(); document.querySelector('.scgo').click();
+    const d = document.querySelector('[data-testid=map-dlg]'), out = { as: document.getAnimations().length }; if (!out.as) return res(out);
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 0 });
+    const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-r.width / 4, -r.height / 4));
+    out.start = Math.round(Math.hypot(r.left + r.width / 2 + q.x - tk.left - tk.width / 2, r.top + r.height / 2 + q.y - tk.top - tk.height / 2));
+    as.forEach(a => { a.currentTime = 300 }); out.flaps = d.querySelectorAll('.tmf').length;
+    as.forEach(a => a.play()); const iv = setInterval(() => { if (!d.querySelector('.tmf') && !d.dataset.anim) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }));
+  const closing = (p, how) => p.evaluate(how => new Promise(res => {
+    const t0 = performance.now(), d = document.querySelector('[data-testid=map-dlg]'), cov = d.closest('.cov');
+    if (how === 'x') d.querySelector('[data-testid=map-close]').click(); else cov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const w = document.querySelector('.tmg'), out = { real: document.querySelectorAll('[data-testid=map-dlg]').length, fly: !!w }; if (!w) return res(out);
+    out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid]').length;
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 420 });
+    const c = w.querySelector('.cdl'), r = c.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(c).transform), tk = document.querySelector('.scgo').getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight;
+    const q = m.transformPoint(new DOMPoint(-W / 4, -H / 4)), cx = c.offsetLeft + W / 2 + q.x, cy = c.offsetTop + H / 2 + q.y; out.end = Math.round(Math.hypot(cx - tk.left - tk.width / 2, cy - tk.top - tk.height / 2)); out.endW = Math.round(m.a * W / 2);
+    as.forEach(a => a.play()); const iv = setInterval(() => { if (!document.querySelector('.tmg')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }), how);
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p);
+    const op = await opening(p);
+    assert(op.as > 0 && op.start < 30, nm + ' เปิดแล้วแผ่นพับเริ่มจากตั๋ว ' + JSON.stringify(op));
+    assert.strictEqual(op.flaps, 2, nm + ' ระหว่างกางมีฝาพับขวาและล่าง');
+    assert(op.ms <= 820, nm + ' กางเสร็จภายใน 0.8 วิ · ' + Math.round(op.ms) + ' ms');
+    const g = await p.evaluate(() => { const T = TownMap, d = document.querySelector('[data-testid=map-dlg]'), w = d.querySelector('.tmw'), c = d.querySelector('.tmc'), o = d.querySelector('canvas.tmo'), cv = d.querySelector('canvas'), cr = c.getBoundingClientRect(), vr = cv.getBoundingClientRect(), dr = d.getBoundingClientRect(), Z = vr.width / T.W;
+      const names = PLACES.map(q => q.map && (q.map.n || q.n)).filter(Boolean), rest = d.cloneNode(true); rest.querySelector('.tmc').remove(); rest.querySelectorAll('.tmi').forEach(e => e.remove());
+      const x = o.getContext('2d'), col = (cx, y0, y1) => { const s = new Set(), D = x.getImageData(cx, y0, 1, y1 - y0).data; for (let i = 0; i < D.length; i += 4) s.add(D[i] + ',' + D[i + 1] + ',' + D[i + 2]); return s };
+      const rail = cx => [...col(cx, 140, 190)].includes('111,106,115'), side = (x0, x1) => { const s = new Set(); for (let cx = x0; cx < x1; cx += 4) col(cx, 0, T.H).forEach(v => s.add(v)); return s.size };
+      const cat = PLACES.find(q => q.id === 'room').map.cat, h2 = d.querySelector('h2'), bg = getComputedStyle(d).backgroundColor;
+      w.scrollLeft = 0; w.scrollTop = 0; const s0 = [w.scrollLeft, w.scrollTop]; w.scrollLeft = 40; w.scrollTop = 40; const s1 = [w.scrollLeft, w.scrollTop];
+      return { vw: innerWidth, vh: innerHeight, dw: dr.width, dh: dr.height, cw: w.clientWidth, ch: w.clientHeight, ww: cr.width, wh: cr.height, Z, oW: o.width, oH: o.height, WW: T.WW, W: T.W, EX: T.EX, off: vr.left - cr.left, ow: o.getBoundingClientRect().width,
+        names: names.filter(n => rest.textContent.includes(n)), h2: h2.textContent.trim(), fg: getComputedStyle(h2).color, bg, rib: !!d.querySelector('[data-testid=map-close][data-x]'), btns: d.querySelectorAll(':scope > .btns').length,
+        bd: getComputedStyle(c).borderTopWidth, pad: getComputedStyle(c).paddingLeft, railL: rail(0), railR: rail(T.WW - 1), left: side(0, T.EX), right: side(T.EX + T.W, T.WW), s0, s1 } });
+    assert(g.dw >= Math.min(g.vw - 32, 1100) - 2 && g.dh >= Math.min(g.vh - 32, 1000) - 2, nm + ' หน้าต่างแผนที่ใหญ่เกือบเต็มจอ ' + JSON.stringify([g.dw, g.dh]));
+    assert(g.cw >= g.dw - 60 && g.ch >= g.dh - 100, nm + ' ผืนแผนที่เต็มหน้าต่าง (เหลือแค่กรอบกับหัว) ' + JSON.stringify([g.cw, g.ch, g.dw, g.dh]));
+    assert(g.ww >= g.cw && g.wh >= g.ch, nm + ' ภาพแผนที่คลุมทั้งช่อง ไม่มีที่ว่าง ' + JSON.stringify([g.ww, g.wh, g.cw, g.ch]));
+    assert(g.Z >= (ipad ? 3.5 : 2), nm + ' แผนที่ใหญ่ขึ้น (เดิม 2.5 เท่า) ' + g.Z);
+    assert.deepStrictEqual(g.s1.map((v, i) => v > g.s0[i]), [true, true], nm + ' เลื่อนแผนที่ได้ทั้งแนวนอนและแนวตั้ง');
+    assert(g.WW > g.W && g.oW === g.WW && g.oH === 340 && Math.abs(g.ow - g.WW * g.Z) < 1 && Math.abs(g.off - g.EX * g.Z) < 1, nm + ' ชานเมืองเป็นผืนกว้างกว่าเมือง เมืองเดิมอยู่ตรงกลาง (ผืนแรกยังเป็นเมือง) ' + JSON.stringify([g.oW, g.WW, g.ow, g.off, g.EX, g.Z]));
+    assert(g.left > 40 && g.right > 40, nm + ' วาดชานเมืองทั้งสองข้าง ' + JSON.stringify([g.left, g.right]));
+    assert(g.railL && g.railR, nm + ' รางรถไฟวิ่งต่อถึงขอบซ้ายและขวาของผืน');
+    assert.deepStrictEqual(g.names, [], nm + ' ไม่มีแถบรายชื่อสถานที่นอกแผนที่');
+    assert(g.h2 === 'แผนที่เมือง' && g.rib && g.btns === 0, nm + ' หัว "แผนที่เมือง" ปิดด้วยริบบิ้น ไม่มีปุ่มปิดด้านล่าง ' + JSON.stringify([g.h2, g.rib, g.btns]));
+    const cr = (Math.max(lum(g.fg), lum(g.bg)) + .05) / (Math.min(lum(g.fg), lum(g.bg)) + .05);
+    assert(cr >= 7, nm + ' หัวบนหนังลายอ่านง่าย contrast ≥ 7 · ' + cr.toFixed(2) + ' ' + g.fg + ' / ' + g.bg);
+    assert(g.bd === '0px' && g.pad === '0px', nm + ' กล่องแผนที่ไม่โดนสไตล์ปุ่มชิป .tmc (ขอบมน ช่องว่าง) ' + g.bd + ' ' + g.pad);
+    if (vp.width === 820) await snap(p, 'map-fold-port'); if (vp.width === 1180) await snap(p, 'map-fold-land');
+    for (const how of ['x', 'bg']) {
+      if (how === 'bg') { await opening(p) }
+      const r = await closing(p, how), n2 = nm + ' ' + how;
+      assert(r.real === 0 && r.fly && r.hidden === 'true' && r.pe === 'none' && r.tids === 0, n2 + ' แผนที่จริงหายทันที ภาพกำลังพับกดทะลุ ไม่มี testid ซ้ำ ' + JSON.stringify(r));
+      assert(r.end < 40, n2 + ' ตอนจบแผ่นพับลอยไปที่ตั๋ว ' + JSON.stringify(r));
+      assert(r.ms >= 300 && r.ms <= 520, n2 + ' พับปิดเสร็จภายใน 0.5 วิ · ' + Math.round(r.ms) + ' ms');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  const q = await newPage(b, { reduce: true }); await prep(q);
+  const r = await q.evaluate(() => { document.querySelector('.scgo').click(); const n = document.getAnimations().length, d = document.querySelector('[data-testid=map-dlg]'), ok = !!d; d.querySelector('[data-testid=map-close]').click(); return [ok, n, document.querySelectorAll('[data-testid=map-dlg]').length, document.querySelectorAll('.tmg').length] });
+  assert.deepStrictEqual(r, [true, 0, 0, 0], 'ลดการเคลื่อนไหว = เปิดปิดทันทีไม่มีภาพ');
+  await q.context().close();
+});
