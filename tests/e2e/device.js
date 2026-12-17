@@ -788,3 +788,34 @@ test('แผนที่แผ่นพับต่อเนื่อง: ฝา
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
 });
+
+// หมุน iPad ตอนเปิดแผนที่: ซูมใหม่ตามช่อง แต่ส่วนที่ดูอยู่ไม่หลุด (ชิดขอบไหนก็ชิดขอบนั้น ไม่งั้นจุดกลางเดิม) · แมวที่เห็นอยู่ยังเห็น
+test('แผนที่หมุนจอ: เปิดแผนที่แล้วหมุน iPad แนวตั้ง ↔ แนวนอน แมวยังอยู่ในช่อง · เลื่อนไปดูจุดอื่นแล้วหมุน จุดกลางเดิมยังอยู่กลาง', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+  const cat = () => p.evaluate(() => { const w = document.querySelector('.tmw'), q = PLACES.find(x => x.id === 'room').map.cat, Z = document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W, x = (q[0] + TownMap.EX) * Z - w.scrollLeft, y = q[1] * Z - w.scrollTop;
+    return x >= 20 && y >= 20 && x <= w.clientWidth - 20 && y <= w.clientHeight - 20 });
+  const seen = [await cat()];
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }]) { await p.setViewportSize(vp); await p.waitForTimeout(300); seen.push(await cat()) }
+  await snap(p, 'หมุนแล้วแมวยังอยู่');
+  assert.deepStrictEqual(seen, [true, true, true, true], 'แมวอยู่ในช่องก่อน/หลังหมุนทุกครั้ง');
+  const mid = () => p.evaluate(() => { const w = document.querySelector('.tmw'), Z = document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W; return [(w.scrollLeft + w.clientWidth / 2) / Z, (w.scrollTop + w.clientHeight / 2) / Z] });
+  await p.evaluate(() => { const w = document.querySelector('.tmw'); w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; w.scrollTop = (w.scrollHeight - w.clientHeight) / 3 }); await p.waitForTimeout(100);
+  const m0 = await mid(); await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(300); const m1 = await mid();
+  assert(Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) < 3, 'จุดกลางที่ดูอยู่ไม่เลื่อนหลังหมุน ' + JSON.stringify([m0, m1]));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ริบบิ้นปิด (สมุดเควส · แผนที่) ภาพกว้าง 40 px แต่พื้นที่แตะต้องกว้างอย่างน้อย 44 px ตามขั้นต่ำของ iPad
+test('ริบบิ้นปิดแตะง่าย: พื้นที่แตะของริบบิ้นปิดสมุดเควสและแผนที่กว้าง ≥ 44 px สูง ≥ 44 px', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const hit = tid => p.evaluate(tid => { const e = document.querySelector(`[data-testid=${tid}]`), r = e.getBoundingClientRect(), cy = r.top + 30, cx = r.left + r.width / 2, on = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)) };
+    let l = cx, rr = cx; while (on(l - 1, cy) && l > r.left - 30) l--; while (on(rr + 1, cy) && rr < r.right + 30) rr++; let tp = cy, bt = cy; while (on(cx, tp - 1) && tp > r.top - 30) tp--; while (on(cx, bt + 1) && bt < r.bottom + 30) bt++; return [rr - l + 1, bt - tp + 1] }, tid);
+  await p.getByTestId('quest-open').click(); await p.getByTestId('quest-dlg').waitFor(); await p.waitForTimeout(1000); const q = await hit('quest-close'); await p.getByTestId('quest-close').click(); await p.waitForTimeout(700);
+  await p.locator('.scgo').click(); await p.waitForTimeout(900); const m = await hit('map-close');
+  assert(q[0] >= 44 && q[1] >= 44 && m[0] >= 44 && m[1] >= 44, 'พื้นที่แตะริบบิ้น สมุดเควส ' + q + ' · แผนที่ ' + m);
+  assert.deepStrictEqual(p.errors, []);
+});
