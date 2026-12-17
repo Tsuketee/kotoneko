@@ -76,9 +76,9 @@ function qbAnim(d){const cov=d.closest('.cov'),pg=d.querySelector('.qbk-pg'),lp=
  else{lp.animate([{offset:0,transform:'perspective(2200px) rotateY(180deg)'},...kP],{duration:T});d.animate([{offset:0,clipPath:'inset(-60px -60px -60px 50%)'},...kC],{duration:T})}
  setTimeout(()=>{lid.remove();delete d.dataset.anim},T)}
 // ปิดสมุด (เจ้าของสั่ง 2026-12-16 "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วย"): สมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แล้วภาพสำเนา .qbk-cls ที่กดทะลุเล่นกลับด้านของตอนเปิด
-// ปกพลิกกลับปิด 0.36 วิ สมุดเลื่อนให้หน้าเดียวอยู่กลางจอ → ค้าง 0.04 → ย่อลอยกลับเข้าไอคอนสมุดเควส 0.24 (เจ้าของ 2026-12-17 "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า") ไอคอนเด้งรับ · ไม่มีไอคอนบนจอ = ยุบลงจาง · จอแคบหน้าเดียว: ปกพลิกทับหน้าที่จางออก · ลดการเคลื่อนไหว/กำลังเปิดอยู่ = ปิดทันที · test e2e.js "สมุดเควสปิด"
+// ปกพลิกกลับปิด 0.24 วิ สมุดเลื่อนให้หน้าเดียวอยู่กลางจอ → ค้าง 0.02 → ย่อลอยกลับเข้าไอคอนสมุดเควส 0.18 (เจ้าของ 2026-12-17 "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า" · "ทำตอนปิดให้เร็วกว่านี้หน่อย" 0.64 → 0.44 วิ) ไอคอนเด้งรับ · ไม่มีไอคอนบนจอ = ยุบลงจาง · จอแคบหน้าเดียว: ปกพลิกทับหน้าที่จางออก · ลดการเคลื่อนไหว/กำลังเปิดอยู่ = ปิดทันที · test e2e.js "สมุดเควสปิด"
 function qbClose(o){const d=o.querySelector('.cdl.qbk');if(!d||QB_RM.matches||d.dataset.anim){o.remove();return}
- const nar=QB_NAR.matches,b=d.getBoundingClientRect(),r=d.querySelector('.qbk-pg').getBoundingClientRect(),F=360,H=40,P=240,T=F+H+P,fe=F/T,N=24,sh=nar?0:-(r.left+r.width/2-b.left-b.width/2);
+ const nar=QB_NAR.matches,b=d.getBoundingClientRect(),r=d.querySelector('.qbk-pg').getBoundingClientRect(),F=240,H=20,P=180,T=F+H+P,fe=F/T,N=24,sh=nar?0:-(r.left+r.width/2-b.left-b.width/2);
  const c=d.cloneNode(true),w=document.createElement('div'),lid=document.createElement('div');o.remove();
  c.removeAttribute('data-testid');c.removeAttribute('role');c.removeAttribute('aria-modal');c.querySelectorAll('[data-testid],[id],[onclick]').forEach(e=>{e.removeAttribute('data-testid');e.removeAttribute('id');e.removeAttribute('onclick')});c.querySelectorAll('.qbk-sheet').forEach(e=>e.remove());
  Object.assign(c.style,{position:'absolute',left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',margin:0,maxWidth:'none'});
