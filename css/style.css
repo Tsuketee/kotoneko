@@ -688,3 +688,5 @@ main[data-tab="shop"] .nsside{overflow-y:auto}
 .nsrow.nsoff{display:none}
 .nspg{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:auto;padding-top:8px}.nspg span{font-family:ui-monospace,monospace;font-size:15px}.nspg .nsbtn{min-width:52px;min-height:44px;font-size:22px;line-height:1}.nspg .nsbtn:disabled{opacity:.35;box-shadow:none;cursor:default}
 @media (max-width:560px){main[data-tab="shop"] .nsside{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}main[data-tab="shop"] .nsside>*{flex:none}}
+/* ร้านออนไลน์ iPad แนวตั้ง (เจ้าของ 2026-12-17 "หน้าไอแพดของร้านค้าออนไลน์ยาวไป"): จอคอมกว้างขึ้น สัดส่วน 4:3 ไม่ยืดลงถึงแถบล่าง · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
+@media(orientation:portrait) and (min-width:700px){main[data-tab="shop"]{max-width:760px}main[data-tab="shop"] .nspc{flex:0 1 auto;aspect-ratio:4/3}}
