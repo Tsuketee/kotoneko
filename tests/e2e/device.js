@@ -539,3 +539,105 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
     await ctx.close();
   }
 });
+
+// เจ้าของเลือก 2026-12-16 (docs/PET_PIXEL.md "พื้นหลังทุกหน้า"): ส่งภาพต้นแบบรอบสองแบบห้อง "ขอเอาเป็นฉากหลังอันนี้ ทุกหน้าทุกสถานที่เลย แล้วฟีเจอร์ฤดูร่วงช้าๆ ในกรณีที่อยู่ข้างนอกที่ไม่มีหลังคาบัง ถ้าอยู่ในห้องก็ไม่ต้องมีอนิเมชันร่วง"
+test('พื้นหลังทุกหน้า: ผนังลายจุดและแถบพื้นไม้ของห้องแมว (สีจากฉากห้องทั้งสองธีม) ทุกแท็บทุกสถานที่ ติดจอ · แถบเมนูสีการ์ดเดิม · อยู่กลางแจ้งมีของตามฤดูร่วงช้าๆ ไม่เกิน 8 ชิ้น ในร่มไม่มี · ร่วงวันเดียวกับฉาก · ลดการเคลื่อนไหว = ไม่ร่วง', async (b, base) => {
+  const IN = ['room', 'cafe', 'classroom', 'konbini', 'station'], OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
+  const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
+  await p.getByTestId('pet-canvas').waitFor();
+  assert.deepStrictEqual([...IN, ...OUT].sort(), [...await p.evaluate(() => PixelCat.places)].sort(), 'ทุกสถานที่ต้องระบุว่าในร่ม (มีหลังคา) หรือกลางแจ้ง');
+  const look = (id, se, t = 'learn') => p.evaluate(([id, se, t]) => {
+    const T = PixelCat._t; T.setSeason(se); T.setSnow(true);
+    const trip = id === 'tokyo'; M.trip = trip ? { to: 'tokyo', d: dstr(new Date()) } : null; // โตเกียวไปได้แค่เที่ยววันเดียว (js/trip.js)
+    M.place = { at: trip ? 'room' : id, got: PixelCat.places.filter(x => x !== 'room') };
+    if (t === 'card') { openDs('k'); mode = 'card'; go() } else goTab(t);
+    const rgb = h => { const n = parseInt(h.slice(1, 7), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` };
+    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = T.palOf('room', dk ? 'dark' : 'light');
+    const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), f = document.querySelector('[data-testid=page-fall]'), fs = f && getComputedStyle(f), nav = getComputedStyle(document.getElementById('nav'));
+    const sw = document.createElement('div'); sw.className = 'sw-old'; document.body.appendChild(sw); const swBg = getComputedStyle(sw).backgroundColor; sw.remove();
+    return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallFix: bs.position, wallZ: +bs.zIndex, floor: as.backgroundImage + ' ' + as.backgroundColor, floorFix: as.position,
+      w1: rgb(k.wall), w2: rgb(k.wall2), f1: rgb(k.floor), f2: rgb(k.floor2), nav: nav.backgroundImage + ' ' + nav.backgroundColor, card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim(), swBg,
+      fall: f ? f.querySelectorAll('i').length : 0, fallZ: fs ? +fs.zIndex : null, fallPe: fs ? fs.pointerEvents : null, fallFix: fs ? fs.position : null, fallHtml: f ? f.innerHTML.toLowerCase() : '' };
+  }, [id, se, t]);
+  for (const dk of [false, true]) {
+    if (dk) await p.evaluate(() => thSet('dark'));
+    const walls = new Set();
+    for (const id of [...IN, ...OUT]) {
+      const r = await look(id, 'spring'), nm = (dk ? 'มืด ' : 'สว่าง ') + id;
+      assert(r.wallFix === 'fixed' && r.wallZ < 0 && r.floorFix === 'fixed', nm + ' ผนังและพื้นติดจออยู่หลังเนื้อหา (iPad ไม่รองรับ background-attachment:fixed) ' + JSON.stringify([r.wallFix, r.wallZ, r.floorFix]));
+      assert(r.wall.includes(r.w1) && r.wall.includes(r.w2), nm + ' ผนังลายจุดสีผนังห้อง ' + r.wall + ' · ' + r.w1 + ' ' + r.w2);
+      assert(r.floor.includes(r.f1) && r.floor.includes(r.f2), nm + ' แถบพื้นไม้สีพื้นห้อง ' + r.floor);
+      assert(!r.nav.includes('gradient'), nm + ' แถบเมนูไม่ใช่ลายไม้ ' + r.nav);
+      assert.strictEqual(r.swBg, 'rgba(0, 0, 0, 0)', nm + ' ระหว่างปัดเปลี่ยนแท็บหน้าโปร่งใส เห็นผนังเดิม');
+      if (OUT.includes(id)) assert(r.fall >= 3 && r.fall <= 8 && r.fallZ < 0 && r.fallPe === 'none' && r.fallFix === 'fixed', nm + ' กลางแจ้งมีของร่วงไม่กี่ชิ้น อยู่หลังเนื้อหา แตะทะลุ ' + JSON.stringify([r.fall, r.fallZ, r.fallPe, r.fallFix]));
+      else assert.strictEqual(r.fall, 0, nm + ' ในร่มไม่มีของร่วง');
+      if (OUT.includes(id)) assert(r.fallHtml.includes(dk ? '#b98399' : '#f7c4d2'), nm + ' กลีบซากุระสีเดียวกับที่ร่วงในฉาก');
+      walls.add(r.wall + r.floor);
+      if (id === 'room' || id === 'garden') { await p.waitForTimeout(400); await snap(p, (dk ? 'dark-' : 'light-') + id, { animations: true }) }
+    }
+    assert.strictEqual(walls.size, 1, (dk ? 'มืด' : 'สว่าง') + ' ทุกสถานที่ฉากหลังเดียวกัน');
+  }
+  await p.evaluate(() => thSet('light'));
+  const tabs = new Set();
+  for (const t of ['home', 'learn', 'card', 'stats', 'shop', 'me']) { const r = await look('garden', 'autumn', t); tabs.add(r.wall + r.floor + r.fall); await p.waitForTimeout(400); await snap(p, 'tab-' + t, { animations: true }) }
+  assert.strictEqual(tabs.size, 1, 'ทุกแท็บรวมร้านค้าฉากหลังเดียวกัน ' + [...tabs].join(' | '));
+  const au = await look('garden', 'autumn');
+  assert(au.fall > 0 && au.fallHtml.includes('#e8735a'), 'ใบไม้ร่วงสีเดียวกับฉาก');
+  assert.strictEqual((await look('garden', 'summer')).fall, 0, 'หน้าร้อนไม่มีของร่วง (ฉากก็ไม่มี)');
+  assert((await look('garden', 'winter')).fall > 0, 'วันหิมะตกมีหิมะร่วง');
+  assert.strictEqual(await p.evaluate(() => { PixelCat._t.setSnow(false); render(); return document.querySelectorAll('[data-testid=page-fall] i').length }), 0, 'หน้าหนาววันที่ฉากไม่มีหิมะ หน้าอื่นก็ไม่มี');
+  assert.deepStrictEqual(p.errors, []);
+  await p.context().close();
+  const q = await newPage(b, { reduce: true }); await q.addInitScript(s => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(s)) }, SEED); await q.goto(base); await q.waitForFunction(() => window.PixelCat);
+  const rm = await q.evaluate(() => { PixelCat._t.setSeason('spring'); M.place = { at: 'garden', got: [] }; goTab('learn'); return { fall: document.querySelectorAll('[data-testid=page-fall] i').length, wall: getComputedStyle(document.body, '::before').position } });
+  assert.deepStrictEqual(rm, { fall: 0, wall: 'fixed' }, 'ลดการเคลื่อนไหว = มีฉากหลัง แต่ไม่มีของร่วง');
+  await q.context().close();
+});
+
+// เจ้าของสั่ง 2026-12-16: "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วยดีกว่า" (กลับด้านของตอนเปิด v254) · 2026-12-17: "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า" · "ทำตอนปิดให้เร็วกว่านี้หน่อย"
+test('สมุดเควสปิด: กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ · ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+  const open = async p => { await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor() };
+  // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.24 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · 0.42 วิ (ใกล้จบ) วัดว่าอยู่ที่ไอคอน · เล่นต่อจนภาพหาย
+  const shut = (p, how) => p.evaluate(how => new Promise(res => {
+    const t0 = performance.now(), d = document.querySelector('[data-testid=quest-dlg]'), cov = d.closest('.cov');
+    if (how === 'x') d.querySelector('[data-testid=quest-close]').click(); else if (how === 'bg') cov.dispatchEvent(new MouseEvent('click', { bubbles: true })); else cov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const w = document.querySelector('.qbk-cls'), out = { real: document.querySelectorAll('[data-testid=quest-dlg]').length, fly: !!w };
+    if (!w) return res(out);
+    out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid]').length; out.lid = !!w.querySelector('.qbk-lid');
+    out.reopen = !!(qbOpen(), document.querySelector('[data-testid=quest-dlg]')); document.querySelector('[data-testid=quest-dlg]').closest('.cov').remove();
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 240 });
+    const lb = w.querySelector('.qbk-lid').getBoundingClientRect(), pb = w.querySelector('.qbk-pg').getBoundingClientRect();
+    out.closed = { x: Math.round(lb.x + lb.width / 2 - innerWidth / 2), w: +(lb.width / pb.width).toFixed(2) };
+    as.forEach(a => { a.currentTime = 420 }); // ใกล้จบ: สมุดย่อลงไปอยู่ที่ไอคอนสมุดเควส
+    const cb = w.querySelector('.cdl').getBoundingClientRect(), ib = document.querySelector('[data-testid=quest-open]').getBoundingClientRect();
+    out.icon = { d: Math.round(Math.hypot(cb.x + cb.width / 2 - ib.x - ib.width / 2, cb.y + cb.height / 2 - ib.y - ib.height / 2)), w: Math.round(cb.width), iw: Math.round(ib.width) };
+    as.forEach(a => { a.currentTime = 240 }); as.forEach(a => a.play());
+    const iv = setInterval(() => { if (!document.querySelector('.qbk-cls')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10);
+  }), how);
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await prep(p);
+    for (const how of ['x', 'bg', 'esc']) {
+      await open(p);
+      const r = await shut(p, how), n2 = nm + ' ' + how;
+      assert(r.real === 0 && r.fly, n2 + ' สมุดจริงหายทันที เหลือภาพกำลังปิด ' + JSON.stringify(r));
+      assert(r.hidden === 'true' && r.pe === 'none' && r.tids === 0 && r.lid, n2 + ' ภาพปิดกดทะลุ ไม่มี testid ซ้ำ มีปก ' + JSON.stringify(r));
+      assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
+      if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
+      assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
+      assert(r.ms >= 300 && r.ms <= 520, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) · ' + Math.round(r.ms) + ' ms');
+    }
+    await open(p);
+    await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
+    await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  const q = await newPage(b, { reduce: true }); await prep(q);
+  await q.getByTestId('quest-open').click(); await q.getByTestId('quest-dlg').waitFor();
+  const r = await q.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); return [document.querySelectorAll('[data-testid=quest-dlg]').length, document.querySelectorAll('.qbk-cls').length] });
+  assert.deepStrictEqual(r, [0, 0], 'ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ');
+  await q.context().close();
+});
