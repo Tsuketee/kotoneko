@@ -887,3 +887,17 @@ test('ป้ายแผนที่ 14 px: iPad แนวตั้ง/แนว
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
 });
+
+// หลังแผ่นพับ (เจ้าของเลือกแบบ ค สีทอง 2026-12-17): ตอนกางเห็นเข็มทิศสีทองกลางครึ่งบน · ก่อนหน้านี้เป็นหนังเรียบ
+test('หลังแผ่นพับเข็มทิศสีทอง: ช่วงกาง (0.43 วิ) กลางครึ่งบนมีสีทองเห็นชัด · ฝาขวาด้านในต่อลายเดียวกัน (รอยต่อไม่กระโดดตามข้อ "แผนที่แผ่นพับต่อเนื่อง")', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 }, clock: new Date('2026-05-12T12:00:00').getTime() });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(800); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
+  await p.evaluate(() => { document.querySelector('.scgo').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 430 }) }); await p.clock.runFor(430); await p.waitForTimeout(50);
+  const r = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'); return { x: d.offsetLeft + d.offsetWidth / 2, y: d.offsetTop + d.offsetHeight / 2 } });
+  const img = await p.screenshot({ clip: { x: r.x - 90, y: r.y - 90, width: 180, height: 180 } }); await snap(p, 'หลังแผ่นพับสีทอง', { animations: true });
+  const gold = await p.evaluate(async s => { const i = new Image(); await new Promise(ok => { i.onload = ok; i.src = 'data:image/png;base64,' + s }); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const D = g.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < D.length; k += 4) if (D[k] > 190 && D[k + 1] > 140 && D[k + 2] < 130 && D[k] - D[k + 2] > 90) n++; return n / (D.length / 4) }, img.toString('base64'));
+  assert(gold > .06, 'กลางครึ่งบนมีสีทอง ' + gold.toFixed(3));
+  assert.deepStrictEqual(p.errors, []);
+});
