@@ -43,7 +43,7 @@ function nsDec(id){if(!nsCart[id])return;if(--nsCart[id]<=0)delete nsCart[id];re
 const nsGo=(v,c)=>{nsView=v;if(c){nsCat=c;nsPg=0}render()};
 const nsPage=d=>{nsPg=Math.max(0,nsPg+d);render()};
 // ร้านพอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): วัดความสูงรายการกับแถว แล้วแบ่งหน้าให้ไม่ล้น · test e2e.js "พอดีจอไม่ต้องเลื่อน"
-function nsFit(){if(!nsFit.on){nsFit.on=1;addEventListener('resize',()=>{if(tab==='shop'&&nsView==='list'){nsPer=0;render()}})}document.documentElement.style.setProperty('--navh',document.getElementById('nav').offsetHeight+'px');if(nsView!=='list')return;const m=document.querySelector('.nsmain:not([data-testid])'),rows=m?[...m.querySelectorAll(':scope>.nsrow:not(.nsoff)')]:[];if(!rows.length)return;
+function nsFit(){if(!nsFit.on){nsFit.on=1;addEventListener('resize',()=>{if(tab==='shop'&&nsView==='list'){nsPer=0;render()}})}if(nsView!=='list')return;const m=document.querySelector('.nsmain:not([data-testid])'),rows=m?[...m.querySelectorAll(':scope>.nsrow:not(.nsoff)')]:[];if(!rows.length)return;
  const all=nsItems(nsCat).length,h=m.querySelector('.nsh'),cs=getComputedStyle(m),room=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0),rh=Math.max(...rows.map(r=>r.offsetHeight));
  const per=all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
 // หน้าต่างรายละเอียด: ลองใส่ (ลายขน/เครื่องประดับ) · ใส่ตะกร้า · บอกเหตุผลที่สั่งไม่ได้

@@ -546,25 +546,26 @@ test('ปัดเปลี่ยนแท็บลื่น: หน้าเก
     const p = await newPage(b, { viewport: vp, reduce: false }), nm = vp.width + '×' + vp.height;
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
-    const boxes = root => [...root.querySelectorAll('*')].filter(e => e.getClientRects().length).slice(0, 80).map(e => { const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(); return [e.tagName, Math.round(r.left - o.left), Math.round(r.top - o.top), Math.round(r.width), Math.round(r.height)].join(' ') });
-    const TABS = ['home', 'learn', 'stats', 'shop', 'me'];
+    const boxes = root => [...root.querySelectorAll('*')].filter(e => e.getClientRects().length && !e.closest('.scb')).slice(0, 80).map(e => { const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(); return [e.tagName, Math.round(r.left - o.left), Math.round(r.top - o.top), Math.round(r.width), Math.round(r.height)].join(' ') });
+    const TABS = ['home', 'learn', 'stats', 'shop', 'me']; // .scb = ฟองคำพูดที่ตามแมวในฉาก ขยับเองทุกเฟรม
     for (let i = 0; i < TABS.length; i++) for (const dir of [1, -1]) {
       const j = i + dir; if (j < 0 || j >= TABS.length) continue;
       await p.evaluate(t => goTab(t), TABS[i]); await p.waitForTimeout(250);
-      const r = await p.evaluate(([dir, boxesSrc]) => {
+      const r = await p.evaluate(async ([dir, boxesSrc]) => {
         const boxes = eval(boxesSrc), app = document.getElementById('app'), before = boxes(app);
         swGo(dir);
         const w = document.querySelector('.sw-old'), old = w && w.firstElementChild, anims = document.getAnimations().filter(a => a.effect && (a.effect.target === w || a.effect.target === app));
         anims.forEach(a => { a.pause(); a.currentTime = 170; });
-        const mid = boxes(app), sh = document.scrollingElement.scrollHeight;
-        anims.forEach(a => a.finish());
-        return { before, during: old ? boxes(old) : [], anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
+        const mid = boxes(app), during = old ? boxes(old) : [], sh = document.scrollingElement.scrollHeight;
+        anims.forEach(a => a.finish()); await new Promise(f => setTimeout(f, 30));
+        return { before, during, anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
       }, [dir, boxes.toString()]);
       const what = `${nm} ${TABS[i]} → ${TABS[j]}`;
       const diff = r.before.findIndex((x, k) => x !== r.during[k]);
       assert(diff < 0, `${what}: หน้าเก่าระหว่างเลื่อนต้องหน้าตาเดิม ชิ้นที่ ${diff} ก่อน "${r.before[diff]}" ระหว่าง "${r.during[diff]}"`);
       assert.strictEqual(r.anims, 2, what + ': หน้าเก่าและหน้าใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ (ไม่ขยับทีละเฟรมด้วยสคริปต์)');
-      assert.deepStrictEqual(r.mid, r.after, what + ': หน้าใหม่ระหว่างเลื่อนกับหลังจบหน้าตาเดียวกัน (ไม่ขยับตอนจบ)');
+      const md = r.mid.findIndex((x, k) => x !== r.after[k]);
+      assert(md < 0 && r.mid.length === r.after.length, `${what}: หน้าใหม่ระหว่างเลื่อนกับหลังจบหน้าตาเดียวกัน (ไม่ขยับตอนจบ) ชิ้นที่ ${md} ระหว่าง "${r.mid[md]}" หลังจบ "${r.after[md]}"`);
       assert(r.sh <= r.ih, `${what}: ระหว่างเลื่อนหน้าไม่ยาวจนเลื่อนได้ (สูง ${r.sh} จอ ${r.ih})`);
       assert.strictEqual(r.left, 0, what + ': จบแล้วไม่เหลือหน้าเก่า');
     }
