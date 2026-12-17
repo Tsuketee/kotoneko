@@ -301,8 +301,9 @@ function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) 
 // a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
 // ---------- หน้าต่างแบบแผนที่พับ (เจ้าของเลือกแบบ ค 2026-12-17 · หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) ----------
-// เปิด: แผ่นพับสี่ลอยออกจากตั๋ว 0.18 → กางฝาขวา 0.26 → กางฝาล่าง 0.26 (รวม 0.7 วิ) · ปิด: พับฝาล่าง 0.13 → พับฝาขวา 0.13 → ลอยกลับเข้าตั๋ว 0.18 (0.44 วิ) ตั๋วเด้งรับ
-// ฝาพับมีสองหน้า: ด้านในเป็นกระดาษ ด้านนอกเป็นปกหนังเข็มทิศทอง · a.from() = ปุ่มตั๋วที่กดเปิด (ไม่มีบนจอ = ยุบลงจาง)
+// เปิด: แผ่นพับสี่ลอยออกจากตั๋ว 0.16 → กางฝาขวา 0.24 → กางฝาล่าง 0.24 (รวม 0.64 วิ) · ปิด: พับฝาล่าง 0.13 → พับฝาขวา 0.13 → ลอยกลับเข้าตั๋ว 0.18 (0.44 วิ) ตั๋วเด้งรับ
+// พับแบบแผนที่จริง (พับครึ่งล่างขึ้นก่อน แล้วพับครึ่งขวาทับ): ฝาขวาด้านนอก = ปกหนังเข็มทิศทอง ด้านใน = หนังหลังแผ่น · ฝาล่างด้านนอก = หนังหลังแผ่น ด้านใน = ภาพนิ่งของแผนที่ครึ่งล่าง (still)
+// a.from() = ปุ่มตั๋วที่กดเปิด (ไม่มีบนจอ = ยุบลงจาง)
 const COMPASS = '<svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f6d872" d="M9 1h2v6h-2zM9 13h2v6h-2zM1 9h6v2H1zM13 9h6v2h-6z"/><path fill="#d9a333" d="M8 7h4v6H8zM7 8h6v4H7z"/><path fill="#c8372d" d="M9 2h2v7H9z"/><path fill="#fff6e2" d="M9 11h2v7H9z"/><path fill="#5c2c15" d="M9 9h2v2H9z"/></svg>';
 const CORNER = '<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h12v2H2v10H0z"/><path fill="currentColor" opacity=".8" d="M3 3h5v1H4v4H3z"/><path fill="currentColor" d="M5 5h2v2H5z"/></svg>';
 const fEase = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, fCut = a => a > 90 ? 50 : 50 * (1 - Math.cos(a * Math.PI / 180)), R3 = 'perspective(2400px) ';
@@ -310,8 +311,19 @@ const tkRect = from => { const e = from && from(); return e && e.isConnected ? e
 const toTicket = (r, tk) => { if (!tk) return { transform: 'translateY(40px) scale(.5)', opacity: 0 }; const s = Math.max(.06, Math.min(tk.width / r.width, tk.height / r.height));
   return { transform: `translate(${tk.left + tk.width / 2 - (r.left + r.width / 2)}px,${tk.top + tk.height / 2 - (r.top + r.height / 2)}px) scale(${s})`, opacity: .35 } };
 // ฝาพับ: 'r' ครึ่งขวาของแถวบน (หมุนรอบเส้นกลางแนวตั้ง) · 'b' ครึ่งล่างทั้งแผ่น (หมุนรอบเส้นกลางแนวนอน)
-function flap(d, k) { const f = document.createElement('div'), w = d.offsetWidth, h = d.offsetHeight; f.className = 'tmf tmf-' + k; f.setAttribute('aria-hidden', 'true'); f.innerHTML = `<i class="tmf-in"></i><div class="tmf-out"><div>${COMPASS}<span>แผนที่เมือง</span></div></div>`;
-  Object.assign(f.style, k === 'r' ? { left: w / 2 + 'px', top: 0, width: w / 2 + 'px', height: h / 2 + 'px', transformOrigin: 'left center' } : { left: 0, top: h / 2 + 'px', width: w + 'px', height: h / 2 + 'px', transformOrigin: 'center top' }); d.appendChild(f); return f }
+// ภาพนิ่งของหน้าต่าง (ฝาล่างด้านในและตอนปิด): คัดลอกพิกเซลผืนแผนที่ ตำแหน่งเลื่อนเท่าเดิม · กดไม่ได้ ไม่มี testid/data-p/data-x
+function still(d, host, css) { const c = d.cloneNode(true), A = d.querySelectorAll('canvas'), B = c.querySelectorAll('canvas'); A.forEach((x, i) => B[i].getContext('2d').drawImage(x, 0, 0));
+  c.querySelectorAll('.tmf').forEach(e => e.remove()); c.querySelectorAll('[data-testid],[id]').forEach(e => { e.removeAttribute('data-testid'); e.removeAttribute('id') }); ['data-testid', 'role', 'aria-modal', 'aria-label', 'data-anim', 'tabindex'].forEach(k => c.removeAttribute(k));
+  c.querySelectorAll('[data-x],[data-p],[data-s]').forEach(e => ['data-x', 'data-p', 'data-s'].forEach(k => e.removeAttribute(k)));
+  Object.assign(c.style, { position: 'absolute', margin: 0, width: d.offsetWidth + 'px', height: d.offsetHeight + 'px', ...css }); c.inert = true; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
+  const sa = d.querySelector(':scope > .tmpp > .tmw'), sb = c.querySelector(':scope > .tmpp > .tmw'); sb.scrollLeft = sa.scrollLeft; sb.scrollTop = sa.scrollTop; return c }
+// ฝาล่างด้านในอยู่ใน shadow root แบบปิด: ภาพเหมือนแผนที่จริงทุกอย่าง แต่ querySelector และตัวทดสอบไม่เห็นป้ายซ้ำ (.cdl .tmp ในหน้าต่างมีชุดเดียว)
+let SHEET = null; const sheet = () => { if (SHEET) return SHEET; const L = document.querySelector('link[href*="style.css"]'), t = L && L.sheet ? [...L.sheet.cssRules].map(r => r.cssText).join('\n') : '';
+  try { SHEET = new CSSStyleSheet(); SHEET.replaceSync(t) } catch { SHEET = t } return SHEET };
+const shade = host => { const r = host.attachShadow({ mode: 'closed' }), q = sheet(); if (typeof q === 'string') { const st = document.createElement('style'); st.textContent = q; r.appendChild(st) } else r.adoptedStyleSheets = [q]; return r };
+function flap(d, k) { const f = document.createElement('div'), w = d.offsetWidth, h = d.offsetHeight; f.className = 'tmf tmf-' + k; f.setAttribute('aria-hidden', 'true'); f.innerHTML = k === 'r' ? `<i class="tmf-in"></i><div class="tmf-out"><div>${COMPASS}<span>แผนที่เมือง</span></div></div>` : '<div class="tmf-in"></div><i class="tmf-out"></i>';
+  Object.assign(f.style, k === 'r' ? { left: w / 2 + 'px', top: 0, width: w / 2 + 'px', height: h / 2 + 'px', transformOrigin: 'left center' } : { left: 0, top: h / 2 + 'px', width: w + 'px', height: h / 2 + 'px', transformOrigin: 'center top' }); d.appendChild(f);
+  if (k === 'b') still(d, shade(f.firstChild), { left: 0, top: -h / 2 + 'px' }); return f }
 function foldOpen(d, from) { const cov = d.closest('.cov'), P = 160, F = 240, T = P + 2 * F, N = 14, b = d.getBoundingClientRect(), w = b.width, h = b.height, mv = `translate(${w / 4}px,${h / 4}px)`, q = 'inset(0 50% 50% 0 round 14px)';
   d.dataset.anim = 1; const fb = flap(d, 'b'), fr = flap(d, 'r'), st = toTicket({ left: b.left + w / 4, top: b.top + h / 4, width: w / 2, height: h / 2 }, tkRect(from)), e1 = (P + F) / T;
   const kd = [{ offset: 0, transform: st.transform + ' ' + mv, opacity: st.opacity, clipPath: q }, { offset: P / T, transform: mv, opacity: 1, clipPath: q }], kr = [{ offset: 0, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' }, { offset: P / T, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' }], kb = [{ offset: 0, transform: R3 + 'rotateX(180deg)' }, { offset: e1, transform: R3 + 'rotateX(180deg)' }];
@@ -324,25 +336,21 @@ function foldOpen(d, from) { const cov = d.closest('.cov'), P = 160, F = 240, T 
   d.animate(kd, { duration: T }); fr.animate(kr, { duration: T, fill: 'forwards' }); fb.animate(kb, { duration: T, fill: 'forwards' });
   setTimeout(() => { fr.remove(); fb.remove(); delete d.dataset.anim }, T) }
 // ปิด: หน้าต่างจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) ภาพสำเนา .tmg ที่กดทะลุเล่นพับกลับ
-function foldShut(d, from) { const b = d.getBoundingClientRect(), w = b.width, h = b.height, F = 130, P = 180, T = 2 * F + P, N = 10, tk = tkRect(from), c = d.cloneNode(true), g = document.createElement('div');
-  const A = d.querySelectorAll('canvas'), B = c.querySelectorAll('canvas'); A.forEach((x, i) => B[i].getContext('2d').drawImage(x, 0, 0));
-  c.querySelectorAll('[data-testid],[id]').forEach(e => { e.removeAttribute('data-testid'); e.removeAttribute('id') }); ['data-testid', 'role', 'aria-modal', 'aria-label', 'data-anim'].forEach(k => c.removeAttribute(k)); c.querySelectorAll('[data-x]').forEach(e => e.remove()); c.querySelectorAll('[data-p],[data-s]').forEach(e => { e.removeAttribute('data-p'); e.removeAttribute('data-s') });
-  Object.assign(c.style, { position: 'absolute', left: b.left + 'px', top: b.top + 'px', width: w + 'px', height: h + 'px', margin: 0 });
-  g.className = 'tmg'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.appendChild(c); document.body.appendChild(g);
-  const sa = d.querySelectorAll('.tmw'), sb = c.querySelectorAll('.tmw'); sa.forEach((x, i) => { sb[i].scrollLeft = x.scrollLeft; sb[i].scrollTop = x.scrollTop });
+function foldShut(d, from) { const b = d.getBoundingClientRect(), w = b.width, h = b.height, F = 130, P = 180, T = 2 * F + P, N = 10, tk = tkRect(from), g = document.createElement('div');
+  g.className = 'tmg'; g.setAttribute('aria-hidden', 'true'); g.inert = true; document.body.appendChild(g); const c = still(d, g, { left: b.left + 'px', top: b.top + 'px' });
   const fb = flap(c, 'b'), fr = flap(c, 'r'), to = toTicket({ left: b.left + w / 4, top: b.top + h / 4, width: w / 2, height: h / 2 }, tk), mv = `translate(${w / 4}px,${h / 4}px)`, kd = [], kb = [], kr = [];
   for (let i = 0; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * e, o1 = F * t / T;
     kb.push({ offset: o1, transform: R3 + `rotateX(${a}deg)`, visibility: 'visible' }); kr.push({ offset: o1, transform: R3 + 'rotateY(0deg)', visibility: 'hidden' });
     kd.push({ offset: o1, transform: `translate(0px,${h / 4 * e}px)`, clipPath: `inset(0 0 ${fCut(a)}% 0 round 14px)`, opacity: 1 }) }
   for (let i = 1; i <= N; i++) { const t = i / N, e = fEase(t), a = 180 * e, o2 = (F + F * t) / T;
-    kr.push({ offset: o2, transform: R3 + `rotateY(${-a}deg)`, visibility: 'visible' }); kb.push({ offset: o2, transform: R3 + 'rotateX(180deg)', visibility: 'hidden' });
+    kr.push({ offset: o2, transform: R3 + `rotateY(${-a}deg)`, visibility: 'visible' }); kb.push({ offset: o2, transform: R3 + 'rotateX(180deg)', visibility: 'visible' });
     kd.push({ offset: o2, transform: `translate(${w / 4 * e}px,${h / 4}px)`, clipPath: `inset(0 ${fCut(a)}% 50% 0 round 14px)`, opacity: 1 }) }
   kd[kd.length - 1].easing = 'cubic-bezier(.4,0,.7,.6)'; kd.push({ offset: 1, transform: to.transform + ' ' + mv, clipPath: 'inset(0 50% 50% 0 round 14px)', opacity: to.opacity });
-  kb.push({ offset: 1, transform: R3 + 'rotateX(180deg)', visibility: 'hidden' }); kr.push({ offset: 1, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' });
+  kb.push({ offset: 1, transform: R3 + 'rotateX(180deg)', visibility: 'visible' }); kr.push({ offset: 1, transform: R3 + 'rotateY(-180deg)', visibility: 'visible' });
   c.animate(kd, { duration: T, fill: 'forwards' }); fb.animate(kb, { duration: T, fill: 'forwards' }); fr.animate(kr, { duration: T, fill: 'forwards' });
   g.animate([{ background: 'rgba(0,0,0,.45)' }, { background: 'rgba(0,0,0,0)' }], { duration: T, fill: 'forwards' });
   setTimeout(() => { g.remove(); const e = from && from(); if (e) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08,.86)' }, { transform: 'scale(.97,1.05)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }) }, T) }
-function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date())); outskirts(se) }
+function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date())); outskirts(se); sheet() }
 function ask(a, host) {
   const ov = host ? null : openDlg('', { box: 'tmd', tid: 'map-dlg', label: 'แผนที่เมือง', close: false }); if (!host && !ov) return;
   const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'แผนที่เมือง') }
@@ -367,14 +375,18 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
   const layout = z => { Z = typeof z === 'number' ? z : fit(); box.style.width = WW * Z + 'px'; box.style.height = H * Z + 'px'; box.style.setProperty('--z', Z); box.style.setProperty('--ex', EX * Z + 'px');
     box.querySelectorAll('.tmp[data-p]').forEach(b => { const p = pl.find(q => q.id === b.dataset.p); place(b, ...p.map.lb) }); box.querySelectorAll('.tmp[data-s]').forEach(b => { const q = LOTS.find(l => l.id === b.dataset.s); place(b, ...q.at) });
     box.querySelectorAll('.tmk').forEach((e, i) => place(e, MARKS[i][1], MARKS[i][2])); const e = box.querySelector('.tme'), q = pl.find(p => p.id === o.here); if (e && q) place(e, q.map.cat[0], q.map.cat[1] - 6) };
-  const onResize = () => layout(); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov && !RMQ.matches && !d.dataset.anim) foldShut(d, a.from); if (ov) ov.remove(); else d.remove() };
+  // หมุนจอ: ซูมใหม่ตามช่อง ส่วนที่ดูอยู่คงที่ (ชิดขอบไหนก็ชิดขอบนั้น ไม่งั้นจุดกลางเดิม) · ระหว่างเดินทางกล้องตามแมวเอง
+  let vc = null; const track = () => { const w = wrap; vc = { x: (w.scrollLeft + w.clientWidth / 2) / Z, y: (w.scrollTop + w.clientHeight / 2) / Z, l: w.scrollLeft <= 1, t: w.scrollTop <= 1, r: w.scrollLeft >= w.scrollWidth - w.clientWidth - 1, b: w.scrollTop >= w.scrollHeight - w.clientHeight - 1 } };
+  const onResize = () => { const v = vc; layout(); if (!v || o.trip) return; wrap.scrollLeft = v.r && !v.l ? 1e6 : v.l && !v.r ? 0 : v.x * Z - wrap.clientWidth / 2; wrap.scrollTop = v.b && !v.t ? 1e6 : v.t && !v.b ? 0 : v.y * Z - wrap.clientHeight / 2; track() };
+  wrap.addEventListener('scroll', track, { passive: true }); const close = () => { m.stop(); removeEventListener('resize', onResize); if (ov && !RMQ.matches && !d.dataset.anim) foldShut(d, a.from); if (ov) ov.remove(); else d.remove(); const t = ov && a.from && a.from(); if (t && t.isConnected) t.focus({ preventScroll: true }) };
+  const unInfo = () => { const i = d.querySelector('.tmi'); if (!i) return false; i.remove(); if (ov) d.focus({ preventScroll: true }); return true };
   const info = p => { const old = d.querySelector('.tmi'); if (old) old.remove(); const s = document.createElement('div'); s.className = 'tmi';
     if (!p) s.innerHTML = `<div class="tmh"><b>แปลงว่าง</b></div><div class="st">สถานที่ใหม่กำลังจะมาที่นี่ เร็วๆ นี้นะ</div><div class="btns"><button type="button" class="g" data-c="1">ปิด</button></div>`;
     else { const ok = a.has(p), hr = p.id === o.here, n = p.unlock ? Math.min(a.count(p), p.unlock.n) : 0;
       s.innerHTML = `<div class="tmh"><b>${esc(p.n)}</b><span class="j" lang="ja">${a.rb(p.jp)}</span></div><div class="st">${p.cats.length ? 'ทบทวนคำหมวด' + esc(p.note) + 'ก่อน' : esc(p.note)}</div>${ok ? '' : `<div class="st">${lk} ${esc(p.unlock.t)} ${n}/${p.unlock.n} คำ</div><div class="bar"><i style="width:${n / p.unlock.n * 100}%"></i></div>${a.study ? `<div class="st">จำได้แม่น = ทบทวนถูกต่อเนื่องจนเว้นระยะได้ 7 วัน (เร็วสุดราว 4 วันต่อคำ · ตอบผิดถอยลงครึ่งหนึ่ง)</div><div class="tmcs">${a.study(p).map(x => `<button type="button" data-testid="tm-study-${esc(x.c)}" data-study="${esc(x.c)}">เรียนคำหมวด${esc(x.c)} <b>${x.n}/${x.t}</b></button>`).join('')}</div>` : ''}`}
 <div class="btns"><button type="button" class="go"${ok && !hr ? '' : ' disabled'}>${hr ? 'อยู่ที่นี่แล้ว' : ok ? 'ไปเที่ยวที่นี่' : 'ยังล็อกอยู่'}</button><button type="button" class="g" data-c="1">ปิด</button></div>` }
     s.setAttribute('role', 'group'); s.setAttribute('aria-label', p ? p.n : 'แปลงว่าง'); d.appendChild(s); const f = s.querySelector('.go:not(:disabled)') || s.querySelector('[data-c]'); if (f) f.focus({ preventScroll: true });
-    s.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.c) return s.remove(); if (b.dataset.study && a.learn) { close(); return a.learn(b.dataset.study) } if (b.classList.contains('go') && p) { s.remove(); go(p) } } };
+    s.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.c) return unInfo(); if (b.dataset.study && a.learn) { close(); return a.learn(b.dataset.study) } if (b.classList.contains('go') && p) { s.remove(); go(p) } } };
   // เดินทาง: แมว (หรืออิโมจิของกระต่าย/หมา) เดินตามถนนไปที่ใหม่ แผนที่เลื่อนตาม กล่องบอกระยะทางกับเวลาเดิน (1 px ≈ 8 ม. · เดิน 80 ม./นาที)
   // ยาวสุด 5.2 วินาที (ไกลก็เดินเร็วขึ้น) · แตะที่ไหนก็ได้เพื่อข้ามไปตอนถึง · ถึงแล้วมีประกายแล้วค่อยปิดหน้าต่าง · ปิดแอนิเมชันในระบบ = ไปทันที
   const go = p => { const from = pl.find(q => q.id === o.here), nm = p.map.n || p.n, pts = RMQ.matches || !from ? null : trip(from, p), fin = () => { o.trip = null; o.onFrame = null; o.here = p.id; a.go(p.id, close) };
@@ -384,17 +396,18 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
     const s = document.createElement('div'); s.className = 'tmi tmv'; s.setAttribute('role', 'status');
     s.innerHTML = `<div class="tmh"><b>${ic('paw')} <span>กำลังเดินไป${esc(nm)}</span></b></div><div class="st">ระยะทางราว ${km.toLocaleString('th-TH')} ม. · เดินราว ${min} นาที</div><div class="bar"><i></i></div><div class="st tmk2">แตะที่ไหนก็ได้เพื่อข้าม</div>`; d.appendChild(s);
     // กล้อง: ค่อยๆ ซูมเข้า 1 เท่า (สูงสุด 4) แล้วตามแมวไปทั้งแนวตั้งแนวนอน ให้แมวอยู่กลางส่วนที่ไม่ถูกกล่องบัง
-    const bar = s.querySelector('.bar i'), ZT = Math.min(4.5, fit() + 1); o.onFrame = () => { const T = o.trip; if (!T || !T.pos) return; bar.style.width = T.k * 100 + '%'; if (Z < ZT - .01) layout(Z + (ZT - Z) * .12);
+    const bar = s.querySelector('.bar i'), ZT = Math.min(4.5, fit() + 1); o.onFrame = () => { const T = o.trip; if (!T || !T.pos) return; bar.style.width = T.k * 100 + '%'; if (Z < ZT) { const z = Z + (ZT - Z) * .12; layout(ZT - z < .02 ? ZT : z) }
       const vh = wrap.clientHeight - s.offsetHeight - 10; wrap.scrollLeft = (T.pos[0] + EX) * Z - wrap.clientWidth / 2; wrap.scrollTop = T.pos[1] * Z - Math.max(80, vh) / 2; if (e) place(e, T.pos[0], T.pos[1] - 6);
       if (T.k >= 1 && !T.arr) { T.arr = performance.now(); s.querySelector('b').innerHTML = `${ic('sparkle')} <span>ถึง${esc(nm)}แล้ว!</span>`; s.querySelector('.tmk2').textContent = ''; setTimeout(fin, 900) } } };
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (o.trip) { if (b && b.dataset.x) return close(); if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur; return }
     if (b && b.dataset.x) return close(); if (b && b.dataset.p) return info(pl.find(p => p.id === b.dataset.p)); if (b && b.dataset.s) return info(null);
-    if (!e.target.closest('.tmi')) { const i = d.querySelector('.tmi'); if (i) i.remove() } });
+    if (!e.target.closest('.tmi')) unInfo() });
+  d.addEventListener('keydown', e => { if (e.key !== 'Escape' || !ov) return; e.preventDefault(); if (o.trip || !unInfo()) close() });
   if (ov) { ov.addEventListener('click', e => { if (e.target !== ov) return; if (o.trip) { if (!o.trip.arr) o.trip.t0 = performance.now() - o.trip.dur } else close() }) } else host.appendChild(d);
   m = mount(cv, o); addEventListener('resize', onResize); pins(); layout();
   // เปิดมาแล้วเลื่อนให้แมวอยู่กลางช่อง (แผนที่สูงราว 1,200 พิกเซลที่ 3.5 เท่า)
-  const q = pl.find(p => p.id === o.here); if (q) { wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2); wrap.scrollLeft = Math.max(0, (q.map.cat[0] + EX) * Z - wrap.clientWidth / 2) }
-  if (ov && !RMQ.matches) foldOpen(d, a.from);
+  const q = pl.find(p => p.id === o.here); if (q) { wrap.scrollTop = Math.max(0, q.map.cat[1] * Z - wrap.clientHeight / 2); wrap.scrollLeft = Math.max(0, (q.map.cat[0] + EX) * Z - wrap.clientWidth / 2) } track();
+  if (ov) { d.tabIndex = -1; d.focus({ preventScroll: true }); if (!RMQ.matches) foldOpen(d, a.from) }
   return { close, info: id => info(pl.find(p => p.id === id) || null) } }
 window.TownMap = { W, H, EX, WW, outskirts, warm, LOTS, SITE, PAL, mount, ask, festOf, trainHead, base, trip, paths: { RIVER, RAIL, MAIN, ONS, SHOT, WEST, HILL, SCH, RES1, RES2, RES3, LANES }, cross };
 })();

@@ -231,8 +231,9 @@ main[data-tab="stats"]{height:var(--vh);box-sizing:border-box;display:flex;flex-
 .tmpp{position:relative;flex:1;min-height:0;display:flex;padding:6px;border-radius:6px;background:#f4e8cf;box-shadow:inset 0 0 0 2px #d9b98a}.tmpp>.tmw{flex:1;min-height:0;border-radius:4px}
 .tmpp>.tmn{top:14px;left:14px;transform:none;z-index:3;pointer-events:none}
 .tmd .tmi{left:auto;right:18px;bottom:18px;width:min(420px,calc(100% - 36px));box-sizing:border-box}
-.tmf{position:absolute;z-index:7;pointer-events:none;transform-style:preserve-3d}.tmf-in,.tmf-out{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden}.tmf-in{background:#f4e8cf;box-shadow:inset 0 0 0 12px #7a3e20,inset 0 0 0 14px #d9b98a}
-.tmf-out{display:flex;align-items:center;justify-content:center;background-color:#7a3e20;background-image:repeating-radial-gradient(circle at 17% 31%,rgba(0,0,0,.035) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 0 3px #5c2c15,inset 0 0 0 7px #7a3e20,inset 0 0 0 9px #d9a333}.tmf-b .tmf-out{transform:rotateX(180deg)}.tmf-r .tmf-out{transform:rotateY(180deg)}
+.tmf{position:absolute;z-index:7;pointer-events:none;transform-style:preserve-3d}.tmf-in,.tmf-out{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-color:#7a3e20;background-image:repeating-radial-gradient(circle at 17% 31%,rgba(0,0,0,.035) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 0 3px #5c2c15,inset 0 0 0 7px #7a3e20,inset 0 0 0 9px #d9a333}
+.tmf-out{display:flex;align-items:center;justify-content:center}.tmf-b .tmf-out{transform:rotateX(180deg);border-radius:14px 14px 0 0}.tmf-r .tmf-out{transform:rotateY(180deg);border-radius:14px 0 0 0}.tmf-r .tmf-in{border-radius:0 14px 0 0}
+.tmf-b .tmf-in{overflow:hidden;border-radius:0 0 14px 14px;background:none;box-shadow:none}.cdl.tmd:focus{outline:none}
 .tmf-out>div{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff3cf;font-weight:700;font-size:20px}.tmf-out svg{width:64px;height:64px}
 .tmg{position:fixed;inset:0;z-index:20;pointer-events:none;background:rgba(0,0,0,.45)}
 .tmw{flex:1 1 auto;min-height:160px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;background:#e8f5fb}
@@ -635,7 +636,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-ind
 .qbk-n{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d9493a;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .cdl.qbk{max-width:560px;padding:12px;background:#8a4b2a;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .qbk-pg{position:relative;background:var(--card);border-radius:10px;padding:14px}/* ปุ่มปิดสมุดเควส = ที่คั่นหนังสือริบบิ้นแดงห้อยจากขอบบนขวา × สีทองพิกเซล (เจ้าของเลือกแบบ ข 2026-12-16) */
-.qbk-x{position:absolute;top:-14px;right:14px;width:40px;height:62px;padding:0;border:0;background:none;cursor:pointer}.qbk-x svg{width:40px;height:62px;display:block;filter:drop-shadow(0 2px 1px rgba(60,20,10,.35))}.qbk-x:active{transform:translateY(3px)}.qbk-pg>.qbk-h{padding-right:56px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
+.qbk-x{position:absolute;top:-14px;right:14px;width:40px;height:62px;padding:0;border:0;background:none;cursor:pointer}.qbk-x svg{width:40px;height:62px;display:block;filter:drop-shadow(0 2px 1px rgba(60,20,10,.35))}.qbk-x:active{transform:translateY(3px)}.qbk-x::after{content:"";position:absolute;inset:0 -4px}.qbk-pg>.qbk-h{padding-right:56px}.qbk-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px}.qbk-h svg{width:30px;height:30px}
 .qbk .hmis{padding:0;border:0;background:none}.qbk .btns{margin-top:12px}
 /* สมุดเควสกาง 2 หน้า (เจ้าของเลือก 2026-12-16): ซ้าย .qbk-lp บันทึกการเรียน · ขวา .qbk-pg ภารกิจ · จอแคบกว่า 720px หน้าเดียว ที่คั่น .qbk-tab สลับหน้า */
 .cdl.qbk{position:relative}.cdl.qbk>.qbk-x{top:-2px;right:26px;z-index:6}.qbk-sp{display:grid;grid-template-columns:minmax(0,1fr);position:relative}
