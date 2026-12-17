@@ -748,3 +748,43 @@ test('แผนที่เมืองแบบแผนที่พับ: ก
   assert.deepStrictEqual(r, [true, 0, 0, 0], 'ลดการเคลื่อนไหว = เปิดปิดทันทีไม่มีภาพ');
   await q.context().close();
 });
+
+// เก็บตกแผนที่แผ่นพับ (เจ้าของสั่ง 2026-12-17 "ตรวจสอบและเก็บตกรายละเอียดเกี่ยวกับ UI และอนิเมชั่นอย่างละเอียดอีกที")
+// รอยต่อระหว่างช่วงพับต้องไม่กระโดด: ภาพก่อน/หลังเปลี่ยนช่วง 10–20 ms ต่างกันเฉลี่ยไม่เกิน 8 (0–255 · ภาพนิ่งเฉยๆ ต่างกัน ~0.1)
+test('แผนที่แผ่นพับต่อเนื่อง: ฝาขวากางจบเป็นหนังต่อกับฝาล่าง · ฝาล่างด้านในเป็นแผนที่จริง (กางจบ/เริ่มพับไม่เปลี่ยนเป็นกระดาษเปล่า) · พับฝาขวาแล้วฝาล่างยังพับค้าง · Esc ปิดแบบพับ โฟกัสเข้าหน้าต่างแล้วกลับตั๋ว · เดินทางซูมจบที่ครึ่งเท่าพอดี', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: ['garden', 'cafe', 'station'] }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const diff = (p, x, y) => p.evaluate(async ([a, c]) => { const ld = s => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + s }); const [A, C] = await Promise.all([ld(a), ld(c)]);
+    const px = i => { const v = document.createElement('canvas'); v.width = i.width >> 2; v.height = i.height >> 2; const g = v.getContext('2d'); g.drawImage(i, 0, 0, v.width, v.height); return g.getImageData(0, 0, v.width, v.height).data };
+    const P = px(A), R = px(C); let s = 0; for (let k = 0; k < P.length; k += 4) s += Math.abs(P[k] - R[k]) + Math.abs(P[k + 1] - R[k + 1]) + Math.abs(P[k + 2] - R[k + 2]); return Math.round(s / (P.length / 4 * 3) * 10) / 10 }, [x.toString('base64'), y.toString('base64')]);
+  for (const vp of [{ width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    const nm = vp.width + '×' + vp.height, p = await newPage(b, { viewport: vp, clock: new Date('2026-05-12T12:00:00').getTime() });
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(800); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
+    let now = 0; const at = async t => { if (t > now) await p.clock.runFor(t - now); now = Math.max(now, t); await p.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t }), t); await p.waitForTimeout(30) };
+    const shot = (r, q) => p.screenshot({ clip: { x: r.x + q[0] * r.w, y: r.y + q[1] * r.h, width: q[2] * r.w, height: q[3] * r.h } });
+    const TR = [.5, 0, .5, .5], BOT = [0, .5, 1, .5], TL = [0, 0, .5, .5], j = {};
+    await p.evaluate(() => { document.querySelector('.scgo').click(); document.getAnimations().forEach(a => a.pause()) });
+    const r = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'); return { x: d.offsetLeft, y: d.offsetTop, w: d.offsetWidth, h: d.offsetHeight } });
+    await at(390); const a1 = await shot(r, TR); await at(410); j.openRight = await diff(p, a1, await shot(r, TR));
+    await at(630); const a2 = await shot(r, BOT); await snap(p, nm + '-ฝาล่างก่อนกางจบ', { animations: true }); await at(700); j.openEnd = await diff(p, a2, await shot(r, BOT));
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.clock.runFor(300); now = 0; await p.waitForTimeout(100);
+    const focus = await p.evaluate(() => !!document.activeElement.closest('[data-testid=map-dlg]'));
+    const flat = await shot(r, BOT);
+    await p.evaluate(() => { document.querySelector('[data-testid=map-close]').click(); document.getAnimations().forEach(a => a.pause()) });
+    await at(10); j.closeStart = await diff(p, flat, await shot(r, BOT));
+    await at(120); const c1 = await shot(r, TL); await at(150); j.closeFold = await diff(p, c1, await shot(r, TL)); await snap(p, nm + '-พับฝาขวา', { animations: true });
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.clock.runFor(700); await p.waitForTimeout(100);
+    assert(Object.values(j).every(v => v <= 8), nm + ' ภาพไม่กระโดดตอนเปลี่ยนช่วงพับ ' + JSON.stringify(j));
+    assert(focus, nm + ' เปิดแล้วโฟกัสอยู่ในหน้าต่างแผนที่');
+    // Esc ปิดแบบพับกลับเข้าตั๋ว · โฟกัสกลับที่ตั๋ว
+    await p.locator('.scgo').click(); await p.clock.runFor(800); await p.waitForTimeout(50);
+    await p.keyboard.press('Escape'); const esc = await p.evaluate(() => [document.querySelectorAll('[data-testid=map-dlg]').length, !!document.querySelector('.tmg')]);
+    await p.clock.runFor(700); await p.waitForTimeout(50);
+    assert.deepStrictEqual([...esc, await p.evaluate(() => document.activeElement.classList.contains('scgo'))], [0, true, true], nm + ' Esc ปิดแผนที่ (พับกลับ) แล้วโฟกัสกลับที่ตั๋ว');
+    // เดินทาง: ซูมค่อยๆ เข้าแล้วหยุดที่ครึ่งเท่าพอดี (iPad จอ 2 เท่า = พิกเซลจอเต็มเม็ด ไม่ค้างที่ 4.49)
+    await p.locator('.scgo').click(); await p.clock.runFor(800); await p.locator('.tmp[data-p=garden]').click(); await p.locator('.tmi .go').click(); await p.clock.runFor(1500); await p.waitForTimeout(50);
+    const z = await p.evaluate(() => document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W);
+    assert(Number.isInteger(Math.round(z * 1000) / 500), nm + ' ระหว่างเดินทางซูมหยุดที่ครึ่งเท่าพอดี ' + z);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
