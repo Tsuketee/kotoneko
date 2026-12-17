@@ -76,9 +76,9 @@ function qbAnim(d){const cov=d.closest('.cov'),pg=d.querySelector('.qbk-pg'),lp=
  else{lp.animate([{offset:0,transform:'perspective(2200px) rotateY(180deg)'},...kP],{duration:T});d.animate([{offset:0,clipPath:'inset(-60px -60px -60px 50%)'},...kC],{duration:T})}
  setTimeout(()=>{lid.remove();delete d.dataset.anim},T)}
 // ปิดสมุด (เจ้าของสั่ง 2026-12-16 "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วย"): สมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แล้วภาพสำเนา .qbk-cls ที่กดทะลุเล่นกลับด้านของตอนเปิด
-// ปกพลิกกลับปิด 0.36 วิ สมุดเลื่อนให้หน้าเดียวอยู่กลางจอ → ค้าง 0.04 → ยุบลงจาง 0.18 · จอแคบหน้าเดียว: ปกพลิกทับหน้าที่จางออก · ลดการเคลื่อนไหว/กำลังเปิดอยู่ = ปิดทันที · test e2e.js "สมุดเควสปิด"
+// ปกพลิกกลับปิด 0.36 วิ สมุดเลื่อนให้หน้าเดียวอยู่กลางจอ → ค้าง 0.04 → ย่อลอยกลับเข้าไอคอนสมุดเควส 0.24 (เจ้าของ 2026-12-17 "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า") ไอคอนเด้งรับ · ไม่มีไอคอนบนจอ = ยุบลงจาง · จอแคบหน้าเดียว: ปกพลิกทับหน้าที่จางออก · ลดการเคลื่อนไหว/กำลังเปิดอยู่ = ปิดทันที · test e2e.js "สมุดเควสปิด"
 function qbClose(o){const d=o.querySelector('.cdl.qbk');if(!d||QB_RM.matches||d.dataset.anim){o.remove();return}
- const nar=QB_NAR.matches,b=d.getBoundingClientRect(),r=d.querySelector('.qbk-pg').getBoundingClientRect(),F=360,H=40,P=180,T=F+H+P,fe=F/T,N=24,sh=nar?0:-(r.left+r.width/2-b.left-b.width/2);
+ const nar=QB_NAR.matches,b=d.getBoundingClientRect(),r=d.querySelector('.qbk-pg').getBoundingClientRect(),F=360,H=40,P=240,T=F+H+P,fe=F/T,N=24,sh=nar?0:-(r.left+r.width/2-b.left-b.width/2);
  const c=d.cloneNode(true),w=document.createElement('div'),lid=document.createElement('div');o.remove();
  c.removeAttribute('data-testid');c.removeAttribute('role');c.removeAttribute('aria-modal');c.querySelectorAll('[data-testid],[id],[onclick]').forEach(e=>{e.removeAttribute('data-testid');e.removeAttribute('id');e.removeAttribute('onclick')});c.querySelectorAll('.qbk-sheet').forEach(e=>e.remove());
  Object.assign(c.style,{position:'absolute',left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',margin:0,maxWidth:'none'});
@@ -86,7 +86,12 @@ function qbClose(o){const d=o.querySelector('.cdl.qbk');if(!d||QB_RM.matches||d.
  w.className='qbk-cls';w.setAttribute('aria-hidden','true');w.appendChild(c);document.body.appendChild(w);
  const pg=c.querySelector('.qbk-pg'),lp=c.querySelector('.qbk-lp'),kL=[],kP=[],kD=[],kC=[];
  for(let i=0;i<=N;i++){const t=i/N,e=qbEase(t),a=180*(1-e),o2=fe*t;kL.push({offset:o2,transform:`perspective(2200px) rotateY(${-a}deg)`});kP.push({offset:o2,transform:`perspective(2200px) rotateY(${180-a}deg)`});kD.push({offset:o2,transform:`translateX(${sh*e}px)`,opacity:1});kC.push({offset:o2,clipPath:`inset(-60px -60px -60px ${a<=90?50:50-50*Math.sin((a-90)*Math.PI/180)}%)`})}
- c.animate([...kD,{offset:(F+H)/T,transform:`translateX(${sh}px)`,opacity:1},{offset:1,transform:`translateX(${sh}px) translateY(48px) scale(.72)`,opacity:0}],{duration:T,fill:'forwards'});
+ [kL,kP,kC].forEach(k=>k.push({...k[N],offset:1}));
+ const ic=document.querySelector('[data-testid=quest-open]'),ib=ic&&ic.getBoundingClientRect(),hs=(F+H)/T,cx=r.left+r.width/2,cy=r.top+r.height/2;
+ c.style.transformOrigin=`${cx-b.left}px ${cy-b.top}px`;
+ const end=ib&&ib.width?[{offset:hs+(1-hs)*.8,transform:`translate(${ib.left+ib.width/2-cx}px,${ib.top+ib.height/2-cy}px) scale(${ib.width/r.width*1.15})`,opacity:1},{offset:1,transform:`translate(${ib.left+ib.width/2-cx}px,${ib.top+ib.height/2-cy}px) scale(${ib.width/r.width})`,opacity:0}]:[{offset:1,transform:`translateX(${sh}px) translateY(48px) scale(.72)`,opacity:0}];
+ c.animate([...kD,{offset:hs,transform:`translateX(${sh}px)`,opacity:1,easing:'cubic-bezier(.5,0,.3,1)'},...end],{duration:T,fill:'forwards'});
+ if(ic)ic.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:240,delay:T-80,easing:'ease-out'});
  lid.animate(kL,{duration:T,fill:'forwards'});
  w.animate([{background:'rgba(0,0,0,.45)',offset:0},{background:'rgba(0,0,0,.45)',offset:(F+H)/T},{background:'rgba(0,0,0,0)',offset:1}],{duration:T,fill:'forwards'});
  if(nar)pg.animate([{opacity:1},{opacity:1,offset:fe*.5},{opacity:0,offset:fe},{opacity:0}],{duration:T,fill:'forwards'});
