@@ -24,12 +24,12 @@ const GMIN=1,GMAX=200,GPRE=[5,10,15,20,30,50];
 const goalOk=v=>{const s=String(v).trim();if(!/^\d+$/.test(s))return null;const n=+s;return n>=GMIN&&n<=GMAX?n:null};
 // หน้าต่างกลางจอตัวเดียวทั้งแอป: พื้นหลังมืด .cov + กล่อง .cdl role=dialog aria-modal · คืนพื้นหลัง (o.firstChild = กล่อง) หรือ null ถ้ามีหน้าต่างเปิดอยู่แล้ว
 // cls/box = class เพิ่มของพื้นหลัง/กล่อง · tid label labelledby = data-testid aria-label aria-labelledby ของกล่อง · bare = ไม่มีกล่อง ใส่ html ลงพื้นหลังตรงๆ (tid label อยู่ที่พื้นหลัง)
-// close = ปิดด้วยแตะพื้นหลัง ปุ่ม [data-x] และ Escape (ค่าเริ่มต้น) · false = ต้องกดปุ่มในหน้าต่างเอง · replace = selector ของหน้าต่างที่ปิดก่อนเปิดอันใหม่ · stack = เปิดซ้อนหน้าต่างอื่นได้
-function openDlg(html,{cls='',box='',tid,label,labelledby,bare=false,close=true,replace,stack=false}={}){if(replace)document.querySelectorAll(replace).forEach(x=>x.remove());if(!stack&&document.querySelector('.cov'))return null;
+// close = ปิดด้วยแตะพื้นหลัง ปุ่ม [data-x] และ Escape (ค่าเริ่มต้น) · false = ต้องกดปุ่มในหน้าต่างเอง · replace = selector ของหน้าต่างที่ปิดก่อนเปิดอันใหม่ · stack = เปิดซ้อนหน้าต่างอื่นได้ · shut(o) = ปิดเอง (เช่นมีอนิเมชันปิด) แทน o.remove()
+function openDlg(html,{cls='',box='',tid,label,labelledby,bare=false,close=true,shut,replace,stack=false}={}){if(replace)document.querySelectorAll(replace).forEach(x=>x.remove());if(!stack&&document.querySelector('.cov'))return null;
  const o=document.createElement('div');o.className='cov'+(cls?' '+cls:'');let d=o;
  if(!bare){d=document.createElement('div');d.className='cdl'+(box?' '+box:'');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');o.appendChild(d)}
  if(tid)d.dataset.testid=tid;if(label)d.setAttribute('aria-label',label);if(labelledby)d.setAttribute('aria-labelledby',labelledby);d.innerHTML=html;
- if(close){o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()})}
+ if(close){const x=()=>shut?shut(o):o.remove();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))x()});o.addEventListener('keydown',e=>{if(e.key==='Escape')x()})}
  document.body.appendChild(o);return o}
 function setGoal(){document.querySelector('[data-testid="quest-dlg"]')?.closest('.cov').remove();const o=openDlg(`<h2 id="glh" style="margin-top:0">เป้าหมายต่อวัน</h2><div class="st">จำนวนข้อที่ตอบต่อวัน ใช้กับวงบนหน้าแรก วันต่อเนื่อง และภารกิจทบทวน</div><label class="pfl2">จำนวนข้อ (${GMIN}–${GMAX})<input class="fin" id="glin" data-testid="goal-input" type="number" inputmode="numeric" min="${GMIN}" max="${GMAX}" step="1" value="${M.goal}"></label><div class="glp" role="group" aria-label="ตัวเลือกด่วน">${GPRE.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===M.goal}">${v}</button>`).join('')}</div><div class="gler" id="gler" data-testid="goal-error" role="alert"></div><div class="btns" style="margin-top:12px"><button class="sec" data-x="1">ยกเลิก</button><button class="g" data-s="1" data-testid="goal-save">บันทึก</button></div>`,{labelledby:'glh'});if(!o)return;
  const inp=o.querySelector('#glin'),er=o.querySelector('#gler');

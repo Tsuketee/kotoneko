@@ -648,6 +648,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-ind
 .qbk-em{position:relative;width:min(44%,180px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#7d4022,#5c2c15 70%);box-shadow:0 0 0 5px #d9a333,0 0 0 8px #8a5a14,0 0 0 11px #f2c94c,0 6px 12px 8px rgba(30,10,0,.35);display:grid;place-items:center}
 .qbk-em::before{content:"";position:absolute;inset:8%;border-radius:50%;border:3px dotted #d9a333;opacity:.8}.qbk-em svg{width:56%;height:auto}
 .qbk-ct{margin-top:26px;padding:6px 22px;border-radius:6px;background:linear-gradient(#f6d872,#d9a333);color:#5c2c15;font-size:24px;box-shadow:0 0 0 2px #8a5a14,0 3px 0 2px #6b351c}.qbk-cs{margin-top:10px;font-size:13px;letter-spacing:.2em;color:#e9c46a;opacity:.85}
+.qbk-cls{position:fixed;inset:0;z-index:20;pointer-events:none;background:rgba(0,0,0,.45)}.qbk-cls .cdl{box-sizing:border-box}
 .qbk-sheet{position:absolute;z-index:4;pointer-events:none}
 /* หน้าแรกบนโทรศัพท์: แผงแมวย่อ · ปุ่มเรียนติดเหนือแถบล่าง · test e2e.js "หน้าแรก: โทรศัพท์" */
 @media(max-width:600px){
