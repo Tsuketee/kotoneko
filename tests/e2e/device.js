@@ -819,3 +819,21 @@ test('ริบบิ้นปิดแตะง่าย: พื้นที่
   assert(q[0] >= 44 && q[1] >= 44 && m[0] >= 44 && m[1] >= 44, 'พื้นที่แตะริบบิ้น สมุดเควส ' + q + ' · แผนที่ ' + m);
   assert.deepStrictEqual(p.errors, []);
 });
+
+// หน้าต่างกลางจอทุกบานที่สร้างด้วย openDlg: ใช้คีย์บอร์ด/VoiceOver ได้ (เจ้าของอนุมัติข้อเสนอ 2026-12-17 "ทำการปรับปรุงทั้งหมด")
+test('หน้าต่างกลางจอทุกบาน: เปิดแล้วโฟกัสเข้าหน้าต่าง · Tab/Shift+Tab วนอยู่ในหน้าต่างไม่หลุดไปหน้าหลัง · Esc ปิด · ปิดแล้วโฟกัสกลับปุ่มที่เปิด (สมุดเควส · แก้ชื่อ)', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const inDlg = () => p.evaluate(() => { const e = document.activeElement, c = [...document.querySelectorAll('.cov')].pop(); return !!(e && c && c.contains(e)) });
+  const cycle = async () => { const r = []; for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); r.push(await inDlg()) } for (let i = 0; i < 25; i++) { await p.keyboard.press('Shift+Tab'); r.push(await inDlg()) } return r.every(Boolean) };
+  await p.getByTestId('quest-open').focus(); await p.keyboard.press('Enter'); await p.getByTestId('quest-dlg').waitFor();
+  const q = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(900);
+  q.push(await p.getByTestId('quest-dlg').count(), await p.evaluate(() => document.activeElement.dataset.testid || document.activeElement.tagName));
+  assert.deepStrictEqual(q, [true, true, 0, 'quest-open'], 'สมุดเควส: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับไอคอน]');
+  await p.evaluate(() => goTab('me')); await p.getByRole('button', { name: 'แก้ชื่อ' }).focus(); await p.keyboard.press('Enter'); await p.locator('#pfnm').waitFor();
+  const r = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  r.push(await p.locator('#pfnm').count(), await p.evaluate(() => document.activeElement.getAttribute('aria-label')));
+  assert.deepStrictEqual(r, [true, true, 0, 'แก้ชื่อ'], 'แก้ชื่อ: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับปุ่มดินสอ]');
+  assert.deepStrictEqual(p.errors, []);
+});
