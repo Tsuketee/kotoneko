@@ -901,3 +901,27 @@ test('หลังแผ่นพับเข็มทิศสีทอง: ช
   assert(gold > .06, 'กลางครึ่งบนมีสีทอง ' + gold.toFixed(3));
   assert.deepStrictEqual(p.errors, []);
 });
+
+// หน้าเรียน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ตารางเรียนวันนี้ (คำที่ถึงเวลา + ภารกิจรายวันฝั่งเรียน ชุดเดียวกับสมุดเควส) + ทางเดินพิกเซลมีการ์ดขั้นเดิม แมว ธงก้าววันนี้ · แนวนอน/iPhone คงรายการเดิม
+test('หน้าเรียนตารางวันนี้: iPad แนวตั้งมีตารางเรียนวันนี้ (คำถึงเวลา · ทบทวนให้ถูก · คำใหม่ · บทสนทนา · ภารกิจพิเศษฝั่งเรียน ไม่มีให้อาหาร/เซียมซี) ข้อที่ทำครบติ๊กแล้ว · ทางเดินเต็มที่ว่างมีการ์ดขั้น แมว ธงเท่าจำนวนข้อ · ปุ่มพาไปทำ · แนวนอน/iPhone รายการเดิม', async (b, base) => {
+  const day = '2026-05-12', seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 }, d: { date: day, rev: 3, neu: 0, dlg: 1, write: 0, done: { dlg: 1 }, cl: {}, r: [], sp: ['write', 'care'] } } };
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await p.clock.setFixedTime(new Date(day + 'T12:00:00'));
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("เรียน")').click(); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => { const pl = document.querySelector('[data-testid=learn-plan]'), tr = document.querySelector('[data-testid=learn-trail]'), nav = document.getElementById('nav').getBoundingClientRect().top;
+      if (!pl) return { plan: false, path: !!document.querySelector('.path [data-testid=path-kana]') };
+      const rows = [...pl.querySelectorAll('[data-testid^=plan-]')];
+      return { plan: true, rows: rows.map(r => r.dataset.testid), done: rows.filter(r => r.classList.contains('ok')).map(r => r.dataset.testid), btns: rows.every(r => !!r.querySelector('button')),
+        cards: !!tr && !!tr.querySelector('[data-testid=path-kana]') && !!tr.querySelector('[data-testid=path-n5]'), cat: !!tr && !!tr.querySelector('.lpcat'), flags: tr ? tr.querySelectorAll('.lpflag').length : 0, okf: tr ? tr.querySelectorAll('.lpflag.ok').length : 0,
+        gap: tr ? Math.round(nav - tr.getBoundingClientRect().bottom) : -1, scroll: document.documentElement.scrollHeight - innerHeight } });
+    if (vp.width !== 820) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
+    await snap(p, 'หน้าเรียนตารางวันนี้');
+    assert.deepStrictEqual(g.rows, ['plan-due', 'plan-rev', 'plan-neu', 'plan-dlg', 'plan-write'], nm + ' ข้อในตาราง');
+    assert(g.done.includes('plan-dlg') && !g.done.includes('plan-rev') && !g.done.includes('plan-neu') && g.btns, nm + ' ติ๊กข้อที่ทำครบ ' + JSON.stringify(g));
+    assert(g.cards && g.cat && g.flags === g.rows.length && g.okf === g.done.length, nm + ' ทางเดิน การ์ด แมว ธง ' + JSON.stringify(g));
+    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' ทางเดินเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    await p.getByTestId('plan-neu').locator('button').click(); assert.strictEqual(await p.evaluate(() => view), 'w', 'ปุ่มคำใหม่พาไปเรียนคำ');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
