@@ -943,17 +943,17 @@ test('ปัดบนทางเดินหน้าเรียนและ�
 
 // หน้าแรก iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ฉากสูงขึ้นจนเต็มที่ว่าง วาดต่อบน/ล่าง (ห้อง: เพดาน ธงราว ไฟห้อย ชั้นติดผนัง พื้นไม้ ตะกร้า เบาะ · ที่อื่น: ต่อฟ้า/ผนังและพื้นจากขอบฉาก)
 // ฉากเดิม 160×90 ไม่ถูกตัด อยู่ช่วงกลาง · กล่องคำพูดยังอยู่ในช่วงฉากเดิม · แนวนอน/iPhone เหมือนเดิม
-test('หน้าแรกฉากสูง: iPad แนวตั้งฉากสูงจนเนื้อหาชิดแถบล่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · ฉากเดิมเต็มความกว้างไม่ถูกตัด · ผืนต่อบน/ล่างวาดครบ ต่อกับขอบฉากเดิม ทุกสถานที่ · โหมดมืดผืนต่อมืดตาม · กล่องคำพูดอยู่ในช่วงฉาก · แนวนอน/iPhone ไม่มีผืนต่อ', async (b, base) => {
+test('หน้าแรกฉากสูง: iPad แนวตั้งฉากสูงจนเนื้อหาชิดแถบล่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · ฉากเดิมเต็มความกว้างไม่ถูกตัด · ผืนต่อบน/ล่างวาดครบ ต่อกับขอบฉากเดิม ทุกสถานที่ · กลางคืนผืนต่อมืดตาม · กล่องคำพูดอยู่ในช่วงฉาก · แนวนอน/iPhone ไม่มีผืนต่อ', async (b, base) => {
   const places = ['room', 'garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places.slice(1) }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const look = p => p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc && sc.querySelector('#petcv'), x = sc && sc.querySelector('canvas.scext'), nav = document.getElementById('nav').getBoundingClientRect().top;
     if (!x) return { ext: false };
     const s = sc.getBoundingClientRect(), r = cv.getBoundingClientRect(), bot = Math.max(...[...document.querySelector('.hhome').children].map(e => e.getBoundingClientRect().bottom)), g = x.getContext('2d'), top = Math.round((r.top - s.top) / r.height * 90), H = x.height;
     const D = g.getImageData(0, 0, 160, H).data, rows = (y0, y1) => { let n = 0, t = 0; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { t++; if (D[(y * 160 + i) * 4 + 3] > 0) n++ } return n / t };
-    const m = cv.getContext('2d').getImageData(0, 0, 160, 90).data, same = (ya, yb) => { let n = 0; for (let i = 0; i < 160; i++) { const a = (ya * 160 + i) * 4, c = (yb * 160 + i) * 4; if (Math.abs(D[a] - m[c]) + Math.abs(D[a + 1] - m[c + 1]) + Math.abs(D[a + 2] - m[c + 2]) < 24) n++ } return n / 160 };
+    const m = cv.getContext('2d').getImageData(0, 0, 160, 90).data, same = (ya, y0, y1) => { const P = []; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { const c = (y * 160 + i) * 4; P.push([m[c], m[c + 1], m[c + 2]]) } let n = 0; for (let i = 0; i < 160; i++) { const a = (ya * 160 + i) * 4; if (P.some(q => Math.abs(D[a] - q[0]) + Math.abs(D[a + 1] - q[1]) + Math.abs(D[a + 2] - q[2]) < 24)) n++ } return n / 160 }; // แถวขอบผืนต่อใช้สีที่มีอยู่ใน 4 แถวขอบฉาก (พื้นลายตารางสลับช่องตรงรอยต่อได้)
     let lum = 0; for (let i = 0; i < top * 160 * 4; i += 4) lum += D[i] + D[i + 1] + D[i + 2];
     return { ext: true, gap: Math.round(nav - bot), scroll: document.documentElement.scrollHeight - innerHeight, w: Math.round(r.width) === Math.round(s.width), ratio: +(r.width / r.height).toFixed(2), boxRatio: +(s.width / s.height).toFixed(3), xr: +(160 / H).toFixed(3),
-      top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0), seamB: same(top + 90, 89), lum: Math.round(lum / Math.max(1, top * 160 * 3)) } });
+      top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0, 4), seamB: same(top + 90, 86, 90), lum: Math.round(lum / Math.max(1, top * 160 * 3)) } });
   const bubble = p => p.evaluate(() => { const bb = document.querySelector('.hhome .scn .scb.pl'), cv = document.querySelector('#petcv'); if (!bb) return 'none'; const a = bb.getBoundingClientRect(), r = cv.getBoundingClientRect(); return a.bottom <= r.bottom + 2 && a.top >= r.top - 2 });
   const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
   await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
@@ -965,13 +965,13 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
     if (id === 'bub') continue;
     assert(g.ext && g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, id + ' ฉากสูงจนเต็มที่ว่าง ' + JSON.stringify(g));
     assert(g.w && g.ratio === 1.78 && Math.abs(g.boxRatio - g.xr) < .01 && g.top >= 8 && g.bot >= 8, id + ' ฉากเดิมเต็มกว้าง ผืนต่อสัดส่วนตรงกล่อง ' + JSON.stringify(g));
-    assert(g.filled >= .99 && g.seamT >= .5 && g.seamB >= .5, id + ' ผืนต่อวาดครบและต่อกับขอบฉาก ' + JSON.stringify(g));
+    assert(g.filled >= .99 && g.seamT >= .8 && g.seamB >= .8, id + ' ผืนต่อวาดครบและต่อกับขอบฉาก ' + JSON.stringify(g));
   }
   assert(out.bub === true || out.bub === 'none', 'กล่องคำพูดอยู่ในช่วงฉากเดิม ' + out.bub);
-  const q = await newPage(b, { viewport: { width: 820, height: 1180 } }); await q.emulateMedia({ colorScheme: 'dark' });
+  const q = await newPage(b, { viewport: { width: 820, height: 1180 } }); await q.clock.setFixedTime(new Date('2026-05-12T22:30:00'));
   await q.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
   await q.goto(base); await q.getByTestId('pet-canvas').waitFor(); await q.waitForTimeout(400); const dk = await look(q);
-  assert(dk.ext && dk.lum < out.room.lum - 40, 'โหมดมืด ผืนต่อมืดตาม ' + JSON.stringify([dk.lum, out.room.lum]));
+  assert(dk.ext && dk.lum < out.room.lum - 40 && dk.seamT >= .8, 'กลางคืน (ฉากใช้ชุดสีกลางคืน) ผืนต่อมืดตามและต่อกับขอบฉาก ' + JSON.stringify([dk.lum, out.room.lum, dk.seamT]));
   for (const vp of [{ width: 1180, height: 820 }, { width: 390, height: 844 }]) { await p.setViewportSize(vp); await p.waitForTimeout(400); assert.deepStrictEqual(await look(p), { ext: false }, vp.width + ' ไม่มีผืนต่อ') }
   assert.deepStrictEqual([p.errors, q.errors], [[], []]);
 });

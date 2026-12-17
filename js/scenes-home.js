@@ -99,6 +99,19 @@ function roomDaruma(c,k,D){const{x:cx,b,h,a}=D,rx=h*.43,ry=h/2,ca=Math.cos(-a),s
   else if(v>ry*.45&&Math.abs(u)<rx*.42&&(Math.round(u)+Math.round(v))%3===0)col=k.darG;
   rect(c,x,y,1,1,col)}}
 // โคมกระดาษตั้งพื้น (อันด้ง) ข้างเบาะ ไฟติดตอนรุ่งเช้า พลบค่ำ และกลางคืน (k.lit) · เก็บได้ที่คลังสะสม (lampOn)
+// ฉากสูงขึ้น (หน้าแรก iPad แนวตั้ง · เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): ผืนสูง top+SH+bot · ฉากเดิมทับช่วง top..top+SH · สีจากชุดสีของห้อง (กลางคืน/โหมดมืดเปลี่ยนตาม)
+// บน: ผนังลายจุดต่อ (ทุก 6 แถว สลับแนวเหมือนเดิม) เพดานไม้ ธงราว ไฟห้อยเหนือบอร์ด ชั้นติดผนังซ้าย · ล่าง: พื้นไม้ต่อ (เส้นทุก 5 แถว รอยต่อเหลื่อม) ตะกร้าไหมพรม เบาะรองนั่ง
+function roomExt(c,k,top,bot){const H=top+SH+bot,y0=top+SH;
+ rect(c,0,0,SW,top,k.wall);for(let y=3-6*Math.ceil(top/6);y<0;y+=6)for(let x=((y%12)+12)%12===3?1:4;x<SW;x+=6)if(y+top>=6)rect(c,x,y+top,1,1,k.wall2);
+ rect(c,0,0,SW,4,k.frame2);rect(c,0,4,SW,1,k.trim);rect(c,0,5,SW,1,k.wall2);
+ const by=Math.min(top-8,14),fl=[k.note,k.note2,k.b1,k.note3,k.b2];if(by>=7)for(let i=0;i<15;i++){const bx=Math.round(6+i*10.4),sag=by+Math.round(4*Math.sin(Math.PI*i/14));rect(c,bx,sag,10,1,k.trim);for(let r=0;r<5;r++)rect(c,bx+2+(r>>1),sag+1+r,6-r,1,fl[i%5])}
+ if(top>=14){const lx=68,ly=top-5;rect(c,lx,5,1,ly-5,k.ink);blob(c,lx+.5,ly+1,6,2,k.frame);rect(c,lx-5,ly+1,12,2,k.frame2);rect(c,lx-1,ly+3,3,2,k.lit)}
+ if(top>=20){const sy=top-9,o=4;rect(c,o,sy,22,2,k.frame2);rect(c,o+2,sy+2,2,3,k.frame2);rect(c,o+18,sy+2,2,3,k.frame2);rect(c,o+3,sy-5,6,5,k.pot);rect(c,o+3,sy-5,6,1,k.pot2);rect(c,o+4,sy-9,1,4,k.leaf);rect(c,o+6,sy-11,1,6,k.leaf);blob(c,o+5,sy-10,2,1,k.leaf2);
+  rect(c,o+12,sy-7,2,7,k.b1);rect(c,o+14,sy-6,2,6,k.b3);rect(c,o+16,sy-8,2,8,k.b2)}
+ rect(c,0,y0,SW,bot,k.floor);const sm=[[26,74,122],[6,50,98,146],[30,78,126],[12,60,108,154]];for(let y=y0+1,i=0;y<H;y+=5,i++){rect(c,0,y,SW,1,k.floor2);sm[i%4].forEach(x=>rect(c,x,y,1,Math.min(5,H-y),k.seam))}
+ if(bot>=16){const cy=y0+Math.round(bot*.55);blob(c,116,cy+3,17,3,k.shade);rect(c,100,cy-5,32,8,k.cush2);rect(c,101,cy-4,30,6,k.cush);rect(c,100,cy-5,32,1,k.cush3);[[100,cy-6],[131,cy-6],[100,cy+3],[131,cy+3]].forEach(([x,y])=>rect(c,x,y,1,2,k.b4));
+  const bx=22,bt=y0+Math.round(bot*.45);blob(c,bx+8,bt+9,11,2,k.shade);rect(c,bx,bt,16,9,k.frame);for(let i=0;i<16;i+=2)rect(c,bx+i,bt+1,1,7,k.frame2);rect(c,bx-1,bt,18,2,k.box3);
+  blob(c,bx+5,bt-1,3,3,k.note2);blob(c,bx+11,bt-1,3,3,k.b5);rect(c,bx+4,bt-2,3,1,k.paper);rect(c,bx+14,bt-3,6,1,k.b5)}}
 // แสงบนผนัง/พื้นวาดในฉากหลัง ส่วนแสงที่ตกบนตัวแมววาดทับทีหลังใน roomLight()
 function roomLamp(c,k){const L=k.lit;if(L){blob(c,72,62,30,22,'rgba(255,200,120,.10)');blob(c,72,62,19,14,'rgba(255,205,130,.12)');blob(c,72,79,26,4,'rgba(255,200,120,.16)')}
  rect(c,66,50,13,2,k.frame2);rect(c,67,52,11,19,k.frame2);rect(c,68,53,9,17,L||k.paper);if(L)rect(c,69,55,7,13,'#fff2c8'); // โครงไม้ + กระดาษ (ติดไฟ = กลางสว่างกว่า)
@@ -407,5 +420,5 @@ function clLive(c,k,A){const se=season(A.ms);if(se!=='summer')fallIn(c,k,A,se,[3
  const d=A.d,cx=124,cy=7;blob(c,cx+.5,cy+.5,4.6,4.6,k.boardF2);blob(c,cx+.5,cy+.5,3.8,3.8,k.clk);[[cx,cy-3],[cx+3,cy],[cx,cy+3],[cx-3,cy]].forEach(([x,y])=>dot(c,x,y,k.boardF2));
  handAt(c,cx+.5,cy+.5,(d.getHours()%12+d.getMinutes()/60)/12*Math.PI*2,2,k.hand,1);handAt(c,cx+.5,cy+.5,d.getMinutes()/60*Math.PI*2,3.2,k.hand)}
 const clTick=A=>A.d.getHours()*60+A.d.getMinutes()+'|'+(A.P?(A.ms/120|0):'');
-return { roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, birdAt, BIRD_ON, BIRD_T, sunSkew, bflyAt, shishiA, moonGlow };
+return { roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, birdAt, BIRD_ON, BIRD_T, sunSkew, bflyAt, shishiA, moonGlow };
 };

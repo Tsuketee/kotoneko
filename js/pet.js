@@ -99,7 +99,14 @@ function qbClose(o){sfx('bookShut');const d=o.querySelector('.cdl.qbk');if(!d||Q
  setTimeout(()=>w.remove(),T)}
 // หน้าแรก iPad แนวนอน (เจ้าของเลือก "ฉากบน แถบแมวล่าง" 2026-12-16): ฉากกลางจอกว้างขึ้นจนแถบแมว/ปุ่มเรียนชิดแถบล่าง คงสัดส่วนฉาก · วัดใหม่ทุก render และหมุนจอ (test e2e.js "หน้าแรกแนวนอน:")
 const HFIT=matchMedia('(orientation:landscape) and (min-width:900px)');let hfitOn=0;
-function hFit(){const s=document.querySelector('.hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit)}if(!HFIT.matches)return;
+// ฉากสูงขึ้นบน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): กล่องฉากสูงจนเนื้อหาชิดแถบล่าง ฉากเดิม 160×90 เต็มความกว้างอยู่ช่วงกลาง (แถวที่เพิ่ม: บน 42% ล่าง 58%) ผืนต่อวาดใน PixelCat.ext · test e2e.js "หน้าแรกฉากสูง"
+const HTALL=matchMedia('(orientation:portrait) and (min-width:700px)');
+function hTall(){const sc=document.querySelector('.hhome .scn.px'),cv=sc&&sc.querySelector('#petcv');if(!cv||!window.PixelCat||!PixelCat.ext)return;let x=sc.querySelector('canvas.scext');
+ sc.classList.remove('tall');sc.style.height='';cv.style.top='';cv.style.height='';const off=()=>{if(x)x.remove();PixelCat.ext(null)};if(!HTALL.matches)return off();
+ const Z=sc.clientWidth/160,bot=Math.max(...[...document.querySelector('.hhome').children].map(e=>e.getBoundingClientRect().bottom)),ex=Math.floor((document.getElementById('nav').getBoundingClientRect().top-12-bot)/Z);if(ex<16)return off();
+ const top=Math.round(ex*.42);if(!x){x=document.createElement('canvas');x.className='scext';x.setAttribute('aria-hidden','true');sc.insertBefore(x,sc.firstChild)}
+ sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
+function hFit(){const s=document.querySelector('.hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit)}hTall();if(!HFIT.matches)return;
  const h=s.closest('.hhome'),sc=s.querySelector('.scn'),nav=document.getElementById('nav');if(!sc||!nav)return;
  for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}}
 // แตะภารกิจในสมุดเพื่อไปทำ: ปิดสมุดก่อน (หน้าต่างไม่เปิดซ้อน · แผนที่เมืองเปิดไม่ได้ถ้าสมุดยังเปิด)

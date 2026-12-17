@@ -939,9 +939,9 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow , TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow , TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
-const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive,tick:roomTick,over:roomLight,poi:[66,79,100,120,138]},
+const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive,tick:roomTick,over:roomLight,ext:roomExt,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,far:gardenFar,air:clouds,mid:gardenMid,bg:gardenBg,live:gardenLive,fg:gardenFg,front:gardenFront,tick:gardenTick,bed:null,poi:[18,30,72,88,98,122,128]},
  cafe:{pal:KCOL,sea:KSEA,bg:cafeBg,live:cafeLive,fg:cafeFg,front:cafeFront,tick:cafeTick,bed:null,poi:[24,98,118,138]},
  station:{pal:TCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,back:stationBack,bg:stationBg,fg:stationFg,front:stationFront,tick:stationTick,bed:null,poi:[21,31,96,128,145]},
@@ -952,6 +952,24 @@ const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive
  market:{pal:MKCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,bg:mkBg,live:mkLive,fg:mkFg,tick:mkTick,bed:null,poi:[8,48,70,74,122]},
  tokyo:{pal:TKYCOL,sea:TKYSEA,far:stationFar,air:clouds,mid:tkyMid,bg:tkyBg,fg:tkyFg,bed:null,poi:[20,72,112,140]}};
 let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room;
+// ฉากสูงขึ้น (หน้าแรก iPad แนวตั้ง · js/pet.js hTall · เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): ผืนต่อ 160×(top+90+bot) อยู่หลังฉากเดิม วาดใหม่เมื่อที่ ช่วงเวลา ฤดู ธีม เปลี่ยน
+// ฉากที่มี ext วาดเอง (ห้อง) แล้วย้อมแสงอุ่นเหมือนฉาก · ที่อื่นต่อสีจากขอบฉากที่วาดเสร็จแล้ว (รวมแสงอุ่น/กลางคืนแล้ว): มีฟ้า (far) = ฟ้าบน เมฆ/ดาว ดินล่างเป็นจุด · ในอาคาร = ผนังบนมีบัวเพดาน พื้นล่างเป็นแผ่นไม้
+let EXT=null,EXK='';
+const extRgb=c=>c.match(/\d+/g).map(Number),extHex=(a,f=1)=>'rgb('+a.map(v=>Math.max(0,Math.min(255,Math.round(v*f)))).join(',')+')';
+function extDraw(td,sk,s,pal){const{c,top,bot}=EXT,id=[PLACE,sk,season(),bkey(),top,bot].join('|');if(id===EXK||!c.isConnected)return;EXK=id;const H=top+SH+bot;c.width=SW;c.height=H;const x=c.getContext('2d');
+ if(s.ext){s.ext(x,pal,top,bot);if(WARM[td]){x.save();x.globalCompositeOperation='multiply';x.fillStyle=WARM[td];x.fillRect(0,0,SW,H);x.restore()}return}
+ const g=cv.getContext('2d'),mode=(y,n)=>{const D=g.getImageData(0,y,SW,n).data,m=new Map();for(let i=0;i<D.length;i+=4){const k=D[i]+','+D[i+1]+','+D[i+2];m.set(k,(m.get(k)||0)+1)}return extRgb([...m].sort((a,b)=>b[1]-a[1])[0][0])};
+ const T=mode(0,2),B=mode(SH-2,2),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},y0=top+SH,r=seedRng(PLACE.length*31+top);
+ R(0,0,SW,top,extHex(T));R(0,y0,SW,bot,extHex(B));
+ if(s.far){if(sk==='dark')for(let i=0;i<Math.round(top*.5);i++)R(Math.floor(r()*SW),Math.floor(r()*(top-4)),1,1,'rgba(255,250,220,'+(.35+r()*.5).toFixed(2)+')');
+  else for(let i=0;i<Math.max(1,Math.round(top/14));i++){const cx=8+r()*(SW-30),cy=3+r()*Math.max(1,top-12),w=10+Math.floor(r()*10);R(cx,cy+2,w,3,extHex(T,1.06));R(cx+3,cy,w-6,2,extHex(T,1.06));R(cx+1,cy+4,w-2,1,extHex(T,1.03))}
+  for(let i=0;i<bot*SW/14;i++)R(Math.floor(r()*SW),y0+1+Math.floor(r()*(bot-1)),1,1,extHex(B,r()<.5?.92:1.05))}
+ else{for(let y=3-6*Math.ceil(top/6);y<0;y+=6)for(let xx=((y%12)+12)%12===3?1:4;xx<SW;xx+=6)if(y+top>=6)R(xx,y+top,1,1,extHex(T,.95));R(0,0,SW,4,extHex(T,.78));R(0,4,SW,1,extHex(T,.68));
+  const rw=g.getImageData(0,SH-1,SW,1).data,px=i=>rw[i*4]+','+rw[i*4+1]+','+rw[i*4+2],P=[...Array(SW)].map((_,i)=>px(i)),n=new Map();P.forEach(v=>n.set(v,(n.get(v)||0)+1));const[A2,B2]=[...n].sort((a,b)=>b[1]-a[1]),flips=P.filter((v,i)=>i&&v!==P[i-1]).length;
+  if(B2&&A2[1]+B2[1]>=SW*.85&&B2[1]>=SW*.3&&flips>=6){const L=Math.max(2,Math.round(SW/flips)),cv0=cv.getContext('2d').getImageData(2,0,1,SH).data,c0=P[2];let k=1;while(k<SH&&cv0[(SH-1-k)*4]+','+cv0[(SH-1-k)*4+1]+','+cv0[(SH-1-k)*4+2]===c0)k++; // พื้นลายตาราง (คาเฟ่): ต่อช่องสลับสีจากแถวล่างสุด ช่องสูงเท่ากว้าง
+   let x0=2;while(x0>0&&P[x0-1]===c0)x0--; // ช่องที่คอลัมน์ 2 อยู่เริ่มที่ x0 · ของที่ตั้งบนพื้นแถวล่าง (ขาโต๊ะ) ไม่ต่อลงไป ใช้ลายตารางแทน
+   for(let y=0;y<bot;y++){const f=Math.floor((y+k)/L)%2;for(let i=0;i<SW;i++){const q=(((Math.floor((i-x0)/L))%2)+2+f)%2;R(i,y0+y,1,1,'rgb('+(q?(c0===A2[0]?B2[0]:A2[0]):c0)+')')}}}
+  else{const sm=[[26,74,122],[6,50,98,146],[30,78,126],[12,60,108,154]];for(let y=y0+1,i=0;y<top+SH+bot;y+=5,i++){R(0,y,SW,1,extHex(B,.92));sm[i%4].forEach(xx=>R(xx,y,1,Math.min(5,top+SH+bot-y),extHex(B,.88)))}}}}
 // รุ่งเช้า (05–07) / พลบค่ำ (17–19): ใช้ชุดสีกลางวัน เปลี่ยนฟ้าเป็นชมพูอมพีช/ส้ม พระอาทิตย์ลอยต่ำ แล้วย้อมทั้งภาพด้วยสีอุ่น (WARM, multiply) ให้แมวอมแสงเดียวกัน
 // ฟ้าห้อง: sky = ฟ้าในหน้าต่าง sky2 = แถบบนสุด · ฉากกลางแจ้ง (sky()): sky = ฟ้าด้านบน sky2 = แถบใกล้ขอบฟ้า
 const TWI={dawn:{room:{sky:'#ffd2b8',sky2:'#c9b3e0',sun:'#ffc07a',cloud:'#ffe6dc',cloud2:'#e7c2cf',sunY:33},out:{sky:'#c9b6e6',sky2:'#ffcfb4',sun:'#ffbf80',cloud:'#ffe3d6',cloud2:'#e2bdd0',sunY:44},lit:'#ffe2a0'},
@@ -1316,7 +1334,7 @@ function paint(){if(FXS.length)sLast='';const td=tod(),tm=thm(),sk=skey(td),[k,f
   sx.drawImage(sprite(D.k,f2,tm,S.coat,S.acc,null),cx,cy);if(DUSTN)dustPts(frame(D.k,f2,tm,S.coat,S.acc,null),DUSTN,[D.k,f2,tm,S.coat,S.acc,null].join('|')).forEach(([x,y],i)=>dustAt(sx,cx+x,cy+y,i))}
  else{sx.drawImage(sprite(k,f,tm,S.coat,S.acc,idle),X,CY+dy-Math.round(cat.ey||0));if(DUSTN)dustPts(frame(k,f,tm,S.coat,S.acc,idle),DUSTN,[k,f,tm,S.coat,S.acc,idle].join('|')).forEach(([x,y],i)=>dustAt(sx,X+x,CY+dy-Math.round(cat.ey||0)+y,i));}if(dy)sx.restore();sx.drawImage(sceneFg(sk),0,0);if(s.front)s.front(sx,pal,A);if(FXS.length)fxDraw(sx,tm);
  if(WARM[td]){sx.save();sx.globalCompositeOperation='multiply';sx.fillStyle=WARM[td];sx.fillRect(0,0,SW,SH);sx.restore()} // แสงอุ่นทั้งภาพ
- if(s.over)s.over(sx,pal)}
+ if(s.over)s.over(sx,pal);if(EXT)extDraw(td,sk,s,pal)}
 // กล่องคำพูดลอยเหนือหัวสัตว์เลี้ยงและเลื่อนตามเวลาเดิน: หาขอบบนของภาพเฟรมปัจจุบัน แล้วค่อยๆ ไล่ตาม ไม่ให้กระตุก
 // ไม่ให้ล้นขอบฉาก ถ้าชิดขอบ หางกล่องยังชี้ที่หัว · ไม่มีที่ว่างเหนือหัว (หัวสูง/กล่องสูง) จะชิดขอบบนแทน
 const BB={};function bbox(k,f,tm,idle){const key=[k,f,tm,S.coat,S.acc,idle].join('|');if(BB[key])return BB[key];const g=frame(k,f,tm,S.coat,S.acc,idle);let t=H,l=W,r=-1;
@@ -1336,8 +1354,8 @@ function say(seq,after){if(!bub)return;clearTimeout(sayT);clearTimeout(hideT);bu
 function bubble(dt){if(!bub||!cur||CARRY)return;const b=bbox(cur.k,cur.f,cur.tm,cur.idle),tx=cur.X+b.cx,ty=CY+Math.round(cat.dy||0)-Math.round(cat.ey||0)+b.t-2;
  if(bx==null){bx=tx;by=ty}else{const a=Math.min(1,dt/140);bx+=(tx-bx)*a;by+=(ty-by)*a}
  const W2=cv.clientWidth,H2=cv.clientHeight;if(!W2)return;if(!bw){bw=bub.offsetWidth;bh=bub.offsetHeight;bLast=''}
- const px=bx/SW*W2,L=clamp(px,bw/2+6,W2-bw/2-6),T=Math.max(by/SH*H2-8,bh+6),tl=clamp(px-L+bw/2,16,bw-16),key=Math.round(L)+'|'+Math.round(T)+'|'+Math.round(tl);
- if(key===bLast)return;bLast=key;bub.style.transform=`translate(${Math.round(L-bw/2)}px,${Math.round(T-bh)}px)`;bub.style.setProperty('--tl',Math.round(tl)+'px');bub.classList.add('pl')} // pl = วางตำแหน่งแล้ว (ก่อนหน้านั้นซ่อนไว้ ไม่ให้กระพริบที่มุมซ้ายบน)
+ const px=bx/SW*W2,L=clamp(px,bw/2+6,W2-bw/2-6),T=Math.max(by/SH*H2-8,bh+6),tl=clamp(px-L+bw/2,16,bw-16),oy=cv.offsetTop,key=Math.round(L)+'|'+Math.round(T)+'|'+Math.round(tl)+'|'+oy;
+ if(key===bLast)return;bLast=key;bub.style.transform=`translate(${Math.round(L-bw/2)}px,${Math.round(T-bh+oy)}px)`;bub.style.setProperty('--tl',Math.round(tl)+'px');bub.classList.add('pl')} // oy = ฉากเดิมเลื่อนลงในกล่องที่สูงขึ้น (js/pet.js hTall) · pl = วางตำแหน่งแล้ว (ก่อนหน้านั้นซ่อนไว้ ไม่ให้กระพริบที่มุมซ้ายบน)
 function loop(now){if(!cv||!cv.isConnected){stop();return}const dt=Math.min(now-last,100);last=now;
  if(vis&&!document.hidden){if(cat.pend&&CALM[cat.mode]){const p=cat.pend;cat.pend=null;doAct(p.k,p.ms)}step(dt);carryStep(dt);fxStep(dt);paint();bubble(dt)}
  raf=requestAnimationFrame(loop)}
@@ -1376,7 +1394,7 @@ function cue(k,ms=1800){if(cv&&cv.isConnected)doAct(k,ms);else pending={k,ms,t:D
 addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{last=performance.now();sLast=''});
 // frame/fall ใช้ในแผนที่เมือง (js/town.js): frame = ภาพแมวหนึ่งเฟรมเป็นตาราง 48×48 สี (ไม่ต้อง mount) · fall = ของตกตามฤดูลงผืนผ้าใบใดก็ได้ (หิมะเฉพาะวันที่หิมะตก)
-window.PixelCat={mount,footGo,unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,pal:(id,sk)=>palOf(SCENES[id]||SCENES.room,sk),falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
+window.PixelCat={ext:(c,top,bot)=>{EXT=c?{c,top:top|0,bot:bot|0}:null;EXK='';sLast=''},mount,footGo,unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,pal:(id,sk)=>palOf(SCENES[id]||SCENES.room,sk),falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
  // แมวตัวใหญ่ท่านั่งบนผืนผ้าใบ 48×48 พร้อมฝุ่น n จุด (gone = เลขจุดที่ปัดออกแล้ว) · คืนตำแหน่งจุดฝุ่นทั้งหมด [[x, y]] บนตาราง 48×48
  dust:(c,g,n,x0,y0,s=1)=>dustPts(g,n).forEach(([x,y],i)=>s>1?dot(c,x0+Math.floor(x/s),y0+Math.floor(y/s),FUR_DUST[i%2]):dustAt(c,x0+x,y0+y,i)), // ฝุ่นบนขนของภาพแมว g ที่วางไว้ที่ (x0,y0) · s = ย่อ (แผนที่เมืองย่อครึ่ง ฝุ่นจุดละ 1 px)
  portrait:(cv,{coat,acc,dust=0,gone=new Set()}={})=>{const g=frame('sit',0,'light',COATS[coat]?coat:'cream',acc||'none'),c=cv.getContext('2d'),P=dustPts(g,dust);draw(c,g);P.forEach(([x,y],i)=>{if(!gone.has(i))dustAt(c,x,y,i)});return P},coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),
