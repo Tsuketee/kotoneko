@@ -476,11 +476,16 @@ test('ขอบปลอดภัยของ iPad (แถบสถานะ 24p
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
     await p.evaluate(() => { const r = document.documentElement.style; r.setProperty('--sat', '24px'); r.setProperty('--sab', '20px'); r.paddingTop = '24px'; r.paddingBottom = '20px'; });
-    for (const t of ['home', 'learn', 'stats', 'shop', 'me']) {
-      await p.evaluate(t => { goTab(t); scrollTo(0, 0); }, t); await p.waitForTimeout(150);
-      const r = await p.evaluate(() => { const h = document.querySelector('#app h1, #app .htop, #app .nshd'); return { sh: document.scrollingElement.scrollHeight, ih: innerHeight, top: h ? h.getBoundingClientRect().top : null }; });
-      assert(r.sh <= r.ih, `${name} ${t}: ไม่ต้องเลื่อนเมื่อมีขอบปลอดภัย (สูง ${r.sh} จอ ${r.ih})`);
-      assert(r.top == null || r.top >= 24, `${name} ${t}: หัวหน้าไม่อยู่ใต้แถบสถานะ (top ${r.top})`);
+    const nav = await p.evaluate(() => [document.getElementById('nav').offsetHeight, getComputedStyle(document.documentElement).getPropertyValue('--navh')]);
+    assert.strictEqual(nav[0], parseFloat(nav[1]) + 20, `${name}: แถบล่างสูง --navh (${nav[1]}) + ขีดโฮม ทุกแท็บเท่ากัน ได้ ${nav[0]}`);
+    // วิดีโอเจ้าของ 2026-12-17 (iPad แนวตั้ง เข้าสู่ระบบแล้ว): โปรไฟล์ยังเลื่อนได้ ~20px · เครื่องจริงมีบรรทัด "เวอร์ชัน" (อ่านจากแคช service worker) และตัวหนังสือสูงกว่าเครื่องทดสอบ → หน้าเมนูต้องเหลือที่ว่างอย่างน้อย 24px
+    for (const [t, login] of [['home'], ['learn'], ['stats'], ['shop'], ['me'], ['me', 1]]) {
+      await p.evaluate(([t, login]) => { if (login) { CS.rt = 'rt'; CS.uid = 'u1'; CS.email = 'someone@gmail.com'; } goTab(t); scrollTo(0, 0); const v = document.getElementById('mnv'); if (v) v.textContent = 'เวอร์ชัน v999'; }, [t, login]); await p.waitForTimeout(150);
+      const r = await p.evaluate(() => { const h = document.querySelector('#app h1, #app .htop, #app .nshd'); return { sh: document.scrollingElement.scrollHeight, dh: Math.ceil(document.documentElement.getBoundingClientRect().height), ih: innerHeight, top: h ? h.getBoundingClientRect().top : null }; });
+      const what = `${name} ${t}${login ? ' (เข้าสู่ระบบแล้ว)' : ''}`;
+      assert(r.sh <= r.ih, `${what}: ไม่ต้องเลื่อนเมื่อมีขอบปลอดภัย (สูง ${r.sh} จอ ${r.ih})`);
+      if (t === 'learn' || t === 'me') assert(r.dh <= r.ih - 24, `${what}: เหลือที่ว่างเผื่อเครื่องจริงอย่างน้อย 24px (หน้าสูง ${r.dh} จอ ${r.ih})`);
+      assert(r.top == null || r.top >= 24, `${what}: หัวหน้าไม่อยู่ใต้แถบสถานะ (top ${r.top})`);
     }
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
