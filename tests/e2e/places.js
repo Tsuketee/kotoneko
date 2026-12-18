@@ -102,6 +102,33 @@ test('แผนที่เมือง: ถนน รางรถไฟ คั�
   assert.deepStrictEqual(p.errors, []);
 });
 
+// เจ้าของขอ 2026-12-18 "อยากให้แผนที่มีชีวิตชีวาด้วย แต่อย่าลืมเรื่องความสวยงาม" (หน้าเทียบรอบสอง https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA)
+test('แผนที่มีชีวิตชีวา: นาเปลี่ยนตามรอบปลูกข้าวรายเดือน (ไถ → ขังน้ำ → เขียว → ทอง → ราวตากข้าว) ทั้งในเมืองและชานเมือง · ต้นพลับ ต.ค.–ธ.ค. · ธงกีฬาสี ต.ค. · หิ่งห้อยริมแม่น้ำคืน มิ.ย. · ไอน้ำออนเซ็นลอย', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 390, height: 760 } });
+  await home(p);
+  const r = await p.evaluate(() => { const T = TownMap, out = {}, same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+    const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (!same(a.slice(i, i + 3), b.slice(i, i + 3))) n++; return n };
+    const reg = (cv, x, y, w, h) => cv.getContext('2d').getImageData(x, y, w, h).data, count = (D, hex) => { const t = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); let n = 0; for (let i = 0; i < D.length; i += 4) if (same(D.slice(i, i + 3), t)) n++; return n };
+    const months = [['spring', 4], ['spring', 5], ['summer', 7], ['autumn', 9], ['autumn', 10]];
+    const P = months.map(([se, m]) => reg(T.base(se, [], '', m).v, 62, 62, 44, 38)), O = months.map(([se, m]) => reg(T.outskirts(se, m).v, 2, 104, 60, 36));
+    out.stages = P.slice(1).map((a, i) => diff(a, P[i])); out.outs = O.slice(1).map((a, i) => diff(a, O[i]));
+    const all = (se, m) => reg(T.base(se, [], '', m).v, 0, 0, T.W, T.H);
+    out.kaki = [count(all('autumn', 10), '#ef8a3b'), count(all('autumn', 9), '#ef8a3b')];
+    out.flags = diff(reg(T.base('autumn', [], '', 10).v, 50, 220, 35, 5), reg(T.base('autumn', [], '', 11).v, 50, 220, 35, 5));
+    const shot = (d, td) => { const c = document.createElement('canvas'); c.width = T.W; c.height = T.H; document.body.appendChild(c); const m = T.mount(c, { season: () => PixelCat.seasonOf(new Date(d).getTime()), tod: () => td, date: () => new Date(d), here: 'room', locked: [], places: PLACES, cat: null }); m.stop(); m.redraw(); const D = reg(c, 0, 0, T.W, T.H); c.remove(); return D };
+    out.fire = [count(shot('2026-06-20T21:00:00', 'night'), '#f4ffc8'), count(shot('2026-06-20T12:00:00', 'day'), '#f4ffc8'), count(shot('2026-09-20T21:00:00', 'night'), '#f4ffc8')];
+    const day = shot('2026-05-12T12:00:00', 'day'), B = T.base('spring', [], '', 5).v.getContext('2d').getImageData(0, 0, T.W, T.H).data; let steam = 0;
+    for (let y = 12; y < 32; y++) for (let x = 136; x < 158; x++) { const i = (y * T.W + x) * 4; if (!same(day.slice(i, i + 3), B.slice(i, i + 3)) && day[i] > 200 && day[i + 1] > 200 && day[i + 2] > 200) steam++ } out.steam = steam;
+    return out });
+  assert(r.stages.every(n => n > 200), 'นาในเมืองเปลี่ยนทุกขั้น (เม.ย. → พ.ค. → ก.ค. → ก.ย. → ต.ค.) ' + JSON.stringify(r.stages));
+  assert(r.outs.every(n => n > 200), 'นาชานเมืองเปลี่ยนตามเดียวกัน ' + JSON.stringify(r.outs));
+  assert(r.kaki[0] >= 12 && r.kaki[1] === 0, 'ต้นพลับข้างบ้านชาวนา ต.ค. มี ก.ย. ไม่มี ' + JSON.stringify(r.kaki));
+  assert(r.flags > 10, 'ธงกีฬาสีรอบสนามโรงเรียนเฉพาะ ต.ค. ' + r.flags);
+  assert(r.fire[0] >= 6 && r.fire[1] === 0 && r.fire[2] === 0, 'หิ่งห้อยริมแม่น้ำเฉพาะคืนเดือน มิ.ย. ' + JSON.stringify(r.fire));
+  assert(r.steam >= 8, 'ไอน้ำออนเซ็นลอยเหนือเขา ' + r.steam);
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('สถานที่: ทุกฉากใช้สีจาก token (มีครบทั้งโหมดสว่างและมืด) และประโยคประจำที่ใช้เฉพาะคันจิ N5', async () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8');
   const used = new Set([...js.matchAll(/\bf-([a-z]-[a-z0-9]+)/g)].map(m => m[1]));
