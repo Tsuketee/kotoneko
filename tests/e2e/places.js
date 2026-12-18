@@ -283,3 +283,20 @@ test('ฤดู: ทุกที่ใช้ PixelCat.season/seasonOf ตัว�
   assert.strictEqual(r.stampAfter, 'summer', 'ตราประทับย้อนหลังไม่ตามฤดูที่ตั้งทดสอบ');
   assert.deepStrictEqual(p.errors, []);
 });
+
+// พลบค่ำบนแผนที่ (เจ้าของอนุมัติข้อเสนอ 2026-12-17): เดิมย้อมส้มทั้งผืนเท่ากัน (ฟ้าเหลือ 71% ของกลางวัน) → อุ่นแต่อ่อนลง ฟ้าเหลือ 78–92% เขียวเหลือ 85–96% · ขอบฟ้าด้านบนอุ่นกว่าด้านล่าง
+test('แผนที่พลบค่ำ: ยังอุ่นกว่ากลางวันแต่ไม่ส้มทั้งผืน (ฟ้า/แดงเหลือ 78–92% เขียว/แดง 85–96% ของกลางวัน) · ด้านบนอุ่นกว่าด้านล่าง · ทุกฤดู', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => { const T = TownMap, out = {};
+    const avg = (se, td, y0, y1) => { const cv = document.createElement('canvas'); cv.width = T.W; cv.height = T.H; document.body.appendChild(cv);
+      T.mount(cv, { season: () => se, tod: () => td, date: () => new Date('2026-05-12T12:00:00'), here: 'room', locked: [], places: PLACES.filter(q => q.map), cat: null }).stop();
+      const D = cv.getContext('2d').getImageData(0, y0, T.W, y1 - y0).data; let R = 0, G = 0, B = 0; for (let i = 0; i < D.length; i += 4) { R += D[i]; G += D[i + 1]; B += D[i + 2] } cv.remove(); return [G / R, B / R] };
+    for (const se of ['spring', 'summer', 'autumn', 'winter']) { const d = avg(se, 'day', 0, T.H), k = avg(se, 'dusk', 0, T.H), dt = avg(se, 'day', 0, 60), kt = avg(se, 'dusk', 0, 60), db = avg(se, 'day', T.H - 60, T.H), kb = avg(se, 'dusk', T.H - 60, T.H);
+      out[se] = { g: +(k[0] / d[0]).toFixed(3), b: +(k[1] / d[1]).toFixed(3), top: +(kt[1] / dt[1]).toFixed(3), bot: +(kb[1] / db[1]).toFixed(3) } }
+    return out });
+  for (const [se, v] of Object.entries(r)) {
+    assert(v.b >= .78 && v.b <= .92 && v.g >= .85 && v.g <= .96, se + ' พลบค่ำอุ่นพอดี ' + JSON.stringify(v));
+    assert(v.top < v.bot, se + ' ด้านบนอุ่นกว่าด้านล่าง ' + JSON.stringify(v));
+  }
+  assert.deepStrictEqual(p.errors, []);
+});

@@ -156,7 +156,7 @@ test('ผู้ดูแล: โหมดทดสอบ ปลดล็อก�
   await p.evaluate(() => goTab('home')); await p.locator('.scgo').click(); await p.waitForSelector('.tmp');
   assert.strictEqual(await p.locator('.tmp.tlk').count(), 0, 'แผนที่ต้องไม่มีป้ายล็อก');
   await snap(p, 'map-unlocked');
-  await p.locator('.cdl button:text-is("ปิด")').click(); await p.evaluate(() => goMe('acct'));
+  await p.getByTestId('map-close').click(); await p.evaluate(() => goMe('acct'));
   await p.getByTestId('dbg-restore-places').click();
   await p.waitForSelector('.toast:has-text("คืนสถานที่ที่ล็อกไว้เดิมแล้ว")');
   assert.deepStrictEqual(await p.evaluate(() => plState().got), ['station']);

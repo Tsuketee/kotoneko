@@ -3,8 +3,8 @@
 // ส่งปกติ 4 ชม. · ส่งด่วน 1 ชม. (+10 Energy ถ้ามีอาหาร · +20 โคบัง ถ้ามีของอื่น) · จ่ายตอนสั่ง ได้ของตอนเปิดกล่อง · ถุงโชคดียังได้ของทันทีเหมือนเดิม
 // ตั้งข้อมูลก่อนเปิดแอปผ่าน localStorage แล้วกดและอ่านจากหน้าจอด้วย data-testid เท่านั้น
 // สมุดโคบัง kn_meta.kbl = [[คีย์, จำนวน, เวลา ms, เหตุผล]] · คีย์ buy:<รหัส> / bag:<รหัส> = ของที่มี
-const { assert, test, snap, FAKE_PACK, quest } = require('./harness');
-const { open, kmeta, koban, shop, mastered, rich, T0, cat, add, pay, arrive } = require('./shop-kit');
+const { assert, test, snap, FAKE_PACK, quest, SEED } = require('./harness');
+const { open, kmeta, koban, shop, mastered, rich, T0, cat, item, add, pay, arrive } = require('./shop-kit');
 
 test('ร้านโคบัง: ได้โคบังจากผลการเรียน (จำได้แม่นย้อนหลัง +2/ข้อ · รับภารกิจ +5 · ครบ 3 อย่าง +5 · สตรีค 7/30 วัน) · ไม่ได้ซ้ำ · ลืมแล้วจำได้ใหม่ไม่ได้อีก', async (b, base) => {
   const p = await open(b, base, { store: { kn5: mastered(31) }, streak: 7, missions: true });
@@ -57,7 +57,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual(await koban(p), 500);
   // แตะ → หน้าต่างลองใส่ (ยังไม่จ่าย)
   await cat(p, 'old');
-  await p.getByTestId('shop-item-coat:siamese').click();
+  await (await item(p, 'coat:siamese')).click();
   const sh = p.getByTestId('shop-sheet');
   assert((await sh.innerText()).includes('วิเชียรมาศ') && (await sh.innerText()).includes('หายาก'));
   assert.strictEqual(await p.getByTestId('shop-preview').getAttribute('data-coat'), 'siamese', 'ลองใส่ลายที่แตะ');
@@ -79,7 +79,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual((await kmeta(p)).pet.coat || 'cream', 'cream');
   // ระหว่างส่ง: ในร้านขึ้น "กำลังส่ง" · คลังสะสมยังใส่ไม่ได้ · หน้าแรกไม่มีกล่อง
   await cat(p, 'old');
-  assert((await p.getByTestId('shop-item-coat:siamese').innerText()).includes('กำลังส่ง'));
+  assert((await (await item(p, 'coat:siamese')).innerText()).includes('กำลังส่ง'));
   await shop(p); await p.getByTestId('shop-go-col').click();
   assert.strictEqual(await p.getByTestId('col-coat:siamese').count(), 0, 'ของที่ยังไม่มาใส่ไม่ได้');
   assert((await p.locator('#app').innerText()).includes('กำลังส่ง'));
@@ -103,7 +103,7 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert.strictEqual((await kmeta(p)).pet.coat, 'siamese');
   // โคบังไม่พอ: ปุ่มสั่งกดไม่ได้และบอกว่าขาดเท่าไร
   await shop(p);
-  assert((await p.getByTestId('shop-item-coat:siamese').innerText()).includes('ใส่อยู่'));
+  assert((await (await item(p, 'coat:siamese')).innerText()).includes('ใส่อยู่'));
   await add(p, 'old', 'coat:orange'); await add(p, 'old', 'coat:white');
   await p.getByTestId('ns-cart-open').click();
   assert(await p.getByTestId('ns-pay').isDisabled());
@@ -112,12 +112,12 @@ test('ร้านออนไลน์: แตะของแล้วลอง
   assert(!(await p.getByTestId('ns-pay').isDisabled()), 'เอาออกแล้วพอจ่าย');
   // สามสีได้จากเป้าการเรียน · ของแต่งบ้านยังไม่ได้วาด = เร็วๆ นี้ สั่งไม่ได้
   await shop(p); await cat(p, 'old');
-  await p.getByTestId('shop-item-coat:calico').click();
+  await (await item(p, 'coat:calico')).click();
   assert((await p.getByTestId('shop-sheet').innerText()).includes('จำได้แม่นครบ 250 ข้อ'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 0);
   await p.getByTestId('shop-sheet-close').click();
   // ของแต่งบ้านวาดลงห้องแล้ว (v196) สั่งได้
-  await cat(p, 'home'); await p.getByTestId('shop-item-room:daruma').click();
+  await cat(p, 'home'); await (await item(p, 'room:daruma')).click();
   assert(!(await p.getByTestId('shop-sheet').innerText()).includes('เร็วๆ นี้'));
   assert.strictEqual(await p.getByTestId('shop-add').count(), 1, 'ดารุมะใส่ตะกร้าได้');
   await p.getByTestId('shop-sheet-close').click();
@@ -414,8 +414,38 @@ test('ร้านออนไลน์: พอดีจอไม่ต้อง
       if (await p.getByTestId('shop-pager').count()) { await p.getByTestId('shop-tab-' + tabs[0]).click(); await p.getByTestId('shop-tab-' + c).click(); assert.match(await p.getByTestId('shop-page').innerText(), /หน้า 1\//, name + ' เปลี่ยนหมวดกลับหน้า 1'); }
     }
     assert(paged >= 1, name + ' มีอย่างน้อยหนึ่งหมวดที่แบ่งหน้า (เครื่องประดับมี 26 ชิ้น)');
+    // เจ้าของ 2026-12-17 (วิดีโอ iPad แนวตั้ง): "หน้าไอแพดของร้านค้าออนไลน์ยาวไป" → iPad แนวตั้งจอคอมกว้างขึ้น สัดส่วน 4:3 ไม่ยืดลงถึงแถบล่าง
+    if (vp.width === 820) {
+      const pc = await p.locator('.nspc').boundingBox(), nav = await p.locator('#nav').boundingBox();
+      assert(pc.width >= 700 && Math.abs(pc.height - pc.width * 3 / 4) <= 2, `${name}: จอคอมกว้าง ≥ 700 สัดส่วน 4:3 (${Math.round(pc.width)}×${Math.round(pc.height)})`);
+      assert(nav.y - (pc.y + pc.height) >= 200, `${name}: จอคอมไม่ยืดลงถึงแถบล่าง (ห่าง ${Math.round(nav.y - pc.y - pc.height)} px)`);
+    }
     await snap(p, 'shop-fit-' + vp.width);
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
+  }
+});
+
+// ชั้นวางในห้องใต้จอคอม (iPad แนวตั้ง · เจ้าของเลือกแบบ ค รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): เต็มที่ว่างถึงแถบล่าง · กล่องพัสดุตามคำสั่งซื้อ ป้ายเวลาถึง แตะแล้วดูพัสดุ · ขวดโหลอาหารในตู้ ป้ายจำนวน · แนวนอน/iPhone ไม่มีชั้นวาง
+test('ร้านออนไลน์ชั้นวาง: iPad แนวตั้งมีชั้นวางใต้จอคอมเต็มที่ว่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · กล่องพัสดุ 2 กล่องป้าย "ถึง hh:mm" แตะแล้วเปิดหน้าติดตาม · ขวดโหลอาหาร 3 ขวดป้าย ×จำนวน · โหมดมืดก็วาด · แนวนอนและ iPhone ไม่มีชั้นวาง', async (b, base) => {
+  const now = Date.parse('2026-05-12T12:00:00'), hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
+  const seed = { ...SEED, tips: { room: 1 }, ord: [{ id: 'NK-0412', it: { salmon: 2 }, sh: 'std', at: now - 36e5, eta: now + 3 * 36e5 }, { id: 'NK-0413', it: { pate: 1 }, sh: 'exp', at: now - 6e5, eta: now + 30 * 6e4 }], pet: { ...SEED.pet, tip: { carry: 1 }, food: { salmon: 2, chicken: 1, milk: 3, pate: 0 } } };
+  for (const [vp, dark, want] of [[{ width: 820, height: 1180 }, false, true], [{ width: 820, height: 1180 }, true, true], [{ width: 1180, height: 820 }, false, false], [{ width: 390, height: 844 }, false, false]]) {
+    const ctx = await b.newContext({ viewport: vp, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.clock.setFixedTime(new Date(now)); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("ร้านค้า")').click(); await p.getByTestId('ns-pc').waitFor(); await p.waitForTimeout(300);
+    const nm = vp.width + '×' + vp.height + (dark ? ' มืด' : '');
+    const g = await p.evaluate(() => { const s = document.querySelector('[data-testid=ns-shelf]'), vis = !!s && s.getClientRects().length > 0 && s.offsetHeight > 0, nav = document.getElementById('nav').getBoundingClientRect().top;
+      if (!vis) return { vis };
+      const c = s.querySelector('canvas'), D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let op = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 0) op++;
+      return { vis, gap: Math.round(nav - s.getBoundingClientRect().bottom), scroll: document.documentElement.scrollHeight - innerHeight, drawn: op / (D.length / 4) > .9,
+        parcels: [...s.querySelectorAll('[data-testid=ns-shelf-parcel]')].map(e => e.textContent.trim()), jars: [...s.querySelectorAll('[data-testid=ns-shelf-jar]')].map(e => e.textContent.trim()) } });
+    if (!want) { assert.deepStrictEqual(g, { vis: false }, nm + ' ไม่มีชั้นวาง'); await ctx.close(); continue }
+    if (!dark) await snap(p, 'ชั้นวางร้าน');
+    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1 && g.drawn, nm + ' ชั้นวางเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    assert.deepStrictEqual(g.parcels.map(t => t.replace(/\s+/g, ' ')), ['ถึง ' + hm(now + 3 * 36e5), 'ถึง ' + hm(now + 30 * 6e4) + ' · ด่วน'], nm + ' ป้ายพัสดุ');
+    assert.deepStrictEqual(g.jars, ['×2', '×1', '×3'], nm + ' ขวดโหลอาหาร');
+    await p.getByTestId('ns-shelf-parcel').first().click(); await p.getByTestId('ns-track').waitFor();
+    assert.deepStrictEqual(errs, []); await ctx.close();
   }
 });

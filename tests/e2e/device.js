@@ -476,11 +476,16 @@ test('ขอบปลอดภัยของ iPad (แถบสถานะ 24p
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
     await p.evaluate(() => { const r = document.documentElement.style; r.setProperty('--sat', '24px'); r.setProperty('--sab', '20px'); r.paddingTop = '24px'; r.paddingBottom = '20px'; });
-    for (const t of ['home', 'learn', 'stats', 'shop', 'me']) {
-      await p.evaluate(t => { goTab(t); scrollTo(0, 0); }, t); await p.waitForTimeout(150);
-      const r = await p.evaluate(() => { const h = document.querySelector('#app h1, #app .htop, #app .nshd'); return { sh: document.scrollingElement.scrollHeight, ih: innerHeight, top: h ? h.getBoundingClientRect().top : null }; });
-      assert(r.sh <= r.ih, `${name} ${t}: ไม่ต้องเลื่อนเมื่อมีขอบปลอดภัย (สูง ${r.sh} จอ ${r.ih})`);
-      assert(r.top == null || r.top >= 24, `${name} ${t}: หัวหน้าไม่อยู่ใต้แถบสถานะ (top ${r.top})`);
+    const nav = await p.evaluate(() => [document.getElementById('nav').offsetHeight, getComputedStyle(document.documentElement).getPropertyValue('--navh')]);
+    assert.strictEqual(nav[0], parseFloat(nav[1]) + 20, `${name}: แถบล่างสูง --navh (${nav[1]}) + ขีดโฮม ทุกแท็บเท่ากัน ได้ ${nav[0]}`);
+    // วิดีโอเจ้าของ 2026-12-17 (iPad แนวตั้ง เข้าสู่ระบบแล้ว): โปรไฟล์ยังเลื่อนได้ ~20px · เครื่องจริงมีบรรทัด "เวอร์ชัน" (อ่านจากแคช service worker) และตัวหนังสือสูงกว่าเครื่องทดสอบ → หน้าเมนูต้องเหลือที่ว่างอย่างน้อย 24px
+    for (const [t, login] of [['home'], ['learn'], ['stats'], ['shop'], ['me'], ['me', 1]]) {
+      await p.evaluate(([t, login]) => { if (login) { CS.rt = 'rt'; CS.uid = 'u1'; CS.email = 'someone@gmail.com'; } goTab(t); scrollTo(0, 0); const v = document.getElementById('mnv'); if (v) v.textContent = 'เวอร์ชัน v999'; }, [t, login]); await p.waitForTimeout(150);
+      const r = await p.evaluate(() => { const h = document.querySelector('#app h1, #app .htop, #app .nshd'); return { sh: document.scrollingElement.scrollHeight, dh: Math.ceil(document.documentElement.getBoundingClientRect().height), ih: innerHeight, top: h ? h.getBoundingClientRect().top : null }; });
+      const what = `${name} ${t}${login ? ' (เข้าสู่ระบบแล้ว)' : ''}`;
+      assert(r.sh <= r.ih, `${what}: ไม่ต้องเลื่อนเมื่อมีขอบปลอดภัย (สูง ${r.sh} จอ ${r.ih})`);
+      if (t === 'learn' || t === 'me') assert(r.dh <= r.ih - 24, `${what}: เหลือที่ว่างเผื่อเครื่องจริงอย่างน้อย 24px (หน้าสูง ${r.dh} จอ ${r.ih})`);
+      assert(r.top == null || r.top >= 24, `${what}: หัวหน้าไม่อยู่ใต้แถบสถานะ (top ${r.top})`);
     }
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
@@ -537,6 +542,40 @@ test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้า
     assert.deepStrictEqual(await p.evaluate(() => [tab, view]), ['learn', v], name + ' หน้าเรียนการ์ด/ควิซ/ฝึกเขียนไม่รับการปัด');
     assert.deepStrictEqual(p.errors, []);
     await ctx.close();
+  }
+});
+
+// เจ้าของส่งวิดีโอ iPad 2026-12-17: "ปรับปรุงความเสถียรของการเลื่อนหน้าจอซ้ายขวา ยังมีความกระตุก องค์ประกอบเลื่อนอยู่" (จอคอมร้านค้าหดตอนเริ่มปัด หน้าแรกขยับก่อนเลื่อนออก)
+test('ปัดเปลี่ยนแท็บลื่น: หน้าเก่าที่กำลังเลื่อนออกหน้าตาเหมือนก่อนปัดทุกชิ้น (ขนาดและตำแหน่งในหน้า) · หน้าเก่า/ใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ · ระหว่างเลื่อนและหลังจบหน้าใหม่ไม่ขยับ ไม่ยาวจนเลื่อนได้', async (b, base) => {
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
+    const p = await newPage(b, { viewport: vp, reduce: false }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+    const boxes = root => [...root.querySelectorAll('*')].filter(e => e.getClientRects().length && !e.closest('.scb')).slice(0, 80).map(e => { const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(); return [e.tagName, Math.round(r.left - o.left), Math.round(r.top - o.top), Math.round(r.width), Math.round(r.height)].join(' ') });
+    const TABS = ['home', 'learn', 'stats', 'shop', 'me']; // .scb = ฟองคำพูดที่ตามแมวในฉาก ขยับเองทุกเฟรม
+    for (let i = 0; i < TABS.length; i++) for (const dir of [1, -1]) {
+      const j = i + dir; if (j < 0 || j >= TABS.length) continue;
+      await p.evaluate(t => goTab(t), TABS[i]); await p.waitForTimeout(250);
+      const r = await p.evaluate(async ([dir, boxesSrc]) => {
+        const boxes = eval(boxesSrc), app = document.getElementById('app'), before = boxes(app);
+        swGo(dir);
+        const w = document.querySelector('.sw-old'), old = w && w.firstElementChild, anims = document.getAnimations().filter(a => a.effect && (a.effect.target === w || a.effect.target === app));
+        anims.forEach(a => { a.pause(); a.currentTime = 170; });
+        const mid = boxes(app), during = old ? boxes(old) : [], sh = document.scrollingElement.scrollHeight;
+        anims.forEach(a => a.finish()); await new Promise(f => setTimeout(f, 30));
+        return { before, during, anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
+      }, [dir, boxes.toString()]);
+      const what = `${nm} ${TABS[i]} → ${TABS[j]}`;
+      const diff = r.before.findIndex((x, k) => x !== r.during[k]);
+      assert(diff < 0, `${what}: หน้าเก่าระหว่างเลื่อนต้องหน้าตาเดิม ชิ้นที่ ${diff} ก่อน "${r.before[diff]}" ระหว่าง "${r.during[diff]}"`);
+      assert.strictEqual(r.anims, 2, what + ': หน้าเก่าและหน้าใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ (ไม่ขยับทีละเฟรมด้วยสคริปต์)');
+      const md = r.mid.findIndex((x, k) => x !== r.after[k]);
+      assert(md < 0 && r.mid.length === r.after.length, `${what}: หน้าใหม่ระหว่างเลื่อนกับหลังจบหน้าตาเดียวกัน (ไม่ขยับตอนจบ) ชิ้นที่ ${md} ระหว่าง "${r.mid[md]}" หลังจบ "${r.after[md]}"`);
+      assert(r.sh <= r.ih, `${what}: ระหว่างเลื่อนหน้าไม่ยาวจนเลื่อนได้ (สูง ${r.sh} จอ ${r.ih})`);
+      assert.strictEqual(r.left, 0, what + ': จบแล้วไม่เหลือหน้าเก่า');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
   }
 });
 
@@ -640,4 +679,300 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
   const r = await q.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); return [document.querySelectorAll('[data-testid=quest-dlg]').length, document.querySelectorAll('.qbk-cls').length] });
   assert.deepStrictEqual(r, [0, 0], 'ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ');
   await q.context().close();
+});
+
+// เจ้าของเลือกแบบ ค "แผนที่พับ" 2026-12-17 (หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) แล้วสั่ง: "เอาชื่อสถานที่ออก ขยายขนาดแผนที่ให้เต็มหน้าต่างเลย สามารถวาดเพิ่มได้ แต่ยังคงให้สามารถเลื่อนฉากบนแผนที่ได้อยู่"
+test('แผนที่เมืองแบบแผนที่พับ: กรอบหนังมุมทอง หัว "แผนที่เมือง" อ่านง่าย ริบบิ้นปิด ไม่มีแถบรายชื่อ · แผนที่เต็มหน้าต่าง (iPad แนวตั้ง แนวนอน iPhone) ใหญ่กว่าเดิม · ชานเมืองวาดต่อสองข้าง ถนนรางรถไฟวิ่งถึงขอบ · เลื่อนได้ทั้งแนวตั้งแนวนอน · เปิดกางจากตั๋วไม่เกิน 0.8 วิ ปิดพับลอยกลับเข้าตั๋วไม่เกิน 0.5 วิ · ลดการเคลื่อนไหว = ไม่มีอนิเมชัน', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const prep = async p => { await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+  const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
+  // เปิด: หยุดอนิเมชันที่ 0 วิ (ส่วนที่เห็นต้องอยู่ที่ตั๋ว) · 0.3 วิ (กำลังกาง มีฝาพับ) · เล่นต่อจนฝาพับหาย
+  const opening = p => p.evaluate(() => new Promise(res => {
+    const t0 = performance.now(), tk = document.querySelector('.scgo').getBoundingClientRect(); document.querySelector('.scgo').click();
+    const d = document.querySelector('[data-testid=map-dlg]'), out = { as: document.getAnimations().length }; if (!out.as) return res(out);
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 0 });
+    const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-d.offsetWidth / 4, -d.offsetHeight / 4));
+    out.start = Math.round(Math.hypot(r.left + r.width / 2 - m.e + q.x - tk.left - tk.width / 2, r.top + r.height / 2 - m.f + q.y - tk.top - tk.height / 2));
+    as.forEach(a => { a.currentTime = 300 }); out.flaps = d.querySelectorAll('.tmf').length;
+    as.forEach(a => a.play()); const iv = setInterval(() => { if (!d.querySelector('.tmf') && !d.dataset.anim) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }));
+  const closing = (p, how) => p.evaluate(how => new Promise(res => {
+    const t0 = performance.now(), d = document.querySelector('[data-testid=map-dlg]'), cov = d.closest('.cov');
+    if (how === 'x') d.querySelector('[data-testid=map-close]').click(); else cov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const w = document.querySelector('.tmg'), out = { real: document.querySelectorAll('[data-testid=map-dlg]').length, fly: !!w }; if (!w) return res(out);
+    out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid],[data-p],[data-s]').length + (w.inert ? 0 : 1);
+    const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 420 });
+    const c = w.querySelector('.cdl'), m = new DOMMatrix(getComputedStyle(c).transform), tk = document.querySelector('.scgo').getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight;
+    const q = m.transformPoint(new DOMPoint(-W / 4, -H / 4)), cx = c.offsetLeft + W / 2 + q.x, cy = c.offsetTop + H / 2 + q.y; out.end = Math.round(Math.hypot(cx - tk.left - tk.width / 2, cy - tk.top - tk.height / 2)); out.endW = Math.round(m.a * W / 2);
+    as.forEach(a => a.play()); const iv = setInterval(() => { if (!document.querySelector('.tmg')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }), how);
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p); await p.waitForTimeout(800); // ผู้ใช้เห็นหน้าห้องก่อนแตะตั๋ว · แผนที่วาดเก็บไว้ล่วงหน้าตอนหน้าว่าง (placeWarm)
+    const op = await opening(p);
+    assert(op.as > 0 && op.start < 30, nm + ' เปิดแล้วแผ่นพับเริ่มจากตั๋ว ' + JSON.stringify(op));
+    assert.strictEqual(op.flaps, 2, nm + ' ระหว่างกางมีฝาพับขวาและล่าง');
+    assert(op.ms <= 820, nm + ' กางเสร็จภายใน 0.8 วิ · ' + Math.round(op.ms) + ' ms');
+    const g = await p.evaluate(() => { const T = TownMap, d = document.querySelector('[data-testid=map-dlg]'), w = d.querySelector('.tmw'), c = d.querySelector('.tmc'), o = d.querySelector('canvas.tmo'), cv = d.querySelector('canvas'), cr = c.getBoundingClientRect(), vr = cv.getBoundingClientRect(), dr = d.getBoundingClientRect(), Z = vr.width / T.W;
+      const names = PLACES.map(q => q.map && (q.map.n || q.n)).filter(Boolean), rest = d.cloneNode(true); rest.querySelector('.tmc').remove(); rest.querySelectorAll('.tmi').forEach(e => e.remove());
+      const x = o.getContext('2d'), col = (cx, y0, y1) => { const s = new Set(), D = x.getImageData(cx, y0, 1, y1 - y0).data; for (let i = 0; i < D.length; i += 4) s.add(D[i] + ',' + D[i + 1] + ',' + D[i + 2]); return s };
+      const rail = cx => [...col(cx, 140, 190)].includes('111,106,115'), side = (x0, x1) => { const s = new Set(); for (let cx = x0; cx < x1; cx += 4) col(cx, 0, T.H).forEach(v => s.add(v)); return s.size };
+      const h2 = d.querySelector('h2'), bg = getComputedStyle(d).backgroundColor;
+      w.scrollLeft = 0; w.scrollTop = 0; const s0 = [w.scrollLeft, w.scrollTop]; w.scrollLeft = 40; w.scrollTop = 40; const s1 = [w.scrollLeft, w.scrollTop];
+      return { vw: innerWidth, vh: innerHeight, dw: dr.width, dh: dr.height, cw: w.clientWidth, ch: w.clientHeight, ww: cr.width, wh: cr.height, Z, oW: o.width, oH: o.height, WW: T.WW, W: T.W, EX: T.EX, off: vr.left - cr.left, ow: o.getBoundingClientRect().width,
+        names: names.filter(n => rest.textContent.includes(n)), h2: h2.textContent.trim(), fg: getComputedStyle(h2).color, bg, rib: !!d.querySelector('[data-testid=map-close][data-x]'), btns: d.querySelectorAll(':scope > .btns').length,
+        bd: getComputedStyle(c).borderTopWidth, pad: getComputedStyle(c).paddingLeft, railL: rail(0), railR: rail(T.WW - 1), left: side(0, T.EX), right: side(T.EX + T.W, T.WW), s0, s1 } });
+    assert(g.dw >= Math.min(g.vw - 32, 1100) - 2 && g.dh >= Math.min(g.vh - 32, 1000) - 2, nm + ' หน้าต่างแผนที่ใหญ่เกือบเต็มจอ ' + JSON.stringify([g.dw, g.dh]));
+    assert(g.cw >= g.dw - 60 && g.ch >= g.dh - 100, nm + ' ผืนแผนที่เต็มหน้าต่าง (เหลือแค่กรอบกับหัว) ' + JSON.stringify([g.cw, g.ch, g.dw, g.dh]));
+    assert(g.ww >= g.cw && g.wh >= g.ch, nm + ' ภาพแผนที่คลุมทั้งช่อง ไม่มีที่ว่าง ' + JSON.stringify([g.ww, g.wh, g.cw, g.ch]));
+    assert(g.Z >= (ipad ? 3.5 : 2), nm + ' แผนที่ใหญ่ขึ้น (เดิม 2.5 เท่า) ' + g.Z);
+    assert.deepStrictEqual(g.s1.map((v, i) => v > g.s0[i]), [true, true], nm + ' เลื่อนแผนที่ได้ทั้งแนวนอนและแนวตั้ง');
+    assert(g.WW > g.W && g.oW === g.WW && g.oH === 340 && Math.abs(g.ow - g.WW * g.Z) < 1 && Math.abs(g.off - g.EX * g.Z) < 1, nm + ' ชานเมืองเป็นผืนกว้างกว่าเมือง เมืองเดิมอยู่ตรงกลาง (ผืนแรกยังเป็นเมือง) ' + JSON.stringify([g.oW, g.WW, g.ow, g.off, g.EX, g.Z]));
+    assert(g.left > 40 && g.right > 40, nm + ' วาดชานเมืองทั้งสองข้าง ' + JSON.stringify([g.left, g.right]));
+    assert(g.railL && g.railR, nm + ' รางรถไฟวิ่งต่อถึงขอบซ้ายและขวาของผืน');
+    assert.deepStrictEqual(g.names, [], nm + ' ไม่มีแถบรายชื่อสถานที่นอกแผนที่');
+    assert(g.h2 === 'แผนที่เมือง' && g.rib && g.btns === 0, nm + ' หัว "แผนที่เมือง" ปิดด้วยริบบิ้น ไม่มีปุ่มปิดด้านล่าง ' + JSON.stringify([g.h2, g.rib, g.btns]));
+    const cr = (Math.max(lum(g.fg), lum(g.bg)) + .05) / (Math.min(lum(g.fg), lum(g.bg)) + .05);
+    assert(cr >= 7, nm + ' หัวบนหนังลายอ่านง่าย contrast ≥ 7 · ' + cr.toFixed(2) + ' ' + g.fg + ' / ' + g.bg);
+    assert(g.bd === '0px' && g.pad === '0px', nm + ' กล่องแผนที่ไม่โดนสไตล์ปุ่มชิป .tmc (ขอบมน ช่องว่าง) ' + g.bd + ' ' + g.pad);
+    if (vp.width === 820) await snap(p, 'map-fold-port'); if (vp.width === 1180) await snap(p, 'map-fold-land');
+    for (const how of ['x', 'bg']) {
+      if (how === 'bg') { await opening(p) }
+      const r = await closing(p, how), n2 = nm + ' ' + how;
+      assert(r.real === 0 && r.fly && r.hidden === 'true' && r.pe === 'none' && r.tids === 0, n2 + ' แผนที่จริงหายทันที ภาพกำลังพับกดทะลุ ไม่มี testid ซ้ำ ' + JSON.stringify(r));
+      assert(r.end < 40, n2 + ' ตอนจบแผ่นพับลอยไปที่ตั๋ว ' + JSON.stringify(r));
+      assert(r.ms >= 300 && r.ms <= 520, n2 + ' พับปิดเสร็จภายใน 0.5 วิ · ' + Math.round(r.ms) + ' ms');
+    }
+    assert.deepStrictEqual(p.errors, []);
+    await p.context().close();
+  }
+  const q = await newPage(b, { reduce: true }); await prep(q);
+  const r = await q.evaluate(() => { document.querySelector('.scgo').click(); const n = document.getAnimations().length, d = document.querySelector('[data-testid=map-dlg]'), ok = !!d; d.querySelector('[data-testid=map-close]').click(); return [ok, n, document.querySelectorAll('[data-testid=map-dlg]').length, document.querySelectorAll('.tmg').length] });
+  assert.deepStrictEqual(r, [true, 0, 0, 0], 'ลดการเคลื่อนไหว = เปิดปิดทันทีไม่มีภาพ');
+  await q.context().close();
+});
+
+// เก็บตกแผนที่แผ่นพับ (เจ้าของสั่ง 2026-12-17 "ตรวจสอบและเก็บตกรายละเอียดเกี่ยวกับ UI และอนิเมชั่นอย่างละเอียดอีกที")
+// รอยต่อระหว่างช่วงพับต้องไม่กระโดด: ภาพก่อน/หลังเปลี่ยนช่วง 10–20 ms ต่างกันเฉลี่ยไม่เกิน 8 (0–255 · ภาพนิ่งเฉยๆ ต่างกัน ~0.1)
+test('แผนที่แผ่นพับต่อเนื่อง: ฝาขวากางจบเป็นหนังต่อกับฝาล่าง · ฝาล่างด้านในเป็นแผนที่จริง (กางจบ/เริ่มพับไม่เปลี่ยนเป็นกระดาษเปล่า) · พับฝาขวาแล้วฝาล่างยังพับค้าง · Esc ปิดแบบพับ โฟกัสเข้าหน้าต่างแล้วกลับตั๋ว · เดินทางซูมจบที่ครึ่งเท่าพอดี', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: ['garden', 'cafe', 'station'] }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const diff = (p, x, y) => p.evaluate(async ([a, c]) => { const ld = s => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + s }); const [A, C] = await Promise.all([ld(a), ld(c)]);
+    const px = i => { const v = document.createElement('canvas'); v.width = i.width >> 2; v.height = i.height >> 2; const g = v.getContext('2d'); g.drawImage(i, 0, 0, v.width, v.height); return g.getImageData(0, 0, v.width, v.height).data };
+    const P = px(A), R = px(C); let s = 0; for (let k = 0; k < P.length; k += 4) s += Math.abs(P[k] - R[k]) + Math.abs(P[k + 1] - R[k + 1]) + Math.abs(P[k + 2] - R[k + 2]); return Math.round(s / (P.length / 4 * 3) * 10) / 10 }, [x.toString('base64'), y.toString('base64')]);
+  for (const vp of [{ width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    const nm = vp.width + '×' + vp.height, p = await newPage(b, { viewport: vp, clock: new Date('2026-05-12T12:00:00').getTime() });
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(800); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
+    let now = 0; const at = async t => { if (t > now) await p.clock.runFor(t - now); now = Math.max(now, t); await p.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t }), t); await p.waitForTimeout(30) };
+    const shot = (r, q) => p.screenshot({ clip: { x: r.x + q[0] * r.w, y: r.y + q[1] * r.h, width: q[2] * r.w, height: q[3] * r.h } });
+    const TR = [.5, 0, .5, .5], BOT = [0, .5, 1, .5], TL = [0, 0, .5, .5], j = {};
+    await p.evaluate(() => { document.querySelector('.scgo').click(); document.getAnimations().forEach(a => a.pause()) });
+    const r = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'); return { x: d.offsetLeft, y: d.offsetTop, w: d.offsetWidth, h: d.offsetHeight } });
+    await at(390); const a1 = await shot(r, TR); await at(410); j.openRight = await diff(p, a1, await shot(r, TR));
+    await at(630); const a2 = await shot(r, BOT); await snap(p, nm + '-ฝาล่างก่อนกางจบ', { animations: true }); await at(700); j.openEnd = await diff(p, a2, await shot(r, BOT));
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.clock.runFor(300); now = 0; await p.waitForTimeout(100);
+    const focus = await p.evaluate(() => !!document.activeElement.closest('[data-testid=map-dlg]'));
+    const flat = await shot(r, BOT);
+    await p.evaluate(() => { document.querySelector('[data-testid=map-close]').click(); document.getAnimations().forEach(a => a.pause()) });
+    await at(10); j.closeStart = await diff(p, flat, await shot(r, BOT));
+    await at(120); const c1 = await shot(r, TL); await at(150); j.closeFold = await diff(p, c1, await shot(r, TL)); await snap(p, nm + '-พับฝาขวา', { animations: true });
+    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.clock.runFor(700); await p.waitForTimeout(100);
+    assert(Object.values(j).every(v => v <= 8), nm + ' ภาพไม่กระโดดตอนเปลี่ยนช่วงพับ ' + JSON.stringify(j));
+    assert(focus, nm + ' เปิดแล้วโฟกัสอยู่ในหน้าต่างแผนที่');
+    // Esc ปิดแบบพับกลับเข้าตั๋ว · โฟกัสกลับที่ตั๋ว
+    await p.locator('.scgo').click(); await p.clock.runFor(800); await p.waitForTimeout(50);
+    await p.keyboard.press('Escape'); const esc = await p.evaluate(() => [document.querySelectorAll('[data-testid=map-dlg]').length, !!document.querySelector('.tmg')]);
+    await p.clock.runFor(700); await p.waitForTimeout(50);
+    assert.deepStrictEqual([...esc, await p.evaluate(() => document.activeElement.classList.contains('scgo'))], [0, true, true], nm + ' Esc ปิดแผนที่ (พับกลับ) แล้วโฟกัสกลับที่ตั๋ว');
+    // เดินทาง: ซูมค่อยๆ เข้าแล้วหยุดที่ครึ่งเท่าพอดี (iPad จอ 2 เท่า = พิกเซลจอเต็มเม็ด ไม่ค้างที่ 4.49)
+    await p.locator('.scgo').click(); await p.clock.runFor(800); await p.locator('.tmp[data-p=garden]').click(); await p.locator('.tmi .go').click(); await p.clock.runFor(1500); await p.waitForTimeout(50);
+    const z = await p.evaluate(() => document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W);
+    assert(Number.isInteger(Math.round(z * 1000) / 500), nm + ' ระหว่างเดินทางซูมหยุดที่ครึ่งเท่าพอดี ' + z);
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+// หมุน iPad ตอนเปิดแผนที่: ซูมใหม่ตามช่อง แต่ส่วนที่ดูอยู่ไม่หลุด (ชิดขอบไหนก็ชิดขอบนั้น ไม่งั้นจุดกลางเดิม) · แมวที่เห็นอยู่ยังเห็น
+test('แผนที่หมุนจอ: เปิดแผนที่แล้วหมุน iPad แนวตั้ง ↔ แนวนอน แมวยังอยู่ในช่อง · เลื่อนไปดูจุดอื่นแล้วหมุน จุดกลางเดิมยังอยู่กลาง', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+  const cat = () => p.evaluate(() => { const w = document.querySelector('.tmw'), q = PLACES.find(x => x.id === 'room').map.cat, Z = document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W, x = (q[0] + TownMap.EX) * Z - w.scrollLeft, y = q[1] * Z - w.scrollTop;
+    return x >= 20 && y >= 20 && x <= w.clientWidth - 20 && y <= w.clientHeight - 20 });
+  const seen = [await cat()];
+  for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { width: 1180, height: 820 }]) { await p.setViewportSize(vp); await p.waitForTimeout(300); seen.push(await cat()) }
+  await snap(p, 'หมุนแล้วแมวยังอยู่');
+  assert.deepStrictEqual(seen, [true, true, true, true], 'แมวอยู่ในช่องก่อน/หลังหมุนทุกครั้ง');
+  const mid = () => p.evaluate(() => { const w = document.querySelector('.tmw'), Z = document.querySelector('.tmc canvas').getBoundingClientRect().width / TownMap.W; return [(w.scrollLeft + w.clientWidth / 2) / Z, (w.scrollTop + w.clientHeight / 2) / Z] });
+  await p.evaluate(() => { const w = document.querySelector('.tmw'); w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; w.scrollTop = (w.scrollHeight - w.clientHeight) / 3 }); await p.waitForTimeout(100);
+  const m0 = await mid(); await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(300); const m1 = await mid();
+  assert(Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) < 3, 'จุดกลางที่ดูอยู่ไม่เลื่อนหลังหมุน ' + JSON.stringify([m0, m1]));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ริบบิ้นปิด (สมุดเควส · แผนที่) ภาพกว้าง 40 px แต่พื้นที่แตะต้องกว้างอย่างน้อย 44 px ตามขั้นต่ำของ iPad
+test('ริบบิ้นปิดแตะง่าย: พื้นที่แตะของริบบิ้นปิดสมุดเควสและแผนที่กว้าง ≥ 44 px สูง ≥ 44 px', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const hit = tid => p.evaluate(tid => { const e = document.querySelector(`[data-testid=${tid}]`), r = e.getBoundingClientRect(), cy = r.top + 30, cx = r.left + r.width / 2, on = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)) };
+    let l = cx, rr = cx; while (on(l - 1, cy) && l > r.left - 30) l--; while (on(rr + 1, cy) && rr < r.right + 30) rr++; let tp = cy, bt = cy; while (on(cx, tp - 1) && tp > r.top - 30) tp--; while (on(cx, bt + 1) && bt < r.bottom + 30) bt++; return [rr - l + 1, bt - tp + 1] }, tid);
+  await p.getByTestId('quest-open').click(); await p.getByTestId('quest-dlg').waitFor(); await p.waitForTimeout(1000); const q = await hit('quest-close'); await p.getByTestId('quest-close').click(); await p.waitForTimeout(700);
+  await p.locator('.scgo').click(); await p.waitForTimeout(900); const m = await hit('map-close');
+  assert(q[0] >= 44 && q[1] >= 44 && m[0] >= 44 && m[1] >= 44, 'พื้นที่แตะริบบิ้น สมุดเควส ' + q + ' · แผนที่ ' + m);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หน้าต่างกลางจอทุกบานที่สร้างด้วย openDlg: ใช้คีย์บอร์ด/VoiceOver ได้ (เจ้าของอนุมัติข้อเสนอ 2026-12-17 "ทำการปรับปรุงทั้งหมด")
+test('หน้าต่างกลางจอทุกบาน: เปิดแล้วโฟกัสเข้าหน้าต่าง · Tab/Shift+Tab วนอยู่ในหน้าต่างไม่หลุดไปหน้าหลัง · Esc ปิด · ปิดแล้วโฟกัสกลับปุ่มที่เปิด (สมุดเควส · แก้ชื่อ)', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const inDlg = () => p.evaluate(() => { const e = document.activeElement, c = [...document.querySelectorAll('.cov')].pop(); return !!(e && c && c.contains(e)) });
+  const cycle = async () => { const r = []; for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); r.push(await inDlg()) } for (let i = 0; i < 25; i++) { await p.keyboard.press('Shift+Tab'); r.push(await inDlg()) } return r.every(Boolean) };
+  await p.getByTestId('quest-open').focus(); await p.keyboard.press('Enter'); await p.getByTestId('quest-dlg').waitFor();
+  const q = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(900);
+  q.push(await p.getByTestId('quest-dlg').count(), await p.evaluate(() => document.activeElement.dataset.testid || document.activeElement.tagName));
+  assert.deepStrictEqual(q, [true, true, 0, 'quest-open'], 'สมุดเควส: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับไอคอน]');
+  await p.evaluate(() => goProf()); await p.getByRole('button', { name: 'แก้ชื่อ' }).focus(); await p.keyboard.press('Enter'); await p.locator('#pfnm').waitFor();
+  const r = [await inDlg(), await cycle()]; await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  r.push(await p.locator('#pfnm').count(), await p.evaluate(() => document.activeElement.getAttribute('aria-label')));
+  assert.deepStrictEqual(r, [true, true, 0, 'แก้ชื่อ'], 'แก้ชื่อ: [โฟกัสเข้า, Tab วนใน, Esc ปิดแล้ว, โฟกัสกลับปุ่มดินสอ]');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// กล่องข้อมูลบนแผนที่: เลื่อนขึ้นตอนเปิด ปิดแล้วเลื่อนลงจาง (สำเนาที่มองไม่เห็นด้วยตัวค้นหา) · ลดการเคลื่อนไหว = ขึ้น/หายทันที
+test('กล่องข้อมูลแผนที่: แตะป้ายแล้วกล่องเลื่อนขึ้น 0.18 วิ · ปิดแล้วกล่องจริงหายทันที เหลือภาพเลื่อนลงจางไม่เกิน 0.2 วิ · กล่องเดินทางเลื่อนขึ้นด้วย · ลดการเคลื่อนไหวไม่มีอนิเมชัน', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: ['garden', 'cafe'] }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const go = async reduce => { const p = await newPage(b, { viewport: { width: 820, height: 1180 }, reduce }); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900); return p };
+  const anim = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getAnimations().map(a => { const k = a.effect.getKeyframes(); return [a.effect.getTiming().duration, Number(k[0].opacity), k[0].transform] }) : null }, sel);
+  const p = await go(false);
+  await p.locator('.tmp[data-p=garden]').click(); const open = await anim(p, '.tmi');
+  await p.locator('.tmi [data-c]').click();
+  const shut = await p.evaluate(() => { const g = document.querySelector('.tmi-gh'); return [document.querySelectorAll('.tmi').length, !!g && g.getAttribute('aria-hidden'), g ? g.getAnimations().map(a => a.effect.getTiming().duration) : null] });
+  await p.waitForTimeout(300); const gone = await p.locator('.tmi-gh').count();
+  await p.locator('.tmp[data-p=garden]').click(); await p.locator('.tmi .go').click(); const trip = await anim(p, '.tmv');
+  assert.deepStrictEqual(open, [[180, 0, 'translateY(18px)']], 'เปิดกล่อง: เลื่อนขึ้นจาง 0.18 วิ ' + JSON.stringify(open));
+  assert(shut[0] === 0 && shut[1] === 'true' && shut[2] && shut[2].length === 1 && shut[2][0] <= 200 && gone === 0, 'ปิดกล่อง: กล่องจริงหายทันที ภาพเลื่อนลง ≤ 0.2 วิแล้วหาย ' + JSON.stringify([shut, gone]));
+  assert.deepStrictEqual(trip, [[180, 0, 'translateY(18px)']], 'กล่องเดินทางเลื่อนขึ้นเหมือนกัน');
+  assert.deepStrictEqual(p.errors, []); await p.context().close();
+  const q = await go(true); await q.locator('.tmp[data-p=garden]').click(); const o2 = await anim(q, '.tmi'); await q.locator('.tmi [data-c]').click();
+  assert.deepStrictEqual([o2, await q.locator('.tmi,.tmi-gh').count()], [[], 0], 'ลดการเคลื่อนไหว: ไม่มีอนิเมชัน ปิดแล้วหายทันที');
+  await q.context().close();
+});
+
+// iPhone แนวนอน (จอเตี้ย ≤ 500 px): หัวหน้าต่างแผนที่ย่อลง ช่องแผนที่สูงขึ้น (เดิม 278 px) · หัวยังอ่านได้ ริบบิ้นอยู่ในจอ
+test('แผนที่จอเตี้ย: iPhone แนวนอน 844×390 และ 667×375 ช่องแผนที่สูง ≥ 300 / 290 px · หัว "แผนที่เมือง" ยังเห็น ตัวอักษร ≥ 14 px · ริบบิ้นปิดอยู่ในจอ · iPad ไม่เปลี่ยน', async (b, base) => {
+  for (const [vp, min] of [[{ width: 844, height: 390 }, 300], [{ width: 667, height: 375 }, 290], [{ width: 1180, height: 820 }, 640]]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+    const g = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'), h = d.querySelector('h2'), x = d.querySelector('[data-testid=map-close]').getBoundingClientRect(), hr = h.getBoundingClientRect();
+      return { ch: d.querySelector('.tmw').clientHeight, h2: h.textContent.trim(), fs: parseFloat(getComputedStyle(h).fontSize), hv: hr.height > 0 && hr.top >= 0, x: [x.top >= 0, x.right <= innerWidth, x.bottom <= innerHeight] } });
+    if (vp.height < 500) await snap(p, nm + '-แผนที่จอเตี้ย');
+    assert(g.ch >= min, nm + ' ช่องแผนที่สูง ' + g.ch + ' (ต้อง ≥ ' + min + ')');
+    assert.deepStrictEqual([g.h2, g.fs >= 14, g.hv, g.x], ['แผนที่เมือง', true, true, [true, true, true]], nm + ' หัวและริบบิ้น ' + JSON.stringify(g));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+// ป้ายบนแผนที่ (เจ้าของเลือกแบบ ข 2026-12-17): iPad 14 px (คำญี่ปุ่น 12.5 px) · iPhone คง 12 px · ป้ายไม่ล้นผืนแผนที่
+test('ป้ายแผนที่ 14 px: iPad แนวตั้ง/แนวนอน ป้ายสถานที่ 14 px คำญี่ปุ่น 12.5 px · iPhone 12 px · ทุกป้ายอยู่ในผืนแผนที่', async (b, base) => {
+  for (const [vp, fs, js] of [[{ width: 820, height: 1180 }, 14, 12.5], [{ width: 1180, height: 820 }, 14, 12.5], [{ width: 390, height: 844 }, 12, 11]]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height;
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900);
+    const g = await p.evaluate(() => { const c = document.querySelector('.tmc').getBoundingClientRect(), L = [...document.querySelectorAll('.tmc .tmp[data-p]')];
+      return { fs: [...new Set(L.map(e => parseFloat(getComputedStyle(e).fontSize)))], js: [...new Set(L.map(e => parseFloat(getComputedStyle(e.querySelector('.j')).fontSize)))], out: L.filter(e => { const r = e.getBoundingClientRect(); return r.left < c.left - 1 || r.right > c.right + 1 }).map(e => e.dataset.p) } });
+    if (vp.width === 820) await snap(p, 'ป้ายแผนที่-14px');
+    assert.deepStrictEqual(g, { fs: [fs], js: [js], out: [] }, nm + ' ขนาดป้าย ' + JSON.stringify(g));
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+// หลังแผ่นพับ (เจ้าของเลือกแบบ ค สีทอง 2026-12-17): ตอนกางเห็นเข็มทิศสีทองกลางครึ่งบน · ก่อนหน้านี้เป็นหนังเรียบ
+test('หลังแผ่นพับเข็มทิศสีทอง: ช่วงกาง (0.43 วิ) กลางครึ่งบนมีสีทองเห็นชัด · ฝาขวาด้านในต่อลายเดียวกัน (รอยต่อไม่กระโดดตามข้อ "แผนที่แผ่นพับต่อเนื่อง")', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 }, clock: new Date('2026-05-12T12:00:00').getTime() });
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(800); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200));
+  await p.evaluate(() => { document.querySelector('.scgo').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 430 }) }); await p.clock.runFor(430); await p.waitForTimeout(50);
+  const r = await p.evaluate(() => { const d = document.querySelector('[data-testid=map-dlg]'); return { x: d.offsetLeft + d.offsetWidth / 2, y: d.offsetTop + d.offsetHeight / 2 } });
+  const img = await p.screenshot({ clip: { x: r.x - 90, y: r.y - 90, width: 180, height: 180 } }); await snap(p, 'หลังแผ่นพับสีทอง', { animations: true });
+  const gold = await p.evaluate(async s => { const i = new Image(); await new Promise(ok => { i.onload = ok; i.src = 'data:image/png;base64,' + s }); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const D = g.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < D.length; k += 4) if (D[k] > 190 && D[k + 1] > 140 && D[k + 2] < 130 && D[k] - D[k + 2] > 90) n++; return n / (D.length / 4) }, img.toString('base64'));
+  assert(gold > .06, 'กลางครึ่งบนมีสีทอง ' + gold.toFixed(3));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หน้าเรียน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ตารางเรียนวันนี้ (คำที่ถึงเวลา + ภารกิจรายวันฝั่งเรียน ชุดเดียวกับสมุดเควส) + ทางเดินพิกเซลมีการ์ดขั้นเดิม แมว ธงก้าววันนี้ · แนวนอน/iPhone คงรายการเดิม
+test('หน้าเรียนตารางวันนี้: iPad แนวตั้งมีตารางเรียนวันนี้ (คำถึงเวลา · ทบทวนให้ถูก · คำใหม่ · บทสนทนา · ภารกิจพิเศษฝั่งเรียน ไม่มีให้อาหาร/เซียมซี) ข้อที่ทำครบติ๊กแล้ว · ทางเดินเต็มที่ว่างมีการ์ดขั้น แมว ธงเท่าจำนวนข้อ · ปุ่มพาไปทำ · แนวนอน/iPhone รายการเดิม', async (b, base) => {
+  const day = '2026-05-12', seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 }, d: { date: day, rev: 3, neu: 0, dlg: 1, write: 0, done: { dlg: 1 }, cl: {}, r: [], sp: ['write', 'care'] } } };
+  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
+    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await p.clock.setFixedTime(new Date(day + 'T12:00:00'));
+    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("เรียน")').click(); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => { const pl = document.querySelector('[data-testid=learn-plan]'), tr = document.querySelector('[data-testid=learn-trail]'), nav = document.getElementById('nav').getBoundingClientRect().top;
+      if (!pl) return { plan: false, path: !!document.querySelector('.path [data-testid=path-kana]') };
+      const rows = [...pl.querySelectorAll('[data-testid^=plan-]')];
+      return { plan: true, rows: rows.map(r => r.dataset.testid), done: rows.filter(r => r.classList.contains('ok')).map(r => r.dataset.testid), btns: rows.every(r => !!r.querySelector('button')),
+        cards: !!tr && !!tr.querySelector('[data-testid=path-kana]') && !!tr.querySelector('[data-testid=path-n5]'), prog: tr ? ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(tr.querySelector(`[data-testid=${t}]`).innerText)) : [], cat: !!tr && !!tr.querySelector('.lpcat'), flags: tr ? tr.querySelectorAll('.lpflag').length : 0, okf: tr ? tr.querySelectorAll('.lpflag.ok').length : 0,
+        gap: tr ? Math.round(nav - tr.getBoundingClientRect().bottom) : -1, scroll: document.documentElement.scrollHeight - innerHeight } });
+    if (vp.width !== 820) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
+    await snap(p, 'หน้าเรียนตารางวันนี้');
+    assert.deepStrictEqual(g.rows, ['plan-due', 'plan-rev', 'plan-neu', 'plan-dlg', 'plan-write'], nm + ' ข้อในตาราง');
+    assert(g.done.includes('plan-dlg') && !g.done.includes('plan-rev') && !g.done.includes('plan-neu') && g.btns, nm + ' ติ๊กข้อที่ทำครบ ' + JSON.stringify(g));
+    assert(g.cards && g.cat && g.flags === g.rows.length && g.okf === g.done.length, nm + ' ทางเดิน การ์ด แมว ธง ' + JSON.stringify(g));
+    assert.deepStrictEqual(g.prog, [true, true], nm + ' การ์ดคานะและ N5 บนทางเดินยังบอกจำนวนที่จำได้แม่น');
+    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' ทางเดินเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    await p.getByTestId('plan-neu').locator('button').click(); assert.deepStrictEqual(await p.evaluate(() => [view, ds]), ['s', 'w'], 'ปุ่มคำใหม่พาไปหน้าเรียนคำที่เขียนด้วยคันจิ');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+// ภาพพิกเซลตกแต่ง (ทางเดินหน้าเรียน · ชั้นวางร้าน) ไม่กินนิ้ว: ปัดบนภาพแล้วเปลี่ยนแท็บได้เหมือนพื้นที่อื่น (ต่างจากฉากแมวที่ตั้งใจไม่รับ)
+test('ปัดบนทางเดินหน้าเรียนและชั้นวางร้าน: iPad แนวตั้งปัดนิ้วบนภาพแล้วเปลี่ยนแท็บได้', async (b, base) => {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }, SEED);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const swipe = async (sel, dx) => { const r = await p.locator(sel).first().boundingBox(), x0 = r.x + r.width / 2 - dx / 2, y0 = r.y + r.height - 40; await T('touchStart', x0, y0); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y0); await p.waitForTimeout(16) } await T('touchEnd'); await p.waitForTimeout(600); return p.evaluate(() => tab) };
+  await p.evaluate(() => goTab('learn')); await p.getByTestId('learn-trail').waitFor();
+  const a = await swipe('[data-testid=learn-trail] canvas', -300);
+  await p.evaluate(() => goTab('shop')); await p.getByTestId('ns-shelf').waitFor();
+  const c = await swipe('[data-testid=ns-shelf] canvas', 300);
+  assert.deepStrictEqual([a, c], ['stats', 'stats'], 'ปัดบนทางเดิน → ความคืบหน้า · ปัดบนชั้นวาง → ความคืบหน้า');
+  assert.deepStrictEqual(errs, []); await ctx.close();
+});
+
+// หน้าแรก iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ฉากสูงขึ้นจนเต็มที่ว่าง วาดต่อบน/ล่าง (ห้อง: เพดาน ธงราว ไฟห้อย ชั้นติดผนัง พื้นไม้ ตะกร้า เบาะ · ที่อื่น: ต่อฟ้า/ผนังและพื้นจากขอบฉาก)
+// ฉากเดิม 160×90 ไม่ถูกตัด อยู่ช่วงกลาง · กล่องคำพูดยังอยู่ในช่วงฉากเดิม · แนวนอน/iPhone เหมือนเดิม
+test('หน้าแรกฉากสูง: iPad แนวตั้งฉากสูงจนเนื้อหาชิดแถบล่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · ฉากเดิมเต็มความกว้างไม่ถูกตัด · ผืนต่อบน/ล่างวาดครบ ต่อกับขอบฉากเดิม ทุกสถานที่ · กลางคืนผืนต่อมืดตาม · กล่องคำพูดอยู่ในช่วงฉาก · แนวนอน/iPhone ไม่มีผืนต่อ', async (b, base) => {
+  const places = ['room', 'garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
+  const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places.slice(1) }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const look = p => p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc && sc.querySelector('#petcv'), x = sc && sc.querySelector('canvas.scext'), nav = document.getElementById('nav').getBoundingClientRect().top;
+    if (!x) return { ext: false };
+    const s = sc.getBoundingClientRect(), r = cv.getBoundingClientRect(), bot = Math.max(...[...document.querySelector('.hhome').children].map(e => e.getBoundingClientRect().bottom)), g = x.getContext('2d'), top = Math.round((r.top - s.top) / r.height * 90), H = x.height;
+    const D = g.getImageData(0, 0, 160, H).data, rows = (y0, y1) => { let n = 0, t = 0; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { t++; if (D[(y * 160 + i) * 4 + 3] > 0) n++ } return n / t };
+    const m = cv.getContext('2d').getImageData(0, 0, 160, 90).data, same = (ya, y0, y1) => { const P = []; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { const c = (y * 160 + i) * 4; P.push([m[c], m[c + 1], m[c + 2]]) } let n = 0; for (let i = 0; i < 160; i++) { const a = (ya * 160 + i) * 4; if (P.some(q => Math.abs(D[a] - q[0]) + Math.abs(D[a + 1] - q[1]) + Math.abs(D[a + 2] - q[2]) < 24)) n++ } return n / 160 }; // แถวขอบผืนต่อใช้สีที่มีอยู่ใน 4 แถวขอบฉาก (พื้นลายตารางสลับช่องตรงรอยต่อได้)
+    let lum = 0; for (let i = 0; i < top * 160 * 4; i += 4) lum += D[i] + D[i + 1] + D[i + 2];
+    return { ext: true, gap: Math.round(nav - bot), scroll: document.documentElement.scrollHeight - innerHeight, w: Math.round(r.width) === Math.round(s.width), ratio: +(r.width / r.height).toFixed(2), boxRatio: +(s.width / s.height).toFixed(3), xr: +(160 / H).toFixed(3),
+      top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0, 4), seamB: same(top + 90, 86, 90), lum: Math.round(lum / Math.max(1, top * 160 * 3)) } });
+  const bubble = p => p.evaluate(() => { const bb = document.querySelector('.hhome .scn .scb.pl'), cv = document.querySelector('#petcv'); if (!bb) return 'none'; const a = bb.getBoundingClientRect(), r = cv.getBoundingClientRect(); return a.bottom <= r.bottom + 2 && a.top >= r.top - 2 });
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); // กลางวัน (ฉากใช้ชุดสีตามเวลาจริง ไม่ตรึงจะได้ชุดสีกลางคืนตอนรันดึก)
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(500);
+  const out = {};
+  for (const id of places) { await p.evaluate(id => { M.place.at = id; saveM(); render() }, id); await p.waitForTimeout(250); out[id] = await look(p); if (id === 'room') { await snap(p, 'หน้าแรกฉากสูง-ห้อง'); out.bub = await bubble(p) } }
+  await p.evaluate(() => { M.place.at = 'room'; saveM(); render() });
+  for (const [id, g] of Object.entries(out)) {
+    if (id === 'bub') continue;
+    assert(g.ext && g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, id + ' ฉากสูงจนเต็มที่ว่าง ' + JSON.stringify(g));
+    assert(g.w && g.ratio === 1.78 && Math.abs(g.boxRatio - g.xr) < .01 && g.top >= 8 && g.bot >= 8, id + ' ฉากเดิมเต็มกว้าง ผืนต่อสัดส่วนตรงกล่อง ' + JSON.stringify(g));
+    assert(g.filled >= .99 && g.seamT >= .8 && g.seamB >= .8, id + ' ผืนต่อวาดครบและต่อกับขอบฉาก ' + JSON.stringify(g));
+  }
+  assert(out.bub === true || out.bub === 'none', 'กล่องคำพูดอยู่ในช่วงฉากเดิม ' + out.bub);
+  const q = await newPage(b, { viewport: { width: 820, height: 1180 } }); await q.clock.setFixedTime(new Date('2026-05-12T22:30:00'));
+  await q.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+  await q.goto(base); await q.getByTestId('pet-canvas').waitFor(); await q.waitForTimeout(400); const dk = await look(q);
+  assert(dk.ext && dk.lum < out.room.lum - 40 && dk.seamT >= .8, 'กลางคืน (ฉากใช้ชุดสีกลางคืน) ผืนต่อมืดตามและต่อกับขอบฉาก ' + JSON.stringify([dk.lum, out.room.lum, dk.seamT]));
+  for (const vp of [{ width: 1180, height: 820 }, { width: 390, height: 844 }]) { await p.setViewportSize(vp); await p.waitForTimeout(400); assert.deepStrictEqual(await look(p), { ext: false }, vp.width + ' ไม่มีผืนต่อ') }
+  assert.deepStrictEqual([p.errors, q.errors], [[], []]);
 });
