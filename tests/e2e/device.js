@@ -913,13 +913,14 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
       if (!pl) return { plan: false, path: !!document.querySelector('.path [data-testid=path-kana]') };
       const rows = [...pl.querySelectorAll('[data-testid^=plan-]')];
       return { plan: true, rows: rows.map(r => r.dataset.testid), done: rows.filter(r => r.classList.contains('ok')).map(r => r.dataset.testid), btns: rows.every(r => !!r.querySelector('button')),
-        cards: !!tr && !!tr.querySelector('[data-testid=path-kana]') && !!tr.querySelector('[data-testid=path-n5]'), cat: !!tr && !!tr.querySelector('.lpcat'), flags: tr ? tr.querySelectorAll('.lpflag').length : 0, okf: tr ? tr.querySelectorAll('.lpflag.ok').length : 0,
+        cards: !!tr && !!tr.querySelector('[data-testid=path-kana]') && !!tr.querySelector('[data-testid=path-n5]'), prog: tr ? ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(tr.querySelector(`[data-testid=${t}]`).innerText)) : [], cat: !!tr && !!tr.querySelector('.lpcat'), flags: tr ? tr.querySelectorAll('.lpflag').length : 0, okf: tr ? tr.querySelectorAll('.lpflag.ok').length : 0,
         gap: tr ? Math.round(nav - tr.getBoundingClientRect().bottom) : -1, scroll: document.documentElement.scrollHeight - innerHeight } });
     if (vp.width !== 820) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
     await snap(p, 'หน้าเรียนตารางวันนี้');
     assert.deepStrictEqual(g.rows, ['plan-due', 'plan-rev', 'plan-neu', 'plan-dlg', 'plan-write'], nm + ' ข้อในตาราง');
     assert(g.done.includes('plan-dlg') && !g.done.includes('plan-rev') && !g.done.includes('plan-neu') && g.btns, nm + ' ติ๊กข้อที่ทำครบ ' + JSON.stringify(g));
     assert(g.cards && g.cat && g.flags === g.rows.length && g.okf === g.done.length, nm + ' ทางเดิน การ์ด แมว ธง ' + JSON.stringify(g));
+    assert.deepStrictEqual(g.prog, [true, true], nm + ' การ์ดคานะและ N5 บนทางเดินยังบอกจำนวนที่จำได้แม่น');
     assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' ทางเดินเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
     await p.getByTestId('plan-neu').locator('button').click(); assert.deepStrictEqual(await p.evaluate(() => [view, ds]), ['s', 'w'], 'ปุ่มคำใหม่พาไปหน้าเรียนคำที่เขียนด้วยคันจิ');
     assert.deepStrictEqual(p.errors, []); await p.context().close();

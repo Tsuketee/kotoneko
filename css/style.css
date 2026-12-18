@@ -723,6 +723,6 @@ main[data-tab="shop"] .nsside{overflow-y:auto}
 .lptrail{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(80,50,20,.12)}
 .lptrail>canvas.lpbg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}[data-theme="dark"] .lptrail>canvas.lpbg{filter:brightness(.72) saturate(.9)}
 .lptrail .pc{position:absolute;width:40%;margin:0;box-sizing:border-box;padding:8px 11px;gap:8px;opacity:1;background:var(--card);box-shadow:0 3px 10px rgba(40,60,20,.25);cursor:pointer}
-.lptrail .pc .pg{font-size:20px}.lptrail .pc .pn{display:none}.lptrail .pc .pb>.st:not(:last-of-type){display:none}.lptrail .pc .st{font-size:12.5px} /* การ์ดบนทางเดินเหลือบรรทัดสุดท้าย (ความคืบหน้า หรือสถานะล็อก/ราคาของระดับเสียเงิน) */
+.lptrail .pc .pg{font-size:20px}.lptrail .pc .pn{display:none}.lptrail .pc .pb>.st:has(~ .st){display:none}.lptrail .pc .st{font-size:12.5px} /* การ์ดบนทางเดินเหลือบรรทัดสุดท้าย (ความคืบหน้า หรือสถานะล็อก/ราคาของระดับเสียเงิน) */
 .lpcat{position:absolute;z-index:1;width:84px;height:84px;image-rendering:pixelated;pointer-events:none;transform:translate(-50%,-88%);font-size:48px;line-height:84px;text-align:center}
 .lpflag{position:absolute;z-index:1;transform:translate(-50%,-100%);font-size:11px;font-weight:700;color:#fff;padding:1px 5px;border-radius:4px;background:#b9a27a;pointer-events:none}.lpflag.ok{background:#3f8a4a}
