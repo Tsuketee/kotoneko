@@ -939,7 +939,7 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow , TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, GSEA, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, bflyAt, shishiA, moonGlow , TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
 const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive,tick:roomTick,over:roomLight,ext:roomExt,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,far:gardenFar,air:clouds,mid:gardenMid,bg:gardenBg,live:gardenLive,fg:gardenFg,front:gardenFront,tick:gardenTick,bed:null,poi:[18,30,72,88,98,122,128]},
@@ -951,13 +951,16 @@ const SCENES={room:{pal:SCOL,sea:RSEA,bg:roomBg,fg:roomFg,bed:CUSH,live:roomLive
  onsen:{pal:ONSCOL,sea:ONSSEA,far:onsFar,air:clouds,mid:onsMid,bg:onsBg,live:onsLive,fg:onsFg,front:onsFront,tick:onsTick,bed:null,poi:[26,44,70,96,118,140]},
  market:{pal:MKCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,bg:mkBg,live:mkLive,fg:mkFg,tick:mkTick,bed:null,poi:[8,48,70,74,122]},
  tokyo:{pal:TKYCOL,sea:TKYSEA,far:stationFar,air:clouds,mid:tkyMid,bg:tkyBg,fg:tkyFg,bed:null,poi:[20,72,112,140]}};
+// ของตามฤดู/เวลา (js/scenes-season.js): ผืนต่อของฉากสูงทุกที่ยกเว้นห้อง (ห้องใช้ roomExt) · deco วาดท้าย live (สถานีไม่มี live จึงใช้ deco แทน)
+Object.entries(SEA.ext).forEach(([id,f])=>{if(SCENES[id]&&!SCENES[id].ext)SCENES[id].ext=f});
+Object.entries(SEA.deco).forEach(([id,f])=>{const s=SCENES[id];if(!s)return;const o=s.live;s.deco=f;s.live=o?(c,k,A)=>{o(c,k,A);f(c,k,A)}:f});
 let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room;
 // ฉากสูงขึ้น (หน้าแรก iPad แนวตั้ง · js/pet.js hTall · เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): ผืนต่อ 160×(top+90+bot) อยู่หลังฉากเดิม วาดใหม่เมื่อที่ ช่วงเวลา ฤดู ธีม เปลี่ยน
 // ฉากที่มี ext วาดเอง (ห้อง) แล้วย้อมแสงอุ่นเหมือนฉาก · ที่อื่นต่อสีจากขอบฉากที่วาดเสร็จแล้ว (รวมแสงอุ่น/กลางคืนแล้ว): มีฟ้า (far) = ฟ้าบน เมฆ/ดาว ดินล่างเป็นจุด · ในอาคาร = ผนังบนมีบัวเพดาน พื้นล่างเป็นแผ่นไม้
 let EXT=null,EXK='';
 const extRgb=c=>c.match(/\d+/g).map(Number),extHex=(a,f=1)=>'rgb('+a.map(v=>Math.max(0,Math.min(255,Math.round(v*f)))).join(',')+')';
-function extDraw(td,sk,s,pal){const{c,top,bot}=EXT,id=[PLACE,sk,season(),bkey(),top,bot].join('|');if(id===EXK||!c.isConnected)return;EXK=id;const H=top+SH+bot;c.width=SW;c.height=H;const x=c.getContext('2d');
- if(s.ext){s.ext(x,pal,top,bot);if(WARM[td]){x.save();x.globalCompositeOperation='multiply';x.fillStyle=WARM[td];x.fillRect(0,0,SW,H);x.restore()}return}
+function extDraw(td,sk,s,pal,A){const{c,top,bot}=EXT,id=[PLACE,sk,season(),bkey(),top,bot,new Date(A.ms).toDateString()].join('|');if(id===EXK||!c.isConnected)return;EXK=id;const H=top+SH+bot;c.width=SW;c.height=H;const x=c.getContext('2d');
+ if(s.ext){s.ext(x,pal,top,bot,A);if(WARM[td]){x.save();x.globalCompositeOperation='multiply';x.fillStyle=WARM[td];x.fillRect(0,0,SW,H);x.restore()}return}
  const g=cv.getContext('2d'),mode=(y,n)=>{const D=g.getImageData(0,y,SW,n).data,m=new Map();for(let i=0;i<D.length;i+=4){const k=D[i]+','+D[i+1]+','+D[i+2];m.set(k,(m.get(k)||0)+1)}return extRgb([...m].sort((a,b)=>b[1]-a[1])[0][0])};
  const T=mode(0,2),B=mode(SH-2,2),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},y0=top+SH,r=seedRng(PLACE.length*31+top);
  R(0,0,SW,top,extHex(T));R(0,y0,SW,bot,extHex(B));
@@ -1334,7 +1337,7 @@ function paint(){if(FXS.length)sLast='';const td=tod(),tm=thm(),sk=skey(td),[k,f
   sx.drawImage(sprite(D.k,f2,tm,S.coat,S.acc,null),cx,cy);if(DUSTN)dustPts(frame(D.k,f2,tm,S.coat,S.acc,null),DUSTN,[D.k,f2,tm,S.coat,S.acc,null].join('|')).forEach(([x,y],i)=>dustAt(sx,cx+x,cy+y,i))}
  else{sx.drawImage(sprite(k,f,tm,S.coat,S.acc,idle),X,CY+dy-Math.round(cat.ey||0));if(DUSTN)dustPts(frame(k,f,tm,S.coat,S.acc,idle),DUSTN,[k,f,tm,S.coat,S.acc,idle].join('|')).forEach(([x,y],i)=>dustAt(sx,X+x,CY+dy-Math.round(cat.ey||0)+y,i));}if(dy)sx.restore();sx.drawImage(sceneFg(sk),0,0);if(s.front)s.front(sx,pal,A);if(FXS.length)fxDraw(sx,tm);
  if(WARM[td]){sx.save();sx.globalCompositeOperation='multiply';sx.fillStyle=WARM[td];sx.fillRect(0,0,SW,SH);sx.restore()} // แสงอุ่นทั้งภาพ
- if(s.over)s.over(sx,pal);if(EXT)extDraw(td,sk,s,pal)}
+ if(s.over)s.over(sx,pal);if(EXT)extDraw(td,sk,s,pal,A)}
 // กล่องคำพูดลอยเหนือหัวสัตว์เลี้ยงและเลื่อนตามเวลาเดิน: หาขอบบนของภาพเฟรมปัจจุบัน แล้วค่อยๆ ไล่ตาม ไม่ให้กระตุก
 // ไม่ให้ล้นขอบฉาก ถ้าชิดขอบ หางกล่องยังชี้ที่หัว · ไม่มีที่ว่างเหนือหัว (หัวสูง/กล่องสูง) จะชิดขอบบนแทน
 const BB={};function bbox(k,f,tm,idle){const key=[k,f,tm,S.coat,S.acc,idle].join('|');if(BB[key])return BB[key];const g=frame(k,f,tm,S.coat,S.acc,idle);let t=H,l=W,r=-1;
