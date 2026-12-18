@@ -956,7 +956,7 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
     return { ext: true, gap: Math.round(nav - bot), scroll: document.documentElement.scrollHeight - innerHeight, w: Math.round(r.width) === Math.round(s.width), ratio: +(r.width / r.height).toFixed(2), boxRatio: +(s.width / s.height).toFixed(3), xr: +(160 / H).toFixed(3),
       top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0, 4), seamB: same(top + 90, 86, 90), lum: Math.round(lum / Math.max(1, top * 160 * 3)) } });
   const bubble = p => p.evaluate(() => { const bb = document.querySelector('.hhome .scn .scb.pl'), cv = document.querySelector('#petcv'); if (!bb) return 'none'; const a = bb.getBoundingClientRect(), r = cv.getBoundingClientRect(); return a.bottom <= r.bottom + 2 && a.top >= r.top - 2 });
-  const p = await newPage(b, { viewport: { width: 820, height: 1180 } });
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); // กลางวัน (ฉากใช้ชุดสีตามเวลาจริง ไม่ตรึงจะได้ชุดสีกลางคืนตอนรันดึก)
   await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
   await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(500);
   const out = {};
