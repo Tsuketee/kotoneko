@@ -138,9 +138,19 @@ function hills(c, se, x0 = 0, x1 = W) { const P = PAL[se];
   for (let x = x0; x < x1; x++) { const y = Math.round(31 + 3.5 * Math.sin(x / 21 + .6) + 1.6 * Math.sin(x / 8.5 + 2)); rect(c, x, y, 1, 56 - y, P.h1); dot(c, x, y, P.h1b); for (let yy = y + 2; yy < 46; yy++) if (bay(x, yy) < .16 && (x + yy) % 3) dot(c, x, yy, se === 'winter' ? '#b9c8d4' : P.h2) }
   for (let x = x0; x < x1; x++) { const y = Math.round(39 + 2.6 * Math.sin(x / 15 + 2.2) + 1.2 * Math.sin(x / 6 + .4)); rect(c, x, y, 1, 58 - y, P.h2); dot(c, x, y, P.h2b); if (x % 4 === 1) { dot(c, x, y - 1, P.h2); dot(c, x + 1, y - 1, P.h2) } if ((x * 13) % 7 < 2) dot(c, x, y + 3 + (x % 3), se === 'winter' ? '#9fb09f' : P.fo[1]) }
   brook(c, se, 0) }
-function paddy(c, se, x0, y0, w, h, sd) { const P = PAL[se], r = seedRng(sd), wi = se === 'winter';
-  for (let y = y0; y < y0 + h; y += 7) for (let x = x0; x < x0 + w; x += 9 + ((y >> 3) % 3)) { const ww = Math.min(8 + ((x + y) % 3), x0 + w - x - 1), hh = Math.min(6, y0 + h - y - 1); if (ww < 3 || hh < 3) continue; const k = r() < .2 ? 2 : r() < .5 ? 1 : 0; rect(c, x, y, ww, hh, P.pad[k]);
-    if (se === 'spring' && r() < .4) rect(c, x + 1, y + 1, 2, 1, C.water2); if (se === 'summer') for (let i = 0; i < ww; i += 2) rect(c, x + i, y + 1, 1, hh - 2, P.pad[2]); if (se === 'autumn') for (let i = 1; i < ww; i += 3) dot(c, x + i, y + 2, '#b8922e'); if (wi) for (let i = 0; i < ww; i += 3) dot(c, x + i, y + 2 + (i % 2), '#c9b89a') } }
+// รอบปลูกข้าวตามเดือน (เจ้าของขอ 2026-12-18 ให้แผนที่มีชีวิตชีวา): ไถพรวน มี.ค.–เม.ย. → ขังน้ำสะท้อนฟ้า มีต้นกล้าเป็นแถว พ.ค.–มิ.ย. → เขียว ก.ค.–ส.ค. → ทอง ก.ย. → เกี่ยวแล้วมีราวตากข้าว ต.ค.–พ.ย. · หนาวใช้หิมะเดิม
+// ไม่บอกเดือน (ภาพนิ่งรายฤดูเดิม) = ขั้นของฤดูนั้น
+const rice = (se, m) => se === 'winter' ? null : m == null ? ({ spring: 'flood', summer: 'green', autumn: 'gold' })[se] : m <= 4 ? 'till' : m <= 6 ? 'flood' : m <= 8 ? 'green' : m === 9 ? 'gold' : 'harvest';
+const RICE = { soil: '#a8865a', soil2: '#8f6e46', wat: '#9fd0e6', wat2: '#c8e8f4', sky: '#e6f6fc', sprout: '#6fae5c', gr: '#5f9e48', gr2: '#4f8a3c', gr3: '#7fbf5e', gold: '#e2c46a', gold2: '#c9a64a', gold3: '#efd88a', stub: '#c9b27a', stub2: '#a8905a', hasa: '#d9b04a', hasa2: '#f0d27a', pole: '#5e4630' };
+function paddy(c, se, x0, y0, w, h, sd, st = rice(se)) { const P = PAL[se], r = seedRng(sd), wi = se === 'winter', K = RICE; let n = 0;
+  for (let y = y0; y < y0 + h; y += 7) for (let x = x0; x < x0 + w; x += 9 + ((y >> 3) % 3)) { const ww = Math.min(8 + ((x + y) % 3), x0 + w - x - 1), hh = Math.min(6, y0 + h - y - 1); if (ww < 3 || hh < 3) continue; const i = n++;
+    if (wi || !st) { const k = r() < .2 ? 2 : r() < .5 ? 1 : 0; rect(c, x, y, ww, hh, P.pad[k]); if (wi) for (let j = 0; j < ww; j += 3) dot(c, x + j, y + 2 + (j % 2), '#c9b89a'); continue }
+    if (st === 'till') { if (i % 3) { rect(c, x, y, ww, hh, K.soil); for (let yy = y + 1; yy < y + hh; yy += 2) rect(c, x, yy, ww, 1, K.soil2) } else { rect(c, x, y, ww, hh, K.wat); dot(c, x + 1, y + 1, K.sky) } }
+    else if (st === 'flood') { rect(c, x, y, ww, hh, K.wat); rect(c, x, y, ww, 1, K.wat2); if ((x + y) % 5 === 0) rect(c, x + 2, y + 2, 2, 1, '#ffffff'); for (let yy = y + 1; yy < y + hh - 1; yy += 2) for (let xx = x + 1; xx < x + ww - 1; xx += 2) dot(c, xx, yy, K.sprout) }
+    else if (st === 'green') { rect(c, x, y, ww, hh, K.gr); for (let xx = x; xx < x + ww; xx += 2) rect(c, xx, y, 1, hh, K.gr2); rect(c, x, y, ww, 1, K.gr3) }
+    else if (st === 'gold' || i % 3 === 0) { rect(c, x, y, ww, hh, K.gold); for (let xx = x; xx < x + ww; xx += 2) rect(c, xx, y + 1, 1, hh - 1, K.gold2); rect(c, x, y, ww, 1, K.gold3) }
+    else { rect(c, x, y, ww, hh, K.stub); for (let yy = y + 1; yy < y + hh; yy += 2) for (let xx = x + (yy % 4 === 1 ? 0 : 1); xx < x + ww; xx += 2) dot(c, xx, yy, K.stub2);
+      if (i % 3 === 1 && ww >= 6) { rect(c, x + 1, y + 2, ww - 2, 2, K.hasa); rect(c, x + 1, y + 2, ww - 2, 1, K.hasa2); dot(c, x + 1, y + 4, K.pole); dot(c, x + ww - 2, y + 4, K.pole) } } } }
 // แม่น้ำ: คันดินฝั่งเมือง (ทางจักรยานบนสัน ซากุระเรียง) ตลิ่งหญ้า หาดทรายตรงโค้งด้านใน น้ำ ประกาย (หนาวมีน้ำแข็งเกาะริม)
 const LEVEE = (() => { const o = []; RIVER.forEach((p, i) => { if (p[1] < 192) return; const [dx, dy] = dirAt(RIVER, i), r = RW(i); o.push([p[0] + dy * (r + 6), p[1] - dx * (r + 6), i]) }); return o })();
 function river(c, se) { const P = PAL[se], wi = se === 'winter';
@@ -172,7 +182,9 @@ function festBase(c, f, L) {
   if (f === 'koi') KOI.forEach(([x, y]) => rect(c, x, y - 10, 1, 10, '#8a8a8a')) }
 // ---------- ภาพนิ่งทั้งหมด → {v: พื้น, o: ชั้นทับรถไฟ, L: หน้าต่างที่เปิดไฟตอนค่ำ} ----------
 const cache = {};
-function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' + fest; if (cache[key]) return cache[key];
+// บ้านชาวนา [x, y, กว้าง] (ต้นพลับข้างบ้านตอนใบไม้ร่วง) · บ้านในย่านบ้าน (ควันปล่องหน้าหนาว)
+const FARM = [[8, 122, 9], [96, 64, 8], [146, 126, 9], [6, 204, 9], [144, 186, 8], [20, 254, 8]], HOMES = [[120, 258], [134, 263], [104, 274], [112, 300], [104, 324], [118, 316], [132, 322], [146, 304], [148, 274], [92, 286], [86, 304], [76, 318], [92, 314], [70, 286], [80, 276]];
+function base(se, locked, fest, m) { const key = se + '|' + locked.join(',') + '|' + fest + '|' + m; if (cache[key]) return cache[key]; const st = rice(se, m);
   const mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v }, v = mk(), o = mk(), c = v.getContext('2d'), oc = o.getContext('2d'), P = PAL[se], R = seedRng(9), wi = se === 'winter', L = [];
   sky(c); fuji(c, se); hills(c, se);
   rect(c, 0, 50, W, H - 50, P.gr); for (let i = 0; i < 320; i++) rect(c, R() * W, 50 + R() * (H - 50), 1, 2, P.gr2);
@@ -182,7 +194,7 @@ function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' 
   forest(c, 80, 53, 92, 8, se, 3, .15); forest(c, 161, 300, 9, 56, se, 21, .2); forest(c, 136, 345, 22, 6, se, 22, .2);
   // เนินศาลเจ้า: ป่าทึบ (ชินจุโนะโมริ) ล้อมลานกรวดหน้าหอ ทางบันไดโล่ง
   forest(c, 29, 74, 30, 23, se, 7, .2); blob(c, 29, 62, 17, 9, '#d3cab4'); rect(c, 25, 69, 9, 21, P.gr);
-  paddy(c, se, 62, 62, 44, 38, 3); paddy(c, se, 0, 108, 22, 32, 5); paddy(c, se, 138, 108, 22, 40, 4); paddy(c, se, 0, 180, 32, 40, 1); paddy(c, se, 0, 228, 18, 58, 2); paddy(c, se, 32, 262, 24, 18, 6); paddy(c, se, 128, 170, 32, 18, 8);
+  paddy(c, se, 62, 62, 44, 38, 3, st); paddy(c, se, 0, 108, 22, 32, 5, st); paddy(c, se, 138, 108, 22, 40, 4, st); paddy(c, se, 0, 180, 32, 40, 1, st); paddy(c, se, 0, 228, 18, 58, 2, st); paddy(c, se, 32, 262, 24, 18, 6, st); paddy(c, se, 128, 170, 32, 18, 8, st);
   LANES.forEach(S => trail(c, S, C.lane));
   // ข: ของประจำหมู่บ้าน: บ่อเก็บน้ำของทุ่งนา ดงไผ่ แปลงผักข้างบ้าน ศาลเจ้าเล็กริมทาง (โฮโกระ)
   blob(c, 5, 300, 6, 4.2, '#9fae8f'); blob(c, 5, 300, 5, 3.4, wi ? C.water2 : C.water3); blob(c, 5, 299.6, 4, 2.6, wi ? '#e3edf3' : C.water); bamboo(c, 0, 318, 9, 22, se); bamboo(c, 22, 102, 6, 8, se);
@@ -202,8 +214,8 @@ function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' 
   for (let i = 4; i < SHOT.length - 6; i += 9) { const [dx, dy] = dirAt(SHOT, i), [x, y] = SHOT[i]; [-1, 1].forEach(sd => { const hx = Math.round(x - dy * sd * 7.5) - 3, hy = Math.round(y + dx * sd * 7.5) - 3; if (near(RIVER, hx + 3, hy + 3)[0] < 9 || (hx > 94 && hy < 182 && hy > 158)) return;
     house(c, hx, hy, 6, C.roof3, C.tile2, L); for (let k = 0; k < 6; k++) dot(c, hx + k, hy + 3, k % 2 ? AW[n % 5] : '#fff7ee'); n++ }) }
   // ย่านบ้านบนเนิน · บ้านไร่ในทุ่งนา (หลังคากระเบื้องเข้ม) · บ้านริมถนนสายหลัก
-  [[120, 258], [134, 263], [104, 274], [112, 300], [104, 324], [118, 316], [132, 322], [146, 304], [148, 274], [92, 286], [86, 304], [76, 318], [92, 314], [70, 286], [80, 276]].forEach(([x, y], i) => house(c, x, y, 7 + (i % 2), i % 3 ? C.tile : C.roof3, C.tile2, L));
-  [[8, 122, 9], [96, 64, 8], [146, 126, 9], [6, 204, 9], [144, 186, 8], [20, 254, 8]].forEach(([x, y, w]) => { house(c, x, y, w, '#4f5a63', '#3d464e', L, '#efe4d0'); dot(c, x + 1, y - 1, '#4f5a63') });
+  HOMES.forEach(([x, y], i) => house(c, x, y, 7 + (i % 2), i % 3 ? C.tile : C.roof3, C.tile2, L));
+  FARM.forEach(([x, y, w]) => { house(c, x, y, w, '#4f5a63', '#3d464e', L, '#efe4d0'); dot(c, x + 1, y - 1, '#4f5a63') });
   // ต้นไม้ · ต้นพลับมีลูกส้มหน้าใบไม้ร่วง (ข้างบ้านไร่)
   [[60, 112], [98, 108], [128, 136], [48, 198], [104, 232], [92, 272], [6, 280], [60, 304], [92, 330], [154, 160], [70, 132], [42, 116]].forEach(([x, y]) => tree(c, x, y, se, 'dec', 1.1));
   [[18, 128], [152, 196], [16, 214]].forEach(([x, y]) => { tree(c, x, y, se, 'dec'); if (se === 'autumn' || wi) [[-2, -4], [1, -5], [0, -3], [2, -3]].forEach(([dx, dy]) => dot(c, x + dx, y + dy, '#f08a2c')) });
@@ -213,6 +225,9 @@ function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' 
   // สถานที่หลัก: ยังล็อกวาดจางลง (ป้ายมีกุญแจ)
   Object.keys(SITE).forEach(id => { const lk = locked.includes(id); if (!lk) return SITE[id](c, se, L); const t = mk(), tc = t.getContext('2d'), tl = []; SITE[id](tc, se, tl); c.globalAlpha = .5; c.drawImage(t, 0, 0); c.globalAlpha = 1 });
   festBase(c, fest, L);
+  // ต้นพลับข้างบ้านชาวนา ลูกส้มเต็มต้น (ต.ค.–ธ.ค.) · ธงนานาชาติงานกีฬาสีขึงรอบสนามโรงเรียน + เต็นท์ (ต.ค.)
+  if (m >= 10) FARM.forEach(([x, y, w], i) => { const tx = i % 2 ? x + w + 3 : x - 4, ty = y + 2; blob(c, tx, ty, 3, 2.6, wi ? '#8a7a5a' : '#6e8a3a'); if (!wi) blob(c, tx - .5, ty - .6, 2.2, 1.8, '#8aa04a'); [[-2, 0], [1, -1], [2, 1], [-1, -2], [0, 1]].forEach(([a, b]) => dot(c, tx + a, ty + b, '#ef8a3b')); dot(c, tx, ty + 3, C.bark) });
+  if (m === 10) { const F = ['#d9503c', '#ffffff', '#3f6fb0', '#f2c14e', '#4f8a46']; for (let x = 51; x < 83; x++) { dot(c, x, 222 + ((x - 51) % 8 === 4 ? 1 : 0), C.pole); if (x % 2) dot(c, x, 223, F[x % 5]) } rect(c, 52, 238, 8, 3, '#ffffff'); rect(c, 52, 238, 8, 1, '#3f6fb0') }
   return cache[key] = { v, o, L } }
 // ---------- ชานเมืองสองข้าง (เจ้าของ 2026-12-17 "ขยายขนาดแผนที่ให้เต็มหน้าต่าง สามารถวาดเพิ่มได้ แต่ยังเลื่อนได้"): ผืนผ้าใบอีกแผ่นกว้าง WW วางหลังเมือง ----------
 // เมืองเดิม W×H ทับตรงกลาง พิกัดเมืองไม่เปลี่ยน · ฟ้า เนินเขา ป่าที่คร่อมขอบเมือง วาดด้วยสูตรเดียวกันจึงต่อกันเนียน · ถนน คันนา รางรถไฟที่ออกขอบเมืองวิ่งต่อจนสุดผืน
@@ -226,14 +241,14 @@ function ridge(c, se, cx, top, hw) { const sh = PAL[se].snow, lit = hex('#b4c6da
   for (let y = top; y < 46; y++) { const t = (y - top) / (46 - top), w = hw * Math.sqrt(t) * (1 + t * .6); for (let x = Math.ceil(cx - w); x <= cx + w; x++) { const s = (x + .5 - cx) / Math.max(1, w);
     c.fillStyle = sh && y < top + sh * .35 + 1 ? dcol(x, y, hex('#f4f7fb')) : dcol(x, y, mix(mix(lit, shd, .5 + s * .4), haze, t * .5)); c.fillRect(x, y, 1, 1) } } }
 const OUT = {};
-function outskirts(se) { if (OUT[se]) return OUT[se];
+function outskirts(se, m) { const key = se + '|' + rice(se, m); if (OUT[key]) return OUT[key]; const st = rice(se, m);
   const v = document.createElement('canvas'); v.width = WW; v.height = H; const c = v.getContext('2d'), P = PAL[se], R = seedRng(19), wi = se === 'winter', L = [];
   c.translate(EX, 0); sky(c, -EX, W + EX); ridge(c, se, -34, 16, 30); ridge(c, se, W + 38, 20, 34); hills(c, se, -EX, W + EX);
   rect(c, -EX, 50, WW, H - 50, P.gr); for (let i = 0; i < 560; i++) rect(c, -EX + R() * WW, 50 + R() * (H - 50), 1, 2, P.gr2);
   for (let y = 238; y < H; y++) for (let x = W; x < W + EX; x++) { const h = Math.min(1, (x - 100) / 60 * .7 + (y - 238) / 102 * .3); if (bay(x, y) < (h - .2) * .7) dot(c, x, y, P.gr3) }
   forest(c, 80, 53, 92, 8, se, 3, .15); forest(c, 29, 74, 30, 23, se, 7, .2); forest(c, 161, 300, 9, 56, se, 21, .2); forest(c, 136, 345, 22, 6, se, 22, .2);
   forest(c, -36, 78, 30, 22, se, 41, .25); forest(c, -46, 322, 22, 22, se, 42, .3); forest(c, W + 34, 72, 34, 20, se, 43, .25); forest(c, W + 46, 268, 22, 36, se, 44, .3); bamboo(c, -22, 300, 10, 16, se);
-  paddy(c, se, -EX + 2, 104, EX - 4, 36, 51); paddy(c, se, -EX + 2, 168, EX - 6, 52, 52); paddy(c, se, -EX + 4, 230, EX - 8, 52, 53); paddy(c, se, W + 2, 104, EX - 6, 40, 54); paddy(c, se, W + 2, 178, EX - 8, 22, 55);
+  paddy(c, se, -EX + 2, 104, EX - 4, 36, 51, st); paddy(c, se, -EX + 2, 168, EX - 6, 52, 52, st); paddy(c, se, -EX + 4, 230, EX - 8, 52, 53, st); paddy(c, se, W + 2, 104, EX - 6, 40, 54, st); paddy(c, se, W + 2, 178, EX - 8, 22, 55, st);
   blob(c, 5, 300, 6, 4.2, '#9fae8f'); blob(c, 5, 300, 5, 3.4, wi ? C.water2 : C.water3); blob(c, 5, 299.6, 4, 2.6, wi ? '#e3edf3' : C.water);
   [[-36, 206, 8, 5], [W + 26, 134, 9, 5], [W + 4, 242, 7, 5]].forEach(([x, y, w, h]) => { rect(c, x, y, w, h, P.veg[0]); for (let yy = y + 1; yy < y + h; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) dot(c, xx, yy, P.veg[1]) });
   // เส้นที่ออกขอบ: วาดเส้นเดิมของเมืองด้วย (ปลายเส้นเลยขอบผืนเมืองไป 2–4 px · ถ้าวาดแต่ส่วนต่อจะเหลือหญ้าคั่นตรงรอยต่อ)
@@ -244,9 +259,9 @@ function outskirts(se) { if (OUT[se]) return OUT[se];
   [[-50, 122, 9], [-22, 196, 8], [-48, 248, 9], [-14, 284, 8], [W + 30, 118, 9], [W + 14, 210, 8], [W + 42, 226, 9]].forEach(([x, y, w]) => { house(c, x, y, w, '#4f5a63', '#3d464e', L, '#efe4d0'); dot(c, x + 1, y - 1, '#4f5a63'); if (wi) rect(c, x, y, w, 1, C.snow) });
   [[W + 6, 258], [W + 22, 270], [W + 10, 290], [W + 28, 304], [W + 8, 322], [W + 40, 318]].forEach(([x, y], i) => { house(c, x, y, 7 + (i % 2), i % 3 ? C.tile : C.roof3, C.tile2, L); if (wi) rect(c, x, y, 7 + (i % 2), 1, C.snow) });
   [[-6, 104], [-58, 164], [-34, 224], [-4, 262], [-28, 140], [W + 20, 108], [W + 54, 152], [W + 6, 236], [W + 54, 204]].forEach(([x, y]) => tree(c, x, y, se, 'dec', 1.1));
-  return OUT[se] = { v, L } }
+  return OUT[key] = { v, L } }
 // ผืนชานเมืองทุกเฟรม: ภาพนิ่งของฤดู → แสงตามเวลา → รถไฟที่วิ่งเลยขอบเมือง → ของตกตามฤดู
-function paintOut(cv, o) { const c = cv.getContext('2d'), se = o.season(), ms = o.date().getTime(), B = outskirts(se), P = !RMQ.matches;
+function paintOut(cv, o) { const c = cv.getContext('2d'), se = o.season(), ms = o.date().getTime(), B = outskirts(se, o.date().getMonth() + 1), P = !RMQ.matches;
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(B.v, 0, 0); c.translate(EX, 0);
   if (P) { const h = trainHead(ms), n = RAIL.length; if (h != null) for (let k = 0; k < TRAIN; k++) { const i = Math.round(h) - TRAIN + k, E = i < 0 ? RAILX[0] : i >= n ? RAILX[1] : null, q = E && E[i < 0 ? -i : i - n + 1]; if (!q) continue; const g = k % 14 === 0;
     rect(c, q[0], q[1] - 2, 1, 4, g ? '#8f959c' : C.train); if (!g) dot(c, q[0], q[1], C.train2); if (k % 3 === 1 && !g) dot(c, q[0], q[1] - 1, C.glass) } }
@@ -293,10 +308,26 @@ function light(c, td, L, x0 = 0, w = W) { const T = TINT[td]; if (!T) return; c.
   L.forEach(([x, y, w, h, k], i) => { if (T[1] < 1 && (i * 7) % 10 > T[1] * 10) return; if (k === 2 || w * h > 6) { c.globalAlpha = .28; blob(c, x + w / 2, y + h / 2, w / 2 + 2.5, h / 2 + 2, C.glow); c.globalAlpha = 1 } rect(c, x, y, w, h, k === 1 ? '#ffb27a' : C.lamp) }) }
 // ---------- วาดแผนที่ลงผืนผ้าใบ · o: {season(), tod(), date(), here, locked[], places[{id, map}], cat: {coat, acc, dust} | null} ----------
 const RMQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-function paint(cv, o, now) { const c = cv.getContext('2d'), se = o.season(), d = o.date(), P = !RMQ.matches, ms = d.getTime(), fest = festOf(d), B = base(se, o.locked, fest), td = o.tod();
-  c.drawImage(B.v, 0, 0); const span = P ? train(c, ms) : null; c.drawImage(B.o, 0, 0); if (P) crossing(c, span, ms); if (fest === 'koi') koi(c, ms, P);
+// ของมีชีวิตบนแผนที่ (หลักจากการค้นคว้า: ของที่ขยับวิ่งบนถนน/แม่น้ำ ไม่วนรอบป้าย · จางและช้า · ปิดแอนิเมชัน = ภาพนิ่ง)
+// นกกระยางขาวในนา ก.ค.–ส.ค. · ไอน้ำออนเซ็นตลอด · ควันปล่องบ้านหน้าหนาว · เงาเมฆเลื่อน จักรยานบนถนนสายเก่า (กลางวัน) · อีกาบินกลับป่าศาลเจ้า (พลบค่ำ) · หมอกบนแม่น้ำ (รุ่งเช้า)
+const EGRET = [[66, 70], [92, 88], [8, 196], [140, 116], [4, 240]];
+const puff = (c, x, y, t, k) => { for (let i = 0; i < 4; i++) { const yy = y - i * 2.2, xx = x + Math.sin(t * 1.3 + i * .9) * .9 + i * .4, rx = (.9 + i * .35) * k, ry = (.7 + i * .25) * k; c.globalAlpha = .45 - i * .09; blob(c, xx + .4, yy + .4, rx, ry, '#969fb2'); c.globalAlpha = .8 - i * .15; blob(c, xx, yy, rx, ry, '#fafafc') } c.globalAlpha = 1 };
+function ambient(c, d, se, td, ms, P) { const m = d.getMonth() + 1, t = P ? ms / 1000 : 0, wi = se === 'winter';
+  if ((m === 7 || m === 8) && td !== 'night') EGRET.forEach(([x, y], i) => { const b = P && (Math.floor(t / 3 + i) % 4 === 0) ? 1 : 0; rect(c, x, y + b, 2, 2, '#ffffff'); dot(c, x + 2, y - 1 + b, '#ffffff'); dot(c, x + 3, y - 1 + b, '#f2c14e'); dot(c, x, y + 2, '#3a3434') });
+  puff(c, 150, 26, t, wi ? 1.4 : 1); puff(c, 141, 28, t + 1.7, wi ? 1.2 : .8);
+  if (wi) HOMES.forEach(([x, y], i) => { if (i % 2 === 0) puff(c, x + 5, y - 1, t + i, .7) });
+  if (!P) return;
+  if (td === 'day') { const sx = (t * 1.2) % (W + 80) - 40; c.globalAlpha = .1; [[sx, 120, 22, 9], [sx + 70, 210, 18, 7], [sx - 30, 290, 26, 10]].forEach(([x, y, a, b]) => blob(c, ((x % (W + 60)) + W + 60) % (W + 60) - 30, y, a, b, '#1e2b47')); c.globalAlpha = 1 }
+  if (td !== 'night') { const q = MAIN[Math.floor(((t / 40) % 1) * (MAIN.length - 1))]; rect(c, q[0] - 1, q[1] - 1, 3, 1, '#3f7fc4'); dot(c, q[0] - 2, q[1], '#3a3434'); dot(c, q[0] + 2, q[1], '#3a3434'); dot(c, q[0], q[1] - 2, '#f2d7a0'); dot(c, q[0], q[1] - 3, '#3a3434') }
+  if (td === 'dusk') { const k = (t / 18) % 1, x0 = 140 - k * 110, y0 = 150 - k * 90; [[0, 0], [5, 3], [9, -1], [13, 4]].forEach(([dx, dy], i) => { const x = x0 + dx, y = y0 + dy, up = (Math.floor(t * 4) + i) % 2; dot(c, x - 1, y - up, '#2b2833'); dot(c, x, y, '#2b2833'); dot(c, x + 1, y - up, '#2b2833') }) }
+  if (td === 'dawn') { c.globalAlpha = .35; RIVER.forEach(([x, y], i) => { if (i % 4 === 0) blob(c, x, y, 7, 3, '#ffffff') }); c.globalAlpha = 1 } }
+// หิ่งห้อยสีเหลืองเขียวกะพริบช้าริมแม่น้ำ (มิ.ย. กลางคืน) · วาดหลังแสงตามเวลาเพราะเป็นแหล่งแสงเอง
+function glow(c, d, td, ms, P) { if (d.getMonth() !== 5 || td !== 'night') return; const t = ms / 1000;
+  for (let i = 0; i < 22; i++) { if (P && Math.floor(t / 2.6 + i * .37) % 2) continue; const q = RIVER[(i * 37) % RIVER.length], x = q[0] + ((i * 7) % 9) - 4, y = q[1] + ((i * 5) % 7) - 3; c.globalAlpha = .35; blob(c, x, y, 2.6, 2.6, '#e6ff9a'); c.globalAlpha = 1; dot(c, x, y, '#f4ffc8'); dot(c, x + 1, y, '#e6ff9a') } }
+function paint(cv, o, now) { const c = cv.getContext('2d'), se = o.season(), d = o.date(), P = !RMQ.matches, ms = d.getTime(), fest = festOf(d), B = base(se, o.locked, fest, d.getMonth() + 1), td = o.tod();
+  c.drawImage(B.v, 0, 0); const span = P ? train(c, ms) : null; c.drawImage(B.o, 0, 0); if (P) crossing(c, span, ms); if (fest === 'koi') koi(c, ms, P); ambient(c, d, se, td, ms, P);
   if (o.trip) tripDraw(c, o.trip, now);
-  light(c, td, B.L);
+  light(c, td, B.L); glow(c, d, td, ms, P);
   const q = o.places.find(p => p.id === o.here), PC = o.cat && window.PixelCat && PixelCat.frame;
   if (PC && o.trip) tripCat(c, o.trip, o.cat, now); else if (PC && q) { const g = PixelCat.frame('sit', 0, 'light', o.cat.coat, o.cat.acc || 'none'), bob = P ? Math.round(Math.sin(now / 300)) : 0; sprite(c, g, q.map.cat[0], q.map.cat[1], bob); catDust(c, g, o.cat, q.map.cat[0], q.map.cat[1] + bob) }
   if (P && window.PixelCat && PixelCat.fall) PixelCat.fall(c, se, [0, 36, W, H - 36], se === 'winter' ? 50 : 20, ms) }
@@ -360,7 +391,7 @@ function slideOut(e, host) { if (RMQ.matches || !e.isConnected) return; const g 
   Object.assign(g.style, { position: 'absolute', left: e.offsetLeft + 'px', top: e.offsetTop + 'px', width: e.offsetWidth + 'px', height: e.offsetHeight + 'px', zIndex: 2, pointerEvents: 'none' });
   const c = e.cloneNode(true); c.querySelectorAll('[data-testid]').forEach(x => x.removeAttribute('data-testid')); Object.assign(c.style, { position: 'static', margin: 0, width: '100%', height: '100%', boxSizing: 'border-box' }); shade(g).appendChild(c); host.appendChild(g);
   g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(14px)', opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => g.remove(), 140) }
-function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date())); outskirts(se); sheet() }
+function warm(a) { const se = a.season(), pl = a.places.filter(p => p.map); base(se, pl.filter(p => !a.has(p)).map(p => p.id), festOf(a.date()), a.date().getMonth() + 1); outskirts(se, a.date().getMonth() + 1); sheet() }
 function ask(a, host) {
   const ov = host ? null : openDlg('', { cls: 'tmov', box: 'tmd', tid: 'map-dlg', label: 'แผนที่เมือง', close: false }); if (!host && !ov) return;
   const d = ov ? ov.firstChild : document.createElement('div'); if (!ov) { d.className = 'cdl tmd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'แผนที่เมือง') }
