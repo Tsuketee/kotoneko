@@ -3,7 +3,7 @@
 อ่านไฟล์นี้ก่อนเริ่ม session ใหม่ แล้วอ่าน `CLAUDE.md` และ `FEATURE_MAP.md`
 
 ## ย้าย session 2026-12-18 → เริ่มที่นี่ก่อน
-- **สถานะ**: main = v261 · **PR #68** (branch `claude/pensive-lovelace-7zk31d` · v262–v278 + session-wrapup) รอเจ้าของ merge · CI ผ่านทั้งรอบ push และรอบ PR ที่ `9787962` · ถามเจ้าของก่อนว่า merge แล้วหรือยัง
+- **สถานะ**: main = v278 · **PR #68 merge แล้ว** (2026-12-18 · `d8b3d56` · CI ของ main ผ่าน) · commit session-wrapup (corrections-log · SKILL · HANDOFF · proto-shots ตรวจภาพเรียบ B1 B2) ตามมาหลัง merge อยู่ใน branch `claude/pensive-lovelace-7zk31d` รอ PR ใหม่ · ถามเจ้าของก่อนว่า merge แล้วหรือยัง
 - **งานของ session 2026-12-17 → 18** (คำตัดสินทั้งหมดใน `docs/PET_PIXEL.md` · เสียงใน `docs/SOUND.md`):
   - v262 ปัดแท็บลื่น · v263 โปรไฟล์ iPad แนวตั้งไม่เลื่อน · v264 ร้านออนไลน์ iPad แนวตั้ง จอคอม 4:3
   - v265–v266 หน้าต่างแผนที่แบบแผ่นพับ (เจ้าของเลือกแบบ ค · https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) ชานเมืองสองข้าง · เก็บตกรอยต่อพับ Esc หมุนจอ
