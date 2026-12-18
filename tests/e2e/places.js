@@ -79,6 +79,28 @@ test('แผนที่เมือง: ทุกที่มีตำแหน
   assert.deepStrictEqual(p.errors, []);
 });
 
+// เจ้าของเจอ 2026-12-18 "ถนนในแผนที่บางเส้นยังขาดอยู่ มันยังดูไม่เชื่อมกันสักหน่อย"
+test('แผนที่เมือง: ถนน รางรถไฟ คันนาที่ออกขอบเมืองต่อเข้าชานเมืองโดยไม่มีหญ้าคั่น · คันนาต่อกันทางด้านข้าง ไม่ใช่จุดแตะกันแค่มุม · ทุกฤดู', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 390, height: 760 } });
+  await home(p);
+  const r = await p.evaluate(() => { const T = TownMap, out = { gap: [], diag: [] }, hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(',');
+    const ROAD = new Set(['#c9c4bb', '#a8a298', '#f4efe4', '#d9c9a6', '#b3aca0', '#9b7a5a', '#6f6a73'].map(hex)), LANE = hex('#d9c9a6');
+    ['spring', 'summer', 'autumn', 'winter'].forEach(se => {
+      const B = T.base(se, [], ''), O = T.outskirts(se), c = document.createElement('canvas'); c.width = T.WW; c.height = T.H; const g = c.getContext('2d'); g.drawImage(O.v, 0, 0); g.drawImage(B.v, T.EX, 0); g.drawImage(B.o, T.EX, 0);
+      const D = g.getImageData(0, 0, T.WW, T.H).data, at = (x, y) => { const i = (y * T.WW + x) * 4; return D[i] + ',' + D[i + 1] + ',' + D[i + 2] }, is = (set, x, y) => x >= 0 && x < T.WW && y >= 0 && y < T.H && set(at(x, y));
+      const road = (x, y) => is(v => ROAD.has(v), x, y), lane = (x, y) => is(v => v === LANE, x, y);
+      // คอลัมน์ขอบเมือง (ซ้าย EX · ขวา EX+W-1) มีทางที่แถวไหน 4 คอลัมน์ถัดออกไปในชานเมืองต้องมีทางที่แถวใกล้กัน (±2)
+      [[T.EX, -1, 'ซ้าย'], [T.EX + T.W - 1, 1, 'ขวา']].forEach(([x0, d, k]) => { for (let y = 50; y < T.H; y++) { if (!road(x0, y)) continue;
+        for (let s = 1; s <= 4; s++) if (![-2, -1, 0, 1, 2].some(dy => road(x0 + d * s, y + dy))) { out.gap.push(`${se} ขอบ${k} y${y} ห่าง ${s} px`); break } } });
+      // คันนา: สองจุดที่แตะกันทางทแยง ต้องมีจุดข้างกันเชื่อม (ไม่งั้นที่ขยาย 2–4 เท่าเห็นเป็นจุดประ)
+      for (let y = 50; y < T.H - 1; y++) for (let x = 0; x < T.WW - 1; x++) { if (!lane(x, y)) continue;
+        for (const dy of [-1, 1]) if (lane(x + 1, y + dy) && !lane(x + 1, y) && !lane(x, y + dy)) out.diag.push(`${se} ${x - T.EX},${y}`) } });
+    out.gapN = out.gap.length; out.diagN = out.diag.length; out.gap = [...new Set(out.gap.map(s => s.replace(/ y\d+/, '')))].slice(0, 8); out.diag = out.diag.slice(0, 8); return out });
+  assert.strictEqual(r.gapN, 0, 'ทางขาดที่ขอบเมืองกับชานเมือง ' + r.gap.join(' · '));
+  assert.strictEqual(r.diagN, 0, 'คันนาแตะกันแค่มุม (เห็นเป็นจุดประ) ' + r.diag.join(' · '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('สถานที่: ทุกฉากใช้สีจาก token (มีครบทั้งโหมดสว่างและมืด) และประโยคประจำที่ใช้เฉพาะคันจิ N5', async () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8');
   const used = new Set([...js.matchAll(/\bf-([a-z]-[a-z0-9]+)/g)].map(m => m[1]));
