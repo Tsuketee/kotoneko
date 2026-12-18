@@ -571,8 +571,8 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
     const k = frames('a-3-pop.anim.html');
     assert(k.ts.length === 12 && k.src[0] !== k.src[6], '@keyframes ต้องเดินตามนาฬิกาจำลอง: ' + k.ts.length);
   });
-  // ภาพพิกเซลของต้นแบบต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริงต้องมีรายละเอียดแบบของจริงตั้งแต่รอบแรก" ครบ 4 ครั้ง · B1 2026-12-18): ผืนผ้าใบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 24 สี
-  test('proto-shots: ต้นแบบที่วาดผืนผ้าใบเรียบๆ (น้อยกว่า 24 สี) → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
+  // ภาพพิกเซลของต้นแบบต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริงต้องมีรายละเอียดแบบของจริงตั้งแต่รอบแรก" ครบ 4 ครั้ง · B1 2026-12-18): ผืนผ้าใบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 8 สี
+  test('proto-shots: ต้นแบบที่วาดผืนผ้าใบเรียบๆ (น้อยกว่า 8 สี) → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'pflat.js'), "function prFlat(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');g.fillStyle='#9a6a3e';g.fillRect(0,0,120,80);g.fillStyle='#7d532e';g.fillRect(0,40,120,4);document.body.appendChild(c)}");
     fs.writeFileSync(path.join(pd, 'prich.js'), "function prRich(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
     const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']]);

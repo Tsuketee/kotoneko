@@ -104,6 +104,10 @@ draw();requestAnimationFrame(loop);
       }
       try { await p.evaluate(s.code); } catch (e) { errs.push(`${s.name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
       await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}.png`), animations: 'disabled' }); n++;
+      // ภาพพิกเซลต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริง…" ครบ 4 ครั้ง · B1 2026-12-18): ผืนผ้าใบที่เห็นบนจอขนาด ≥ 2,000 จุด ต้องมีอย่างน้อย 8 สี (ภาพพิกเซลของแอปที่เจ้าของรับแล้วใช้ 14 สีขึ้นไป เช่นทางเดินหน้าเรียน)
+      const flat = await p.evaluate(() => [...document.querySelectorAll('canvas')].filter(c => c.width * c.height >= 2000 && c.getClientRects().length && getComputedStyle(c).visibility !== 'hidden').map(c => { let D; try { D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data } catch { return null }
+        const k = new Set(); for (let i = 0; i < D.length; i += 4) if (D[i + 3]) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size < 8 ? (c.id ? '#' + c.id : c.className ? '.' + String(c.className).split(' ')[0] : 'canvas') + ` ${c.width}×${c.height} มี ${k.size} สี` : null }).filter(Boolean));
+      if (flat.length) errs.push(`ภาพเรียบเกินไป ${v}-${s.name}: ${flat.join(' · ')} (ต้อง ≥ 8 สี เพิ่มรายละเอียดแบบของจริง เงา ลายไม้ ป้าย)`);
     }
     const msg = `${v}: ${n}/${shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`;
     if (errs.length) console.error('ไม่ผ่าน: ' + msg); else console.log(msg);
