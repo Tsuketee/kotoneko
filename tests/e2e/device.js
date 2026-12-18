@@ -977,6 +977,29 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
   assert.deepStrictEqual([p.errors, q.errors], [[], []]);
 });
 
+// เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน": ตอนเปิดแอป/กลับเข้าแอป หน้าจอยังจัดที่ไม่เสร็จ (ฟอนต์ การ์ดล่าง ความกว้างช่วงอนิเมชันเปิดแอป)
+// แต่ไม่มี resize · ฉากสูงวัดครั้งเดียวจึงค้างผิด (กล่องสูงจนการ์ดล่างจมใต้แถบล่าง ฉากดูซูม) · จำลองด้วยการเปลี่ยนขนาดของในหน้าโดยไม่ส่ง resize
+test('ฉากสูงจัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize: การ์ดใต้ฉากสูงขึ้น (ฟอนต์โหลดช้า) · ความกว้างแอปเปลี่ยน · กลับเข้าแอป (pageshow) → การ์ดไม่จมใต้แถบล่าง ฉากเดิมยังเต็มความกว้าง 16:9', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-05-12T12:00:00'));
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(400);
+  const look = () => p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc.querySelector('#petcv'), s = sc.getBoundingClientRect(), r = cv.getBoundingClientRect(), nav = document.getElementById('nav').getBoundingClientRect().top;
+    const bot = Math.max(...[...document.querySelector('.hhome').children].map(e => e.getBoundingClientRect().bottom));
+    return { gap: Math.round(nav - bot), full: Math.abs(r.width - s.width) < 1, ratio: +(r.width / r.height).toFixed(2), tall: sc.classList.contains('tall') } });
+  const ok = (g, why) => assert(g.gap >= 0 && g.gap <= 24 && g.full && g.ratio === 1.78, why + ' ' + JSON.stringify(g));
+  ok(await look(), 'ตั้งต้น');
+  // การ์ดใต้ฉากสูงขึ้น 70 px (เช่นฟอนต์ไทยโหลดเสร็จทีหลัง) โดยไม่มี resize
+  await p.evaluate(() => { const h = document.querySelector('.hhome'), last = h.lastElementChild; last.style.paddingBottom = '70px' }); await p.waitForTimeout(300);
+  ok(await look(), 'การ์ดใต้ฉากสูงขึ้น');
+  // ความกว้างของแอปเปลี่ยน (ช่วงอนิเมชันเปิดแอป) โดยไม่มี resize
+  await p.evaluate(() => { document.getElementById('app').style.maxWidth = '700px'; document.getElementById('app').style.margin = '0 auto' }); await p.waitForTimeout(300);
+  ok(await look(), 'ความกว้างแอปเปลี่ยน');
+  await p.evaluate(() => { document.getElementById('app').style.maxWidth = ''; document.querySelector('.hhome').lastElementChild.style.paddingBottom = '' }); await p.waitForTimeout(300);
+  ok(await look(), 'กลับเป็นเดิม');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 // เจ้าของเลือก 2026-12-18: ร้านสะดวกซื้อแบบ ข · ที่อื่นแบบ ค (หน้าเทียบ https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA รอบสอง)
 test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · หน้าหนาวไม่มีหิมะในแถวที่ต่อกับฉาก', async (b, base) => {
   const places = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
