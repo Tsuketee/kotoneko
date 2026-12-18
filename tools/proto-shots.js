@@ -104,6 +104,14 @@ draw();requestAnimationFrame(loop);
       }
       try { await p.evaluate(s.code); } catch (e) { errs.push(`${s.name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
       await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}.png`), animations: 'disabled' }); n++;
+      // ภาพพิกเซลต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริง…" ครบ 4 ครั้ง · B1 B2 2026-12-18): ผืนผ้าใบใหม่ของต้นแบบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 24 สี
+      // ผืนใหม่ = class ของผืน (หรือของกล่องแม่ ถ้าผืนไม่มี class) ไม่มีใน css/style.css ของแอป · ผืนเดิมของแอป (ฉากแมว ทางเดิน แผนที่) ไม่นับ
+      const flat = await p.evaluate(() => { const sh = [...document.styleSheets].find(x => /css\/style\.css/.test(x.href || '')), known = new Set();
+        for (const r of (sh ? sh.cssRules : [])) (r.selectorText || '').replace(/\.([\w-]+)/g, (_, k) => known.add(k));
+        const mine = c => { const own = [...c.classList]; return !(own.length ? own : [...(c.parentElement ? c.parentElement.classList : [])]).some(k => known.has(k)) };
+        return [...document.querySelectorAll('canvas')].filter(c => c.width * c.height >= 2000 && c.getClientRects().length && getComputedStyle(c).visibility !== 'hidden' && mine(c)).map(c => { let D; try { D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data } catch { return null }
+          const k = new Set(); for (let i = 0; i < D.length; i += 4) if (D[i + 3]) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size < 24 ? (c.className ? '.' + String(c.className).split(' ')[0] : c.parentElement && c.parentElement.className ? '.' + String(c.parentElement.className).split(' ')[0] + '>canvas' : 'canvas') + ` ${c.width}×${c.height} มี ${k.size} สี` : null }).filter(Boolean) });
+      if (flat.length) errs.push(`ภาพเรียบเกินไป ${v}-${s.name}: ${flat.join(' · ')} (ผืนใหม่ของต้นแบบต้อง ≥ 24 สี เพิ่มรายละเอียดแบบของจริง เงา ลายไม้ ป้าย)`);
     }
     const msg = `${v}: ${n}/${shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`;
     if (errs.length) console.error('ไม่ผ่าน: ' + msg); else console.log(msg);

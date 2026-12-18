@@ -571,6 +571,18 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
     const k = frames('a-3-pop.anim.html');
     assert(k.ts.length === 12 && k.src[0] !== k.src[6], '@keyframes ต้องเดินตามนาฬิกาจำลอง: ' + k.ts.length);
   });
+  // ภาพพิกเซลของต้นแบบต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริงต้องมีรายละเอียดแบบของจริงตั้งแต่รอบแรก" ครบ 4 ครั้ง · B1 2026-12-18): ผืนผ้าใบใหม่ของต้นแบบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 24 สี (ผืนเดิมของแอปไม่นับ · B2)
+  test('proto-shots: ผืนผ้าใบใหม่ของต้นแบบน้อยกว่า 24 สี → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
+    fs.writeFileSync(path.join(pd, 'pflat.js'), "function prFlat(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');g.fillStyle='#9a6a3e';g.fillRect(0,0,120,80);g.fillStyle='#7d532e';g.fillRect(0,40,120,4);document.body.appendChild(c)}");
+    fs.writeFileSync(path.join(pd, 'prich.js'), "function prRich(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']]);
+    assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-desk[\s\S]*2 สี/);
+    fs.writeFileSync(path.join(pd, 'pmid.js'), "function prMid(){const c=document.createElement('canvas');c.className='pm-desk';c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<12;i++){g.fillStyle='hsl('+i*30+',60%,50%)';g.fillRect(i*10,0,10,80)}document.body.appendChild(c)}");
+    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']]); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
+    assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
+    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']]);
+    assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
   test('proto-shots: ภาพ anim: ที่ done ไม่จริงภายใน max เฟรม → ไม่ผ่าน และไม่สร้างหน้าเล่นที่ตัดกลางท่า', () => {
     const { out, r } = shots('long', { a: ['raf.js'] }, [{ name: '1-move', anim: 'prMove()', done: 'false', max: 8 }]);
     assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /ไม่จบ/); assert(!fs.existsSync(path.join(out, 'a-1-move.anim.html')));
