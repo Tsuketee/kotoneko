@@ -89,9 +89,10 @@ test('แผนที่เมือง: ถนน รางรถไฟ คั�
       const B = T.base(se, [], ''), O = T.outskirts(se), c = document.createElement('canvas'); c.width = T.WW; c.height = T.H; const g = c.getContext('2d'); g.drawImage(O.v, 0, 0); g.drawImage(B.v, T.EX, 0); g.drawImage(B.o, T.EX, 0);
       const D = g.getImageData(0, 0, T.WW, T.H).data, at = (x, y) => { const i = (y * T.WW + x) * 4; return D[i] + ',' + D[i + 1] + ',' + D[i + 2] }, is = (set, x, y) => x >= 0 && x < T.WW && y >= 0 && y < T.H && set(at(x, y));
       const road = (x, y) => is(v => ROAD.has(v), x, y), lane = (x, y) => is(v => v === LANE, x, y);
-      // คอลัมน์ขอบเมือง (ซ้าย EX · ขวา EX+W-1) มีทางที่แถวไหน 4 คอลัมน์ถัดออกไปในชานเมืองต้องมีทางที่แถวใกล้กัน (±2)
-      [[T.EX, -1, 'ซ้าย'], [T.EX + T.W - 1, 1, 'ขวา']].forEach(([x0, d, k]) => { for (let y = 50; y < T.H; y++) { if (!road(x0, y)) continue;
-        for (let s = 1; s <= 4; s++) if (![-2, -1, 0, 1, 2].some(dy => road(x0 + d * s, y + dy))) { out.gap.push(`${se} ขอบ${k} y${y} ห่าง ${s} px`); break } } });
+      // ทุกเส้นที่ปลายออกขอบซ้าย/ขวา: ตรงแถวที่เส้นข้ามขอบ ทั้งคอลัมน์สุดท้ายของเมืองและ 4 คอลัมน์ถัดออกไปในชานเมืองต้องเป็นทาง (±3 แถว)
+      const P = T.paths; Object.entries({ RAIL: P.RAIL, MAIN: P.MAIN, ONS: P.ONS, SHOT: P.SHOT, WEST: P.WEST, HILL: P.HILL, SCH: P.SCH, RES1: P.RES1, RES2: P.RES2, RES3: P.RES3, ...Object.fromEntries(P.LANES.map((S, i) => ['LANE' + i, S])) }).forEach(([nm, S]) =>
+        [S[0], S[S.length - 1]].forEach(e => { const d = e[0] <= 1 ? -1 : e[0] >= T.W - 1 ? 1 : 0; if (!d) return; const xe = d < 0 ? 0 : T.W - 1, q = S.reduce((a, b) => Math.abs(b[0] - xe) < Math.abs(a[0] - xe) ? b : a), y = Math.round(q[1]);
+          for (let s = 0; s <= 4; s++) if (![-3, -2, -1, 0, 1, 2, 3].some(dy => road(T.EX + xe + d * s, y + dy))) { out.gap.push(`${se} ${nm} ขอบ${d < 0 ? 'ซ้าย' : 'ขวา'} y${y} ห่าง ${s} px`); break } }));
       // คันนา: สองจุดที่แตะกันทางทแยง ต้องมีจุดข้างกันเชื่อม (ไม่งั้นที่ขยาย 2–4 เท่าเห็นเป็นจุดประ)
       for (let y = 50; y < T.H - 1; y++) for (let x = 0; x < T.WW - 1; x++) { if (!lane(x, y)) continue;
         for (const dy of [-1, 1]) if (lane(x + 1, y + dy) && !lane(x + 1, y) && !lane(x, y + dy)) out.diag.push(`${se} ${x - T.EX},${y}`) } });
