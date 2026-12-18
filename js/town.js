@@ -30,6 +30,8 @@ const dcol = (x, y, [r, g, b]) => { const d = (bay(x, y) - .5) * 12, q = v => Ma
 const spline = P => { const o = []; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, n = Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 1.5);
   for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); o.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]) } } o.push(P[P.length - 1]); return o };
 const stroke = (c, S, r, col) => { c.fillStyle = col; S.forEach(([x, y], i) => { const R = typeof r === 'function' ? r(i, S.length) : r; for (let dy = -Math.ceil(R); dy <= R; dy++) for (let dx = -Math.ceil(R); dx <= R; dx++) if (dx * dx + dy * dy <= R * R + R * .6) c.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1) }) };
+// ทางเส้นเดียว 1 px (คันนา): จุดถัดไปที่ขยับทั้งแนวนอนและแนวตั้ง เติมจุดมุมให้ต่อกันทางด้านข้าง (แตะกันแค่มุมจะเห็นเป็นจุดประเมื่อขยาย)
+const trail = (c, S, col) => { let px = null, py = null; c.fillStyle = col; S.forEach(([x, y]) => { const X = Math.round(x), Y = Math.round(y); if (px !== null && X !== px && Y !== py) c.fillRect(X, py, 1, 1); c.fillRect(X, Y, 1, 1); px = X; py = Y }) };
 const near = (S, x, y) => { let b = 1e9, bi = 0; S.forEach(([a, c], i) => { const d = (a - x) ** 2 + (c - y) ** 2; if (d < b) { b = d; bi = i } }); return [Math.sqrt(b), bi] };
 const dirAt = (S, i) => { const a = S[Math.max(0, i - 2)], b = S[Math.min(S.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] };
 // จุดตัดของสองเส้น (ใกล้กันน้อยกว่า 1.5 พิกเซล) → [x, y, ดัชนีบนเส้นแรก]
@@ -181,7 +183,7 @@ function base(se, locked, fest) { const key = se + '|' + locked.join(',') + '|' 
   // เนินศาลเจ้า: ป่าทึบ (ชินจุโนะโมริ) ล้อมลานกรวดหน้าหอ ทางบันไดโล่ง
   forest(c, 29, 74, 30, 23, se, 7, .2); blob(c, 29, 62, 17, 9, '#d3cab4'); rect(c, 25, 69, 9, 21, P.gr);
   paddy(c, se, 62, 62, 44, 38, 3); paddy(c, se, 0, 108, 22, 32, 5); paddy(c, se, 138, 108, 22, 40, 4); paddy(c, se, 0, 180, 32, 40, 1); paddy(c, se, 0, 228, 18, 58, 2); paddy(c, se, 32, 262, 24, 18, 6); paddy(c, se, 128, 170, 32, 18, 8);
-  LANES.forEach(S => stroke(c, S, 0, C.lane));
+  LANES.forEach(S => trail(c, S, C.lane));
   // ข: ของประจำหมู่บ้าน: บ่อเก็บน้ำของทุ่งนา ดงไผ่ แปลงผักข้างบ้าน ศาลเจ้าเล็กริมทาง (โฮโกระ)
   blob(c, 5, 300, 6, 4.2, '#9fae8f'); blob(c, 5, 300, 5, 3.4, wi ? C.water2 : C.water3); blob(c, 5, 299.6, 4, 2.6, wi ? '#e3edf3' : C.water); bamboo(c, 0, 318, 9, 22, se); bamboo(c, 22, 102, 6, 8, se);
   [[10, 212, 10, 6], [104, 71, 7, 5], [144, 134, 10, 6], [70, 296, 9, 6], [96, 334, 9, 5]].forEach(([x, y, w, h]) => { rect(c, x, y, w, h, P.veg[0]); for (let yy = y + 1; yy < y + h; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) dot(c, xx, yy, P.veg[1]) });
@@ -234,9 +236,11 @@ function outskirts(se) { if (OUT[se]) return OUT[se];
   paddy(c, se, -EX + 2, 104, EX - 4, 36, 51); paddy(c, se, -EX + 2, 168, EX - 6, 52, 52); paddy(c, se, -EX + 4, 230, EX - 8, 52, 53); paddy(c, se, W + 2, 104, EX - 6, 40, 54); paddy(c, se, W + 2, 178, EX - 8, 22, 55);
   blob(c, 5, 300, 6, 4.2, '#9fae8f'); blob(c, 5, 300, 5, 3.4, wi ? C.water2 : C.water3); blob(c, 5, 299.6, 4, 2.6, wi ? '#e3edf3' : C.water);
   [[-36, 206, 8, 5], [W + 26, 134, 9, 5], [W + 4, 242, 7, 5]].forEach(([x, y, w, h]) => { rect(c, x, y, w, h, P.veg[0]); for (let yy = y + 1; yy < y + h; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) dot(c, xx, yy, P.veg[1]) });
-  LANES.forEach(S => reach(S).forEach(E => E && stroke(c, E, 0, C.lane)));
-  [[MAIN, 2, 1], [WEST, 2, 0], [SHOT, 2, 0], [HILL, 1, 0], [ONS, 1, 0], [SCH, 1, 0], [RES1, 1, 0], [RES2, 1, 0], [RES3, 1, 0]].forEach(([S, r, ln]) => reach(S).forEach(E => E && road(c, E, r, ln)));
-  RAILX.forEach(E => { if (!E) return; stroke(c, E, 2, C.ballast); E.forEach(([x, y], i) => { if (i % 3 === 0) rect(c, x, y - 2, 1, 5, C.sleeper) }); E.forEach(([x, y]) => { dot(c, x, y - 1, C.rail); dot(c, x, y + 1, C.rail) }) });
+  // เส้นที่ออกขอบ: วาดเส้นเดิมของเมืองด้วย (ปลายเส้นเลยขอบผืนเมืองไป 2–4 px · ถ้าวาดแต่ส่วนต่อจะเหลือหญ้าคั่นตรงรอยต่อ)
+  const ext = S => { const E = reach(S); return E.some(Boolean) ? [S, ...E.filter(Boolean)] : [] };
+  LANES.forEach(S => ext(S).forEach(E => trail(c, E, C.lane)));
+  [[MAIN, 2, 1], [WEST, 2, 0], [SHOT, 2, 0], [HILL, 1, 0], [ONS, 1, 0], [SCH, 1, 0], [RES1, 1, 0], [RES2, 1, 0], [RES3, 1, 0]].forEach(([S, r, ln]) => ext(S).forEach(E => road(c, E, r, ln)));
+  ext(RAIL).forEach(E => { stroke(c, E, 2, C.ballast); E.forEach(([x, y], i) => { if (i % 3 === 0) rect(c, x, y - 2, 1, 5, C.sleeper) }); E.forEach(([x, y]) => { dot(c, x, y - 1, C.rail); dot(c, x, y + 1, C.rail) }) });
   [[-50, 122, 9], [-22, 196, 8], [-48, 248, 9], [-14, 284, 8], [W + 30, 118, 9], [W + 14, 210, 8], [W + 42, 226, 9]].forEach(([x, y, w]) => { house(c, x, y, w, '#4f5a63', '#3d464e', L, '#efe4d0'); dot(c, x + 1, y - 1, '#4f5a63'); if (wi) rect(c, x, y, w, 1, C.snow) });
   [[W + 6, 258], [W + 22, 270], [W + 10, 290], [W + 28, 304], [W + 8, 322], [W + 40, 318]].forEach(([x, y], i) => { house(c, x, y, 7 + (i % 2), i % 3 ? C.tile : C.roof3, C.tile2, L); if (wi) rect(c, x, y, 7 + (i % 2), 1, C.snow) });
   [[-6, 104], [-58, 164], [-34, 224], [-4, 262], [-28, 140], [W + 20, 108], [W + 54, 152], [W + 6, 236], [W + 54, 204]].forEach(([x, y]) => tree(c, x, y, se, 'dec', 1.1));
