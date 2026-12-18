@@ -79,6 +79,56 @@ test('แผนที่เมือง: ทุกที่มีตำแหน
   assert.deepStrictEqual(p.errors, []);
 });
 
+// เจ้าของเจอ 2026-12-18 "ถนนในแผนที่บางเส้นยังขาดอยู่ มันยังดูไม่เชื่อมกันสักหน่อย"
+test('แผนที่เมือง: ถนน รางรถไฟ คันนาที่ออกขอบเมืองต่อเข้าชานเมืองโดยไม่มีหญ้าคั่น · คันนาต่อกันทางด้านข้าง ไม่ใช่จุดแตะกันแค่มุม · ทุกฤดู', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 390, height: 760 } });
+  await home(p);
+  const r = await p.evaluate(() => { const T = TownMap, out = { gap: [], diag: [] }, hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(',');
+    const ROAD = new Set(['#c9c4bb', '#a8a298', '#f4efe4', '#d9c9a6', '#b3aca0', '#9b7a5a', '#6f6a73'].map(hex)), LANE = hex('#d9c9a6');
+    ['spring', 'summer', 'autumn', 'winter'].forEach(se => {
+      const B = T.base(se, [], ''), O = T.outskirts(se), c = document.createElement('canvas'); c.width = T.WW; c.height = T.H; const g = c.getContext('2d'); g.drawImage(O.v, 0, 0); g.drawImage(B.v, T.EX, 0); g.drawImage(B.o, T.EX, 0);
+      const D = g.getImageData(0, 0, T.WW, T.H).data, at = (x, y) => { const i = (y * T.WW + x) * 4; return D[i] + ',' + D[i + 1] + ',' + D[i + 2] }, is = (set, x, y) => x >= 0 && x < T.WW && y >= 0 && y < T.H && set(at(x, y));
+      const road = (x, y) => is(v => ROAD.has(v), x, y), lane = (x, y) => is(v => v === LANE, x, y);
+      // ทุกเส้นที่ปลายออกขอบซ้าย/ขวา: ตรงแถวที่เส้นข้ามขอบ ทั้งคอลัมน์สุดท้ายของเมืองและ 4 คอลัมน์ถัดออกไปในชานเมืองต้องเป็นทาง (±3 แถว)
+      const P = T.paths; Object.entries({ RAIL: P.RAIL, MAIN: P.MAIN, ONS: P.ONS, SHOT: P.SHOT, WEST: P.WEST, HILL: P.HILL, SCH: P.SCH, RES1: P.RES1, RES2: P.RES2, RES3: P.RES3, ...Object.fromEntries(P.LANES.map((S, i) => ['LANE' + i, S])) }).forEach(([nm, S]) =>
+        [S[0], S[S.length - 1]].forEach(e => { const d = e[0] <= 1 ? -1 : e[0] >= T.W - 1 ? 1 : 0; if (!d) return; const xe = d < 0 ? 0 : T.W - 1, q = S.reduce((a, b) => Math.abs(b[0] - xe) < Math.abs(a[0] - xe) ? b : a), y = Math.round(q[1]);
+          for (let s = 0; s <= 4; s++) if (![-3, -2, -1, 0, 1, 2, 3].some(dy => road(T.EX + xe + d * s, y + dy))) { out.gap.push(`${se} ${nm} ขอบ${d < 0 ? 'ซ้าย' : 'ขวา'} y${y} ห่าง ${s} px`); break } }));
+      // คันนา: สองจุดที่แตะกันทางทแยง ต้องมีจุดข้างกันเชื่อม (ไม่งั้นที่ขยาย 2–4 เท่าเห็นเป็นจุดประ)
+      for (let y = 50; y < T.H - 1; y++) for (let x = 0; x < T.WW - 1; x++) { if (!lane(x, y)) continue;
+        for (const dy of [-1, 1]) if (lane(x + 1, y + dy) && !lane(x + 1, y) && !lane(x, y + dy)) out.diag.push(`${se} ${x - T.EX},${y}`) } });
+    out.gapN = out.gap.length; out.diagN = out.diag.length; out.gap = [...new Set(out.gap.map(s => s.replace(/ y\d+/, '')))].slice(0, 8); out.diag = out.diag.slice(0, 8); return out });
+  assert.strictEqual(r.gapN, 0, 'ทางขาดที่ขอบเมืองกับชานเมือง ' + r.gap.join(' · '));
+  assert.strictEqual(r.diagN, 0, 'คันนาแตะกันแค่มุม (เห็นเป็นจุดประ) ' + r.diag.join(' · '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เจ้าของขอ 2026-12-18 "อยากให้แผนที่มีชีวิตชีวาด้วย แต่อย่าลืมเรื่องความสวยงาม" (หน้าเทียบรอบสอง https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA)
+test('แผนที่มีชีวิตชีวา: นาเปลี่ยนตามรอบปลูกข้าวรายเดือน (ไถ → ขังน้ำ → เขียว → ทอง → ราวตากข้าว) ทั้งในเมืองและชานเมือง · ต้นพลับ ต.ค.–ธ.ค. · ธงกีฬาสี ต.ค. · หิ่งห้อยริมแม่น้ำคืน มิ.ย. · ไอน้ำออนเซ็นลอย', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 390, height: 760 } });
+  await home(p);
+  const r = await p.evaluate(() => { const T = TownMap, out = {}, same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+    const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (!same(a.slice(i, i + 3), b.slice(i, i + 3))) n++; return n };
+    const reg = (cv, x, y, w, h) => cv.getContext('2d').getImageData(x, y, w, h).data, count = (D, hex) => { const t = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); let n = 0; for (let i = 0; i < D.length; i += 4) if (same(D.slice(i, i + 3), t)) n++; return n };
+    const months = [['spring', 4], ['spring', 5], ['summer', 7], ['autumn', 9], ['autumn', 10]];
+    const P = months.map(([se, m]) => reg(T.base(se, [], '', m).v, 62, 62, 44, 38)), O = months.map(([se, m]) => reg(T.outskirts(se, m).v, 2, 104, 60, 36));
+    out.stages = P.slice(1).map((a, i) => diff(a, P[i])); out.outs = O.slice(1).map((a, i) => diff(a, O[i]));
+    const all = (se, m) => reg(T.base(se, [], '', m).v, 0, 0, T.W, T.H);
+    out.kaki = [count(all('autumn', 10), '#ef8a3b'), count(all('autumn', 9), '#ef8a3b')];
+    out.flags = diff(reg(T.base('autumn', [], '', 10).v, 50, 220, 35, 5), reg(T.base('autumn', [], '', 11).v, 50, 220, 35, 5));
+    const shot = (d, td) => { const c = document.createElement('canvas'); c.width = T.W; c.height = T.H; document.body.appendChild(c); const m = T.mount(c, { season: () => PixelCat.seasonOf(new Date(d).getTime()), tod: () => td, date: () => new Date(d), here: 'room', locked: [], places: PLACES, cat: null }); m.stop(); m.redraw(); const D = reg(c, 0, 0, T.W, T.H); c.remove(); return D };
+    out.fire = [count(shot('2026-06-20T21:00:00', 'night'), '#f4ffc8'), count(shot('2026-06-20T12:00:00', 'day'), '#f4ffc8'), count(shot('2026-09-20T21:00:00', 'night'), '#f4ffc8')];
+    const day = shot('2026-05-12T12:00:00', 'day'), B = T.base('spring', [], '', 5).v.getContext('2d').getImageData(0, 0, T.W, T.H).data; let steam = 0;
+    for (let y = 12; y < 32; y++) for (let x = 136; x < 158; x++) { const i = (y * T.W + x) * 4; if (!same(day.slice(i, i + 3), B.slice(i, i + 3)) && day[i] > 200 && day[i + 1] > 200 && day[i + 2] > 200) steam++ } out.steam = steam;
+    return out });
+  assert(r.stages.every(n => n > 200), 'นาในเมืองเปลี่ยนทุกขั้น (เม.ย. → พ.ค. → ก.ค. → ก.ย. → ต.ค.) ' + JSON.stringify(r.stages));
+  assert(r.outs.every(n => n > 200), 'นาชานเมืองเปลี่ยนตามเดียวกัน ' + JSON.stringify(r.outs));
+  assert(r.kaki[0] >= 12 && r.kaki[1] === 0, 'ต้นพลับข้างบ้านชาวนา ต.ค. มี ก.ย. ไม่มี ' + JSON.stringify(r.kaki));
+  assert(r.flags > 10, 'ธงกีฬาสีรอบสนามโรงเรียนเฉพาะ ต.ค. ' + r.flags);
+  assert(r.fire[0] >= 6 && r.fire[1] === 0 && r.fire[2] === 0, 'หิ่งห้อยริมแม่น้ำเฉพาะคืนเดือน มิ.ย. ' + JSON.stringify(r.fire));
+  assert(r.steam >= 8, 'ไอน้ำออนเซ็นลอยเหนือเขา ' + r.steam);
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('สถานที่: ทุกฉากใช้สีจาก token (มีครบทั้งโหมดสว่างและมืด) และประโยคประจำที่ใช้เฉพาะคันจิ N5', async () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'js/data/places.js'), 'utf8');
   const used = new Set([...js.matchAll(/\bf-([a-z]-[a-z0-9]+)/g)].map(m => m[1]));

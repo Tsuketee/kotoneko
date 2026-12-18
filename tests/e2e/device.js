@@ -976,3 +976,79 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
   for (const vp of [{ width: 1180, height: 820 }, { width: 390, height: 844 }]) { await p.setViewportSize(vp); await p.waitForTimeout(400); assert.deepStrictEqual(await look(p), { ext: false }, vp.width + ' ไม่มีผืนต่อ') }
   assert.deepStrictEqual([p.errors, q.errors], [[], []]);
 });
+
+// เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน": ตอนเปิดแอป/กลับเข้าแอป หน้าจอยังจัดที่ไม่เสร็จ (ฟอนต์ การ์ดล่าง ความกว้างช่วงอนิเมชันเปิดแอป)
+// แต่ไม่มี resize · ฉากสูงวัดครั้งเดียวจึงค้างผิด (กล่องสูงจนการ์ดล่างจมใต้แถบล่าง ฉากดูซูม) · จำลองด้วยการเปลี่ยนขนาดของในหน้าโดยไม่ส่ง resize
+test('ฉากสูงจัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize: การ์ดใต้ฉากสูงขึ้น (ฟอนต์โหลดช้า) · ความกว้างแอปเปลี่ยน · กลับเข้าแอป (pageshow) → การ์ดไม่จมใต้แถบล่าง ฉากเดิมยังเต็มความกว้าง 16:9', async (b, base) => {
+  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-05-12T12:00:00'));
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(400);
+  const look = () => p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc.querySelector('#petcv'), s = sc.getBoundingClientRect(), r = cv.getBoundingClientRect(), nav = document.getElementById('nav').getBoundingClientRect().top;
+    const bot = Math.max(...[...document.querySelector('.hhome').children].map(e => e.getBoundingClientRect().bottom));
+    return { gap: Math.round(nav - bot), full: Math.abs(r.width - s.width) < 1, ratio: +(r.width / r.height).toFixed(2), tall: sc.classList.contains('tall') } });
+  const ok = (g, why) => assert(g.gap >= 0 && g.gap <= 24 && g.full && g.ratio === 1.78, why + ' ' + JSON.stringify(g));
+  ok(await look(), 'ตั้งต้น');
+  // การ์ดใต้ฉากสูงขึ้น 70 px (เช่นฟอนต์ไทยโหลดเสร็จทีหลัง) โดยไม่มี resize
+  await p.evaluate(() => { const h = document.querySelector('.hhome'), last = h.lastElementChild; last.style.paddingBottom = '70px' }); await p.waitForTimeout(300);
+  ok(await look(), 'การ์ดใต้ฉากสูงขึ้น');
+  // ความกว้างของแอปเปลี่ยน (ช่วงอนิเมชันเปิดแอป) โดยไม่มี resize
+  await p.evaluate(() => { document.getElementById('app').style.maxWidth = '700px'; document.getElementById('app').style.margin = '0 auto' }); await p.waitForTimeout(300);
+  ok(await look(), 'ความกว้างแอปเปลี่ยน');
+  await p.evaluate(() => { document.getElementById('app').style.maxWidth = ''; document.querySelector('.hhome').lastElementChild.style.paddingBottom = '' }); await p.waitForTimeout(300);
+  ok(await look(), 'กลับเป็นเดิม');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เจ้าของเลือก 2026-12-18: ร้านสะดวกซื้อแบบ ข · ที่อื่นแบบ ค (หน้าเทียบ https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA รอบสอง)
+test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · หน้าหนาวไม่มีหิมะในแถวที่ต่อกับฉาก', async (b, base) => {
+  const places = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
+  const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places }, pet: { ...SEED.pet, tip: { carry: 1 } } };
+  const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-04-08T12:00:00'));
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(400);
+  const sits = [['spring', 'day', '2026-04-08T12:00:00'], ['summer', 'night', '2026-08-14T21:00:00'], ['autumn', 'dusk', '2026-11-10T17:45:00'], ['winter', 'day', '2027-01-03T12:00:00']];
+  const out = {};
+  for (const id of places) for (const [se, td, d] of sits) {
+    await p.evaluate(([id, se, td, d]) => { const T = PixelCat._t; T.setSeason(se); T.setTod(td); T.setNow(new Date(d).getTime()); M.place.at = id; saveM(); render() }, [id, se, td, d]); await p.waitForTimeout(250);
+    out[id + '|' + se] = await p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc.querySelector('#petcv'), x = sc.querySelector('canvas.scext'); if (!x) return null;
+      const r = cv.getBoundingClientRect(), s = sc.getBoundingClientRect(), top = Math.round((r.top - s.top) / r.height * 90), H = x.height, g = x.getContext('2d'), part = (y0, y1) => g.getImageData(0, y0, 160, y1 - y0).data;
+      const cols = D => { const k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size }, sum = D => { let h = 0; for (let i = 0; i < D.length; i += 4) h = (h * 31 + D[i] * 3 + D[i + 1] * 5 + D[i + 2] * 7) >>> 0; return h };
+      const T = part(0, top), B = part(top + 90, H), seam = part(top + 90, top + 92); let snowy = 0; for (let i = 0; i < seam.length; i += 4) if (seam[i] > 235 && seam[i + 1] > 240 && seam[i + 2] > 245) snowy++;
+      return { botCols: cols(B), top: sum(T), bot: sum(B), snowy } });
+    if (id === 'shrine' || id === 'konbini') await snap(p, `ผืนต่อตามฤดู-${id}-${se}`);
+  }
+  for (const id of places) {
+    const sp = out[id + '|spring'], wi = out[id + '|winter'];
+    for (const [se] of sits) { const g = out[id + '|' + se]; assert(g && g.botCols >= 10, `${id} ${se} พื้นต่อด้านล่างมีของ (≥ 10 สี) ` + JSON.stringify(g)) }
+    assert(sp.top !== wi.top && sp.bot !== wi.bot, id + ' ผืนบนและล่างเปลี่ยนตามฤดู ' + JSON.stringify([sp, wi]));
+    assert(wi.snowy === 0, id + ' หน้าหนาว 2 แถวที่ต่อกับฉากไม่มีหิมะ ' + wi.snowy);
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (ยูกิซึริ คะโดะมัตสึ ชิโนะวะ โคมถวาย เบญจมาศ ตู้ซาลาเปา ดอกไม้ไฟ ยูซุ ธงน้ำแข็งไส พลับตาก กระดิ่งลม ดอกไม้กระดาษ อีกาพลบค่ำ) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
+  const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
+  await p.getByTestId('pet-canvas').waitFor();
+  const cases = [['garden', '2026-12-10T12:00', 'day', '2026-10-10T12:00', 'day'], ['garden', '2026-07-10T21:00', 'night', '2026-05-10T21:00', 'night'], ['shrine', '2027-01-03T12:00', 'day', '2027-01-10T12:00', 'day'],
+    ['shrine', '2026-06-28T12:00', 'day', '2026-06-10T12:00', 'day'], ['shrine', '2026-08-14T21:00', 'night', '2026-09-14T21:00', 'night'], ['shrine', '2026-11-10T12:00', 'day', '2026-12-10T12:00', 'day'],
+    ['konbini', '2026-10-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['konbini', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2027-01-03T12:00', 'day', '2026-04-10T12:00', 'day'],
+    ['onsen', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2026-11-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['station', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'],
+    ['station', '2027-01-03T12:00', 'day', '2026-06-10T12:00', 'day'], ['classroom', '2026-04-08T12:00', 'day', '2026-05-08T12:00', 'day'], ['classroom', '2026-07-10T12:00', 'day', '2026-06-10T12:00', 'day'],
+    ['cafe', '2026-04-08T12:00', 'day', '2026-11-10T12:00', 'day'], ['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
+  const r = await p.evaluate(cases => { const T = PixelCat._t, out = [];
+    const draw = (id, d, td, live) => { const s = T.scenes[id], c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), ms = new Date(d).getTime(), sk = td === 'day' ? 'light' : td === 'night' ? 'dark' : td, A = { ms, td, sk, t: 0, P: false, d: new Date(ms) };
+      T.setNow(ms); T.setSeason(PixelCat.seasonOf(ms)); if (live) { if (s.live) s.live(g, T.palOf(id, sk), A) } else if (s.deco) s.deco(g, T.palOf(id, sk), A); return g.getImageData(0, 0, 160, 90).data };
+    const op = D => { let n = 0, cat = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { n++; const x = (i / 4) % 160, y = (i / 4) / 160 | 0; if (x >= 60 && x < 100 && y >= 45) cat++ } return { n, cat } };
+    for (const [id, d1, t1, d0, t0] of cases) { const on = draw(id, d1, t1), off = draw(id, d0, t0), a = op(on), z = op(off); let diff = 0; for (let i = 0; i < on.length; i++) if (on[i] !== off[i]) diff++;
+      // ฉากวาดของนี้จริง: ทุกจุดของ deco ต้องเห็นในภาพของ live (deco วาดท้ายสุดของ live)
+      const lv = draw(id, d1, t1, true); let miss = 0; for (let i = 0; i < on.length; i += 4) if (on[i + 3] === 255 && (lv[i] !== on[i] || lv[i + 1] !== on[i + 1] || lv[i + 2] !== on[i + 2])) miss++;
+      out.push({ k: id + ' ' + d1 + ' vs ' + d0, has: !!T.scenes[id].deco, on: a.n, off: z.n, diff, cat: a.cat + z.cat, miss }) }
+    T.setNow(null); T.setSeason(null); return out }, cases);
+  for (const g of r) {
+    assert(g.has && g.diff > 40 && g.on >= g.off + 10, 'ของประจำช่วงขึ้นเฉพาะช่วง ' + JSON.stringify(g));
+    assert.strictEqual(g.cat, 0, 'ไม่ทับช่วงที่แมวนั่ง ' + JSON.stringify(g));
+    assert.strictEqual(g.miss, 0, 'ฉากวาดของนี้จริง (live เรียก deco) ' + JSON.stringify(g));
+  }
+  assert.deepStrictEqual(p.errors, []);
+});

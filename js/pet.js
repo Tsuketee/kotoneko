@@ -106,9 +106,16 @@ function hTall(){const sc=document.querySelector('.hhome .scn.px'),cv=sc&&sc.que
  const Z=sc.clientWidth/160,bot=Math.max(...[...document.querySelector('.hhome').children].map(e=>e.getBoundingClientRect().bottom)),ex=Math.floor((document.getElementById('nav').getBoundingClientRect().top-12-bot)/Z);if(ex<16)return off();
  const top=Math.round(ex*.42);if(!x){x=document.createElement('canvas');x.className='scext';x.setAttribute('aria-hidden','true');sc.insertBefore(x,sc.firstChild)}
  sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
-function hFit(){const s=document.querySelector('.hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit)}hTall();if(!HFIT.matches)return;
+// วัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize (เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน"): ตอนเปิด/กลับเข้าแอป ฟอนต์และการ์ดล่างยังโหลด ความกว้างเปลี่ยนช่วงอนิเมชันเปิดแอป
+// ResizeObserver ดูแอป แถบล่าง และของใต้ฉาก + pageshow · visibilitychange · visualViewport · ฟอนต์โหลดเสร็จ · วัดใหม่เฉพาะเมื่อขนาดที่ใช้คำนวณเปลี่ยน (กล่องฉากที่ hTall ตั้งเองไม่นับ จึงไม่วนซ้ำ) · test e2e.js "ฉากสูงจัดใหม่"
+let hKey='',hRO=null;
+const hSig=()=>{const h=document.querySelector('.hhome'),nav=document.getElementById('nav');if(!h||!nav)return '';return [innerWidth,innerHeight,h.clientWidth,Math.round(nav.getBoundingClientRect().top),...[...h.children].filter(e=>!e.classList.contains('hscn')).map(e=>e.offsetHeight)].join(',')};
+const hRe=()=>{const k=hSig();if(k&&k!==hKey)hFit()};
+function hWatch(){if(typeof ResizeObserver==='function')hRO=new ResizeObserver(hRe);addEventListener('pageshow',hRe);addEventListener('orientationchange',hRe);document.addEventListener('visibilitychange',()=>{if(!document.hidden)hRe()});if(window.visualViewport)visualViewport.addEventListener('resize',hRe);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hRe)}
+function hObserve(){if(!hRO)return;hRO.disconnect();const h=document.querySelector('.hhome'),nav=document.getElementById('nav');[document.getElementById('app'),nav,...(h?[...h.children].filter(e=>!e.classList.contains('hscn')):[])].forEach(e=>e&&hRO.observe(e))}
+function hFit(){const s=document.querySelector('.hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit);hWatch()}hObserve();hTall();hKey=hSig();if(!HFIT.matches)return;
  const h=s.closest('.hhome'),sc=s.querySelector('.scn'),nav=document.getElementById('nav');if(!sc||!nav)return;
- for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}}
+ for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}hKey=hSig()}
 // แตะภารกิจในสมุดเพื่อไปทำ: ปิดสมุดก่อน (หน้าต่างไม่เปิดซ้อน · แผนที่เมืองเปิดไม่ได้ถ้าสมุดยังเปิด)
 function qbShut(){const d=document.querySelector('[data-testid="quest-dlg"]');if(d)d.closest('.cov').remove()}
 // หลัง render: สมุดที่เปิดอยู่แสดงค่าล่าสุด (รับรางวัล สลับแท็บ) · ออกจากหน้าแรก (แตะภารกิจไปทำ) = ปิดสมุด
