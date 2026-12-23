@@ -1,7 +1,7 @@
 // แชท おたより: เพื่อนในบทสนทนาทักมาวันละ 1 เรื่อง ผู้เรียนเลือกคำตอบให้เหมาะกับคนที่คุยด้วย · แมวเดินมานั่งข้างมือถือ ช่วยใบ้และอธิบาย
 // เจ้าของเลือกแบบ ข 2026-12-23 (docs/PET_PIXEL.md) · บท js/data/chats.js · ภาพ js/chatart.js · test e2e.js "แชท:"
 // M.chat = { d: วันที่ส่งล่าสุด, q: [[รหัสเรื่อง, วันที่ทักมา], …], t: { รหัส: { k: ตัวเลือกที่กดในแต่ละข้อ, s: จำนวนข้อความที่เห็นแล้ว, f: นับภารกิจแล้ว } }, tr: คำแปล, fu: ฟุริงะนะ }
-const OTA_P = { yui: { n: 'ゆい', r: 'เพื่อนสนิท · คุยกันเอง', h: 'ゆい เป็นเพื่อนสนิท พูดกันเองได้เลย' }, ken: { n: 'けん', r: 'คนรู้จัก · คุยสุภาพ', h: 'けん คุยสุภาพกับเรา ใช้ です ます นะ' }, takuya: { n: 'たくや', r: 'เพื่อนสนิท · คุยกันเอง', h: 'たくや หลงทางหรือเปล่านะ ดูรูปสิ' }, pet: { r: 'แมวของคุณ · ฝึกคำศัพท์', h: 'หิวแล้ว ส่งรูปมาให้ดูหน่อย' } };
+const OTA_P = { yui: { n: 'ゆい', r: 'เพื่อนสนิท · คุยกันเอง' }, ken: { n: 'けん', r: 'คนรู้จัก · คุยสุภาพ' }, takuya: { n: 'たくや', r: 'เพื่อนสนิท · คุยกันเอง' }, sakura: { n: 'さくら', r: 'เพิ่งรู้จักกัน · คุยสุภาพ' }, jon: { n: 'ジョン', r: 'เพื่อนใหม่ · คุยกันเอง' }, pet: { r: 'แมวของคุณ · ฝึกคำศัพท์' } };
 const OTA_KEEP = 3, OTA_NEW = 20; // ค้างได้ไม่เกิน 3 เรื่อง · จำได้แม่นไม่ถึง 20 ข้อ = เปิดคำแปลให้ตั้งแต่แรก
 let OTA = null, otaPv = { k: '', t: 0 }, otaMeet = null; // OTA = หน้าต่างที่เปิดอยู่ { o, who, show, tok, ty, iv } · otaPv = ข้อความที่เด้งข้างไอคอน · otaMeet = บทที่เปิดจากแชท
 const otaRM = () => matchMedia('(prefers-reduced-motion: reduce)').matches, otaCat = () => (M.pet.sp || 0) === 0 && !!window.PixelCat;
@@ -84,7 +84,7 @@ function otaShut(o) {
   if (OTA) clearInterval(OTA.iv); OTA = null; o.remove(); document.body.classList.remove('ota-on'); document.body.style.removeProperty('--ota-bw'); sfx('close');
   if (otaSettle() && tab === 'home') render(); else otaIcon(); const b = document.querySelector('.ota-ic'); if (b) b.focus({ preventScroll: true });
 }
-function otaGo(who) { const O = OTA; O.who = who; O.tok++; O.ty = false; O.tap.clear(); if (!who) return otaPaint(); O.show = otaView(who).L.length; otaSeen(); otaPaint(); if (!otaView(who).r.end) otaSay(OTA_P[who].h, 6000) }
+function otaGo(who) { const O = OTA; O.who = who; O.tok++; O.ty = false; O.tap.clear(); if (!who) return otaPaint(); const V = otaView(who); O.show = V.L.length; otaSeen(); otaPaint(); if (!V.r.end) otaSay(V.c.h, 6000) }
 function otaSeen() { otaView(OTA.who).L.slice(0, OTA.show).forEach(m => { if (m.at && m.at[1] >= otaT(m.at[0]).s) otaW(m.at[0]).s = m.at[1] + 1 }); saveM() }
 function otaSet(k) { const c = otaC(); if (k === 'tr') { c.tr = otaTr() ? 0 : 1; OTA.tap.clear() } else c.fu = otaFu() ? 0 : 1; saveM(); otaPaint(false, true) }
 function otaTap(i) { const m = otaView(OTA.who).L[i]; if (OTA.tap.has(i)) OTA.tap.delete(i); else { OTA.tap.add(i); speak(otaPl(m.j)) } otaPaint(false, true) }
