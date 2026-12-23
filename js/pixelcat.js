@@ -742,7 +742,7 @@ const KEYS=INFO.map(i=>i[0]);
 function draw(ctx,g){ctx.clearRect(0,0,W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]){ctx.fillStyle=g[y][x];ctx.fillRect(x,y,1,1)}}
 // ---------- แกนของแอป: ไม่มีปุ่มหรือหน้าเดโม ----------
 // ตัวช่วยวาดที่ไฟล์ของแต่ละชนิดใช้ (PixelCat.species) และร่างท่าในหน้าพรีวิว (_t.lib)
-const LIB={sitCat,sdBox,sdEll,sdCap,sdTri,smin,ear,earPts,headMat,tail,flipPose,P,put,bean,eyeClosed,eyeSleepy,eyeHappy,mouth,openMouth,chevL,chevR,blush,zz,heart,sparkle,bowPart,RAMP,EYE,IRIS,NOSE,BLUSH,FX,HEART,GOLD,RED,TEAR,TONGUE,DUST:()=>DUST,fr,get ACC(){return ACC},get IDLE(){return IDLE},get CO(){return CO}};
+const LIB={sitCat,sdBox,sdEll,sdCap,sdTri,smin,ear,earPts,headMat,tail,flipPose,P,put,bean,eyeClosed,eyeSleepy,eyeHappy,mouth,openMouth,chevL,chevR,blush,zz,heart,sparkle,bowPart,accWear,omaP,omaK,AH,RAMP,EYE,IRIS,NOSE,BLUSH,FX,HEART,GOLD,RED,TEAR,TONGUE,DUST:()=>DUST,fr,get ACC(){return ACC},get IDLE(){return IDLE},get CO(){return CO}};
 const S={theme:'light',coat:'cream',acc:'none',stage:1,sp:0}; // stage = ร่างตามความสนิท 1–3 (จาก js/pet.js)
 const cache={};
 // ---------- ชนิดสัตว์ (docs/split/pets.md หัวข้อโครงระยะ 2) ----------

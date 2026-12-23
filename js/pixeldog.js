@@ -90,8 +90,24 @@ PixelCat.species(2, lib => {
       const d = Math.abs(u - hx); return sdEll(d, v, 0, hy + 5.6, 5.4, 4) < 0 || sdEll(d, v, 9.8, hy + 6, 5.6, 4.2) < 0 || v > hy + 3 ? W : F; };
     const a = [], q = (x, y, w, h) => { const X = x + w / 2 - hx, Y = y + h / 2 - hyI; return [Math.round(hx + X * cs - Y * sn - w / 2), Math.round(hyI + X * sn + Y * cs - h / 2)]; };
     face(a, hx, hyI + (o.fy || 0), o.face, th ? q : null);
-    return { part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', at: [hx, hyI], bridge: (x, y) => { const [u, v] = R(x, y); return Math.abs(u - hx) < 3.6 - Math.max(0, v - hy + 2) * .5; }, upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
+    const f = o.face || {}, [lx, ly] = f.look || [0, 0], fy = o.fy || 0, dn = Math.max(0, 20.8 - hyI), eyes = (f.joy || f.eye === 'chev' ? [[-6, 1], [7, 1]] : [[-6 + lx * .5, .6 + ly], [6 + lx * .5, .6 + ly]]).map(([u, v]) => [u, v + fy - dn]); // dn = หัวอยู่สูงใกล้ขอบภาพ (ตกใจ เงยหน้า): ของบนหัวเลื่อนลงให้ไม่โดนตัดยอด
+    return { wear: { T: (x, y) => { const [u, v] = R(x, y); return [u - hx, v - hy - .8 - dn]; }, sc: 1, eyes, bow: [7.2, -7.2, .5] }, hx, hy, part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', at: [hx, hyI], bridge: (x, y) => { const [u, v] = R(x, y); return Math.abs(u - hx) < 3.6 - Math.max(0, v - hy + 2) * .5; }, upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
   }
+
+  // ---------- เครื่องประดับ: ชิ้นเดียวกับแมว (accWear ใน js/pixelcat.js) ยึดกับจุดของชิบะ ----------
+  // แต่ละท่าคืน wear = { H หัว, N คอ, B ตัว } ตามนิยามจุดยึดใน pixelcat.js · H.bow = [u, v, มุม, z, ขนาด] ในพิกัดหัว · โบว์อยู่หูซ้ายของหมาเสมอ: FLIP = กำลังวาดท่าหันซ้าย โบว์ย้ายไปหูใกล้
+  let FLIP = false;
+  // above(A, B) = ด้านบนของเส้น A→B (บวก = ตัดทิ้ง) · cloth = ทรงตัวจริงตัดด้วยแนวคอ/ชายเสื้อ เสื้อจึงเต็มตัวพอดีขอบ
+  const above = ([ax, ay], [bx, by]) => { const L = Math.hypot(bx - ax, by - ay); return (x, y) => ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / L; };
+  const cloth = (f, ...cut) => (x, y) => Math.max(f(x, y), ...cut.map(c => c(x, y)));
+  const neckF = H => ({ a: [H.hx - 8.4, H.hy + 10], b: [H.hx + 8.4, H.hy + 10] });
+  const dress = w => { const acc = lib.ACC, out = [], { H, N, B } = w, oma = lib.omaK(acc);
+    if (lib.AH(acc, 'scarf')) { out.push({ z: 1.9, R: 2.4, ground: false, sdf: C(...N.a, ...N.b, 2.4), ramp: 'scarf', contour: RAMP.scarf[4] });
+      if (!N.short) out.push({ z: 1.95, R: 2, ground: false, skipUp: true, sdf: C(N.b[0] - 3, N.b[1] + 1.2, N.b[0] - 1.4, N.b[1] + 5.4, 1.9, 1.5), ramp: 'scarf', contour: RAMP.scarf[4] }); }
+    if (lib.AH(acc, 'bow')) { const bp = lib.bowPart(...H.bow); out.push({ ...bp, sdf: (x, y) => H.sc * bp.sdf(...H.T(x, y)) }); }
+    if (oma) out.push(...lib.omaP(...N.a, ...N.b, oma));
+    return out.concat(lib.accWear(acc, { H, N, B })); };
+  const drapeC = (nA, nB, back, tailX, low) => [[nA[0] - .4, Math.max(nA[1] - 2, back - .9)], [tailX + 5, back - .7], [tailX + 1.4, low], [nB[0] - 7, low - .6], [nB[0] - 1, nB[1] + .8]]; // ผ้าคลุมด้านข้าง: จากคอพาดสันหลังลงมาถึงสะโพก
 
   // ---------- นั่งหันหน้า ----------
   // o: dy กระโดด · hx hy เลื่อนหัว · th เอียง · ear earL earR · wag หาง (px) · legs sit|scratch|book|bowl|cover · face · fx
@@ -109,7 +125,7 @@ PixelCat.species(2, lib => {
     if (legs === 'bowl') { const cup = (x, y) => Math.max(sdEll(x, y, 24, 38.6, 10, 6.6), 38.4 - y, y - 43.9), rim = E(24, 38.4, 10, 2.2); // ชามขอบรี ก้นสอบ อาหารพูนกลางชาม
       parts.push(part(2.6, 5, cup, 'dgBowl', { ground: false, contour: RAMP.dgBowl[4] }), part(2.62, 3, rim, 'dgBowl', { ground: false, shade: false, contour: RAMP.dgBowl[3] }), part(2.64, 3, E(24, 37.8, 7.6, 1.9), 'dgFood', { ground: false, contour: false })); }
     if (o.fx) o.fx(a, by);
-    const up = Math.max(0, -by); return { parts, decals: a, shadow: [25, 44.4, 16 - up, 2.4 - up * .15], ground: up ? 0 : 44 };
+    const N = neckF(H), up = Math.max(0, -by); return { wear: { H: H.wear, N, B: { S: bS, top: 30.6 + by, bot: 39.4 + by, cx: 24, view: 'front', a: [15.6, 32 + by], b: [32.4, 32 + by], pack: [24, 31.6 + by, 28, 9] } }, parts, decals: a, shadow: [25, 44.4, 16 - up, 2.4 - up * .15], ground: up ? 0 : 44 };
   }
 
   // ---------- มุมข้าง (วาดหันขวา · ท่า …L เอนจินกลับด้านให้ ลายชิบะสมมาตร) ----------
@@ -123,7 +139,7 @@ PixelCat.species(2, lib => {
     const e = o.e || (lib.IDLE === 'blink' ? 'line' : 'open'); if (e === 'open') eye.open(a, X, Y, true); else if (e === 'happy') eye.happy(a, X, Y); else if (e === 'line') put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0]], DK); else eye.shut(a, X, Y);
     put(a, X, Y - 4, [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]); put(a, Math.floor(hx + 12.45) - 2, Y + 3, [[0, 0], [1, 0], [0, 1], [1, 1]], DK);
     blush(a, X - 4, Y + 4);
-    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', at: [Math.round(hx), hyI], dim: 1, ground: false })], a, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
+    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', at: [Math.round(hx), hyI], dim: 1, ground: false })], a, hx, hy, wear: { T: (x, y) => [(x - hx - .4) / .88, (y - hy - .6) / .88], sc: .88, side: 1, eyes: [[(X + .6 - hx) / .88, 1.2]], bow: FLIP ? [-5.6 - eb, -6.6, -.5] : [5.8, -9.6, .5, 2.05, .85] }, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
   }
   // o: G = [หน้าใกล้ หน้าไกล หลังใกล้ หลังไกล] แต่ละขา [เลื่อน, ยก] · tw หาง · by ลอยจากพื้น · e ตัวยืด/หด · head {dx, dy, ...} · chest = อกต่ำลง
   function sideDog(o = {}) {
@@ -133,7 +149,9 @@ PixelCat.species(2, lib => {
     const N = [30.8 + fp, 15.4 + hp], all = S(2.4, S(2.2, bS, legS(N[0], 36 + by + ch * .6, N[0] + G[0][0], G[0][1]), legS(N[1], 35.4 + by, N[1] + G[2][0], G[2][1])), tl.root(12 + hp * .6, 31 + by), H.neck(cx - 1.4, 31 + by + ch));
     const sock = (x, y) => { const i = x > 23 ? 0 : 2, x0 = N[i / 2] + .4 + G[i][0]; return y > SOCK - G[i][1] && Math.abs(x - x0) < 4; }, chest = E(35.4 + fp, 31.4 + by + ch, 3.6, 5), belly = E(23, 40.6 + by, 5, 2);
     if (o.fx) o.fx(a);
-    return { parts: [skin(all, two((x, y) => sock(x, y) || belly(x, y) < 0 || chest(x, y) < 0)), ...H.parts, farLeg(25.6 + fp, 36 + by + ch * .6, 25.6 + fp + G[1][0], G[1][1]), farLeg(10.4 + fx + hp, 36 + by, 10.4 + fx + hp + G[3][0], G[3][1]), tl.ring],
+    const sn = Math.max(0, Math.min(1, (h.dy || 0) / 9)), mix = (p, q) => p.map((v, i) => v + (q[i] - v) * sn), nA = mix([H.hx - 8.2, H.hy + 6.8], [H.hx - 10, H.hy - 5]), nB = mix([H.hx + 2.4, H.hy + 10.4], [H.hx - 8.6, H.hy + 6]), bk = rx - 10.8, bt = 26.4 + by;
+    const wear = { H: H.wear, N: { a: nA, b: nB }, B: { S: cloth(all, above(mix([H.hx - 9, H.hy + 2], [H.hx - 9, H.hy - 9]), mix([H.hx + 2.6, H.hy + 10.2], [H.hx + 4, H.hy + 6])), above([bk + .8, 38], [bk + 3.4, 24])), top: 0, bot: 38.4 + by, cx: cx + 5, view: 'side', pack: [rx + 1.4, bt + 1.6, 11, 8], cape: drapeC(nA, nB, bt, bk, 37.6 + by) } };
+    return { wear, parts: [skin(all, two((x, y) => sock(x, y) || belly(x, y) < 0 || chest(x, y) < 0)), ...H.parts, farLeg(25.6 + fp, 36 + by + ch * .6, 25.6 + fp + G[1][0], G[1][1]), farLeg(10.4 + fx + hp, 36 + by, 10.4 + fx + hp + G[3][0], G[3][1]), tl.ring],
       decals: a, shadow: [22.5, 44.4, 16 + by, 2.4 + by * .15], ground: by < -1 ? 0 : 44 };
   }
   // วิ่ง 6 เฟรม: หดรวบขา → เท้าหลังลง → ถีบ → ยืดตัวลอย → เท้าหน้าลง → ถีบหน้า (จังหวะเดียวกับแมว ระยะก้าวจึงตรงกับเอนจิน)
@@ -144,11 +162,13 @@ PixelCat.species(2, lib => {
   // ก้นสูง ท้องลาดลง เว้นช่องใต้ท้อง อกแตะพื้น ปลายแขนวางราบ · side = หัวมุมข้าง (ท่ายืดตัว)
   function bowDog(o = {}) {
     const a = [], hindS = x => floor(S(1.4, C(x, 35.4, x, 40.4, 3.3, 2.5), E(x + .7, 41.5, 3.1, 2.5))), armS = floor(S(1.4, C(28.6, 39.4, 34, 41, 3.4, 2.8), E(36.6, 41.5, 3.5, 2.7)));
-    const bS = floor(S(4, E(13.2, 30, 8.2, 7.4), E(21, 31.6, 6.6, 5.4), E(29.4, 36.6, 6.8, 6)), 42.6), tl = maki(12.8 + Math.round(o.wag || 0), 19.6, 1.2, 1), side = o.side && headS(32, 28 + (o.hy || 0), o.side), all = S(2.4, S(2.2, bS, hindS(10.6), armS), tl.root(12, 27), ...(side ? [side.neck(26, 34.6)] : []));
-    const heads = o.side ? side : (() => { const H = headF(31, 25 + (o.hy || 0), { ...o, z: 2, fy: -1 }); return { parts: [H.part], a: H.a }; })();
+    const bS = floor(S(4, E(13.2, 30, 8.2, 7.4), E(21, 31.6, 6.6, 5.4), E(29.4, 36.6, 6.8, 6)), 42.6), tl = maki(12.8 + Math.round(o.wag || 0), 19.6, 1.5, 1), side = o.side && headS(32, 28 + (o.hy || 0), o.side), all = S(2.4, S(2.2, bS, hindS(10.6), armS), tl.root(12, 27), ...(side ? [side.neck(26, 34.6)] : []));
+    const heads = o.side ? side : (() => { const H = headF(31, 25 + (o.hy || 0), { ...o, z: 2, fy: -1 }); return { ...H, parts: [H.part] }; })();
     a.push(...heads.a); tl.marks(a); if (o.fx) o.fx(a);
     const white = (x, y) => x < 23 ? y > SOCK : x > 34.4 && y > 37.6, cream = (x, y) => x < 23 ? y > SOCK : x > 34.4;
-    return { parts: [skin(all, two(white), { contour: (x, y) => cream(x, y) ? RAMP[W][4] : line(3) }), part(-1, 2.9, hindS(15.6), (x, y) => y > SOCK ? W : F, { dim: 1, ground: false, contour: false }),
+    const N = o.side ? { a: [heads.hx - 10.4, heads.hy - .6], b: [heads.hx - 5.4, heads.hy + 8.4] } : { a: [heads.hx - 9.4, heads.hy + 7.4], b: [heads.hx + 6, heads.hy + 10.6] };
+    const wear = { H: heads.wear, N, B: { S: cloth(all, x => x - 33.4, above([8, 39], [13, 21])), top: 0, bot: 38.6, cx: 31, view: 'side', pack: [18.6, 25.6, 10, 7], cape: [[N.a[0] - .4, N.a[1] - 2], [13, 22.4], [8.6, 36], [24, 37], [N.b[0] - 2, N.b[1]]] } };
+    return { wear, parts: [skin(all, two(white), { contour: (x, y) => cream(x, y) ? RAMP[W][4] : line(3) }), part(-1, 2.9, hindS(15.6), (x, y) => y > SOCK ? W : F, { dim: 1, ground: false, contour: false }),
       part(-1, 2.6, floor(S(1.2, C(34, 40, 40.6, 41, 2.4, 2.3), E(41.6, 41, 3.3, 3))), W, { ground: false, dim: 1, cast: false }), ...heads.parts, tl.ring], decals: a, shadow: [25, 44.4, 19, 2.4], ground: 44 };
   }
 
@@ -156,17 +176,19 @@ PixelCat.species(2, lib => {
   function lieDog(o = {}) {
     const a = [], br = o.br || 0, bS = floor(S(3, E(28, 35.4 - br * .5, 14.4, 8.2 + br * .5), E(34, 37, 10, 6.4)), 42.8), tl = maki(36.2 + flick(), 27.6, 1.5, -1), all = S(2.4, ...(o.up ? [floor(E(16.6, 36.6, 8.2, 6.4), 42.8)] : []), bS, tl.root(39, 35));
     const H = headF(16, 32 - (o.up || 0), { ...o, z: 2, cut: 42.8 }); a.push(...H.a); tl.marks(a); if (o.fx) o.fx(a);
-    return { parts: [skin(all, two((x, y) => sdEll(x, y, 28, 43, 13, 3) < 0)), paw(37.4, 1.6, 4), H.part, paw(12.4, 2.3), paw(18.8, 2.31), tl.ring], decals: a, shadow: [25, 44.4, 20, 2.8], ground: 43 };
+    const wear = { H: H.wear, N: { a: [H.hx + 11.4, H.hy - 2], b: [H.hx + 15.4, H.hy + 6.6], short: 1 }, B: { S: cloth(all, x => x - 41.6), top: 0, bot: 40.2, cx: 34, view: 'lie', pack: [31, 28.4, 9, 7], cape: [[26, 27.6], [38, 27.4], [42.4, 35.6], [27, 36.4]] } };
+    return { wear, parts: [skin(all, two((x, y) => sdEll(x, y, 28, 43, 13, 3) < 0)), paw(37.4, 1.6, 4), H.part, paw(12.4, 2.3), paw(18.8, 2.31), tl.ring], decals: a, shadow: [25, 44.4, 20, 2.8], ground: 43 };
   }
 
   // ---------- ขอมือ: นั่งหันข้าง หน้ามองผู้ชม ขาหน้าข้างใกล้ยกจากไหล่ งอศอก ยื่นอุ้งเท้าให้ · u = อุ้งเท้าขยับขึ้นลง ----------
   function pawDog({ u, wag }) {
-    const a = [], px = 41.4, py = 32.6 + u, H = headF(27, 20, { z: 2, face: { hi: true, mouth: 'open' } }), tl = maki(11 + wag, 36.4, 1.2, 1); tl.marks(a); a.push(...H.a); sparkle(a, 43, 18 + u);
+    const a = [], px = 41.4, py = 32.6 + u, H = headF(27, 20, { z: 2, face: { hi: true, mouth: 'open' } }), tl = maki(11 + wag, 36.4, 1.5, 1); tl.marks(a); a.push(...H.a); sparkle(a, 43, 18 + u);
     const body = S(3, E(19.6, 36.8, 7.6, 7.6), E(26.6, 31, 6.6, 7.4)), foot = E(22.8, 41.7, 3.5, 2.4), stand = S(1.2, C(30, 32, 30, 40.4, 3, 2.6), E(30.2, 41.5, 3, 2.5));
     const give = S(1, C(30.6, 32, 35.6, 34.6, 3, 2.4), C(35.6, 34.6, px - 1, py + .4, 2.4, 2.1), E(px, py, 3.4, 3.1)), chest = E(32, 30, 3.4, 5);
     const white = (x, y) => Math.hypot(x - px, y - py) < 3.7 || (y > SOCK && x > 27) || foot(x, y) < 0 || chest(x, y) < 0;
-    put(a, 18, 35, [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [4, 3]], line(3)); put(a, Math.round(px), Math.round(py), [[-1, 1], [-1, 2], [1, 1], [1, 2]], RAMP[W][4]);
-    return { parts: [skin(floor(S(1, S(1.4, body, tl.root(14, 38.6)), stand, give, foot)), two(white)), tl.ring, H.part], decals: a, shadow: [23, 44.4, 16, 2.4], ground: 44 };
+    [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [4, 3]].forEach(([u, v]) => a.push([18 + u, 35 + v, line(3), 'fur'])); put(a, Math.round(px), Math.round(py), [[-1, 1], [-1, 2], [1, 1], [1, 2]], RAMP[W][4]);
+    const wear = { H: H.wear, N: neckF(H), B: { S: cloth(S(1, body, stand, give), x => x - 35, x => 14 - x), top: 0, bot: 39, cx: 31, view: 'side', pack: [20, 31.4, 10, 8], cape: [[19, 28.6], [31, 30.6], [27, 40.6], [14.6, 40.6], [13.6, 34]] } };
+    return { wear, parts: [skin(floor(S(1, S(1.4, body, tl.root(14, 38.6)), stand, give, foot)), two(white)), tl.ring, H.part], decals: a, shadow: [23, 44.4, 16, 2.4], ground: 44 };
   }
 
   const wag8 = [0, 1, 1, 0, 0, -1, -1, 0], wag4 = [1, 0, -1, 0];
@@ -204,10 +226,11 @@ PixelCat.species(2, lib => {
     yawn: f => sitDog({ hy: [0, -1, -1, 0][f], ear: [.1, .8, .7, .1][f], face: { eye: f === 1 || f === 2 ? 'shut' : 'sleepy', mouth: ['w', 'yawn', 'yawn', 'w'][f] } }),
     startle: f => sitDog({ dy: [-3, 0, 0, 0][f], hy: [0, 1, 1, 0][f], ear: [.9, 1, .9, .3][f], face: { eye: f < 3 ? 'round' : 'open', mouth: 'dot' }, fx: (a, by) => { if (f < 2) { put(a, 39, 3, [[0, 0], [0, 1], [0, 2], [0, 4], [1, 0], [1, 1], [1, 2], [1, 4]], GOLD); if (!f) put(a, 0, by, [[5, 14], [6, 15], [3, 19], [4, 19], [43, 14], [42, 15], [44, 19], [45, 19]], FX); } } }),
     // ไว้ใจ: นอนหงายท้อง (へそ天) หน้าตรงมองผู้ชมคางแตะพื้น ท้องขาวอยู่บน ขาหน้ากับขาหลังพับชี้ฟ้าเป็นสองคู่ หางขดแตะพื้น
-    belly: f => { const k = f % 2, a = [], br = [0, .3, .6, .3][f], tl = maki(41, 38, 1.2, -1), H = headF(16, 33, { ear: .1, z: 2, cut: 43.4, face: { eye: 'chev', mouth: 'open' } }); tl.marks(a); a.push(...H.a); heart(a, 30 + k, 12 - f);
+    belly: f => { const k = f % 2, a = [], br = [0, .3, .6, .3][f], tl = maki(41, 38, 1.5, -1), H = headF(16, 33, { ear: .1, z: 2, cut: 43.4, face: { eye: 'chev', mouth: 'open' } }); tl.marks(a); a.push(...H.a); heart(a, 30 + k, 12 - f);
       const leg = (x0, y0, x, y) => S(1.2, C(x0, y0, x, y + 2, 3.2, 2), E(x, y, 2.4, 2.4)), front = [31, 25 - k], hind = [39.8, 26 + k], tip = (x, y) => y < (x < 35 ? front : hind)[1] + 2.4;
       const body = floor(S(2.4, E(29.6, 36.8 - br * .5, 11.6, 6.8 + br * .5), leg(29.4, 35, ...front), leg(37, 36, ...hind)), 43.4), far = (x0, y0, x, y) => part(-1, 2.4, leg(x0, y0, x, y), (X, Y) => Y < y + 2.4 ? W : F, { dim: 1, ground: false, cast: false, shade: false });
-      return { parts: [skin(body, two((x, y) => tip(x, y) || sdEll(x, y, 31.4, 32.4, 7.6, 3.8) < 0)), tl.ring, far(31.4, 35, 33.2, 26.4 + k), far(39, 36, 42.4, 27.6 - k), H.part], decals: a, shadow: [25, 44, 20, 2.2], ground: 43 }; },
+      const wear = { H: H.wear, N: { a: [29.4, 32.4], b: [33, 40.2], short: 1 }, B: { S: cloth(body, (x, y) => 31.6 - y), top: 0, bot: 42.6, cx: 34, view: 'lie', pack: [35, 36.6, 8, 7], cape: [[29.4, 32], [37, 31.6], [40, 39], [30, 40.6]] } };
+      return { wear, parts: [skin(body, two((x, y) => tip(x, y) || sdEll(x, y, 31.4, 32.4, 7.6, 3.8) < 0)), tl.ring, far(31.4, 35, 33.2, 26.4 + k), far(39, 36, 42.4, 27.6 - k), H.part], decals: a, shadow: [25, 44, 20, 2.2], ground: 43 }; },
     // ---------- มุมข้าง ----------
     standR: f => sideDog({ tw: wag8[f] }),
     walkR: f => sideDog({ G: [-.25, -.75, 0, -.5].map(d => step8(f / 8 + d)), tw: [0, .5, .9, .5, 0, -.5, -.9, -.5][f] }),
@@ -219,12 +242,17 @@ PixelCat.species(2, lib => {
     // ยืดขาหลังทีละข้าง
     hindR: f => { const [h, l] = [[.4, 0], [.8, 0], [1, 0], [1, 0], [.3, 0], [.6, 1], [1, 1], [.4, 1]][f], G = [[0, 0], [0, 0], [0, 0], [0, 0]]; G[2 + l] = [-6 * h, 1.6 * h]; return sideDog({ G, e: .3, head: { dy: 1, eb: h * .5, e: h > .9 ? 'shut' : null } }); },
     // หันสามส่วนสี่: ตัวมุมข้าง หัวหันมาทางผู้ชม
-    turnR: f => { const p = sideDog({ tw: wag8[f] }), H = headF(29, 23, { z: 2, face: { hi: true, look: [1, 0] } }), tl = p.parts.length - 1, tailDots = p.decals.slice(0, 13); return { ...p, parts: [p.parts[0], H.part, ...p.parts.slice(3, tl), p.parts[tl]], decals: [...tailDots, ...H.a] }; } };
+    turnR: f => { const p = sideDog({ tw: wag8[f] }), H = headF(29, 23, { z: 2, face: { hi: true, look: [1, 0] } }), tl = p.parts.length - 1, tailDots = p.decals.slice(0, 13); return { ...p, wear: { H: H.wear, N: { a: [21, 31.8], b: [36.6, 33.4] }, B: { ...p.wear.B, cx: 33, pack: [16.4, 28, 10, 8] } }, parts: [p.parts[0], H.part, ...p.parts.slice(3, tl), p.parts[tl]], decals: [...tailDots, ...H.a] }; } };
+
+  // ใส่เครื่องประดับทุกท่า · ท่า …L กลับด้านจาก …R ที่นี่ (ไม่ให้เอนจินทำ) เพื่อให้โบว์อยู่หูข้างเดิม
+  for (const k of Object.keys(poses)) { const base = poses[k]; poses[k] = f => { const p = base(f); if (lib.ACC === 'none') return p; const on = dress(p.wear); return { ...p, parts: [...p.parts, ...on], decals: p.decals.filter(d => d[3] !== 'fur' || !on.some(q => q.wb && q.sdf(d[0] + .5, d[1] + .5) < 0)) }; }; } // เส้นบนขน (fur) ไม่ทับเสื้อ
+  for (const k of Object.keys(poses).filter(k => /R$/.test(k))) poses[k.replace(/R$/, 'L')] = f => { FLIP = true; try { return lib.flipPose(poses[k](f)); } finally { FLIP = false; } };
 
   const slow = [500, 500, 500, 500, 500, 500, 500, 500];
   const dur = { sit: slow, standR: slow, turnR: slow, think: [500, 500, 500, 700], read: [420, 420, 420, 300], happy: [130, 110, 130, 110], sad: [450, 450, 550, 450], curl: [650, 650, 650, 650], bask: [900, 900, 900, 900], doze: [620, 480, 420, 420, 460, 640, 260, 520], eat: [300, 260, 300, 260],
     shy: [400, 400], curious: [400, 600, 600, 400], birdwatch: [240, 240, 240, 240], groom: [130, 130, 130, 130, 130, 130, 420, 420], groomLeg: [110, 110, 110, 110, 110, 110, 400, 400], paw: [260, 220, 420, 220], pet: [160, 160, 160, 160], annoyed: [420, 420, 420, 420], lash: [160, 160, 160, 160],
     slowBlink: [320, 260, 340, 1100, 380, 500], yawn: [280, 760, 400, 460], startle: [180, 260, 900, 600], belly: [330, 330, 330, 330], walkR: Array(8).fill(80), walkUpR: Array(8).fill(80), runR: Array(6).fill(60), sniffR: [220, 160, 220, 160], stretchR: [240, 300, 900, 820, 300, 240], hindR: [200, 240, 620, 480, 200, 240, 520, 220] };
+  for (const k of Object.keys(dur).filter(k => /R$/.test(k))) dur[k.replace(/R$/, 'L')] = dur[k];
   // เสียงของแมวในตัวควบคุม → เสียงหมา · คำบรรยากาศที่ใช้ร่วมกันได้ (ぽかぽか… ビクッ！ ふわぁ〜) ไม่เปลี่ยน
   const VOICE = { 'ゴロゴロ…': 'クゥーン…', 'ゴロゴロ♪': 'ワフッ♪', 'カカカッ': 'クーン？', 'フシャー！': 'フンッ', '…ぺろぺろ': '…ブルブル', 'ムッ': 'ムゥ' };
   const voice = t => VOICE[t] || t.replace(/ンニャ/g, 'ウゥ').replace(/ニャッ/g, 'ワンッ').replace(/ニャー/g, 'ワン').replace(/ニャン/g, 'ワン').replace(/ニャ/g, 'ワン');
