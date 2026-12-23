@@ -94,10 +94,42 @@ test('ชิบะ: ทุกท่าทุกเฟรมวาดได้ส
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชิบะ: นั่ง ยืน เดิน หลับ และดีใจ ตรงกับแบบที่เจ้าของอนุมัติ (รอบแปด 2026-12-23) ทุกพิกเซล', async (b, base) => {
+// ลายนิ้วมือภาพที่เจ้าของอนุมัติ 2026-12-23 (รอบสิบ + ตา > < ท่านอนหงาย): ทุกเฟรมของท่า สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
+const SHIBA = { sit: '517b0a9c82', think: '64f22d8e87', read: '916d2d1293', happy: '3859cef437', sad: 'ce86038b9d', curl: 'f2ed2a941b', bask: 'f6ffee63fd', doze: 'dceb9d79fd', eat: '6ab2cb3a88', shy: '46304f1211', curious: 'ab089fa5c6', birdwatch: '4a9967aede', groom: 'ded2b12ffc', groomLeg: '74e14c9ea5', paw: 'e05a4a7efe', pet: '958f0f6344', annoyed: '49a861969e', lash: '5c42812087', slowBlink: '4728f02c3e', yawn: '37f75c288b', startle: 'a2fdb72a62', belly: 'b92e1a5d29', standR: 'b7e89c280e', walkR: '34f9de4a4d', walkUpR: '4668bebdb0', runR: '5539592ed7', sniffR: 'c8cf7aa261', stretchR: '3d9d148006', hindR: '2c82f9ee60', turnR: '7533cead04' };
+test('ชิบะ: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (นั่ง ยืน เดิน หลับ ดีใจ ขอมือ นอนหงาย และท่าอื่นทั้งหมด)', async (b, base) => {
   const p = await fresh(b, base);
-  const s = await p.evaluate(() => ['light', 'dark'].map(tm => [['sit', 0], ['standR', 0], ['curl', 0], ['happy', 0], ...[0, 1, 2, 3, 4, 5, 6, 7].map(f => ['walkR', f])].map(([k, f]) => PixelCat.frame(k, f, tm, 'aka', 'none', 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@'));
-  assert.strictEqual(require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 16), '0283193fa8607898', 'ภาพที่อนุมัติแล้วเปลี่ยน: ส่งภาพให้เจ้าของดูก่อน แล้วค่อยแก้ค่านี้');
+  const pics = await p.evaluate(() => { const X = PixelCat._t.speciesOf(2), out = {};
+    for (const k of Object.keys(X.poses).filter(k => !/L$/.test(k))) out[k] = ['light', 'dark'].map(tm => X.dur[k].map((_, f) => PixelCat.frame(k, f, tm, 'aka', 'none', 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@');
+    return out; });
+  const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)]));
+  const bad = [...new Set([...Object.keys(SHIBA), ...Object.keys(now)])].filter(k => SHIBA[k] !== now[k]);
+  assert.deepStrictEqual(bad, [], 'ภาพที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA: ' + bad.map(k => `${k} ${now[k]}`).join(' · '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: หัวหน้าตรงและหูขนาดเท่าท่านั่งทุกท่า หูไม่แหลม · หางม้วนไม่เกินครึ่งหัวและกลางวงเป็นรูเข้ม · ตัว ขาข้างใกล้ โคนหางเป็นเนื้อเดียว', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(2), bad = [], n = { head: 0, tail: 0, side: 0 }, lum = h => [1, 3, 5].reduce((s, i, j) => s + parseInt(h.slice(i, i + 2), 16) * [.2126, .7152, .0722][j], 0);
+    const mask = q => { const m = []; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) m.push([x, y]); return m; };
+    const wide = m => Math.max(...m.map(v => v[0])) - Math.min(...m.map(v => v[0])) + 1;
+    // หัว: กว้างทั้งหัว · หูสูงพ้นกระหม่อม · ปลายหูกว้าง (แถวบนสุดของหูแต่ละข้าง)
+    const head = m => { const x0 = Math.min(...m.map(v => v[0])), w = wide(m), mid = x0 + (w >> 1), top = f => Math.min(...m.filter(f).map(v => v[1])), crown = top(v => v[0] === mid), L = top(v => v[0] < mid), R = top(v => v[0] > mid);
+      return { w, earL: crown - L, earR: crown - R, tipL: m.filter(v => v[0] < mid && v[1] === L).length, tipR: m.filter(v => v[0] > mid && v[1] === R).length }; };
+    const at = (k, f) => X.poses[k](f), H = head(mask(at('sit', 0).parts.find(q => q.name === 'head')));
+    for (const k of Object.keys(X.poses).filter(k => !/L$/.test(k))) X.dur[k].forEach((_, f) => {
+      const { parts } = at(k, f), hd = parts.find(q => q.name === 'head'), tail = parts.find(q => q.name === 'tail'), id = k + ' ' + f;
+      if (hd && hd.upright) { n.head++; const h = head(mask(hd)); for (const v in h) if (Math.abs(h[v] - H[v]) > 1) bad.push(`${id} ${v} ${h[v]} (ท่านั่ง ${H[v]})`); }
+      if (!tail) bad.push(id + ' ไม่มีหาง'); else { n.tail++; const m = mask(tail), w = wide(m), g = E.frame(k, f, 'light', 'aka', 'none', null, 2), cx = Math.min(...m.map(v => v[0])) + (w >> 1), cy = Math.min(...m.map(v => v[1])) + (w >> 1);
+        if (w > H.w / 2) bad.push(`${id} หางกว้าง ${w} เกินครึ่งหัว ${H.w}`); const mid = [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => lum(g[cy + j][cx + i]))); if (Math.min(...mid) > 90 || Math.max(...mid) > 200) bad.push(`${id} กลางหางไม่เป็นรูเข้ม (ความสว่าง ${mid.map(Math.round).join(' ')})`); }
+      // ท่าที่เห็นขาข้างใกล้จากด้านข้าง: ชิ้นที่อยู่หน้าหรือระดับเดียวกับตัวมีได้แค่ หัว หู ขดหาง · ขาข้างใกล้หรือโคนหางแยกชิ้นจะโผล่ตรงนี้
+      if (/R$/.test(k) || ['happy', 'paw', 'belly'].includes(k)) { n.side++; const skin = parts.filter(q => q.name === 'skin'), ex = parts.filter(q => q.z >= 0 && !['skin', 'head', 'headSide', 'earFar', 'tail'].includes(q.name)); if (skin.length !== 1 || ex.length) bad.push(`${id} ตัว ${skin.length} ชิ้น มีชิ้นแยกทับตัว ${ex.length}`); }
+    });
+    return { bad: bad.slice(0, 10), total: bad.length, n, H };
+  });
+  assert(r.n.head > 40 && r.n.tail > 100 && r.n.side > 40, 'ต้องตรวจครบ: ' + JSON.stringify(r.n));
+  assert(r.H.earL <= 4 && r.H.earR <= 4 && r.H.tipL >= 3 && r.H.tipR >= 3, 'หูท่านั่งแหลมหรือสูงเกินแบบที่อนุมัติ: ' + JSON.stringify(r.H));
+  assert.deepStrictEqual(r.bad, [], `รูปร่างผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
   assert.deepStrictEqual(p.errors, []);
 });
 

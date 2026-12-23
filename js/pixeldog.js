@@ -13,7 +13,7 @@ PixelCat.species(2, lib => {
   const S = (k, ...f) => (x, y) => f.slice(1).reduce((d, g) => smin(d, g(x, y), k), f[0](x, y)), floor = (f, y0 = 43.9) => (x, y) => Math.max(f(x, y), y - y0);
   const part = (z, R, sdf, mat, o = {}) => ({ z, R, sdf, mat: typeof mat === 'function' ? mat : () => mat, ...o }), two = f => (x, y) => f(x, y) ? W : F;
   const soft = (x, y) => y > SOCK ? RAMP[W][4] : RAMP[F][3], creamLine = () => RAMP[W][4];
-  const skin = (sdf, mat, o = {}) => part(0, 9, sdf, mat, { contour: soft, ...o });
+  const skin = (sdf, mat, o = {}) => part(0, 9, sdf, mat, { name: 'skin', contour: soft, ...o });
   // ขาอวบ เท้ากลมกว้างกว่าขานิดเดียว ถุงเท้าขาวตัดตรง · legS = รูปทรงไว้หลอมกับตัว (ขาใกล้) · farLeg = ขาไกล เป็นชิ้นแยกหลังตัว เข้มลงหนึ่งขั้น
   const legS = (x0, y0, x1, up = 0) => floor(S(1.2, C(x0, y0, x1, 40.4 - up, 2.9, 2.6), E(x1 + .5, 41.5 - up, 3.1, 2.5)));
   const farLeg = (x0, y0, x1, up = 0) => part(-1, 2.9, legS(x0, y0, x1, up), (x, y) => y > SOCK - up ? W : F, { dim: 1, ground: false, skipUp: true, shade: false, cast: false, contour: (x, y) => y > 39 - up ? soft(x, y + up) : false });
@@ -22,7 +22,7 @@ PixelCat.species(2, lib => {
   const maki = (cx, cy, z, m) => {
     const pol = (x, y) => { const X = (x - cx) * m, Y = y - cy; return [Math.hypot(X, Y * 1.05), Math.atan2(Y, X)]; };
     const ring = part(z, 4.6, (x, y) => pol(x, y)[0] - 5.5, (x, y) => { const [d, t] = pol(x, y); return t > -2.7 && t < .7 && d > 3.3 + (((t * 3.2) % 1 + 1) % 1 < .45 ? .9 : 0) ? 'dgPlume' : F; },
-      { ground: false, cast: false, shade: false, contour: (x, y) => { const t = pol(x, y)[1]; return t > 1.9 || t < -2.6 ? false : RAMP[F][4]; } });
+      { name: 'tail', ground: false, cast: false, shade: false, contour: (x, y) => { const t = pol(x, y)[1]; return t > 1.9 || t < -2.6 ? false : RAMP[F][4]; } });
     const dots = (a, L, c) => L.forEach(([u, v]) => a.push([Math.round(cx - .5 + u * m), Math.round(cy - .5 + v), c]));
     return { ring, root: (x, y) => C(x, y, cx - 2.2 * m, cy + 1.4, 4, 3.2), marks: a => { dots(a, [[-1, 0], [0, 0], [-1, 1]], HOLE); dots(a, [[0, 1], [-1, 2], [0, 3], [1, 3], [2, 3], [3, 2], [3, 1]], FOLD); dots(a, [[-2, -1], [-2, 0], [0, -1]], RAMP[F][3]); } };
   };
@@ -50,7 +50,7 @@ PixelCat.species(2, lib => {
   const face = (a, X, Y, o = {}, rot = null) => { const q = rot || ((x, y) => [x, y]), in1 = rot ? 1 : 0; // เอียงหัว: แก้มเข้าหากลางหน้า 1 px
     if (o.joy) return joy(a, X, Y), blush(a, X - 12, Y + 4), blush(a, X + 9, Y + 4);
     let e = o.eye || 'open'; if (lib.IDLE === 'blink' && (e === 'open' || e === 'down')) e = 'line'; const [ex, ey] = o.look || [0, 0], M = e === 'shut' || e === 'line' ? 0 : ex;
-    for (const x of [X - 7, X + 5]) eye[e](a, ...q(x + M, Y - 1 + ey, 2, 4), o.hi);
+    if (e === 'chev') { chevL(a, X - 8, Y - 1); chevR(a, X + 5, Y - 1); } else for (const x of [X - 7, X + 5]) eye[e](a, ...q(x + M, Y - 1 + ey, 2, 4), o.hi);
     for (const x of [X - 6, X + 4]) put(a, ...q(x, Y - 5, 2, 2), [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]);
     const [nx, ny] = q(X - 2, Y + 2, 4, 3); nose(a, nx, ny); mouth[o.mouth || 'w'](a, nx, ny);
     const w = o.shy ? [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]] : [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]];
@@ -69,7 +69,7 @@ PixelCat.species(2, lib => {
       const d = Math.abs(u - hx); return sdEll(d, v, 0, hy + 5.6, 5.4, 4) < 0 || sdEll(d, v, 9.8, hy + 6, 5.6, 4.2) < 0 || v > hy + 3 ? W : F; };
     const a = [], q = (x, y, w, h) => { const X = x + w / 2 - hx, Y = y + h / 2 - hyI; return [Math.round(hx + X * cs - Y * sn - w / 2), Math.round(hyI + X * sn + Y * cs - h / 2)]; };
     face(a, hx, hyI + (o.fy || 0), o.face, th ? q : null);
-    return { part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
+    return { part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
   }
 
   // ---------- นั่งหันหน้า ----------
@@ -98,11 +98,11 @@ PixelCat.species(2, lib => {
     const hy = hyI - .6, X = Math.round(hx + 3.4), Y = hyI - 1, eb = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchL' ? .4 : 0)), ef = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchR' ? .4 : 0)), a = [];
     const ne = [[hx - 6, hy - 5], [hx - 3.4 - eb * 4, hy - 11.9 + eb * 2.4], [hx + .8 - eb, hy - 8]], ni = [[hx - 4.4 - eb * .6, hy - 7], [hx - 3.1 - eb * 3.4, hy - 10.4 + eb * 1.8], [hx - .9 - eb, hy - 8]], fe = [[hx + 1.2, hy - 7], [hx + 4.6 - ef * 3, hy - 11.5 + ef * 1.6], [hx + 6.4 - ef, hy - 5.6]];
     const sk = S(2.4, E(hx + .4, hy - .4, 8.9, 8.6), E(hx + .6, hy + 3, 8.8, 5.8)), hd = part(2, 8.5, (x, y) => smin(smin(sk(x, y), sdEll(x, y, hx + 8.7, hy + 3.6, 3.7, 3.1), 1.6), ear(x, y, ...ne, 1.7), 1),
-      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.2, hy + 4.2, 5.6, 4.1) < 0 || sdEll(x, y, hx + 1, hy + 7.6, 7, 4.4) < 0 ? W : F, { contour: (x, y) => y < hy + 2 ? RAMP[F][3] : x < hx - 1 ? false : RAMP[W][4] });
+      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.2, hy + 4.2, 5.6, 4.1) < 0 || sdEll(x, y, hx + 1, hy + 7.6, 7, 4.4) < 0 ? W : F, { name: 'headSide', contour: (x, y) => y < hy + 2 ? RAMP[F][3] : x < hx - 1 ? false : RAMP[W][4] });
     const e = o.e || (lib.IDLE === 'blink' ? 'line' : 'open'); if (e === 'open') eye.open(a, X, Y, true); else if (e === 'happy') eye.happy(a, X, Y); else if (e === 'line') put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0]], DK); else eye.shut(a, X, Y);
     put(a, X, Y - 4, [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]); put(a, Math.floor(hx + 12.45) - 2, Y + 3, [[0, 0], [1, 0], [0, 1], [1, 1]], DK);
     blush(a, X - 4, Y + 4);
-    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { dim: 1, ground: false })], a, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
+    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', dim: 1, ground: false })], a, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
   }
   // o: G = [หน้าใกล้ หน้าไกล หลังใกล้ หลังไกล] แต่ละขา [เลื่อน, ยก] · tw หาง · by ลอยจากพื้น · e ตัวยืด/หด · head {dx, dy, ...} · chest = อกต่ำลง
   function sideDog(o = {}) {
@@ -183,7 +183,7 @@ PixelCat.species(2, lib => {
     yawn: f => sitDog({ hy: [0, -1, -1, 0][f], ear: [.1, .8, .7, .1][f], face: { eye: f === 1 || f === 2 ? 'shut' : 'sleepy', mouth: ['w', 'yawn', 'yawn', 'w'][f] } }),
     startle: f => sitDog({ dy: [-3, 0, 0, 0][f], hy: [0, 1, 1, 0][f], ear: [.9, 1, .9, .3][f], face: { eye: f < 3 ? 'round' : 'open', mouth: 'dot' }, fx: (a, by) => { if (f < 2) { put(a, 39, 3, [[0, 0], [0, 1], [0, 2], [0, 4], [1, 0], [1, 1], [1, 2], [1, 4]], GOLD); if (!f) put(a, 0, by, [[5, 14], [6, 15], [3, 19], [4, 19], [43, 14], [42, 15], [44, 19], [45, 19]], FX); } } }),
     // ไว้ใจ: นอนหงายท้อง (へそ天) หน้าตรงมองผู้ชมคางแตะพื้น ท้องขาวอยู่บน ขาหน้ากับขาหลังพับชี้ฟ้าเป็นสองคู่ หางขดแตะพื้น
-    belly: f => { const k = f % 2, a = [], br = [0, .3, .6, .3][f], tl = maki(41, 38, 1.2, -1), H = headF(16, 33, { ear: .1, z: 2, cut: 43.4, face: { eye: 'happy', mouth: 'open' } }); tl.marks(a); a.push(...H.a); heart(a, 30 + k, 12 - f);
+    belly: f => { const k = f % 2, a = [], br = [0, .3, .6, .3][f], tl = maki(41, 38, 1.2, -1), H = headF(16, 33, { ear: .1, z: 2, cut: 43.4, face: { eye: 'chev', mouth: 'open' } }); tl.marks(a); a.push(...H.a); heart(a, 30 + k, 12 - f);
       const leg = (x0, y0, x, y) => S(1.2, C(x0, y0, x, y + 2, 3.2, 2), E(x, y, 2.4, 2.4)), front = [31, 25 - k], hind = [39.8, 26 + k], tip = (x, y) => y < (x < 35 ? front : hind)[1] + 2.4;
       const body = floor(S(2.4, E(29.6, 36.8 - br * .5, 11.6, 6.8 + br * .5), leg(29.4, 35, ...front), leg(37, 36, ...hind)), 43.4), far = (x0, y0, x, y) => part(-1, 2.4, leg(x0, y0, x, y), (X, Y) => Y < y + 2.4 ? W : F, { dim: 1, ground: false, cast: false, shade: false });
       return { parts: [skin(body, two((x, y) => tip(x, y) || sdEll(x, y, 31.4, 32.4, 7.6, 3.8) < 0)), tl.ring, far(31.4, 35, 33.2, 26.4 + k), far(39, 36, 42.4, 27.6 - k), H.part], decals: a, shadow: [25, 44, 20, 2.2], ground: 43 }; },
