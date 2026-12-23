@@ -1,6 +1,8 @@
 // ถ่ายภาพต้นแบบหลายแบบในแอปจริงทีละสถานการณ์ (skill prototype-compare): node tools/proto-shots.js <spec.js> <โฟลเดอร์ภาพ>
 // spec.js (เก็บใน scratchpad ไม่ commit) ส่งออก { seed, store, viewport, variants: { a: ['ไฟล์.js', …], … }, shots: [['1-home', 'shrOpen()'], …] }
 //   seed = kn_meta ตั้งต้น · store = localStorage อื่น { key: ค่า } · variants = ไฟล์ JS ของแต่ละแบบ โหลดต่อท้ายแอป (นิยามฟังก์ชันทับของเดิมได้ ไม่ต้องแก้ index.html)
+//   viewports = { ชื่อจอ: { width, height }, … } และ clocks = { ชื่อเวลา: '2026-12-23T21:00:00', … } (ใส่อย่างเดียวหรือทั้งคู่ก็ได้) = ถ่ายทุกแบบ × จอ × เวลาในรอบเดียว ภาพชื่อ <แบบ>-<ชื่อภาพ>-<จอ>-<เวลา>.png
+//   cat = { mode, x, dir } ท่าและตำแหน่งแมวในภาพนิ่งทุกภาพ (ค่าเริ่มต้น นั่งกลางฉาก x 57) ให้เทียบแบบได้ตรงกัน · cat: false = ไม่ตรึง (ภาพที่ต้องการท่าเฉพาะหรือรถไฟ/เมฆที่กำลังเคลื่อน)
 //   shots = [ชื่อภาพ, โค้ดที่รันในหน้า] · ภาพชื่อ <แบบ>-<ชื่อภาพ>.png · console error หรือ JavaScript error ในหน้า = exit 1
 //   ภาพอนิเมชัน: { name, anim: 'โค้ดเริ่ม', done: 'นิพจน์ที่จริงเมื่อจบ', max: จำนวนเฟรมสูงสุด (ค่าเริ่มต้น 90 = 3 วิ), tail: ms หลังจบ (ค่าเริ่มต้น 300), clip: 'selector' }
 //     หยุดนาฬิกาของหน้า (Date, performance.now, setTimeout, requestAnimationFrame และอนิเมชัน CSS) แล้วเดินทีละ 1/30 วิ ถ่ายหน้าจอแอปจริงทุกเฟรม
@@ -12,6 +14,12 @@ const [specPath, out] = process.argv.slice(2);
 if (!specPath || !out) { console.error('ใช้: node tools/proto-shots.js <spec.js> <โฟลเดอร์ภาพ>'); process.exit(2); }
 const spec = require(path.resolve(specPath)), dir = path.dirname(path.resolve(specPath));
 const shots = spec.shots.map(s => Array.isArray(s) ? { name: s[0], code: s[1] } : s);
+
+const views = Object.entries(spec.viewports || { '': spec.viewport || { width: 820, height: 1180 } }), clocks = Object.entries(spec.clocks || { '': null });
+for (const [k, v] of clocks) if (v && Number.isNaN(new Date(v).getTime())) { console.error(`ไม่ผ่าน: clocks.${k} ไม่ใช่เวลา: ${v} (ใช้แบบ 2026-12-23T21:00:00)`); process.exit(2); }
+const CAT = spec.cat === false ? null : { mode: 'sit', x: 57, dir: 1, ey: 0, dy: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, ...spec.cat };
+// ตรึงแมวแล้วรอให้ฉากวาดใหม่ · null = ให้แมวขยับตามปกติ
+const hold = (p, cat) => p.evaluate(cat => { const T = window.PixelCat && PixelCat._t; if (!T) return; T.setPlaying(!cat); if (cat) { Object.assign(T.cat, cat); T.setSeason(null) } }, cat);
 
 const moving = [...new Set(Object.values(spec.variants).flat())].map(f => {
   const src = fs.readFileSync(path.resolve(dir, f), 'utf8'), why = ['requestAnimationFrame', '@keyframes'].filter(k => src.includes(k));
@@ -88,22 +96,23 @@ draw();requestAnimationFrame(loop);
   await new Promise(r => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`, b = await chromium.launch(); fs.mkdirSync(out, { recursive: true });
   let bad = 0;
-  for (const [v, files] of Object.entries(spec.variants)) {
-    const p = await (await b.newContext({ viewport: spec.viewport || { width: 820, height: 1180 }, serviceWorkers: 'block' })).newPage(), errs = [];
+  for (const [v, files] of Object.entries(spec.variants)) for (const [vn, viewport] of views) for (const [cn, clock] of clocks) {
+    const tag = [vn, cn].filter(Boolean).map(x => '-' + x).join(''), ctx = await b.newContext({ viewport, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(([seed, store]) => { if (localStorage.getItem('kn_meta')) return; if (seed) localStorage.setItem('kn_meta', JSON.stringify(seed)); for (const k in store || {}) localStorage.setItem(k, JSON.stringify(store[k])); }, [spec.seed, spec.store]);
-    if (shots.some(s => s.anim)) await p.clock.install();
+    if (shots.some(s => s.anim)) await p.clock.install(clock ? { time: new Date(clock) } : {}); else if (clock) await p.clock.setFixedTime(new Date(clock));
     await p.goto(base); await p.waitForTimeout(500);
     for (const f of files) await p.addScriptTag({ path: path.resolve(dir, f) });
     let n = 0;
     for (const s of shots) {
       if (s.anim) {
+        if (CAT) await hold(p, null);
         let r; try { r = await record(p, s); } catch (e) { r = { err: `${s.name}: ${e.message.split('\n')[0]}` }; }
         if (r.err) { errs.push(r.err); continue; }
-        fs.writeFileSync(path.join(out, `${v}-${s.name}.anim.html`), player(`แบบ ${v} · ${s.name}`, r)); n++; continue;
+        fs.writeFileSync(path.join(out, `${v}-${s.name}${tag}.anim.html`), player(`แบบ ${v} · ${s.name}${tag}`, r)); n++; continue;
       }
       try { await p.evaluate(s.code); } catch (e) { errs.push(`${s.name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
-      await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}.png`), animations: 'disabled' }); n++;
+      if (CAT) await hold(p, CAT); await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}${tag}.png`), animations: 'disabled' }); n++;
       // ภาพพิกเซลต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริง…" ครบ 4 ครั้ง · B1 B2 2026-12-18): ผืนผ้าใบใหม่ของต้นแบบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 24 สี
       // ผืนใหม่ = class ของผืน (หรือของกล่องแม่ ถ้าผืนไม่มี class) ไม่มีใน css/style.css ของแอป · ผืนเดิมของแอป (ฉากแมว ทางเดิน แผนที่) ไม่นับ
       const flat = await p.evaluate(() => { const sh = [...document.styleSheets].find(x => /css\/style\.css/.test(x.href || '')), known = new Set();
@@ -111,11 +120,11 @@ draw();requestAnimationFrame(loop);
         const mine = c => { const own = [...c.classList]; return !(own.length ? own : [...(c.parentElement ? c.parentElement.classList : [])]).some(k => known.has(k)) };
         return [...document.querySelectorAll('canvas')].filter(c => c.width * c.height >= 2000 && c.getClientRects().length && getComputedStyle(c).visibility !== 'hidden' && mine(c)).map(c => { let D; try { D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data } catch { return null }
           const k = new Set(); for (let i = 0; i < D.length; i += 4) if (D[i + 3]) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size < 24 ? (c.className ? '.' + String(c.className).split(' ')[0] : c.parentElement && c.parentElement.className ? '.' + String(c.parentElement.className).split(' ')[0] + '>canvas' : 'canvas') + ` ${c.width}×${c.height} มี ${k.size} สี` : null }).filter(Boolean) });
-      if (flat.length) errs.push(`ภาพเรียบเกินไป ${v}-${s.name}: ${flat.join(' · ')} (ผืนใหม่ของต้นแบบต้อง ≥ 24 สี เพิ่มรายละเอียดแบบของจริง เงา ลายไม้ ป้าย)`);
+      if (flat.length) errs.push(`ภาพเรียบเกินไป ${v}-${s.name}${tag}: ${flat.join(' · ')} (ผืนใหม่ของต้นแบบต้อง ≥ 24 สี เพิ่มรายละเอียดแบบของจริง เงา ลายไม้ ป้าย)`);
     }
-    const msg = `${v}: ${n}/${shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`;
+    const msg = `${v}${tag}: ${n}/${shots.length} ภาพ · error ${errs.length ? errs.join(' | ') : 'ไม่มี'}`;
     if (errs.length) console.error('ไม่ผ่าน: ' + msg); else console.log(msg);
-    bad += errs.length;
+    bad += errs.length; await ctx.close();
   }
   await b.close(); server.close(); process.exit(bad ? 1 : 0);
 })();
