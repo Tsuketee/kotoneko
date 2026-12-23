@@ -748,7 +748,7 @@ const cache={};
 // ---------- ชนิดสัตว์ (docs/split/pets.md หัวข้อโครงระยะ 2) ----------
 // ฉาก ตัวควบคุม และการแตะใช้ร่วมกันทุกชนิด · แต่ละชนิดลงทะเบียนภาพและค่าประจำชนิดด้วย PixelCat.species(เลข M.pet.sp, lib => ({...}))
 //   name ชื่อ · poses {ท่า: เฟรม → รูปทรง} (ใส่ท่า …R อย่างเดียวได้ ท่า …L กลับด้านให้) · dur {ท่า: [ms ต่อเฟรม]} · coats ลายขน · coat ลายเริ่มต้น · gait ระยะก้าว
-//   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
+//   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น) หมุนรอบ HANG_X HANG_Y · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
 // BEHAV = ท่าที่ใช้เฉพาะพฤติกรรมนั้น ปิดพฤติกรรมแล้วไม่ต้องมีท่า · ท่าอื่นทุกท่าใน KEYS ต้องมีครบ
 const JUMP=['crouchR','crouchL','pounceR','pounceL','pinR','pinL'],BEHAV={hunt:JUMP,ball:JUMP,wand:['crouchR','pounceR','pinR'],tower:['crouchL','crouchR','pounceR','leapUpR','leapUpL'],daruma:['crouchR','batR','batL'],knead:['knead'],lift:['hang','land']},NOTUSED=['loaf'];
 const SPS={0:{name:'แมว',poses:POSES,coats:COATS,coat:'cream',voice:t=>t,beg:'curious',off:{}}},spOf=n=>SPS[n]||SPS[0],SX=()=>spOf(S.sp);
@@ -1280,7 +1280,7 @@ function swing(C,ax,dt){const w=Math.sqrt(HANG.G/HANG.L);for(let t=0;t<dt;t+=2){
 const seatX=gx=>clamp(Math.round(gx-HANG.SEAT),XMIN,XMAX);
 const liftable=()=>!SX().off.lift&&!cat.on&&!cat.dy&&!CARRY&&!['boxin','box','boxout'].includes(cat.mode);
 const moodNow=()=>clamp(S.stage||1,1,3);
-function carryStart(fx,fy){if(CARRY)return;const gx=Math.round(cat.x)+HANG.X0,gy=CY-Math.round(cat.ey||0)+HANG.Y0,wake=playing&&!!SLEEPM[cat.mode];
+function carryStart(fx,fy){if(CARRY)return;const H0=SX().hold||[HANG.X0,HANG.Y0],gx=Math.round(cat.x)+H0[0],gy=CY-Math.round(cat.ey||0)+H0[1],wake=playing&&!!SLEEPM[cat.mode];
  CARRY={ph:wake?'wake':'carry',gx,gy,ox:gx-fx,oy:gy-fy,tx:gx,ty:gy,vx:0,th:0,v:0,vy:0,t:0,fold:1,f:0,kick:0,kt:0,k:wake?'startle':hangKey(0,0,1,moodNow())};
  cat.pend=null;cat.then=null;cat.pose=null;cat.on=null;cat.ey=0;cat.beg=0;setMode('carry',1e9);clearTimeout(sayT);bhide(0);sLast='';if(TIP)TIP('carry');if(wake)say([['ビクッ！',900]])}
 function carryMove(fx,fy){if(CARRY&&(CARRY.ph==='carry'||CARRY.ph==='wake')){CARRY.tx=fx+CARRY.ox;CARRY.ty=fy+CARRY.oy}}

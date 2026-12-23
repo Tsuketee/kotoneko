@@ -195,6 +195,25 @@ PixelCat.species(2, lib => {
     return { wear, parts: [skin(floor(S(1, S(1.4, body, tl.root(14, 38.6)), stand, give, foot)), two(white)), tl.ring, H.part], decals: a, shadow: [23, 44.4, 16, 2.4], ground: 44 };
   }
 
+  // ---------- ถูกอุ้มใต้อก (หันหน้า · เจ้าของเลือกแบบ ก 2026-12-23) ----------
+  // th = มุมแกว่งรอบจุดจับ (27, 20) · fold 1 = เพิ่งยก เท้ายังแตะพื้น ตัวยังไม่ยืด (สั้นลง 8 px) · fall = ตกเร็ว ขากางหาพื้น · mood = หน้าตามร่าง 1–3 · kick = พายขาสลับข้าง
+  const HOLDF = [{ ear: 0, face: { hi: true, mouth: 'w' } }, { ear: .45, face: { look: [1, 0], mouth: 'dot' } }, { ear: .15, face: { hi: true, mouth: 'w' } }, { ear: 0, face: { eye: 'happy', mouth: 'open' } }];
+  function holdDog({ fall, th, fold, mood, kick }) {
+    const a = [], c = Math.cos(th), n = -Math.sin(th), at = (x, y) => [27 + (x - 27) * c - (y - 20) * n, 20 + (x - 27) * n + (y - 20) * c], on = f => (x, y) => f(27 + (x - 27) * c + (y - 20) * n, 20 - (x - 27) * n + (y - 20) * c);
+    const by = -8 * fold, hipY = 37 + by, M = HOLDF[mood] || HOLDF[0], H = headF(27, 17, { z: 2, ear: M.ear, face: M.face }), torso = S(3, E(27, 29.4 + by * .3, 8.2, 6), E(27, hipY, 9.4, 6.6 + fold));
+    const arm = s => { const up = kick === (s > 0 ? 1 : 2) ? 1.6 : 0, k = fall ? 1.6 : 0; return S(1.2, C(27 + s * 6, 28.6 + by * .3, 27 + s * 10.6, 31.4 + by * .4 - up - k, 2.9, 2.6), E(27 + s * 12, 32.6 + by * .4 - up - k, 2.9, 2.7)); };
+    // ขาหลังห้อยตรงลงตามแรงโน้มถ่วง: โคนขาหมุนไปกับตัว ปลายขาอยู่ใต้โคน
+    const leg = s => { const [x, y] = at(27 + s * 5.2, 40 + by), lift = kick === (s > 0 ? 2 : 1) ? 2 : 0, fy = Math.min(44.2 + by, y + 4.2) - lift, fx = x + s * (.4 + fall * 1.8); return S(1.2, C(x, y - 1, fx, fy - 1.6, 3.2, 2.7), E(fx + s * .2, fy, 3.2, 2.6)); }, flat = (f, y0) => (x, y) => Math.max(f(x, y), y - y0);
+    const legs = [leg(-1), leg(1)].map(f => flat(f, 46.2)), arms = [arm(-1), arm(1)], belly = E(27, 33.6 + by * .7, 5.4, 7.6 + by * .35), toe = f => (x, y) => f(x, y) < 0;
+    const [tx, ty] = at(36.4, 39.6 + by), tl = maki(Math.min(40, Math.round(tx)), Math.min(40.4 + by * .4, ty), -.5, -1);
+    const inPaw = (x, y) => arms.some(f => f(x, y) < 0 && Math.abs(x - 27) > 10.4), sock = (x, y) => legs.some(f => f(x, y) < 0) && y > 41.4 + by - (kick ? 1 : 0);
+    const body = S(1.2, on(torso), ...arms.map(on), ...legs), dots = [], pw = on(inPaw), bl = on(toe(belly));
+    tl.marks(dots); a.push(...dots.filter(([x, y]) => body(x + .5, y + .5) > 0), ...H.a);
+    const front = { a: [18.8, 27.4], b: [35.2, 27.4] };
+    return { wear: { H: H.wear, N: front, B: { S: on(torso), top: 25.6, bot: 39 + by, cx: 27, view: 'front', ...front, pack: [27, 30, 27, 11 + by * .4] } },
+      parts: [skin(body, two((x, y) => pw(x, y) || sock(x, y) || bl(x, y)), { contour: () => line(3) }), H.part, tl.ring], decals: a, shadow: null, ground: 0 };
+  }
+
   const wag8 = [0, 1, 1, 0, 0, -1, -1, 0], wag4 = [1, 0, -1, 0];
   const arcs = (a, o) => { put(a, 5, 12 + o, [[1, 0], [0, 1], [0, 2], [1, 3]], FX); put(a, 41, 13 - o, [[0, 0], [1, 1], [1, 2], [0, 3]], FX); };
   const quest = (a, x, y) => put(a, x, y, [[1, 0], [2, 0], [0, 1], [3, 1], [3, 2], [2, 3], [2, 5]], GOLD);
@@ -235,6 +254,9 @@ PixelCat.species(2, lib => {
       const body = floor(S(2.4, E(29.6, 36.8 - br * .5, 11.6, 6.8 + br * .5), leg(29.4, 35, ...front), leg(37, 36, ...hind)), 43.4), far = (x0, y0, x, y) => part(-1, 2.4, leg(x0, y0, x, y), (X, Y) => Y < y + 2.4 ? W : F, { dim: 1, ground: false, cast: false, shade: false });
       const wear = { H: H.wear, N: { a: [29.4, 32.4], b: [33, 40.2], short: 1 }, B: { S: cloth(body, (x, y) => 31.6 - y), top: 0, bot: 42.6, cx: 34, view: 'lie', pack: [35, 36.6, 8, 7], cape: [[29.4, 32], [37, 31.6], [40, 39], [30, 40.6]] } };
       return { wear, parts: [skin(body, two((x, y) => tip(x, y) || sdEll(x, y, 31.4, 32.4, 7.6, 3.8) < 0)), tl.ring, far(31.4, 35, 33.2, 26.4 + k), far(39, 36, 42.4, 27.6 - k), H.part], decals: a, shadow: [25, 44, 20, 2.2], ground: 43 }; },
+    hang: (f, th = 0, fold = 0, mood = 0, kick = 0) => holdDog({ fall: f, th, fold, mood, kick }),
+    // ลงพื้นหลังตก: หัวกับหูย่อตามแรง แล้วเงยกลับ
+    land: f => sitDog({ hy: [3, 1][f], ear: [.7, .3][f], face: { eye: f ? 'open' : 'line', mouth: 'dot' } }),
     // ---------- มุมข้าง ----------
     standR: f => sideDog({ tw: wag8[f] }),
     walkR: f => sideDog({ G: [-.25, -.75, 0, -.5].map(d => step8(f / 8 + d)), tw: [0, .5, .9, .5, 0, -.5, -.9, -.5][f] }),
@@ -249,7 +271,7 @@ PixelCat.species(2, lib => {
     turnR: f => { const p = sideDog({ tw: wag8[f] }), H = headF(29, 23, { z: 2, face: { hi: true, look: [1, 0] } }), tl = p.parts.length - 1, tailDots = p.decals.slice(0, 13); return { ...p, wear: { H: H.wear, N: { a: [21, 31.8], b: [36.6, 33.4] }, B: { ...p.wear.B, cx: 33, pack: [16.4, 28, 10, 8] } }, parts: [p.parts[0], H.part, ...p.parts.slice(3, tl), p.parts[tl]], decals: [...tailDots, ...H.a] }; } };
 
   // ใส่เครื่องประดับทุกท่า · ท่า …L กลับด้านจาก …R ที่นี่ (ไม่ให้เอนจินทำ) เพื่อให้โบว์อยู่หูข้างเดิม
-  for (const k of Object.keys(poses)) { const base = poses[k]; poses[k] = f => { const p = base(f); if (lib.ACC === 'none') return p; const on = dress(p.wear); return { ...p, parts: [...p.parts, ...on], decals: p.decals.filter(d => d[3] !== 'fur' || !on.some(q => q.wb && q.sdf(d[0] + .5, d[1] + .5) < 0)) }; }; } // เส้นบนขน (fur) ไม่ทับเสื้อ
+  for (const k of Object.keys(poses)) { const base = poses[k]; poses[k] = (...v) => { const p = base(...v); if (lib.ACC === 'none') return p; const on = dress(p.wear); return { ...p, parts: [...p.parts, ...on], decals: p.decals.filter(d => d[3] !== 'fur' || !on.some(q => q.wb && q.sdf(d[0] + .5, d[1] + .5) < 0)) }; }; } // เส้นบนขน (fur) ไม่ทับเสื้อ
   for (const k of Object.keys(poses).filter(k => /R$/.test(k))) poses[k.replace(/R$/, 'L')] = f => { FLIP = true; try { return lib.flipPose(poses[k](f)); } finally { FLIP = false; } };
 
   const slow = [500, 500, 500, 500, 500, 500, 500, 500];
@@ -260,6 +282,6 @@ PixelCat.species(2, lib => {
   // เสียงของแมวในตัวควบคุม → เสียงหมา · คำบรรยากาศที่ใช้ร่วมกันได้ (ぽかぽか… ビクッ！ ふわぁ〜) ไม่เปลี่ยน
   const VOICE = { 'ゴロゴロ…': 'クゥーン…', 'ゴロゴロ♪': 'ワフッ♪', 'カカカッ': 'クーン？', 'フシャー！': 'フンッ', '…ぺろぺろ': '…ブルブル', 'ムッ': 'ムゥ' };
   const voice = t => VOICE[t] || t.replace(/ンニャ/g, 'ウゥ').replace(/ニャッ/g, 'ワンッ').replace(/ニャー/g, 'ワン').replace(/ニャン/g, 'ワン').replace(/ニャ/g, 'ワン');
-  return { name: 'ชิบะ', poses, dur, coats: COATS, coat: 'aka', gait: { walk: { v: 12, step: WL / (WD * 8), n: 8 }, run: { v: 84, step: 4.4, n: RUN.length } }, voice, beg: 'paw', chase: true,
-    off: { ball: 1, wand: 1, tower: 1, daruma: 1, knead: 1, lift: 1 } };
+  return { name: 'ชิบะ', poses, dur, coats: COATS, coat: 'aka', gait: { walk: { v: 12, step: WL / (WD * 8), n: 8 }, run: { v: 84, step: 4.4, n: RUN.length } }, voice, beg: 'paw', hold: [24, 25], chase: true,
+    off: { ball: 1, wand: 1, tower: 1, daruma: 1, knead: 1 } };
 });
