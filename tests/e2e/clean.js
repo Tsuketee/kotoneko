@@ -92,7 +92,7 @@ test('ข้อความบอกทางตรงกับหน้าจ�
   await p.clock.setFixedTime(new Date('2026-12-23T15:00:00')); assert.match(await p.evaluate(() => mktChip()), /เปิดพรุ่งนี้ 5:00/);
   // กลับจากหน้าชำระเงินแล้วเห็นสิทธิ์: ข้อความบอกแท็บที่การ์ดระดับอยู่จริง
   const db = mockCloud(), q = await cloudPage(b, base, db); await q.evaluate(() => goMe('acct')); await login(q); await q.waitForSelector('button:text-is("ออกจากระบบ")'); db.ent = ['n4'];
-  await q.evaluate(() => buyWatch('n4', 1)); await q.locator('.toast:has-text("N4 ในแท็บเรียน")').waitFor({ timeout: 8000 });
+  await q.evaluate(() => buyWatch('n4', 1)); await q.getByTestId('buy-done').waitFor({ timeout: 8000 }); assert.match(await q.getByTestId('buy-done').innerText(), /แท็บเรียน/); await q.locator('.cdl button:text-is("ตกลง")').click();
   await q.evaluate(() => goTab('learn')); assert.strictEqual(await q.getByTestId('path-n4').count(), 1);
   assert.deepStrictEqual(p.errors, []);
 });
