@@ -749,7 +749,7 @@ const cache={};
 // ฉาก ตัวควบคุม และการแตะใช้ร่วมกันทุกชนิด · แต่ละชนิดลงทะเบียนภาพและค่าประจำชนิดด้วย PixelCat.species(เลข M.pet.sp, lib => ({...}))
 //   name ชื่อ · poses {ท่า: เฟรม → รูปทรง} (ใส่ท่า …R อย่างเดียวได้ ท่า …L กลับด้านให้) · dur {ท่า: [ms ต่อเฟรม]} · coats ลายขน · coat ลายเริ่มต้น · gait ระยะก้าว
 //   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น) หมุนรอบ HANG_X HANG_Y · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
-//   toys = ตัวตั้งของเล่นของชนิดนี้เอง toys(CTL) → { go arrive idle down reset step(dt) key() pose(ท่า) clip(c) unclip(c) back(c,sk) front(c,sk) } · มีช่องนี้ = ห้องไม่วาดของเล่นแมว และไม่ต้องมีท่าเล่นของแมว (คีย์ของที่ซื้อใช้ชุดเดียวกัน: ball wand tower)
+//   toys = ตัวตั้งของเล่นของชนิดนี้เอง toys(CTL) → { go arrive idle down reset step(dt) key(A) inside(ท่า) pose(ท่า) acc(ของที่ใส่) clip(c) unclip(c,sk) back(c,sk,A) front(c,sk,A) } และที่ออนเซ็น bath(อยู่ในถังเลยไหม) wash(ผืนผ้าใบ, ค่า) · มีช่องนี้ = ห้องไม่วาดของเล่นแมว และไม่ต้องมีท่าเล่นของแมว (คีย์ของที่ซื้อใช้ชุดเดียวกัน: ball wand tower)
 // BEHAV = ท่าที่ใช้เฉพาะพฤติกรรมนั้น ปิดพฤติกรรมแล้วไม่ต้องมีท่า · ท่าอื่นทุกท่าใน KEYS ต้องมีครบ
 const JUMP=['crouchR','crouchL','pounceR','pounceL','pinR','pinL'],BEHAV={hunt:JUMP,ball:JUMP,wand:['crouchR','pounceR','pinR'],tower:['crouchL','crouchR','pounceR','leapUpR','leapUpL'],daruma:['crouchR','batR','batL'],knead:['knead'],lift:['hang','land']},NOTUSED=['loaf'],OWNTOY=['ball','wand','tower'];
 const SPS={0:{name:'แมว',poses:POSES,coats:COATS,coat:'cream',voice:t=>t,beg:'curious',off:{}}},spOf=n=>SPS[n]||SPS[0],SX=()=>spOf(S.sp);
@@ -837,7 +837,7 @@ let DECOR=new Set(),LAMP=true;const lampOn=()=>PLACE==='room'&&LAMP;const DEC={r
 const PXM=.008,airT=(y0,y1,peak)=>Math.sqrt(2*(y0-peak)*PXM/9.8)+Math.sqrt(2*(y1-peak)*PXM/9.8),
  arcY=(y0,y1,peak,u)=>{const a=Math.sqrt(y0-peak),b=Math.sqrt(y1-peak),ua=a/(a+b);return u<=ua?peak+(y0-peak)*((ua-u)/ua)**2:peak+(y1-peak)*((u-ua)/(1-ua))**2};
 // CTL = ของในตัวควบคุมที่ช่อง toys ใช้ได้ · wall = ขอบขวาที่ของกลิ้งไปถึง (ดารุมะกั้น)
-const CTL=()=>({cat,play,goTo,setMode,say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
+const CTL=()=>({cat,play,goTo,setMode,say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,place:()=>PLACE,wearing:()=>S.acc,playing:()=>playing,frame,draw,dustPts,dustAt,redraw:()=>{sLast=''},wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
 function toyStep(dt){if(BALL.v){const s=dt/1000,v=BALL.v,nv=Math.sign(v)*Math.max(0,Math.abs(v)-BALL_A*s),dx=(v+nv)/2*s;BALL.x+=dx;BALL.roll+=Math.abs(dx)/2;BALL.v=nv; // กลิ้งช้าลงเรื่อยๆ ชนขอบห้องแล้วเด้งกลับครึ่งหนึ่ง
   const R=decorOn('daruma')?DEC.daruma.x-9:136;if(BALL.x<8||BALL.x>R){if(BALL.x>R&&decorOn('daruma'))DARU.v+=BALL.v*.06;BALL.x=clamp(BALL.x,8,R);BALL.v=-BALL.v*.5}}
  if(DARU.a||DARU.v){for(let r=dt;r>0;r-=5){const h=Math.min(5,r)/1000;DARU.v+=(-DARU_W*DARU_W*DARU.a-2*DARU_Z*DARU_W*DARU.v)*h;DARU.a+=DARU.v*h} // หมุนกลับตั้งตรงแบบสปริงมีแรงหน่วง
@@ -1020,7 +1020,7 @@ function goTo(tx,then,run=false){if(cat.on){const a=[tx,then,run];return toyDown
 // วิ่งดีด: วิ่งไปเกือบสุดอีกฝั่งของห้อง แล้ววิ่งกลับมาครึ่งทาง
 function zoom(){const far=cat.x<(XMIN+XMAX)/2?XMAX-rr(0,8):XMIN+rr(0,8);goTo(far,'zoom2',true)}
 function arrive(){if(cat.then==='foot'){cat.then='sit';cat.dir=-1;return play([{d:3200,k:'turnL',f:0,go:()=>say([['ぽかぽか…',1600]])}],()=>setMode('bask',rr(20000,32000)))} // บ่อแช่เท้า: หันหน้าเข้าบ่อ แล้วหมอบอุ่นๆ ข้างบ่อ
- if(cat.then==='ball'||cat.then==='wand'||cat.then==='tower'||cat.then==='daruma')return toyArrive();if(cat.then==='zoom2'){cat.then='sit';const tx=(XMIN+XMAX)/2+rr(-20,20);cat.target=Math.round(tx);cat.dir=cat.target>cat.x?1:-1;setMode('skid',220);return}
+ if(cat.then==='ball'||cat.then==='wand'||cat.then==='tower'||cat.then==='daruma'||cat.then==='tub')return toyArrive();if(cat.then==='zoom2'){cat.then='sit';const tx=(XMIN+XMAX)/2+rr(-20,20);cat.target=Math.round(tx);cat.dir=cat.target>cat.x?1:-1;setMode('skid',220);return}
  if(cat.then==='beg'){cat.then='sit';cat.beg=1;cat.pose=SX().beg;setMode('pose',1300);return say([['ニャー',1200],['ゴロゴロ…',1800]])} // ขออาหาร: เงยหน้ามองแล้วร้อง จากนั้นถูหัวคราง (pose จบ → pet)
  if(cat.then==='greet'){cat.then='sit';const g=cat.greet||1;act('happy',g>1?2800:1600);say(g>1?[['ニャー！ ニャー！',1300],['ゴロゴロ…',1700]]:[['ニャッ♪',1500]]);return}
  if(cat.then==='come'){cat.then='sit';return setMode('sit',rr(5000,9000))} // มานั่งใกล้ๆ แล้วอยู่นานหน่อย
@@ -1169,6 +1169,8 @@ function toyGo(k){if(!toyHas(k)||SX().off[k])return false;cat.str=0;if(SX().toys
 // แตะดารุมะ: ไปหมอบหน้าดารุมะ ปลายเท้าที่เหยียดแตะขอบซ้ายของดารุมะพอดี
 // แตะบ่อแช่เท้าออนเซ็น: เดินไปนั่งมุมขวาของบ่อ (หัวอยู่เหนือบ่อ SPOTS.onsen.foot)
 const FOOT_X=86;function footGo(){if(PLACE!=='onsen')return false;cat.str=0;goTo(FOOT_X,'foot');return true}
+// ออนเซ็นของชนิดที่มีถังอาบน้ำของตัวเอง (toys.bath): now = อยู่ในถังเลย (เพิ่งอาบเสร็จในหน้าต่าง) · ไม่ใส่ = เดินไปแล้วกระโดดลง
+function bathGo(now){const T=SX().toys;return!!(PLACE==='onsen'&&T&&T.bath)&&T.bath(now)}
 function daruGo(){cat.str=0;return goTo(DEC.daruma.x-48,'daruma')}
 function toyArrive(){const k=cat.then,F=FLOOR;cat.then='sit';if(SX().toys&&k!=='daruma')return SX().toys.arrive(k);
  if(k==='daruma'){cat.dir=1; // หมอบเล็ง → ยกเท้างออุ้งเท้า → เหยียดแตะ ดารุมะเอนแล้วโยกกลับ → หมอบมองตาม
@@ -1347,16 +1349,16 @@ const skey=t=>t==='day'?'light':t==='night'?'dark':t; // ชุดสีฉา�
 // ตัวสุ่มของทั้งหน้าแบบกำหนด seed (mulberry32) · _t.setRand(seed) ตั้งให้ Math.random ให้ผลเรียงเดิมทุกรอบ · _t.setRand(null) คืนตัวสุ่มจริง
 const RAND0=Math.random,mb32=a=>()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 let NOW=null; // เวลาของสิ่งที่ขยับในฉาก (null = นาฬิกาจริง) ตั้งได้จาก _t.setNow() ไว้ทดสอบ/ทำภาพพรีวิว
-function paint(){if(FXS.length)sLast='';const KT=PLACE==='room'&&SX().toys;const td=tod(),tm=thm(),sk=skey(td),[k,f]=catPose();cat.k=k;const now=performance.now(),idle=idleAt(cat,now),X=Math.round(cat.x),s=SCN(),
-  A={t:now,ms:NOW??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,S.acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+bkey(),cat.dy||0,Math.round(cat.ey||0),DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key()]:[])].join('|');
+function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):S.acc;const td=tod(),tm=thm(),sk=skey(td),[k,f]=catPose();cat.k=k;const now=performance.now(),idle=idleAt(cat,now),X=Math.round(cat.x),s=SCN(),
+  A={t:now,ms:NOW??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+bkey(),cat.dy||0,Math.round(cat.ey||0),DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
  cur={k,f,idle,X,tm};if(key===sLast)return;sLast=key;const sx=cv.getContext('2d'),pal=palOf(s,sk);sx.clearRect(0,0,SW,SH);
  if(s.far)sx.drawImage(layer('far',sk),0,0);if(s.air)s.air(sx,pal,A);if(s.mid)sx.drawImage(layer('mid',sk),0,0);if(s.back)s.back(sx,pal,A); // ไกล → เมฆ → ราง → รถไฟ
- sx.drawImage(layer('bg',sk),0,0);if(s.live)s.live(sx,pal,A);if(KT)KT.back(sx,sk);
+ sx.drawImage(layer('bg',sk),0,0);if(s.live)s.live(sx,pal,A);if(KT)KT.back(sx,sk,A);
  const dy=Math.round(cat.dy||0);if(dy){sx.save();sx.beginPath();sx.rect(0,0,SW,BOX.top+1);sx.clip()} // ในกล่อง: ตัดส่วนที่ต่ำกว่าขอบปากกล่อง (ขา หางที่ห้อยลง) ไม่ให้โผล่ใต้/ข้างกล่อง
  const D=carryDraw(); // แมวที่ถูกยก/ลงพื้น วาดในชั้นเดียวกับแมวปกติ: แสงอุ่น ชุดสีกลางคืน ของแต่งตัว ฝุ่น ฉากหน้า เหมือนตอนนั่ง
  if(D){const cx=Math.round(D.x),cy=Math.round(D.y),f2=D.f||0;if(D.sh){sx.save();sx.globalAlpha=D.sh.a;sx.fillStyle=SHADOW;sx.beginPath();sx.ellipse(D.sh.cx,FLOOR,D.sh.w,2.2,0,0,7);sx.fill();sx.restore()}
   sx.drawImage(sprite(D.k,f2,tm,S.coat,S.acc,null),cx,cy);if(DUSTN)dustPts(frame(D.k,f2,tm,S.coat,S.acc,null),DUSTN,[D.k,f2,tm,S.coat,S.acc,null,S.sp].join('|')).forEach(([x,y],i)=>dustAt(sx,cx+x,cy+y,i))}
- else{const cl=KT&&KT.clip(sx);sx.drawImage(sprite(k,f,tm,S.coat,S.acc,idle),X,CY+dy-Math.round(cat.ey||0));if(DUSTN)dustPts(frame(k,f,tm,S.coat,S.acc,idle),DUSTN,[k,f,tm,S.coat,S.acc,idle,S.sp].join('|')).forEach(([x,y],i)=>dustAt(sx,X+x,CY+dy-Math.round(cat.ey||0)+y,i));if(cl)KT.unclip(sx,sk)}if(dy)sx.restore();if(KT)KT.front(sx,sk);sx.drawImage(sceneFg(sk),0,0);if(s.front)s.front(sx,pal,A);if(FXS.length)fxDraw(sx,tm);
+ else{const cl=KT&&KT.clip(sx);sx.drawImage(sprite(k,f,tm,S.coat,acc,idle),X,CY+dy-Math.round(cat.ey||0));if(DUSTN)dustPts(frame(k,f,tm,S.coat,acc,idle),DUSTN,[k,f,tm,S.coat,acc,idle,S.sp].join('|')).forEach(([x,y],i)=>dustAt(sx,X+x,CY+dy-Math.round(cat.ey||0)+y,i));if(cl)KT.unclip(sx,sk)}if(dy)sx.restore();if(KT)KT.front(sx,sk,A);sx.drawImage(sceneFg(sk),0,0);if(s.front)s.front(sx,pal,A);if(FXS.length)fxDraw(sx,tm);
  if(WARM[td]){sx.save();sx.globalCompositeOperation='multiply';sx.fillStyle=WARM[td];sx.fillRect(0,0,SW,SH);sx.restore()} // แสงอุ่นทั้งภาพ
  if(s.over)s.over(sx,pal);if(EXT)extDraw(td,sk,s,pal,A)}
 // กล่องคำพูดลอยเหนือหัวสัตว์เลี้ยงและเลื่อนตามเวลาเดิน: หาขอบบนของภาพเฟรมปัจจุบัน แล้วค่อยๆ ไล่ตาม ไม่ให้กระตุก
@@ -1389,7 +1391,7 @@ function stop(){endHold(false);carryAbort();clearTimeout(sayT);clearTimeout(hide
 function fit(){if(!cv||!cv.parentElement||cv.closest('.scn'))return; // อยู่ในฉากสถานที่: CSS ขยายเต็มการ์ดเอง
  const w=cv.parentElement.clientWidth||SW*2,s=w>=SW*2?Math.min(5,Math.floor(w/SW)):w/SW;cv.style.width=SW*s+'px';cv.style.height=SH*s+'px'}
 // ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน)
-function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp)toyReset();S.sp=sp}S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE)AT_MS=0;PLACE=np}if(PLACE!=='room')toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
+function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp)toyReset();S.sp=sp}S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
  if(bub&&'ResizeObserver'in window){ro=new ResizeObserver(()=>{bw=0});ro.observe(bub);ro.observe(cv)} // ขนาดกล่อง/ฉากเปลี่ยน (ฟอนต์โหลดเสร็จ หมุนจอ) วัดใหม่
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่ กดค้างที่ตัวแล้วลากเพื่อยกย้าย');
  // นิ้ว เมาส์ Apple Pencil ใช้ pointer event เดียวกัน · โซนอื่นตอบทันทีตอนแตะลง · หัวรอดูว่าแตะ (ลูบหัวตอนยกนิ้ว) หรือกดค้าง (กะพริบตาช้า) มีวงแหวนชมพูค่อยๆ เต็มให้รู้ว่ากำลังกดค้าง
@@ -1418,7 +1420,7 @@ function cue(k,ms=1800){if(cv&&cv.isConnected)doAct(k,ms);else pending={k,ms,t:D
 addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{last=performance.now();sLast=''});
 // frame/fall ใช้ในแผนที่เมือง (js/town.js): frame = ภาพแมวหนึ่งเฟรมเป็นตาราง 48×48 สี (ไม่ต้อง mount) · fall = ของตกตามฤดูลงผืนผ้าใบใดก็ได้ (หิมะเฉพาะวันที่หิมะตก)
-window.PixelCat={wide:id=>SEA.wide.has(id),ext:(c,top,bot,side)=>{EXT=c?{c,top:top|0,bot:bot|0,side}:null;EXK='';sLast=''},mount,footGo,unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,pal:(id,sk)=>palOf(SCENES[id]||SCENES.room,sk),falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
+window.PixelCat={wide:id=>SEA.wide.has(id),ext:(c,top,bot,side)=>{EXT=c?{c,top:top|0,bot:bot|0,side}:null;EXK='';sLast=''},mount,footGo,bathGo,wash:(cv,o)=>spOf(o.sp).toys.wash(cv,o),unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,pal:(id,sk)=>palOf(SCENES[id]||SCENES.room,sk),falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
  // แมวตัวใหญ่ท่านั่งบนผืนผ้าใบ 48×48 พร้อมฝุ่น n จุด (gone = เลขจุดที่ปัดออกแล้ว) · คืนตำแหน่งจุดฝุ่นทั้งหมด [[x, y]] บนตาราง 48×48
  dust:(c,g,n,x0,y0,s=1)=>dustPts(g,n).forEach(([x,y],i)=>s>1?dot(c,x0+Math.floor(x/s),y0+Math.floor(y/s),FUR_DUST[i%2]):dustAt(c,x0+x,y0+y,i)), // ฝุ่นบนขนของภาพแมว g ที่วางไว้ที่ (x0,y0) · s = ย่อ (แผนที่เมืองย่อครึ่ง ฝุ่นจุดละ 1 px)
  portrait:(cv,{coat,acc,dust=0,gone=new Set(),sp=0}={})=>{const g=frame('sit',0,'light',spOf(sp).coats[coat]?coat:spOf(sp).coat,acc||'none',null,sp),c=cv.getContext('2d'),P=dustPts(g,dust);draw(c,g);P.forEach(([x,y],i)=>{if(!gone.has(i))dustAt(c,x,y,i)});return P},coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),

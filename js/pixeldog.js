@@ -236,7 +236,7 @@ PixelCat.species(2, lib => {
   // โผล่หน้าออกจากบ้าน: คอพาดธรณีประตู อุ้งเท้าวางหน้าอก ตัวอยู่ข้างใน
   function denDog({ hy, br, ...o }) {
     const a = [], H = headF(24, 29 + (hy || 0), { z: 2, ...o }), bS = floor(E(24, 37 - (br || 0), 10.6, 7), 42.6); a.push(...H.a); if (o.fx) o.fx(a);
-    return { wear: { H: H.wear, N: { a: [15.8, 38.8], b: [32.2, 38.8], short: 1 }, B: { S: bS, top: 28, bot: 41.6, cx: 24, view: 'front', a: [16, 36], b: [32, 36], pack: [24, 33, 25, 9] } }, parts: [skin(bS, two((x, y) => E(24, 38, 6, 6)(x, y) < 0), { contour: () => line(3) }), H.part, paw(17.4, 2.3), paw(30.6, 2.31)], decals: a, shadow: null, ground: 43 };
+    return { wear: { H: H.wear, N: { a: [15.8, 38.8], b: [32.2, 38.8], short: 1 }, B: { S: bS, top: 28, bot: 41.6, cx: 24, view: 'front', a: [16, 36], b: [32, 36], pack: [24, 33, 25, 9] } }, crown: [24, 13 + (hy || 0)], parts: [skin(bS, two((x, y) => E(24, 38, 6, 6)(x, y) < 0), { contour: () => line(3) }), H.part, paw(17.4, 2.3), paw(30.6, 2.31)], decals: a, shadow: null, ground: 43 };
   }
 
   const wag8 = [0, 1, 1, 0, 0, -1, -1, 0], wag4 = [1, 0, -1, 0];
@@ -287,6 +287,8 @@ PixelCat.species(2, lib => {
     den: f => denDog({ face: { hi: true, look: [[0, 0, 1, 1, 0, 0, -1, -1][f], 0], mouth: 'w' } }), denZ: f => denDog({ hy: 1, br: [0, .4, .8, .4][f], ear: .1, face: { eye: 'shut', mouth: 'dot' }, fx: a => { const z = []; zz(z, 33 + (f > 1 ? 1 : 0), 11 - (f > 1 ? 1 : 0), false); if (f !== 1) zz(z, 37, 4, true); a.push(...z.map(([x, y]) => [x, y, '#fff4e2'])); } }),
     denHi: f => denDog({ hy: f % 2 ? -1 : 0, ear: .5, face: { eye: 'happy', mouth: 'open' } }), denYawn: f => denDog({ hy: [0, -1, -1, 0][f], ear: [.1, .8, .7, .1][f], face: { eye: f === 1 || f === 2 ? 'shut' : 'sleepy', mouth: ['w', 'yawn', 'yawn', 'w'][f] } }),
     denMad: () => denDog({ ear: .5, face: { eye: 'half', look: [-1, 0], mouth: 'flat' } }), denSlow: f => denDog({ face: { eye: ['sleepy', 'open', 'sleepy', 'shut', 'sleepy', 'open'][f] } }),
+    // แช่ถังน้ำอุ่น: คางลอยเหนือขอบถัง อุ้งเท้าเกาะขอบ ตา ⌒ · bathZ = หลับตาพริ้ม
+    bath: f => denDog({ hy: [0, 0, 1, 1][f], ear: .2, face: { eye: 'happy', mouth: 'open' } }), bathZ: f => denDog({ hy: [0, 0, 1, 1][f], ear: .35, face: { eye: 'shut', mouth: 'w' } }),
     bowR: f => bowDog({ wag: wag4[f], hy: f % 2 ? -1 : 0, side: {} }),
     pickR: f => sideDog({ chest: [1, 3][f], head: { dx: 1, dy: [6, 12][f] } }),
     fetchR: f => sideDog({ G: [-.25, -.75, 0, -.5].map(d => step8(f / 8 + d)), tw: [1, 0, -1, 0, 1, 0, -1, 0][f], head: { dy: -1, e: 'happy' } }),
@@ -316,15 +318,19 @@ PixelCat.species(2, lib => {
   const dur = { sit: slow, standR: slow, turnR: slow, think: [500, 500, 500, 700], read: [420, 420, 420, 300], happy: [130, 110, 130, 110], sad: [450, 450, 550, 450], curl: [650, 650, 650, 650], bask: [900, 900, 900, 900], doze: [620, 480, 420, 420, 460, 640, 260, 520], eat: [300, 260, 300, 260],
     shy: [400, 400], curious: [400, 600, 600, 400], birdwatch: [240, 240, 240, 240], groom: [130, 130, 130, 130, 130, 130, 420, 420], groomLeg: [110, 110, 110, 110, 110, 110, 400, 400], paw: [260, 220, 420, 220], pet: [160, 160, 160, 160], annoyed: [420, 420, 420, 420], lash: [160, 160, 160, 160],
     slowBlink: [320, 260, 340, 1100, 380, 500], yawn: [280, 760, 400, 460], startle: [180, 260, 900, 600], belly: [330, 330, 330, 330], walkR: Array(8).fill(80), walkUpR: Array(8).fill(80), runR: Array(6).fill(60), sniffR: [220, 160, 220, 160], stretchR: [240, 300, 900, 820, 300, 240], hindR: [200, 240, 620, 480, 200, 240, 520, 220],
-    rear: Array(8).fill(130), out: [140, 140, 140, 140, 140, 140], den: [900, 700, 900, 700, 900, 700, 900, 700], denZ: [650, 650, 650, 650], denHi: [160, 160, 160, 160], denYawn: [280, 760, 400, 460], denMad: [420], denSlow: [320, 260, 340, 1100, 380, 500],
+    rear: Array(8).fill(130), out: [140, 140, 140, 140, 140, 140], den: [900, 700, 900, 700, 900, 700, 900, 700], denZ: [650, 650, 650, 650], denHi: [160, 160, 160, 160], denYawn: [280, 760, 400, 460], denMad: [420], denSlow: [320, 260, 340, 1100, 380, 500], bath: [420, 420, 420, 420], bathZ: [700, 700, 700, 700],
     bowR: [130, 110, 130, 110], pickR: [160, 220], fetchR: Array(8).fill(44), turnBR: slow, tugR: [150, 120, 260, 120], shakeR: [90, 70, 90, 70] };
   for (const k of Object.keys(dur).filter(k => /R$/.test(k))) dur[k.replace(/R$/, 'L')] = dur[k];
   // ---------- ของเล่นในห้องของชิบะ (เจ้าของเลือกแบบ ก คลาสสิก 2026-12-23) ----------
   // ใช้คีย์ของที่ซื้อชุดเดียวกับแมว: ball = ลูกเทนนิส · wand = เชือกดึง · tower = บ้านหมา · เอนจินเรียกผ่านช่อง toys (js/pixelcat.js)
   // เส้นเวลาของ play() ใช้ฟิลด์เพิ่ม: m = ของที่คาบอยู่ในช่วงนั้น · clip = วาดเฉพาะในช่องประตู · shade [a, b] = ความมืดในบ้านต้นช่วงถึงปลายช่วง
-  const TOYC = { light: { o: '#4f372b', shade: 'rgba(90,60,40,.18)', bO: '#8a6a12', b: '#e9cf3f', bH: '#fff1a6', bL: '#fffbe0', r1: '#d9574a', r2: '#fff4e2', r3: '#6a94c9', kn: '#f0dcc0', knH: '#fff9ee', w: '#d9a56a', wL: '#ecc08a', wD: '#b9824a', in: '#5a3a28', roof: '#d65a48', roofH: '#f08a72', roofD: '#b8463a', roofE: '#a83a2c', sg: '#fff4e2', bone: '#c98a4e' },
-    dark: { o: '#1f1714', shade: 'rgba(0,0,0,.3)', bO: '#4f3d12', b: '#a8953a', bH: '#c9bb78', bL: '#cfc9a8', r1: '#8f3f38', r2: '#a89e90', r3: '#46607f', kn: '#9a8b76', knH: '#b3a692', w: '#7d6240', wL: '#957852', wD: '#664d30', in: '#1a120e', roof: '#7d3a32', roofH: '#96544a', roofD: '#6a2e27', roofE: '#59251f', sg: '#a89e90', bone: '#6e4f30' } };
+  const TOYC = { light: { o: '#4f372b', shade: 'rgba(90,60,40,.18)', bO: '#8a6a12', b: '#e9cf3f', bH: '#fff1a6', bL: '#fffbe0', r1: '#d9574a', r2: '#fff4e2', r3: '#6a94c9', kn: '#f0dcc0', knH: '#fff9ee', w: '#d9a56a', wL: '#ecc08a', wD: '#b9824a', in: '#5a3a28', roof: '#d65a48', roofH: '#f08a72', roofD: '#b8463a', roofE: '#a83a2c', sg: '#fff4e2', bone: '#c98a4e',
+      t: '#dba768', tL: '#f0c890', tD: '#a8703a', hp: '#8a8f98', hpL: '#b9bec6', wa: '#8fd0d6', waL: '#d8f2f2', fo: '#a9c4d4', fw: '#ffffff', fs: '#e2eef5', yO: '#c98a12', y: '#f7c94a', yL: '#fde68a', lf: '#65985a', tw: '#ffffff', twS: '#dfe9f0', twB: '#7fb0d8', st: 'rgba(255,255,255,.6)', bk: '#c98f52', bkL: '#e0ad70', cl: '#e58f7d', dr: '#7fc4e8' },
+    dark: { o: '#1f1714', shade: 'rgba(0,0,0,.3)', bO: '#4f3d12', b: '#a8953a', bH: '#c9bb78', bL: '#cfc9a8', r1: '#8f3f38', r2: '#a89e90', r3: '#46607f', kn: '#9a8b76', knH: '#b3a692', w: '#7d6240', wL: '#957852', wD: '#664d30', in: '#1a120e', roof: '#7d3a32', roofH: '#96544a', roofD: '#6a2e27', roofE: '#59251f', sg: '#a89e90', bone: '#6e4f30',
+      t: '#806240', tL: '#977a54', tD: '#5f4526', hp: '#5a5f67', hpL: '#787e87', wa: '#3f6f7a', waL: '#6fa3ad', fo: '#5f7686', fw: '#c3cdd6', fs: '#a3b0bb', yO: '#7a5a14', y: '#b8953e', yL: '#cbb06a', lf: '#4a7040', tw: '#c9c6bc', twS: '#a9a69c', twB: '#56789a', st: 'rgba(230,236,245,.35)', bk: '#75542f', bkL: '#8a6a44', cl: '#8f5a4f', dr: '#6fa8c4' } };
   const HOUSE = { x: 3, w: 50, b: 80, h: 30, door: 28 }, DOOR = Array.from({ length: 26 }, (_, i) => { const y = HOUSE.b - 27 + i, hw = y < 66 ? Math.floor(14 * Math.sqrt(Math.max(0, 1 - ((66 - y - .5) / 13) ** 2))) : 14; return [HOUSE.door - hw, y, hw * 2]; }); // DOOR = ช่องประตูทีละแถว [x, y, กว้าง]
+  // ถังไม้น้ำอุ่นที่ออนเซ็น (เจ้าของเลือกแบบ ข 2026-12-23): x ซ้าย w กว้าง b ฐาน h สูง · RIM = ขอบถัง · SEAT = ตำแหน่งภาพหมาตอนแช่ · UP = สูงจากพื้นให้อุ้งเท้าเกาะขอบพอดี
+  const TUB = { x: 84, w: 44, b: 84, h: 17 }, RIM = TUB.b - TUB.h, SEAT = TUB.x + TUB.w / 2 - 24, UP = 17, FOAM = [[1, 0, 3.3], [8, 1, 2.3], [35, 1, 2.3], [41, 0, 3.3]];
   const ROLL = 64, SLOW = 38, ROPE = { near: 9, far: 20 }, GROUND = 84, HOME = HOUSE.door - 24;
   const toys = C => {
     const { cat, rect, blob, dot } = C, ball = { x: 72, h: 0, v: 0, vh: 0, roll: 0 }, rope = { x: 104, h: 0, vh: 0, d: 1 }; const art = {}; let at = [0, 0];
@@ -356,6 +362,15 @@ PixelCat.species(2, lib => {
       C.play([{ d: 260, k: 'stand' + s, f: 0 }, { d: 520, k: 'rear', fu: step(4, 0), y1: inYard + 2 }, { d: 260, k: 'rear', fu: step(2, 4), y1: inYard }, { d: 700, k: 'rear', fu: step(5, 4), y1: inYard - 3, clip: 1, shade: [0, 1], go: () => { cat.on = 'tower'; } }, { d: 420, k: 'den', f: 0, clip: 1, shade: [1, 1], go: () => { cat.ey = 5; } }, { d: 420, k: 'den', f: 0, clip: 1, shade: [1, 0] }], () => { cat.dir = 1; C.setMode('sit', C.rr(4000, 8000)); }); };
     const down = then => C.play([{ d: 300, k: 'den', f: 0, clip: 1, shade: [0, 1] }, { d: 160, k: 'out', f: 1, clip: 1, shade: [1, 1] }, { d: 420, k: 'out', fu: u => Math.floor(u * 3) % 2, clip: 1, shade: [1, 0], y1: inYard }, { d: 840, k: 'out', fu: u => [0, 1, 2, 3, 4, 5][Math.floor(Math.min(.99, u) * 6)], y1: C.FLOOR, go: () => { cat.on = null; } }], () => { cat.ey = 0; then(); });
     const idle = () => { const p = C.dayPart(), n = p === 'noon' || p === 'night', q = Math.random(); if (q < (n ? .55 : .35)) return C.setMode('curl', C.rr(20000, 32000)); if (q < (n ? .8 : .7)) return C.setMode('sit', C.rr(4000, 8000)); down(() => C.setMode('sit', C.rr(2500, 5000))); };
+    // ---- ถังน้ำอุ่น: กระโดดลง (ขึ้นเหนือขอบก่อนค่อยลงหลังแผ่นหน้าถัง) → โผล่ขึ้นมาแช่ → กระโดดออก → สะบัดน้ำ · tub = ช่วงที่แผ่นหน้าถังบังตัว [ตั้งแต่, ถึง] · bare = ถอดชุดไว้ในตะกร้า ----
+    const air = (y0, y1, pk) => (Math.sqrt(2 * (y0 - pk) * .008 / 9.8) + Math.sqrt(2 * (y1 - pk) * .008 / 9.8)) * 1000, F = C.FLOOR, wet = { at: -1, x: 0, y: 0, soak: 0, on: 0 }, now = () => performance.now();
+    const splash = (x, y) => { wet.at = now(); wet.x = x; wet.y = y; }, sitIn = drop => { wet.on = drop ? now() : 0; if (!drop) wet.at = -1; Object.assign(cat, { on: 'tub', ey: UP, x: SEAT, dir: 1, then: 'sit', sq: null }); wet.soak = 0; C.setMode('sit', C.rr(7000, 10000)); };
+    const hopIn = () => { const d = cat.x < SEAT ? 1 : -1, s = d > 0 ? 'R' : 'L', pk = F - 28; cat.dir = d;
+      C.play([{ d: 300, k: 'stand' + s, f: 0 }, { d: 260, k: 'bow' + s, f: 0 }, { d: air(F, F - 4, pk), k: 'run' + s, f: 3, x1: SEAT, y1: F - 4, pk, tub: [.5, 1] }, { d: 180, k: 'bath', f: 2, y1: F - 8, rim: 1, bare: 1, tub: [0, 1], go: () => { cat.on = 'tub'; wet.on = Infinity; splash(SEAT + 24, RIM); say('ワフッ♪', 900); } }, { d: 260, k: 'bath', f: 0, y1: F - UP, rim: 1, bare: 1, tub: [0, 1] }], () => sitIn(1)); };
+    const hopOut = then => { const to = SEAT - 38, pk = F - 28; C.play([{ d: 220, k: 'bath', f: 2, y1: F - 8, rim: 1, bare: 1, tub: [0, 1] }, { d: air(F - 8, F, pk), k: 'runL', f: 3, x1: to, y1: F, pk, bare: 1, tub: [0, .5], go: () => { cat.on = null; cat.dir = -1; splash(SEAT + 24, RIM); } }, { d: 190, k: 'land', fu: u => u < .5 ? 0 : 1, bare: 1 },
+      { d: 1100, k: 'groomLeg', fu: u => Math.floor(Math.min(.99, u) * 10) % 6, bare: 1, drops: 1 }, { d: 500, k: 'groomLeg', f: 6, bare: 1 }], () => { cat.ey = 0; then(); }); };
+    const soakIdle = () => { const q = Math.random(); if (++wet.soak > 3 || q > .75) return hopOut(() => C.setMode('sit', C.rr(2500, 5000))); C.setMode(q < .4 ? 'curl' : 'sit', C.rr(7000, 11000)); };
+    const TUBP = { curl: 'bathZ', doze: 'bathZ' };
     const DEN = { curl: 'denZ', doze: 'denZ', pet: 'denHi', happy: 'denHi', shy: 'denHi', yawn: 'denYawn', annoyed: 'denMad', lash: 'denMad', slowBlink: 'denSlow' };
 
     // ---- วาด ----
@@ -375,25 +390,62 @@ PixelCat.species(2, lib => {
       DOOR.forEach(([u, y, n]) => rect(c, u - 1, y, n + 2, 1, K.o)); rect(c, DOOR[0][0], DOOR[0][1] - 1, DOOR[0][2], 1, K.o); DOOR.forEach(([u, y, n]) => rect(c, u, y, n, 1, K.in));
       rect(c, x + 1, b - 2, w - 2, 2, K.o); rect(c, x + 2, b - 2, w - 4, 1, K.wL);
       const sx = Math.floor(m), sy = b - h - 7; rect(c, sx - 6, sy - 3, 12, 7, K.o); rect(c, sx - 5, sy - 2, 10, 5, K.sg); rect(c, sx - 3, sy, 6, 1, K.bone); for (const [u, v] of [[-4, -1], [-4, 1], [3, -1], [3, 1]]) dot(c, sx + u, sy + v, K.bone); }; // ป้ายกระดูกเหนือประตู
+    // ถัง: ขอบหลังกับผิวน้ำ → (ตัวหมา) → แผ่นหน้า ฟอง ยูซุ · foam 0 = ถังว่าง มีแค่ยูซุลอย · t = มิลลิวินาที (0 = นิ่ง)
+    const bob = (t, i) => t && Math.sin(t / 520 + i * 1.7) > .35 ? 1 : 0, clock = A => A && A.P ? A.t : 0;
+    const puff = (c, K, X, Y, q) => { const x = Math.floor(X) + .5, y = Math.floor(Y) + .5; blob(c, x, y, q + 1, q + 1, K.fo); blob(c, x, y, q, q, K.fw); if (q > 1.6) blob(c, x + 1, y + 1, q * .5, q * .45, K.fs); };
+    const yuzu = (c, K, x, y) => { const X = Math.floor(x) + .5, Y = Math.floor(y) + .5; blob(c, X, Y, 3.2, 3.2, K.yO); blob(c, X, Y, 2.3, 2.3, K.y); dot(c, X - 1, Y - 1, K.yL); dot(c, X, Y - 2, K.lf); };
+    const tubBack = (c, K, x, b, t, empty) => { const y = b - TUB.h, w = TUB.w; blob(c, x + w / 2, b, w / 2 + 2, 2, K.shade); rect(c, x + 2, y - 4, w - 4, 1, K.o); rect(c, x + 1, y - 3, w - 2, 3, K.o); rect(c, x + 2, y - 3, w - 4, 1, K.tD); rect(c, x + 2, y - 2, w - 4, 2, K.wa); for (const u of [6, 19, 31]) rect(c, x + u + bob(t, u), y - 2, 5, 1, K.waL); if (empty) yuzu(c, K, x + 25, y - 2 - bob(t, 9)); };
+    const tubFront = (c, K, x, b, t, foam) => { const y0 = b - TUB.h; for (let y = 0; y < TUB.h; y++) { const i = Math.floor(y / 6), w = TUB.w - i * 2; rect(c, x + i, y0 + y, w, 1, K.o); if (y && y < TUB.h - 1) for (let u = 1; u < w - 1; u++) dot(c, x + i + u, y0 + y, (u + i) % 6 === 0 ? K.tD : y < 3 ? K.tL : K.t); }
+      for (const y of [y0 + 4, y0 + 12]) { const i = Math.floor((y - y0) / 6); rect(c, x + 1 + i, y, TUB.w - 2 - i * 2, 2, K.hp); rect(c, x + 1 + i, y, TUB.w - 2 - i * 2, 1, K.hpL); }
+      if (foam) { FOAM.forEach(([u, v, q], i) => puff(c, K, x + u, y0 + v - bob(t, i), q)); yuzu(c, K, x + 21.5, y0 + 1 - bob(t, 9)); } };
+    const steam = (c, K, x, y, t) => { for (let i = 0; i < 4; i++) { const u = ((t || 900) / 3600 + i / 4) % 1; if (u < .85) blob(c, x + [-1, 6, 38, 45][i] + Math.sin(u * 6 + i) * 2, y - 5 - u * 20, 1.6 + u * 1.8, 1.1 + u, K.st); } };
+    // ฟองสบู่ลอยขึ้นข้างตัว แตกหายตอนสูงสุด
+    const bubbles = (c, K, x, y, t) => { if (t) for (let i = 0; i < 4; i++) { const u = (t / 2900 + i * .27) % 1, q = 1.4 + (i % 2) * .7; if (u < .8) { const X = x + [-1, 45, 3, 41][i] + Math.sin(u * 7 + i) * 2, Y = y - 4 - u * 24; blob(c, X, Y, q + .6, q + .6, K.fo); blob(c, X, Y, q - .2, q - .2, K.fs); dot(c, X - 1, Y - 1, K.fw); } } };
+    const towel = (c, K, x, y) => { rect(c, x - 6, y, 12, 6, K.o); rect(c, x - 5, y + 1, 10, 4, K.tw); rect(c, x - 5, y + 4, 10, 1, K.twS); rect(c, x + 1, y + 1, 2, 4, K.twB); }; // ผ้าพับวางระหว่างหู
+    const basket = (c, K) => { const x = TUB.x - 17, b = 86; blob(c, x + 7, b, 9, 1.2, K.shade); rect(c, x + 1, b - 10, 12, 4, K.o); rect(c, x + 2, b - 9, 10, 3, K.cl); rect(c, x + 2, b - 9, 5, 1, K.sg); rect(c, x, b - 7, 14, 7, K.o); for (let j = 0; j < 5; j++) for (let i = 0; i < 12; i++) dot(c, x + 1 + i, b - 6 + j, ((i >> 1) + j) % 2 ? K.bk : K.bkL); }; // ตะกร้าใส่ชุดที่ถอดไว้
+    const drops = (c, K, x, y, u, n) => { for (let i = 0; i < n; i++) { const a = Math.PI * (1 + (i + .5) / n), v = 15 + (i * 7) % 9, X = x + Math.cos(a) * (11 + v * u * 1.5), Y = y + Math.sin(a) * (7 + v * u) + 22 * u * u; dot(c, X, Y, K.dr); if (i % 2) dot(c, X, Y - 1, K.waL); } };
+    const front = () => { const q = seg() || {}, u = q.d ? cat.t / q.d : 0; return cat.on === 'tub' && !q.k ? 1 : q.tub && u >= q.tub[0] && u <= q.tub[1] ? 1 : 0; };
+    const tubOver = (c, K, t) => { const q = seg() || {}, inn = cat.on === 'tub'; if (inn) { const b = base(); const e = Math.min(1, (now() - wet.on) / 320); if (b.p.crown && e >= 0) { const [x, y] = place(b.p.crown, 1); if (y < RIM - 6) towel(c, K, x, Math.round(y - 14 * (1 - e * e))); } } if (front()) tubFront(c, K, TUB.x, TUB.b, t, inn ? 1 : 0); if (inn) bubbles(c, K, TUB.x, RIM, t); steam(c, K, TUB.x, RIM, t);
+      const w = (now() - wet.at) / 520; if (wet.at > 0 && w < 1) drops(c, K, wet.x, wet.y - 2, w, 11); if (q.drops) for (const o of [0, .5]) drops(c, K, Math.round(cat.x) + 24, C.CY + 16, (cat.t / 420 + o) % 1, 9); };
+    // ---- หน้าต่างอาบน้ำ (ผืนผ้าใบ 48×48): ลากนิ้วบนตัว ฝุ่นแต่ละจุดกลายเป็นฟอง → towel() ล้างฟอง ผ้าหล่นลงบนหัว หัวใจลอย ----
+    // o = { coat, dust จำนวนจุดฝุ่น, gone เลขจุดที่ถูแล้ว, onRub(gone, เหลือ) } · คืน { left() เหลือกี่จุด, towel(ทำต่อเมื่อจบ), stop() } · จุดฝุ่นไม่อยู่บนตา จมูก ปาก และใต้ขอบถัง
+    const wash = (cv, o) => { cv.width = 48; cv.height = 48; cv.style.touchAction = 'none'; if (!cv.hasAttribute('tabindex')) cv.tabIndex = 0;
+      const c = cv.getContext('2d'), K = TOYC.light, oy = -12, rim = 31, fur = C.frame('bath', 0, 'light', o.coat, 'none', null, 2).map((r, y) => r.map((v, x) => y > 38 || (x > 13 && x < 34 && y > 25 && y < 38) ? null : v)), all = C.dustPts(fur, 160, 'wash|' + o.coat), P = [4.4, 3.4, 2.6, 0].map(g => all.reduce((L, p) => L.length < (o.dust || 0) && L.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > g) ? [...L, p] : L, [])).find(L => L.length >= (o.dust || 0)) || all, gone = new Set(o.gone || []), suds = [...gone].map(i => ({ i, t: -1e4 })), pops = [], t0 = now();
+      let raf = 0, end = null, cb = null, rub = -1e4; const art = {}, body = (k, f) => { const id = k + f; if (!art[id]) { art[id] = document.createElement('canvas'); art[id].width = art[id].height = 48; C.draw(art[id].getContext('2d'), C.frame(k, f, 'light', o.coat, 'none', null, 2)); } return art[id]; };
+      const left = () => P.length - gone.size, frameAt = t => [end != null && t > end + 700 || t - rub < 500 ? 'denHi' : 'bath', Math.floor(t / 420) % 4];
+      const paint = () => { const t = now() - t0, live = C.playing() ? t : 0, [k, f] = C.playing() ? frameAt(t) : ['bath', 0], hy = poses[k](f).crown[1] - 13; c.clearRect(0, 0, 48, 48); tubBack(c, K, 2, 48, live); c.save(); c.translate(0, oy); c.drawImage(body(k, f), 0, 0); P.forEach(([x, y], i) => { if (!gone.has(i)) C.dustAt(c, x, y + hy, i); });
+        const e = end == null ? 0 : t - end; suds.forEach(({ i, t: s }, j) => { const g = Math.min(1, (t - s) / 180), out = end != null && e > 60 + j * 45; if (!out) puff(c, K, P[i][0] + 1, P[i][1] + hy + 1, .6 + 1.8 * g); }); c.restore();
+        if (end != null) { const u = Math.min(1, Math.max(0, (e - 420) / 320)), top = 13 + hy + oy, b = e > 740 && e < 900 ? 1 : 0; if (e > 420) towel(c, K, 24, Math.round(top - 14 * (1 - u * u)) + b); if (e > 740 && e < 2400) for (const [x, d] of [[4, 0], [41, 220], [3, 520]]) { const v = (e - 740 - d) / 1100, H = []; if (v > 0 && v < 1) { heart(H, x, Math.round(20 - v * 14)); H.forEach(([a, q, col]) => dot(c, a, q, col)); } } }
+        tubFront(c, K, 2, 48, live, 1); if (live) { bubbles(c, K, 2, rim, t); } for (const q of pops) { const v = (t - q.t) / 520; if (v < 1) puff(c, K, q.x + Math.sin(v * 5 + q.x) * 2, q.y - v * 9, 1.2); }
+        if (end != null && cb && (e > 1500 || !C.playing())) { const go = cb; cb = null; go(); } };
+      const loop = () => { if (!cv.isConnected) return stop(); paint(); raf = requestAnimationFrame(loop); };
+      const hit = i => { if (gone.has(i) || end != null) return; gone.add(i); rub = now() - t0; suds.push({ i, t: rub }); if (o.onRub) o.onRub([...gone], left()); if (!C.playing()) paint(); };
+      const at2 = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 48, y = (e.clientY - r.top) / r.height * 48; P.forEach(([u, v], i) => { if (Math.abs(u + .5 - x) < 3.5 && Math.abs(v + .5 + oy - y) < 3.5) hit(i); }); const n = pops[pops.length - 1], t = now() - t0, g = fur[Math.floor(y - oy)]; if (end == null && y < rim && g && g[Math.floor(x)] && (!n || t - n.t > 90)) { pops.push({ x, y, t }); if (pops.length > 8) pops.shift(); } };
+      const dn = e => { if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId); at2(e); }, mv = e => { if (e.buttons || e.pointerType !== 'mouse') at2(e); }, kd = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const i = P.findIndex((_, j) => !gone.has(j)); if (i >= 0) hit(i); } };
+      const stop = () => { cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', dn); cv.removeEventListener('pointermove', mv); cv.removeEventListener('keydown', kd); };
+      cv.addEventListener('pointerdown', dn); cv.addEventListener('pointermove', mv); cv.addEventListener('keydown', kd); paint(); if (C.playing()) raf = requestAnimationFrame(loop);
+      return { left, stop, points: () => P.map(([x, y]) => [x, y + oy]), towel: f => { if (left() || end != null) return false; end = now() - t0; cb = f || (() => {}); if (!C.playing()) paint(); return true; } }; };
     const pal = sk => TOYC[sk === 'dark' ? 'dark' : 'light'], house = sk => { const id = sk === 'dark' ? 'dark' : 'light'; if (!art[id]) drawHouse((art[id] = C.canv()).getContext('2d'), pal(sk)); return art[id]; };
     const shade = () => { const q = seg(); if (!q || !q.shade) return 0; const u = Math.min(1, cat.t / q.d); return Math.round((q.shade[0] + (q.shade[1] - q.shade[0]) * u) * 6) / 6; };
 
-    return { ball, rope, held, HOUSE,
+    return { ball, rope, held, HOUSE, TUB, SEAT, RIM, wash,
       go: k => { if (k === 'ball') { const o = plan(); cat.tb = o; return C.goTo(o.room ? o.from : ball.x - side(o.d, bite), 'ball'); }
         if (k === 'wand') { const d = rope.x - bite >= C.XMIN + 1 && (rope.x < 76 || cat.x < rope.x - 24) ? 1 : -1; cat.tb = { d }; return C.goTo(rope.x - side(d, bite), 'wand'); }
         if (k === 'tower' && !cat.on) return C.goTo(HOME, 'tower'); C.setMode('sit', C.rr(2500, 5000)); },
-      arrive: k => k === 'ball' ? fetch() : k === 'wand' ? tug() : enter(), idle, down, reset: () => {},
-      inside: k => !!DEN[k] || k === 'curious', pose: k => DEN[k] || 'den',
+      arrive: k => k === 'ball' ? fetch() : k === 'wand' ? tug() : k === 'tub' ? hopIn() : enter(), idle: () => cat.on === 'tub' ? soakIdle() : idle(), down: then => cat.on === 'tub' ? hopOut(then) : down(then), reset: () => { wet.at = -1; wet.on = 0; },
+      bath: at => { if (at) { sitIn(); C.redraw(); return true; } cat.str = 0; C.goTo(cat.x > SEAT + 10 ? SEAT + 32 : SEAT - 36, 'tub'); return true; },
+      acc: a => cat.on === 'tub' || (seg() || {}).bare ? 'none' : a,
+      inside: k => !!DEN[k] || k === 'curious', pose: k => cat.on === 'tub' ? TUBP[k] || (DEN[k] && k !== 'curl' && k !== 'doze' ? DEN[k] : 'bath') : DEN[k] || 'den',
       step: dt => { const s = dt / 1000, h = carry();
         if (h !== 'ball') { if (ball.h > 0 || ball.vh) { ball.vh -= 1225 * s; ball.h += ball.vh * s; if (ball.h <= 0) { ball.h = 0; ball.vh = ball.vh < -60 ? -ball.vh * .45 : 0; } } // ตกแล้วเด้งเบาๆ
           if (ball.v) { const v = ball.v, n = Math.sign(v) * Math.max(0, Math.abs(v) - SLOW * s), dx = (v + n) / 2 * s; ball.x += dx; ball.roll += dx; ball.v = n; }
           const R = C.wall(); if (ball.x < 8 || ball.x > R) { ball.x = C.clamp(ball.x, 8, R); ball.v *= -.5; } }
         if (h !== 'wand') { if (rope.h > 0) { rope.vh -= 1225 * s; rope.h = Math.max(0, rope.h + rope.vh * s); if (!rope.h) rope.vh = 0; } const R = C.wall() - 6 - (rope.d > 0 ? ROPE.far : ROPE.near); rope.x = C.clamp(rope.x, 8 + (rope.d > 0 ? ROPE.near : ROPE.far), R); } },
-      key: () => (carry(), [C.has('ball') ? Math.round(ball.x) + '.' + Math.round(ball.h) + '.' + Math.round(ball.roll) : '', C.has('wand') ? Math.round(rope.x) + '.' + Math.round(rope.h) + '.' + (held() === 'wand' ? at.map(Math.round) : rope.d) : '', C.has('tower') ? shade() + '.' + ((seg() || {}).clip || 0) : ''].join('|')),
-      back: (c, sk) => { if (C.has('tower')) c.drawImage(house(sk), 0, 0); if (C.has('wand') && held() !== 'wand') drawRope(c, pal(sk)); },
-      clip: c => { if (!(seg() || {}).clip) return false; c.save(); c.beginPath(); DOOR.forEach(([x, y, w]) => c.rect(x, y, w, 1)); c.clip(); return true; },
+      key: A => (carry(), [C.place() === 'onsen' ? 'tub' + (A && A.P ? Math.floor(A.t / 150) : 0) + front(1) : '', C.has('ball') ? Math.round(ball.x) + '.' + Math.round(ball.h) + '.' + Math.round(ball.roll) : '', C.has('wand') ? Math.round(rope.x) + '.' + Math.round(rope.h) + '.' + (held() === 'wand' ? at.map(Math.round) : rope.d) : '', C.has('tower') ? shade() + '.' + ((seg() || {}).clip || 0) : ''].join('|')),
+      back: (c, sk, A) => { if (C.place() === 'onsen') { tubBack(c, pal(sk), TUB.x, TUB.b, clock(A), cat.on !== 'tub'); if (!front()) tubFront(c, pal(sk), TUB.x, TUB.b, clock(A), 0); if (C.wearing() !== 'none' && (cat.on === 'tub' || (seg() || {}).bare)) basket(c, pal(sk)); return; } if (C.has('tower')) c.drawImage(house(sk), 0, 0); if (C.has('wand') && held() !== 'wand') drawRope(c, pal(sk)); },
+      clip: c => { const q = seg() || {}; if (q.rim) { c.save(); c.beginPath(); c.rect(0, 0, 160, RIM + 1); c.clip(); return true; } if (!q.clip) return false; c.save(); c.beginPath(); DOOR.forEach(([x, y, w]) => c.rect(x, y, w, 1)); c.clip(); return true; },
       unclip: (c, sk) => { const a = shade(); if (a) { c.globalAlpha = a; rect(c, 0, 0, 64, 90, pal(sk).in); } c.restore(); },
-      front: (c, sk) => { const K = pal(sk); if (held() === 'wand') drawRope(c, K); if (C.has('ball')) drawBall(c, K); } };
+      front: (c, sk, A) => { const K = pal(sk); if (C.place() === 'onsen') return tubOver(c, K, clock(A)); if (held() === 'wand') drawRope(c, K); if (C.has('ball')) drawBall(c, K); } };
   };
 
   // เสียงของแมวในตัวควบคุม → เสียงหมา · คำบรรยากาศที่ใช้ร่วมกันได้ (ぽかぽか… ビクッ！ ふわぁ〜) ไม่เปลี่ยน
