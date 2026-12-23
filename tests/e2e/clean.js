@@ -130,7 +130,7 @@ test('ป้ายลดราคาห้อยในร้านสะดว�
 });
 
 test('บทสนทนาบนโทรศัพท์: ปุ่ม ふりがな Romaji คำแปล อยู่บรรทัดเดียว ไม่ตัดคำ ไม่ล้นจอ', async (b, base) => {
-  for (const width of [390, 375]) { const p = await open(b, base, { width, height: 740 }); await p.evaluate(() => openDs('d'));
+  for (const width of [390, 375]) { const p = await open(b, base, { width, height: 740 }); await p.evaluate(() => { D[0].turns[0][1] += ' Ohayou gozaimasu.'; openDs('d') }); // แพ็กที่มีโรมะจิ = ครบสามปุ่ม
     const r = await p.evaluate(() => [...document.querySelectorAll('.row .seg button')].map(e => ({ h: e.offsetHeight, cut: e.scrollWidth > e.clientWidth, right: e.getBoundingClientRect().right }))), w = await p.evaluate(() => document.querySelector('.row select').offsetWidth);
     assert(r.length === 3 && r.every(x => x.h <= 46 && !x.cut && x.right <= width) && w >= 90, JSON.stringify([w, r])); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
 });

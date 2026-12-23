@@ -1,5 +1,5 @@
 // e2e: ฝั่งหน้าตาแอปก่อนเปิดขาย (docs/split/ui.md · เจ้าของอนุมัติ 2026-12-23 "เริ่มงานสิ่งที่ควรทำก่อนเริ่มขายทั้ง 7 ข้อ" และเลือกฉากแนวนอนแบบ ค ภาพเต็มจอ) · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, SEED, test, newPage, snap } = require('./harness');
+const { assert, fs, path, ROOT, SEED, test, newPage, snap, mockCloud, cloudPage, login, learnHub, FAKE_PACK } = require('./harness');
 
 const PLACES = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
 const seed = (got = PLACES, o = {}) => ({ ...SEED, tips: Object.fromEntries(['room', ...PLACES].map(k => [k, 1])), place: { at: 'room', got }, ...o, pet: { ...SEED.pet, energy: 60, tip: { carry: 1 }, ...(o.pet || {}) } });
@@ -227,10 +227,10 @@ test('แตะสองทีเร็วๆ ที่ปุ่มเปิด�
 
 // ความชัดต่ำสุดของตัวหนังสือเทียบกับพิกเซลจริงด้านหลัง (ซ่อนตัวหนังสือแล้วถ่ายภาพ)
 const contrast = async (p, sel) => {
-  const e = await p.evaluate(sel => { const e = document.querySelector('#app ' + sel), g = document.createRange(); g.selectNodeContents([...e.childNodes].find(k => k.nodeType === 3 && k.data.trim())); const r = g.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); return { col: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3), clip: { x: r.left, y: r.top, width: r.width, height: r.height } } }, sel);
+  const e = await p.evaluate(sel => { const e = document.querySelector('#app ' + sel), g = document.createRange(); g.selectNodeContents([...e.childNodes].find(k => k.nodeType === 3 && k.data.trim())); const r = g.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; return { op, col: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3), clip: { x: r.left, y: r.top, width: r.width, height: r.height } } }, sel);
   const css = await p.addStyleTag({ content: '#app *{color:transparent!important;text-shadow:none!important}' }), png = (await p.screenshot({ clip: e.clip })).toString('base64'); await css.evaluate(x => x.remove());
-  return p.evaluate(async ([png, col]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
-    const L = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }, t = L(col); let m = 99; for (let i = 0; i < D.length; i += 4) { const b = L([D[i], D[i + 1], D[i + 2]]); m = Math.min(m, (Math.max(b, t) + .05) / (Math.min(b, t) + .05)) } return +m.toFixed(2) }, [png, e.col]);
+  return p.evaluate(async ([png, col, op]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
+    const L = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }; let m = 99; for (let i = 0; i < D.length; i += 4) { const bg = [D[i], D[i + 1], D[i + 2]], b = L(bg), t = L(col.map((v, j) => v * op + bg[j] * (1 - op))); m = Math.min(m, (Math.max(b, t) + .05) / (Math.min(b, t) + .05)) } return +m.toFixed(2) }, [png, e.col, e.op]);
 };
 test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางวัน/เย็น/กลางคืน ธีมสว่าง/มืด · แนวตั้งและโทรศัพท์ด้วย', async (b, base) => {
   const bad = [];
@@ -243,4 +243,48 @@ test('ตัวหนังสือบนหน้าแรกอ่านช�
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
   assert.strictEqual(bad.length, 0, 'ตัวหนังสือจาง ' + bad.length + ' จุด: ' + bad.join(' | '));
+});
+
+// ---------- ตรวจความพร้อมก่อนขายรอบสอง (เจ้าของอนุมัติ 2026-12-23 "แก้ทุกจุดที่ควรแก้ก่อนเปิดขายเลย" · P1–P6 ใน docs/HANDOFF.md) ----------
+test('ก่อนขาย: ตั้งค่าครั้งแรกบน iPhone ทุกขั้นเห็นคำถามล่าสุดและตัวเลือกครบโดยไม่ต้องเลื่อนเอง · จบแล้วหน้าแรกอยู่บนสุด', async (b, base) => {
+  for (const vp of [{ width: 390, height: 664 }, { width: 375, height: 667 }, { width: 320, height: 568 }, PHONE]) for (const reduce of vp.width === 390 && vp.height === 664 ? [true, false] : [true]) {
+    const p = await newPage(b, { viewport: vp, reduce }); await p.goto(base); await p.locator('.ch button').first().waitFor();
+    const see = async n => { await p.waitForTimeout(reduce ? 60 : 700); const r = await p.evaluate(() => { const q = [...document.querySelectorAll('#app .pzb')].pop(), all = [q, ...document.querySelectorAll('#app .ch button, #app #nm, #app .row button')]; return all.map(e => [e.textContent.slice(0, 14) || 'ช่องพิมพ์', Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom)]).filter(x => x[1] < 0 || x[2] > innerHeight) }); assert.deepStrictEqual(r, [], `${vp.width}×${vp.height} ขั้น ${n} อยู่นอกจอ`) };
+    await see('สัตว์'); await p.locator('.ch button').first().click(); await see('ชื่อสัตว์'); await p.fill('#nm', 'โมจิ'); await p.locator('button:text-is("ต่อไป")').click(); await see('ชื่อเจ้าของ'); await p.locator('button:text-is("ข้ามไปก่อน")').click();
+    await see('ระดับ'); await p.locator('.ch button').nth(2).click(); await see('เหตุผล'); await p.locator('.ch button').first().click(); await see('กี่ข้อ'); if (vp.height === 664) await snap(p, 'onboard-last' + (reduce ? '' : '-anim'));
+    await p.locator('.ch button').nth(1).click(); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(500); assert.strictEqual(await p.evaluate(() => scrollY), 0, 'หน้าแรกอยู่บนสุด'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+test('ก่อนขาย: การ์ด N4/N3 ที่กดไปต่อได้ไม่จาง (ยังไม่เข้าสู่ระบบ · มีราคา) ตัวหนังสือ contrast ≥ 4.5 สองธีม · ที่ยังกดซื้อไม่ได้ยังจาง', async (b, base) => {
+  const db = mockCloud(); db.packs.n4 = FAKE_PACK; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE);
+  const look = async nm => { for (const th of ['light', 'dark']) { await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply(); goTab('learn'); document.querySelectorAll('.toast').forEach(e => e.remove()) }, th);
+    for (const l of ['n4', 'n3']) { const c = await contrast(p, `[data-testid=path-${l}] .st`), o = await p.evaluate(l => +getComputedStyle(document.querySelector(`[data-testid=path-${l}]`)).opacity, l); assert(c >= 4.5 && o === 1, `${nm} ${th} ${l} contrast ${c} opacity ${o}`) } await snap(p, 'lv-' + nm + '-' + th) } };
+  await look('out'); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); await learnHub(p);
+  assert.deepStrictEqual(await p.evaluate(() => ['n4', 'n3'].map(l => getComputedStyle(document.querySelector(`[data-testid=path-${l}]`)).opacity < 1)), [true, true], 'ยังไม่เปิดขาย = จาง');
+  db.price = { amount: 24900, currency: 'thb' }; await p.evaluate(() => packCheck()); assert((await learnHub(p)).includes('249')); await look('price'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ก่อนขาย: ปุ่ม Romaji ขึ้นเฉพาะบทที่มีโรมะจิ · บทสนทนา N5 ไม่มีปุ่มที่กดแล้วไม่มีผล', async (b, base) => {
+  const p = await open(b, base, PHONE); await p.evaluate(() => openDs('d')); const btns = () => p.locator('.row .seg button').allInnerTexts();
+  for (let i = 0; i < 20; i++) { await p.evaluate(i => dgo(i), i); for (const t of await btns()) { const h = () => p.evaluate(() => [...document.querySelectorAll('.db')].map(e => e.innerHTML).join()), x = await h(); await p.locator(`.row .seg button:text-is("${t}")`).click(); assert.notStrictEqual(await h(), x, `บท ${i + 1} ปุ่ม ${t} กดแล้วไม่มีอะไรเปลี่ยน`); await p.locator(`.row .seg button:text-is("${t}")`).click() } }
+  assert.deepStrictEqual(await btns(), ['ふりがな', 'คำแปล']); await snap(p, 'n5');
+  await p.evaluate(() => { D[0].turns[0][1] += ' Ohayou gozaimasu.'; dgo(0) }); assert.deepStrictEqual(await btns(), ['ふりがな', 'Romaji', 'คำแปล']); assert.strictEqual(await p.locator('.dro').count(), 1); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ก่อนขาย: ธีมมืดและสว่าง ตัวหนังสือบนปุ่มและป้ายสีอ่านชัด ≥ 4.5 (คำตอบถูก/ผิดในควิซ · ปุ่มต่อไปตอนตั้งค่า · ป้ายเริ่มที่นี่ กำลังเรียน ผ่านแล้ว)', async (b, base) => {
+  for (const th of ['light', 'dark']) {
+    const q = await newPage(b, { viewport: PHONE, reduce: true }); await q.addInitScript(th => localStorage.setItem('kn_theme', th), th); await q.goto(base); await q.locator('.ch button').first().click(); const c0 = await contrast(q, '.row button'); await snap(q, 'next-' + th); assert(c0 >= 4.5, `${th} ปุ่มต่อไป ${c0}`); await q.context().close();
+    const p = await open(b, base, PHONE); await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply(); goTab('learn') }, th); const out = {}; out['เริ่มที่นี่'] = await contrast(p, '.bd.b1');
+    await p.evaluate(() => { const e = document.querySelector('#app .bd.b1'); e.className = 'bd b2' }); out['ผ่านแล้ว'] = await contrast(p, '.bd.b2'); await p.evaluate(() => { document.querySelector('#app .bd.b2').className = 'bd b3' }); out['ปลดล็อกแล้ว'] = await contrast(p, '.bd.b3');
+    await p.evaluate(() => { openDs('k'); mode = 'quiz'; go() }); await p.evaluate(() => document.querySelectorAll('[data-testid=quiz-choice]')[ch.findIndex(c => !c.ok)].click()); await p.waitForTimeout(100); out['ตอบถูก'] = await contrast(p, '[data-result=correct]'); out['ตอบผิด'] = await contrast(p, '[data-result=wrong]'); await snap(p, 'quiz-' + th);
+    assert.deepStrictEqual(Object.entries(out).filter(([, v]) => v < 4.5), [], th + ' ' + JSON.stringify(out)); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+test('ก่อนขาย: หน้าขายพูดถึงสถิติแบบที่แอปมีจริง (การ์ดสะสมตรา) · ข้อความในภาพหน้าจอตรงกับแอปปัจจุบันทุกตัว (tools/about-shots.json)', async (b, base) => {
+  const html = fs.readFileSync(path.join(ROOT, 'about.html'), 'utf8'), p = await open(b, base, IPAD); await p.evaluate(() => goTab('stats'));
+  assert(/การ์ดสะสมตรา/.test(await p.locator('#app').innerText())); assert(/การ์ดสะสมตรา/.test(html) && !/กราฟ/.test(html), 'หน้าขายยังพูดถึงกราฟที่ไม่มีแล้ว');
+  const T = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/about-shots.json'), 'utf8')); assert.deepStrictEqual(Object.keys(T).sort(), ['home', 'kanji', 'shop', 'tokyo', 'write']); assert(!/420 \/ 120/.test(T.home) && /ความสนิท/.test(T.home), T.home);
+  assert.deepStrictEqual(p.errors, []);
 });
