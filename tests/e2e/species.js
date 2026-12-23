@@ -426,17 +426,20 @@ test('ชิบะ: หน้าต่างอาบน้ำ ลากนิ�
   assert.deepStrictEqual(p.errors, []); await ctx.close();
 });
 
+// ลายนิ้วมือรูปอาหารหมาที่เจ้าของอนุมัติ 2026-12-23 (ตารางใน js/foodart.js และสีที่ใช้)
+const SHIBA_FOOD = { dudon: 'cf57613c2b', dsushi: '4745f13a1a', dimo: '2a4fdc6ba5', dfish: '53e3afbde4', dmilk: '749eabe40b', dpudding: 'a072908649', dice: '516278e3dc', dtreat: '0585514395', ddry: '923aabd707' };
 test('ชิบะ: เมนูหมา 26 ชนิด รหัส ราคา และผลเท่าเมนูแมว · เปลี่ยน 13 ชนิดตามที่เจ้าของเลือก ไม่มีต้นหอม ปลาดิบ ก้าง หรือคำว่าของแมว · รูปครบ 32×32 · แอปยังแสดงเมนูเดิม', async (b, base) => {
   const p = await fresh(b, base);
   const r = await p.evaluate(() => {
     const D = FOOD.map(f => foodFor(f, 2)), bad = [], rgb = ch => [1, 3, 5].map(i => parseInt(FPAL[ch].slice(i, i + 2), 16)), green = k => FOODART[k].join('').split('').filter(ch => { if (ch === '.') return false; const [r, g, b] = rgb(ch); return g > r + 15 && g > b + 15; }).length;
     D.forEach((d, i) => { const f = FOOD[i]; for (const k of ['k', 'e', 'b', 'h', 'me', 'map', 'src', 'c', 'fresh', 'warm', 'from']) if (d[k] !== f[k]) bad.push(d.k + ' ' + k + ' ไม่เท่าเมนูแมว'); const a = FOODART[d.art || d.k]; if (!a) return bad.push(d.k + ' ไม่มีรูป'); if (a.length !== 32 || a.some(q => q.length !== 32)) bad.push(d.k + ' รูปไม่ใช่ 32×32'); a.join('').split('').forEach(ch => { if (ch !== '.' && !FPAL[ch]) bad.push(d.k + ' ไม่มีสี ' + ch); }); });
     const draw = (k, sp) => { const c = document.createElement('canvas'); c.width = c.height = 32; c.dataset.food = k; if (sp) c.dataset.sp = sp; foodDraw(c); return Array.from(c.getContext('2d').getImageData(0, 0, 32, 32).data).join(); };
-    return { bad, n: D.length, changed: D.filter((d, i) => d.n !== FOOD[i].n).map(d => d.k).sort(), names: D.map(d => d.n), text: D.map(d => [d.n, d.jp, d.mjp].join(' ')), green: [green('dudon'), green('udon')], raw: [...'αβγ>=@A'].filter(ch => FOODART.dsushi.join('').includes(ch)), cat: FOOD.every(f => JSON.stringify(foodFor(f, 0)) === JSON.stringify(f)), pics: D.filter(d => draw(d.k, 2) !== draw(d.k)).map(d => d.k).sort() };
+    return { bad, n: D.length, changed: D.filter((d, i) => d.n !== FOOD[i].n).map(d => d.k).sort(), names: D.map(d => d.n), text: D.map(d => [d.n, d.jp, d.mjp].join(' ')), green: [green('dudon'), green('udon')], raw: [...'αβγ>=@A'].filter(ch => FOODART.dsushi.join('').includes(ch)), cat: FOOD.every(f => JSON.stringify(foodFor(f, 0)) === JSON.stringify(f)), pics: D.filter(d => draw(d.k, 2) !== draw(d.k)).map(d => d.k).sort(), art: Object.fromEntries([...new Set(Object.values(FOOD_SP[2]).map(v => v.art).filter(Boolean))].map(k => [k, FOODART[k].map(q => [...q].map(ch => FPAL[ch] || '-').join()).join('/')])) };
   });
   assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 26); assert.deepStrictEqual(r.changed, ['dango', 'dry', 'ffish', 'fish', 'fudon', 'ice', 'kmilk', 'milk', 'pudding', 'sand', 'sushi', 'treat', 'udon']);
   assert.strictEqual(new Set(r.names).size, 26, 'ชื่อในเมนูหมาต้องไม่ซ้ำ'); assert.deepStrictEqual(r.text.filter(t => /แมว|ねこ(?!まんま)/.test(t)), [], 'เมนูหมาต้องไม่มีคำว่าของแมว'); // ねこまんま = ชื่อเมนูข้าวโรยปลาโอ
   assert.strictEqual(r.green[0], 0, 'อุด้งของหมาต้องไม่มีต้นหอม'); assert(r.green[1] > 3, 'ตัวตรวจสีเขียวต้องเจอต้นหอมในอุด้งของแมว'); assert.deepStrictEqual(r.raw, [], 'ซูชิของหมาต้องไม่มีสีปลาดิบ');
+  const now = Object.fromEntries(Object.entries(r.art).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)])); assert.deepStrictEqual(now, SHIBA_FOOD, 'รูปอาหารที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_FOOD: ' + JSON.stringify(now));
   assert.strictEqual(r.cat, true, 'เมนูแมวต้องไม่เปลี่ยน'); assert.deepStrictEqual(r.pics, r.changed.filter(k => k !== 'sand'), 'รูปต้องเปลี่ยนเฉพาะชนิดที่เปลี่ยนของ');
   await p.evaluate(() => { M.pet.sp = 2; M.pet.food = { milk: 1, udon: 1 }; saveM(); render(); feedOpen(); }); const t = await p.getByTestId('feed-dialog').innerText(); assert(t.includes('นมอุ่นๆ') && t.includes('อุด้งร้อน') && !t.includes('สำหรับหมา'), 'แอปต้องยังแสดงเมนูเดิมจนกว่าเจ้าของสั่งระยะ 3');
   assert.deepStrictEqual(p.errors, []);
