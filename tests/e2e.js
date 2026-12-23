@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const { recorder, summary, ROOT } = require('./artifacts');
 const { runShards, mine, jobs } = require('./shard');
 const { server, tests, setRec } = require('./e2e/harness');
-for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide']) require('./e2e/' + f);
+for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide', 'rotate']) require('./e2e/' + f);
 
 // ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติจำนวนคอร์ − 1 ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
 const shard = process.env.SHARD, only = process.argv[2];

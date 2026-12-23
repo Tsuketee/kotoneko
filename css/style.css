@@ -44,6 +44,7 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 .mi .mw{color:var(--ac);font-size:13px;white-space:nowrap}
 main{padding-bottom:100px}
 h2{font-size:16px;margin:20px 0 10px}
+#scrbox{position:fixed;inset:0;z-index:-3;visibility:hidden;pointer-events:none}
 #nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + var(--sab));z-index:5}
 #nav button{line-height:15px;flex:1;border:0;background:none;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
 #nav button span{font-size:22px}

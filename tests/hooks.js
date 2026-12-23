@@ -232,6 +232,16 @@ test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได
   const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
   assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
 });
+test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่างจาก main แค่ไฟล์ .md → ไม่ต้องสรุปท้าย session ซ้ำ · มีโค้ดปน หรือหา branch ไม่เจอ → ยังบล็อก', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, '.git/idx-pr'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, g = (a, input) => execFileSync('git', a, { cwd: tmp, env, input, encoding: 'utf8' }).trim();
+  const commit = (ref, files, parent) => { for (const [f, t] of Object.entries(files)) g(['update-index', '--add', '--cacheinfo', '100644,' + g(['hash-object', '-w', '--stdin'], t) + ',' + f]); const c = g(['commit-tree', g(['write-tree']), ...(parent ? ['-p', parent] : []), '-m', 'x']); g(['update-ref', 'refs/remotes/origin/' + ref, c]); return c };
+  const base = commit('main', { 'app.js': 'let a = 1;\n', 'docs/A.md': 'ก\n' }), docs = commit('claude/docs', { 'docs/A.md': 'ข\n', '.claude/skills/x/SKILL.md': 'ค\n' }, base); commit('claude/mix', { 'app.js': 'let a = 2;\n' }, docs);
+  const open = head => stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: `gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=${head} -f base=main` } }] } }, toolResult]) });
+  for (const h of ['claude/docs', '"claude/docs"', 'Tsuketee:claude/docs']) assert.strictEqual(open(h), null, h + ' มีแต่ .md');
+  for (const h of ['claude/mix', 'claude/none', '$BR']) assert.match((open(h) || {}).reason || '', /session-wrapup/, h + ' ยังต้องสรุป');
+  for (const r of ['main', 'claude/docs', 'claude/mix']) g(['update-ref', '-d', 'refs/remotes/origin/' + r]);
+});
 test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
   fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
   hook('session-base.js', { source: 'startup' }); turnStart('จบ session'); check(true);

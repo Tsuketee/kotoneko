@@ -7,11 +7,11 @@
 //  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
 //  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
-//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ไม่ได้แก้ docs/corrections-log.md หลังจากนั้น และข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน")
+//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ไม่ได้แก้ docs/corrections-log.md หลังจากนั้น และข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
 //     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
 const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
@@ -32,6 +32,13 @@ const sentImage = file => {
 
 // turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ และดูว่าหลังจากนั้นแตะ corrections-log หรือยัง
 const PR_OPEN = /\bgh\s+api\b[^\n]*\/pulls(?![/\w])[^\n]*\s-f\s+head=/;
+// PR ที่ต่างจาก origin/main แค่ไฟล์ .md · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
+const docsOnly = command => {
+  const head = (/\s-f\s+head=["']?(?:[^\s"':]+:)?([^\s"']+)/.exec(command) || [])[1];
+  const r = spawnSync('git', ['diff', '--name-only', `origin/main...origin/${head}`, '--'], { cwd: ROOT, encoding: 'utf8' });
+  const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
+  return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
+};
 const prWithoutWrapup = file => {
   let rows;
   try { rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return false; }
@@ -43,7 +50,7 @@ const prWithoutWrapup = file => {
     for (const x of c) if (x.type === 'tool_use') {
       const inp = JSON.stringify(x.input || {});
       if (/corrections-log\.md/.test(inp)) logged = true;
-      else if (x.name === 'Bash' && PR_OPEN.test((x.input || {}).command || '') && !logged) return true;
+      else if (x.name === 'Bash' && PR_OPEN.test((x.input || {}).command || '') && !logged && !docsOnly(x.input.command)) return true;
     }
   }
   return false;

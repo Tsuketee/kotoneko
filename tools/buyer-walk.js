@@ -31,7 +31,7 @@ const measure = async ([png, L]) => { const im = new Image(); im.src = 'data:ima
   return L.map(e => { const X = Math.max(0, Math.round(e.x)), Y = Math.max(0, Math.round(e.y)), w = Math.min(c.width - X, Math.round(e.w)), h = Math.min(c.height - Y, Math.round(e.h)); if (w < 2 || h < 2) return null; const D = g.getImageData(X, Y, w, h).data, k = [];
     for (let i = 0; i < D.length; i += 4) { const bg = [D[i], D[i + 1], D[i + 2]], A = lum(bg), B = lum(e.col.map((v, j) => v * e.a + bg[j] * (1 - e.a))); k.push((Math.max(A, B) + .05) / (Math.min(A, B) + .05)) } k.sort((a, b) => a - b); return +k[Math.floor(k.length * .1)].toFixed(2) }) };
 
-// วันเวลาเริ่มที่ AT แล้วเดินตามจริง · ไม่ใช้ p.clock ของ Playwright เพราะ error ที่เกิดใน setTimeout จะไม่ถึง pageerror (test "buyer-walk:" ใน tests/hooks.js)
+// วันเวลาเริ่มที่ AT แล้วเดินตามจริง · test "buyer-walk:" ใน tests/hooks.js
 const startAt = at => { const D = Date, now = () => Math.round(at + performance.now()); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(now()) } static now() { return now() } } };
 const clear = () => document.querySelectorAll('.cov').forEach(e => e.remove());
 const spot = at => { document.querySelectorAll('.cov').forEach(e => e.remove()); M.place.at = at; goTab('home'); spotGo(Object.keys(SPOT_UI[at].lab)[0]) };
