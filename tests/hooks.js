@@ -94,6 +94,12 @@ test('UserPromptSubmit จำข้อความล่าสุดและล
   const t = JSON.parse(fs.readFileSync(path.join(tmp, TURN), 'utf8'));
   assert.strictEqual(t.prompt, 'ทำต่อเลย'); assert.strictEqual(t.hash, fingerprint(tmp).hash); assert.strictEqual(t.data, fingerprint(tmp, 'js/data/').hash);
 });
+test('UserPromptSubmit: เจ้าของพิมพ์ "ย้าย session" หรือ "ก่อนจบ session" → ส่งคำสั่งเรียก session-wrapup เข้าบทสนทนา · ข้อความอื่น ข้อความของระบบ และ /session-wrapup ที่พิมพ์เอง → ไม่ส่ง', () => {
+  for (const p of ['ก่อนจบ session ช่วยทำ 4 ข้อนี้', 'ผมจะย้าย session แล้ว', 'ย้ายsession', 'ก่อนจบ Session นี้', 'ก่อนจบเซสชัน']) {
+    const r = turnStart(p), h = r && r.hookSpecificOutput; assert(h, 'ต้องส่งคำสั่ง: ' + p); assert.strictEqual(h.hookEventName, 'UserPromptSubmit'); assert.match(h.additionalContext, /session-wrapup/);
+  }
+  for (const p of ['ทำต่อเลย', 'session ใหม่ทำต่อได้เลย', '/session-wrapup ก่อนจบ session', '<task-notification>\nแถว "ก่อนจบ session"\n</task-notification>']) assert.strictEqual(turnStart(p), null, 'ต้องไม่ส่ง: ' + p);
+});
 test('ก่อนแก้ไฟล์: ข้อความบอกให้เสนอก่อน/ยังไม่ต้องแก้ → ขอให้เจ้าของอนุญาต (ask) · ข้อความปกติ → ไม่ตัดสิน', () => {
   turnStart('ทำต่อเลย'); assert.strictEqual(gate('app.js'), null);
   for (const p of ['เสนอแผนก่อน ยังไม่ต้องแก้', 'แสดงเป็นรายการให้ผมอนุมัติก่อนแก้', 'ยังไม่ต้องแก้นะ']) { turnStart(p); assert(asked(gate('app.js')), p); }
