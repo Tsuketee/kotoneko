@@ -133,6 +133,32 @@ test('ชิบะ: หัวหน้าตรงและหูขนาดเ
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ชิบะ: ลายขน 4 สี (แดง ดำแทน งา ขาว) ทุกท่ารูปร่างเท่าสีแดง สีต่างกันจริง เห็นตาและจมูกทุกสี · ดำแทนมีสีแทนคั่นระหว่างดำกับขาว', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(2), R = E.lib.RAMP, keys = Object.keys(X.poses).filter(k => !/L$/.test(k)), bad = [], solid = g => g.map(r => r.map(v => v && !/rgba/.test(v) ? 1 : 0).join('')).join('/');
+    const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+    const cr = (a, c) => { const [x, y] = [lin(a), lin(c)].sort((m, n) => n - m); return (x + .05) / (y + .05); }, EYE = '#3b2b25', N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const mean = g => { const s = [0, 0, 0]; let n = 0; g.forEach(r => r.forEach(v => { if (v && v[0] === '#') { n++; [1, 3, 5].forEach((i, j) => { s[j] += parseInt(v.slice(i, i + 2), 16); }); } })); return s.map(v => v / n); };
+    for (const c of Object.keys(X.coats)) for (const k of keys) for (const tm of ['light', 'dark']) X.dur[k].forEach((_, f) => {
+      const g = E.frame(k, f, tm, c, 'none', null, 2), id = [c, k, f, tm].join(' ');
+      if (solid(g) !== solid(E.frame(k, f, tm, 'aka', 'none', null, 2))) bad.push(id + ' รูปร่างไม่เท่าสีแดง');
+      // ตาและจมูก: พิกเซลสีตาทุกจุดที่ติดขน ต้องมีขนอย่างน้อยหนึ่งด้านที่ต่างจากตาชัด (contrast ≥ 3)
+      let eye = 0, dim = 0; for (let y = 1; y < 47; y++) for (let x = 1; x < 47; x++) if (g[y][x] === EYE) { eye++; const near = N4.map(([i, j]) => g[y + j][x + i]).filter(v => v && v[0] === '#' && v !== EYE); if (near.length && !near.some(v => cr(v, EYE) >= 3)) dim++; }
+      if (!eye) bad.push(id + ' ไม่เห็นตาหรือจมูก'); if (dim > eye * .1) bad.push(`${id} ตา/จมูกจม ${dim}/${eye}`); });
+    // ดำแทน: ขนดำต้องไม่ติดกับลายขาวโดยตรงบนหัวและตัว (ท่านั่ง ยืน)
+    const k = X.coats.kuro, touch = []; if (k) for (const q of ['sit', 'standR']) { const g = E.frame(q, 0, 'light', 'kuro', 'none', null, 2), blk = R[k.fur].slice(0, 4), wht = R.dgWhite.slice(0, 4); let t = 0, w = 0, tan = 0;
+      for (let y = 1; y < 40; y++) for (let x = 1; x < 47; x++) { if (R[k.tan].includes(g[y][x])) tan++; if (!wht.includes(g[y][x])) continue; w++; if (N4.some(([i, j]) => blk.includes(g[y + j][x + i]))) t++; } touch.push({ q, w, t, tan }); }
+    const M = Object.keys(X.coats).map(c => mean(E.frame('sit', 0, 'light', c, 'none', null, 2))), diff = []; M.forEach((a, i) => M.forEach((c, j) => { if (j > i) diff.push(Math.round(Math.hypot(...a.map((v, q) => v - c[q])))); }));
+    return { coats: Object.keys(X.coats), names: Object.values(X.coats).map(c => c.name), bad: bad.slice(0, 8), total: bad.length, touch, diff };
+  });
+  assert.deepStrictEqual(r.coats, ['aka', 'kuro', 'goma', 'shiro']); assert.strictEqual(new Set(r.names).size, 4, 'ชื่อลายต้องไม่ซ้ำ');
+  assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
+  for (const t of r.touch) assert(t.tan > 25 && t.t < t.w * .1, 'ดำแทนต้องมีสีแทนคั่นระหว่างดำกับขาว: ' + JSON.stringify(t));
+  assert(Math.min(...r.diff) >= 18, 'สีเฉลี่ยของลายต้องต่างกันจริง: ' + r.diff.join(' '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ชิบะ: อยู่ในฉากได้ทุกสถานที่ ไม่ออกนอกฉาก ไม่ส่งเสียงแมว ไม่ทำท่าที่ปิดไว้ · เห็นผีเสื้อแล้ววิ่งไปดม', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(() => {

@@ -5,14 +5,35 @@ PixelCat.species(2, lib => {
   Object.assign(RAMP, {
     dgFur: ['#fac58f', '#f2ae70', '#e39855', '#cb7f42', '#a8653a'], dgWhite: ['#fffefa', '#fdf5e8', '#f5e6d2', '#e5cfb4', '#c9a784'],
     dgInner: ['#fbd9c4', '#f6c9b0', '#efb79c', '#dfa089', '#c48570'], dgPlume: ['#fff0d8', '#fbe0bd', '#f3cfa2', '#e0b383', '#bd8a5b'],
-    dgBowl: ['#a9d0ee', '#84b6de', '#679bc7', '#4f7fa9', '#3d6487'], dgFood: ['#c58a58', '#a96f42', '#8f5a34', '#774828', '#5d371e'], dgBook: ['#8ccbc4', '#6ab5ad', '#4e9d96', '#3b8780', '#2d6e68'], dgPage: ['#ffffff', '#fdfaf3', '#f1ece0', '#e2dccd', '#cfc6b3'] });
-  const F = 'dgFur', W = 'dgWhite', DK = '#3b2b25', MO = '#6b4636', RD = '#d9625c', HOLE = '#6e3f22', FOLD = '#a5602e', SOCK = 40;
+    dgBowl: ['#a9d0ee', '#84b6de', '#679bc7', '#4f7fa9', '#3d6487'], dgFood: ['#c58a58', '#a96f42', '#8f5a34', '#774828', '#5d371e'], dgBook: ['#8ccbc4', '#6ab5ad', '#4e9d96', '#3b8780', '#2d6e68'], dgPage: ['#ffffff', '#fdfaf3', '#f1ece0', '#e2dccd', '#cfc6b3'],
+    dgKuro: ['#6d625f', '#554b49', '#433a39', '#352d2d', '#271f20'], dgTan: ['#f3c08a', '#e6a76b', '#d28f52', '#b67443', '#925831'], dgPlumeK: ['#f7e3c6', '#ecd0a9', '#d9b688', '#bf9769', '#96714a'],
+    dgGoma: ['#b8937a', '#a07b64', '#876551', '#6f5141', '#573e32'], dgTick: ['#cfa586', '#b98c6d', '#9e745a', '#835e49', '#684938'], dgRed: ['#f3bd8c', '#e6a472', '#d28d59', '#b87446', '#965d38'],
+    dgShiro: ['#fff8ea', '#faecd4', '#f1dcbd', '#e0c49e', '#c09c74'], dgPlumeS: ['#fffefa', '#fffaf0', '#fbf0de', '#eddcc2', '#cdb491'] });
+  const F = 'dgFur', W = 'dgWhite', DK = '#3b2b25', MO = '#6b4636', RD = '#d9625c', SOCK = 40;
+  // ลายขน: ทุกท่าวาดด้วยขนแดง F กับลายขาว W แล้วแปลงเป็นสีของลายตอนลงสี (paint) · fur ขนหลัก · tan สีคั่นระหว่างขนหลักกับลายขาว กว้าง band px (jag = ขอบเป็นปลายขนยาวสั้นไม่เท่ากัน · bridge = สีหลักลากลงสันจมูก) · tick ปลายขนเข้ม · plume ขนอ่อนใต้หาง · line/hole/fold เส้นคั่นและรอยขดหาง
+  const COATS = {
+    aka: { name: 'ชิบะแดง' },
+    kuro: { name: 'ชิบะดำแทน', fur: 'dgKuro', tan: 'dgTan', band: 3.8, bridge: true, plume: 'dgPlumeK', hole: '#1d1617', fold: '#7d706d', line: ['#5f5451', '#857873'] },
+    goma: { name: 'ชิบะงา', fur: 'dgGoma', tan: 'dgRed', band: 3.9, jag: [0, 1.2, .4, 1.6, .8, 0, 1.7, .6, 1.3], tick: 'dgTick', hole: '#4f3222', fold: '#7a5038' },
+    shiro: { name: 'ชิบะขาว', fur: 'dgShiro', plume: 'dgPlumeS', hole: '#8a6547', fold: '#c8a47c' } };
+  const HOLE = () => lib.CO.hole || '#6e3f22', FOLD = () => lib.CO.fold || '#a5602e', line = i => lib.CO.line ? lib.CO.line[i - 3] : RAMP[lib.CO.fur || F][i];
+  const RING = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+  // ปลายขนเข้มของลายงา: ช่องละ 5×4 px มีขีดเฉียงยาว 2 px หนึ่งขีด ตำแหน่งในช่องเยื้องกัน จึงกระจายเท่ากันแต่ไม่เป็นแถว · นับจากจุดยึดของชิ้น at ลายจึงขยับไปกับตัว
+  const tip = (u, v) => { const cx = Math.floor(u / 5), cy = Math.floor(v / 4), h = Math.imul(cx * 374761393 + cy * 668265263, 1274126177) >>> 13, i = u - cx * 5 - h % 4, k = v - cy * 4 - (h >> 4) % 3; return (i === 0 && k === 0) || (i === 1 && k === 1); };
+  const rim = (m, x, y, b) => RING.some(([i, j]) => m(x + i * b, y + j * b) === W || m(x + i * b / 2, y + j * b / 2) === W);
+  const paint = (m, at = [0, 0], bridge = null) => (x, y) => { const r = m(x, y), c = lib.CO; if (r === 'dgPlume') return c.plume || r; if (r !== F || !c.fur) return r;
+    if (c.tan && !(c.bridge && bridge && bridge(x, y)) && rim(m, x, y, c.band - (c.jag ? c.jag[(Math.floor(x - at[0]) + 2 * Math.floor(y - at[1]) + 180) % 9] : 0))) return c.tan;
+    if (c.tick && tip(Math.floor(x - at[0]), Math.floor(y - at[1]))) return c.tick;
+    return c.fur; };
 
   // ---------- รูปทรง ----------
   const E = (cx, cy, rx, ry) => (x, y) => sdEll(x, y, cx, cy, rx, ry), C = (ax, ay, bx, by, r, q = r) => (x, y) => sdCap(x, y, ax, ay, bx, by, r, q);
   const S = (k, ...f) => (x, y) => f.slice(1).reduce((d, g) => smin(d, g(x, y), k), f[0](x, y)), floor = (f, y0 = 43.9) => (x, y) => Math.max(f(x, y), y - y0);
-  const part = (z, R, sdf, mat, o = {}) => ({ z, R, sdf, mat: typeof mat === 'function' ? mat : () => mat, ...o }), two = f => (x, y) => f(x, y) ? W : F;
-  const soft = (x, y) => y > SOCK ? RAMP[W][4] : RAMP[F][3], creamLine = () => RAMP[W][4];
+  const part = (z, R, sdf, mat, o = {}) => { const m = paint(typeof mat === 'function' ? mat : () => mat, o.at, o.bridge), q = o.contour;
+    // เส้นคั่นสีขนหลักที่ตกบนขนสีแทนหรือลายขาว เปลี่ยนเป็นสีแทนเข้ม
+    const contour = typeof q === 'function' && lib.CO.tan ? (x, y) => { const c = q(x, y); return (c === line(3) || c === line(4)) && [W, lib.CO.tan].includes(m(x, y)) ? RAMP[lib.CO.tan][3] : c; } : q;
+    return { z, R, sdf, mat: m, ...o, ...('contour' in o ? { contour } : {}) }; }, two = f => (x, y) => f(x, y) ? W : F;
+  const soft = (x, y) => y > SOCK ? RAMP[W][4] : line(3), creamLine = () => RAMP[W][4];
   const skin = (sdf, mat, o = {}) => part(0, 9, sdf, mat, { name: 'skin', contour: soft, ...o });
   // ขาอวบ เท้ากลมกว้างกว่าขานิดเดียว ถุงเท้าขาวตัดตรง · legS = รูปทรงไว้หลอมกับตัว (ขาใกล้) · farLeg = ขาไกล เป็นชิ้นแยกหลังตัว เข้มลงหนึ่งขั้น
   const legS = (x0, y0, x1, up = 0) => floor(S(1.2, C(x0, y0, x1, 40.4 - up, 2.9, 2.6), E(x1 + .5, 41.5 - up, 3.1, 2.5)));
@@ -22,9 +43,9 @@ PixelCat.species(2, lib => {
   const maki = (cx, cy, z, m) => {
     const pol = (x, y) => { const X = (x - cx) * m, Y = y - cy; return [Math.hypot(X, Y * 1.05), Math.atan2(Y, X)]; };
     const ring = part(z, 4.6, (x, y) => pol(x, y)[0] - 5.5, (x, y) => { const [d, t] = pol(x, y); return t > -2.7 && t < .7 && d > 3.3 + (((t * 3.2) % 1 + 1) % 1 < .45 ? .9 : 0) ? 'dgPlume' : F; },
-      { name: 'tail', ground: false, cast: false, shade: false, contour: (x, y) => { const t = pol(x, y)[1]; return t > 1.9 || t < -2.6 ? false : RAMP[F][4]; } });
+      { name: 'tail', at: [Math.round(cx), Math.round(cy)], ground: false, cast: false, shade: false, contour: (x, y) => { const t = pol(x, y)[1]; return t > 1.9 || t < -2.6 ? false : line(4); } });
     const dots = (a, L, c) => L.forEach(([u, v]) => a.push([Math.round(cx - .5 + u * m), Math.round(cy - .5 + v), c]));
-    return { ring, root: (x, y) => C(x, y, cx - 2.2 * m, cy + 1.4, 4, 3.2), marks: a => { dots(a, [[-1, 0], [0, 0], [-1, 1]], HOLE); dots(a, [[0, 1], [-1, 2], [0, 3], [1, 3], [2, 3], [3, 2], [3, 1]], FOLD); dots(a, [[-2, -1], [-2, 0], [0, -1]], RAMP[F][3]); } };
+    return { ring, root: (x, y) => C(x, y, cx - 2.2 * m, cy + 1.4, 4, 3.2), marks: a => { dots(a, [[-1, 0], [0, 0], [-1, 1]], HOLE()); dots(a, [[0, 1], [-1, 2], [0, 3], [1, 3], [2, 3], [3, 2], [3, 1]], FOLD()); dots(a, [[-2, -1], [-2, 0], [0, -1]], line(3)); } };
   };
   const flick = () => lib.IDLE === 'flick' ? 1 : 0;
 
@@ -69,7 +90,7 @@ PixelCat.species(2, lib => {
       const d = Math.abs(u - hx); return sdEll(d, v, 0, hy + 5.6, 5.4, 4) < 0 || sdEll(d, v, 9.8, hy + 6, 5.6, 4.2) < 0 || v > hy + 3 ? W : F; };
     const a = [], q = (x, y, w, h) => { const X = x + w / 2 - hx, Y = y + h / 2 - hyI; return [Math.round(hx + X * cs - Y * sn - w / 2), Math.round(hyI + X * sn + Y * cs - h / 2)]; };
     face(a, hx, hyI + (o.fy || 0), o.face, th ? q : null);
-    return { part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
+    return { part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', at: [hx, hyI], bridge: (x, y) => { const [u, v] = R(x, y); return Math.abs(u - hx) < 3.6 - Math.max(0, v - hy + 2) * .5; }, upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
   }
 
   // ---------- นั่งหันหน้า ----------
@@ -79,10 +100,10 @@ PixelCat.species(2, lib => {
     const tl = maki(38.4 + Math.round((o.wag || 0) + flick()), 37.4 + by, -.5, -1); tl.marks(a);
     const H = headF(24 + (o.hx || 0), 22 + by + (o.hy || 0), { ...o, z: 2 });
     const fl = (cx, z, up = 0) => part(z, 6, S(1.1, E(cx, 39.4 + by - up, 2.9, 3.6), E(cx, 41.6 + by - up, 3.1, 2.4)), (x, y) => y > 38.6 + by - up ? W : coat(x, y), { ground: false, skipUp: true, shade: false, cast: false, contour: (x, y) => y > 38.6 + by - up ? RAMP[W][4] : false });
-    const parts = [skin(bS, coat, { contour: () => RAMP[F][3] }), H.part, tl.ring]; a.push(...H.a);
+    const parts = [skin(bS, coat, { contour: () => line(3) }), H.part, tl.ring]; a.push(...H.a);
     if (legs === 'sit') parts.push(fl(20.8, 1.5), fl(27.2, 1.55));
     if (legs === 'scratch') { const [px, py] = o.paw; parts.push(fl(19.8, 1.5), fl(25.2, 1.55)); // ขาหลังขวาจอยกขึ้นเกาโคนหู: ต้นขาอยู่ที่สะโพก แข้งเรียวขึ้นไปหลังแก้ม
-      parts.push(part(2.6, 3, S(1.4, C(32.6, 38.6, 38.6, 33.4, 4.4, 3), C(38.6, 33.4, px + .4, py + 2.6, 2.7, 2.2), E(px, py, 2.7, 2.9)), (x, y) => y < py + 2.6 ? W : F, { ground: false, cast: false, shade: false, contour: (x, y) => y > 38 ? false : y < py + 2.6 ? RAMP[W][4] : RAMP[F][3] })); }
+      parts.push(part(2.6, 3, S(1.4, C(32.6, 38.6, 38.6, 33.4, 4.4, 3), C(38.6, 33.4, px + .4, py + 2.6, 2.7, 2.2), E(px, py, 2.7, 2.9)), (x, y) => y < py + 2.6 ? W : F, { ground: false, cast: false, shade: false, contour: (x, y) => y > 38 ? false : y < py + 2.6 ? RAMP[W][4] : line(3) })); }
     if (legs === 'cover') for (const s of [-1, 1]) parts.push(paw(24 + s * 6, 1.5, 3.2, 41.8 + by), part(2.5 + s * .02, 2.8, S(1.4, C(24 + s * 5, 37 + by, 24 + s * 3.6, 31.4 + by, 2.8, 2.6), E(24 + s * 3.2, 28.8 + by + (o.lift || 0), 3.2, 3)), (x, y) => y < 33 + by ? W : F, { ground: false, cast: false, shade: false, contour: (x, y) => y > 32.6 + by ? false : RAMP[W][4] }));
     if (legs === 'book') { parts.push(part(2.6, 3, (x, y) => lib.sdBox(x, y, 24, 38, 9.4, 4.2), (x, y) => y > 40.4 ? 'dgPage' : 'dgBook', { ground: false, contour: RAMP.dgBook[4] }), part(2.7, 2, (x, y) => Math.min(sdEll(x, y, 15.4, 38, 2.9, 2.7), sdEll(x, y, 32.6, 38, 2.9, 2.7)), W, { ground: false, contour: creamLine })); }
     if (legs === 'bowl') { const cup = (x, y) => Math.max(sdEll(x, y, 24, 38.6, 10, 6.6), 38.4 - y, y - 43.9), rim = E(24, 38.4, 10, 2.2); // ชามขอบรี ก้นสอบ อาหารพูนกลางชาม
@@ -98,11 +119,11 @@ PixelCat.species(2, lib => {
     const hy = hyI - .6, X = Math.round(hx + 3.4), Y = hyI - 1, eb = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchL' ? .4 : 0)), ef = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchR' ? .4 : 0)), a = [];
     const ne = [[hx - 6, hy - 5], [hx - 3.4 - eb * 4, hy - 11.9 + eb * 2.4], [hx + .8 - eb, hy - 8]], ni = [[hx - 4.4 - eb * .6, hy - 7], [hx - 3.1 - eb * 3.4, hy - 10.4 + eb * 1.8], [hx - .9 - eb, hy - 8]], fe = [[hx + 1.2, hy - 7], [hx + 4.6 - ef * 3, hy - 11.5 + ef * 1.6], [hx + 6.4 - ef, hy - 5.6]];
     const sk = S(2.4, E(hx + .4, hy - .4, 8.9, 8.6), E(hx + .6, hy + 3, 8.8, 5.8)), hd = part(2, 8.5, (x, y) => smin(smin(sk(x, y), sdEll(x, y, hx + 8.7, hy + 3.6, 3.7, 3.1), 1.6), ear(x, y, ...ne, 1.7), 1),
-      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.2, hy + 4.2, 5.6, 4.1) < 0 || sdEll(x, y, hx + 1, hy + 7.6, 7, 4.4) < 0 ? W : F, { name: 'headSide', contour: (x, y) => y < hy + 2 ? RAMP[F][3] : x < hx - 1 ? false : RAMP[W][4] });
+      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.2, hy + 4.2, 5.6, 4.1) < 0 || sdEll(x, y, hx + 1, hy + 7.6, 7, 4.4) < 0 ? W : F, { name: 'headSide', at: [Math.round(hx), hyI], contour: (x, y) => y < hy + 2 ? line(3) : x < hx - 1 ? false : RAMP[W][4] });
     const e = o.e || (lib.IDLE === 'blink' ? 'line' : 'open'); if (e === 'open') eye.open(a, X, Y, true); else if (e === 'happy') eye.happy(a, X, Y); else if (e === 'line') put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0]], DK); else eye.shut(a, X, Y);
     put(a, X, Y - 4, [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]); put(a, Math.floor(hx + 12.45) - 2, Y + 3, [[0, 0], [1, 0], [0, 1], [1, 1]], DK);
     blush(a, X - 4, Y + 4);
-    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', dim: 1, ground: false })], a, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
+    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', at: [Math.round(hx), hyI], dim: 1, ground: false })], a, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
   }
   // o: G = [หน้าใกล้ หน้าไกล หลังใกล้ หลังไกล] แต่ละขา [เลื่อน, ยก] · tw หาง · by ลอยจากพื้น · e ตัวยืด/หด · head {dx, dy, ...} · chest = อกต่ำลง
   function sideDog(o = {}) {
@@ -127,7 +148,7 @@ PixelCat.species(2, lib => {
     const heads = o.side ? side : (() => { const H = headF(31, 25 + (o.hy || 0), { ...o, z: 2, fy: -1 }); return { parts: [H.part], a: H.a }; })();
     a.push(...heads.a); tl.marks(a); if (o.fx) o.fx(a);
     const white = (x, y) => x < 23 ? y > SOCK : x > 34.4 && y > 37.6, cream = (x, y) => x < 23 ? y > SOCK : x > 34.4;
-    return { parts: [skin(all, two(white), { contour: (x, y) => cream(x, y) ? RAMP[W][4] : RAMP[F][3] }), part(-1, 2.9, hindS(15.6), (x, y) => y > SOCK ? W : F, { dim: 1, ground: false, contour: false }),
+    return { parts: [skin(all, two(white), { contour: (x, y) => cream(x, y) ? RAMP[W][4] : line(3) }), part(-1, 2.9, hindS(15.6), (x, y) => y > SOCK ? W : F, { dim: 1, ground: false, contour: false }),
       part(-1, 2.6, floor(S(1.2, C(34, 40, 40.6, 41, 2.4, 2.3), E(41.6, 41, 3.3, 3))), W, { ground: false, dim: 1, cast: false }), ...heads.parts, tl.ring], decals: a, shadow: [25, 44.4, 19, 2.4], ground: 44 };
   }
 
@@ -144,7 +165,7 @@ PixelCat.species(2, lib => {
     const body = S(3, E(19.6, 36.8, 7.6, 7.6), E(26.6, 31, 6.6, 7.4)), foot = E(22.8, 41.7, 3.5, 2.4), stand = S(1.2, C(30, 32, 30, 40.4, 3, 2.6), E(30.2, 41.5, 3, 2.5));
     const give = S(1, C(30.6, 32, 35.6, 34.6, 3, 2.4), C(35.6, 34.6, px - 1, py + .4, 2.4, 2.1), E(px, py, 3.4, 3.1)), chest = E(32, 30, 3.4, 5);
     const white = (x, y) => Math.hypot(x - px, y - py) < 3.7 || (y > SOCK && x > 27) || foot(x, y) < 0 || chest(x, y) < 0;
-    put(a, 18, 35, [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [4, 3]], RAMP[F][3]); put(a, Math.round(px), Math.round(py), [[-1, 1], [-1, 2], [1, 1], [1, 2]], RAMP[W][4]);
+    put(a, 18, 35, [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [4, 3]], line(3)); put(a, Math.round(px), Math.round(py), [[-1, 1], [-1, 2], [1, 1], [1, 2]], RAMP[W][4]);
     return { parts: [skin(floor(S(1, S(1.4, body, tl.root(14, 38.6)), stand, give, foot)), two(white)), tl.ring, H.part], decals: a, shadow: [23, 44.4, 16, 2.4], ground: 44 };
   }
 
@@ -207,6 +228,6 @@ PixelCat.species(2, lib => {
   // เสียงของแมวในตัวควบคุม → เสียงหมา · คำบรรยากาศที่ใช้ร่วมกันได้ (ぽかぽか… ビクッ！ ふわぁ〜) ไม่เปลี่ยน
   const VOICE = { 'ゴロゴロ…': 'クゥーン…', 'ゴロゴロ♪': 'ワフッ♪', 'カカカッ': 'クーン？', 'フシャー！': 'フンッ', '…ぺろぺろ': '…ブルブル', 'ムッ': 'ムゥ' };
   const voice = t => VOICE[t] || t.replace(/ンニャ/g, 'ウゥ').replace(/ニャッ/g, 'ワンッ').replace(/ニャー/g, 'ワン').replace(/ニャン/g, 'ワン').replace(/ニャ/g, 'ワン');
-  return { name: 'ชิบะ', poses, dur, coats: { aka: { name: 'ชิบะแดง' } }, coat: 'aka', gait: { walk: { v: 12, step: WL / (WD * 8), n: 8 }, run: { v: 84, step: 4.4, n: RUN.length } }, voice, beg: 'paw', chase: true,
+  return { name: 'ชิบะ', poses, dur, coats: COATS, coat: 'aka', gait: { walk: { v: 12, step: WL / (WD * 8), n: 8 }, run: { v: 84, step: 4.4, n: RUN.length } }, voice, beg: 'paw', chase: true,
     off: { ball: 1, wand: 1, tower: 1, daruma: 1, knead: 1, lift: 1 } };
 });
