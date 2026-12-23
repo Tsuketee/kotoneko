@@ -605,6 +605,24 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   fs.rmSync(pd, { recursive: true, force: true });
 }
 
+// ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------
+{
+  const bd = path.join(tmp, 'buyer'), run = (...a) => spawnSync('node', [path.join(ROOT, 'tools/buyer-walk.js'), ...a], { encoding: 'utf8', timeout: 60000 });
+  const copy = () => { const d = path.join(bd, 'app'); for (const x of ['js', 'css', 'index.html', 'about.html', 'terms.html', 'privacy.html', 'img']) fs.cpSync(path.join(ROOT, x), path.join(d, x), { recursive: true });
+    for (const [file, from, to] of [['js/packs.js', `onclick="lvLocked('\${l}')"`, ''], ['css/style.css', '.pc.lk0:not(.lkgo){opacity:.55}', '.pc.lk0{opacity:.3}'], ['js/profile.js', '\nthApply();', "\nthApply();setTimeout(()=>{throw new Error('ลองพัง')},0);"]]) { const f = path.join(d, file), s = fs.readFileSync(f, 'utf8'); assert(s.includes(from), file + ' ไม่มี ' + from); fs.writeFileSync(f, s.replace(from, to)) }
+    return d };
+  test('buyer-walk: แอปปัจจุบันเดินจากหน้าขายถึงขอคืนเงินครบ ได้ภาพทุกขั้นและ report.md · จอหรือธีมที่ไม่รู้จัก = exit 2', () => {
+    const out = path.join(bd, 'ok'), r = run(out, '--view=phone', '--theme=light', '--part=buy'); assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const f = fs.readdirSync(out); for (const k of ['web-about', 'start-6', 'buy-6-ask', 'buy-9-paid', 'n4-learn', 'refund-2-sent']) assert(f.includes(`phone-light-${k}.png`), k + ' ใน ' + f); assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /เดินไม่จบหรือมี error\n- ไม่มี/);
+    assert.strictEqual(run(out, '--view=tv').status, 2);
+  });
+  test('buyer-walk: ใส่ของผิดสามอย่าง (การ์ด N4 แตะแล้วไม่ไปไหน · ราคาจาง · error ใน setTimeout) → exit 1 บอกขั้นที่ติด ข้ามขั้นซื้อที่เหลือ และรายงานครบทั้งสามอย่าง', () => {
+    const out = path.join(bd, 'bad'), r = run(out, '--view=phone', '--theme=light', '--part=buy', '--root=' + copy()); assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /ขั้น "การ์ด N4 → หน้าเข้าสู่ระบบ" เดินไม่จบ/); assert(!/ขั้น "ขอคืนเงิน"/.test(r.stdout), 'ข้ามขั้นที่เหลือ'); assert.match(r.stdout, /JavaScript error: ลองพัง/);
+    assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /- [12]\.\d+ · div\.st \[path-n4\]/);
+  });
+}
+
 // e2e แบ่งกลุ่มรันพร้อมกัน (tests/shard.js · เจ้าของอนุมัติ 2026-12-23 B1): ผลรวมต้องไม่หลุดข้อที่ล้มหรือข้อที่หายไป
 {
   const sd = path.join(tmp, 'shard'), suite = path.join(sd, 'suite.js'), lib = path.join(ROOT, 'tests', 'shard.js'); fs.mkdirSync(sd, { recursive: true });
