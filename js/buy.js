@@ -75,7 +75,7 @@ function buyWatch(l, tries = 20) {
   clearTimeout(buyTimer);
   if (!cloudIn()) return;
   packCheck().then(() => {
-    if (packEnt(l)) return toast('ปลดล็อก ' + LEVELS[l].n + ' แล้ว ขอบคุณนะคะ แตะการ์ด ' + LEVELS[l].n + ' ในหน้าแรกเพื่อเริ่มเรียนได้เลย');
+    if (packEnt(l)) return toast('ปลดล็อก ' + LEVELS[l].n + ' แล้ว ขอบคุณนะคะ แตะการ์ด ' + LEVELS[l].n + ' ในแท็บเรียนเพื่อเริ่มเรียนได้เลย');
     if (tries > 1) buyTimer = setTimeout(() => buyWatch(l, tries - 1), 3000);
     else toast('ยังไม่เห็นการชำระเงิน ถ้าจ่ายแล้ว ลองเปิดแอปใหม่อีกครั้งภายหลังนะคะ');
   });

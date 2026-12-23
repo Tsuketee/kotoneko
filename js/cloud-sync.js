@@ -35,6 +35,7 @@ async function cloudRun(full, opt) {
   }
   // คลาวด์มีรุ่นใหม่กว่าที่เครื่องนี้รู้จัก
   if (!full) return 'later'; // ไว้ตัดสินตอนซิงก์ครบครั้งถัดไป
+  if (chash(snapshot()) !== lh) return cloudRun(full, opt); // ตอบข้อเพิ่มระหว่างรอเซิร์ฟเวอร์: เริ่มเทียบใหม่ ไม่เขียนทับ
   if (!dirty || chash(row.data) === lh) return pull(row);
   return new Promise(res => cloudAsk(local, row, async pick => {
     try { res(pick === 'cloud' ? pull(row) : await push(local, lh, row.rev, opt)) } catch (e) { toast('ซิงก์ไม่สำเร็จ: ' + e.message); res('error') }
