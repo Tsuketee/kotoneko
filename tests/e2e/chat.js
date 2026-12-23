@@ -30,7 +30,7 @@ test('แชท: ข้อมูลบทแชท · ตัวเลือก�
     if (c.end.d) { assert(D.some(d => d.l + '-' + d.p === c.end.d), c.id + ' ไม่มีบท ' + c.end.d); assert(P.some(p => p.id === c.end.pl), c.id + ' ไม่มีที่ ' + c.end.pl) } else assert(c.end.feed, c.id + ' ไม่มีปุ่มตอนจบ');
     c.s.forEach((x, i) => { const at = c.id + ' ขั้น ' + (i + 1); if (x.ask) { assert.strictEqual(x.ask.filter(o => o.ok).length, 1, at + ' ตัวเลือกที่เหมาะต้องมีข้อเดียว'); x.ask.forEach(o => { if (!o.food) line(o, at); if (!o.ok) { line(o.re, at); assert(o.tip, at + ' ไม่มีคำอธิบาย') } }) } else if (!x.pic) line(x, at) });
   }
-  assert.strictEqual((review.match(/^\| (?:ゆい|けん|たくや|さくら|ジョン|แมว|ผู้เรียน) \|/gm) || []).length, drafts, 'จำนวนแถวรอตรวจ');
+  assert.strictEqual((review.match(/^\| (?:ゆい|けん|たくや|さくら|ジョン|ミナ|แมว|ผู้เรียน) \|/gm) || []).length, drafts, 'จำนวนแถวรอตรวจ');
 });
 
 test('แชท: ทักมาวันละ 1 เรื่อง · วันแรกเลขแดง 1 และข้อความล่าสุดเด้งข้างไอคอน · เปิดซ้ำวันเดิมไม่เพิ่ม · หายไป 5 วันค้างไม่เกิน 3 · นาฬิกาย้อนไม่เพิ่ม · ครบทุกเรื่องแล้วไม่มีเลขแดงใหม่', async (b, base) => {
@@ -43,7 +43,7 @@ test('แชท: ทักมาวันละ 1 เรื่อง · วั�
   assert.deepStrictEqual(await day('2026-12-30T08:00:00'), ['yui1', 'ken1', 'takuya1'], 'ค้างไม่เกิน 3'); assert.strictEqual(await badge(p), 4, 'たくや ส่งสองข้อความ');
   await p.getByTestId('ota-open').click(); await talk(p, 'yui'); assert.deepStrictEqual(await day('2026-12-31T08:00:00'), ['yui1', 'ken1', 'takuya1', 'pet1'], 'คุยจบหนึ่งเรื่องแล้วมีเรื่องใหม่');
   const T = await doneT(p), n = Object.keys(T).length; await p.evaluate(T => { M.chat = { d: '2026-12-31', q: Object.keys(T).map(k => [k, '2026-12-31']), t: T }; saveM(); render() }, T); await p.getByTestId('ota-open').click();
-  assert.match(await p.getByTestId('ota-dlg').innerText(), /ครบทุกเรื่องแล้ว/); assert.deepStrictEqual((await day('2027-01-20T08:00:00')).length, n); assert.strictEqual(await badge(p), 0); assert.strictEqual(await p.getByTestId('ota-preview').count(), 0);
+  assert.match(await p.getByTestId('ota-dlg').innerText(), /ครบทุกเรื่องแล้ว/); assert.deepStrictEqual((await day('2027-02-20T08:00:00')).length, n); assert.strictEqual(await badge(p), 0); assert.strictEqual(await p.getByTestId('ota-preview').count(), 0);
   assert.deepStrictEqual(p.errors, []);
 });
 

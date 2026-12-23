@@ -1,7 +1,7 @@
 // แชท おたより: เพื่อนในบทสนทนาทักมาวันละ 1 เรื่อง ผู้เรียนเลือกคำตอบให้เหมาะกับคนที่คุยด้วย · แมวเดินมานั่งข้างมือถือ ช่วยใบ้และอธิบาย
 // เจ้าของเลือกแบบ ข 2026-12-23 (docs/PET_PIXEL.md) · บท js/data/chats.js · ภาพ js/chatart.js · test e2e.js "แชท:"
 // M.chat = { d: วันที่ส่งล่าสุด, q: [[รหัสเรื่อง, วันที่ทักมา], …], t: { รหัส: { k: ตัวเลือกที่กดในแต่ละข้อ, s: จำนวนข้อความที่เห็นแล้ว, f: นับภารกิจแล้ว } } }
-const OTA_P = { yui: { n: 'ゆい', r: 'เพื่อนสนิท · คุยกันเอง' }, ken: { n: 'けん', r: 'คนรู้จัก · คุยสุภาพ' }, takuya: { n: 'たくや', r: 'เพื่อนสนิท · คุยกันเอง' }, sakura: { n: 'さくら', r: 'เพิ่งรู้จักกัน · คุยสุภาพ' }, jon: { n: 'ジョン', r: 'เพื่อนใหม่ · คุยกันเอง' }, pet: { r: 'แมวของคุณ · ฝึกคำศัพท์' } };
+const OTA_P = { yui: { n: 'ゆい', r: 'เพื่อนสนิท · คุยกันเอง' }, ken: { n: 'けん', r: 'คนรู้จัก · คุยสุภาพ' }, takuya: { n: 'たくや', r: 'เพื่อนสนิท · คุยกันเอง' }, sakura: { n: 'さくら', r: 'เพิ่งรู้จักกัน · คุยสุภาพ' }, jon: { n: 'ジョン', r: 'เพื่อนใหม่ · คุยกันเอง' }, mina: { n: 'ミナ', r: 'เพื่อนคนไทย · คุยสุภาพ' }, pet: { r: 'แมวของคุณ · ฝึกคำศัพท์' } };
 const OTA_KEEP = 3, OTA_NEW = 20; // ค้างได้ไม่เกิน 3 เรื่อง · จำได้แม่นไม่ถึง 20 ข้อ = ตัวเลือกมีคำแปล
 let OTA = null, otaPv = { k: '', t: 0 }, otaMeet = null; // OTA = หน้าต่างที่เปิดอยู่ { o, who, show, tok, ty, iv } · otaPv = ข้อความที่เด้งข้างไอคอน · otaMeet = บทที่เปิดจากแชท
 const otaRM = () => matchMedia('(prefers-reduced-motion: reduce)').matches, otaCat = () => (M.pet.sp || 0) === 0 && !!window.PixelCat;
@@ -60,7 +60,7 @@ function otaListHtml() {
 const otaMsg = (m, i, pop) => m.day ? `<div class="ota-day">${otaDay(m.day)}</div>` : m.note ? `<div class="ota-note" data-testid="ota-note">${OTA_PAW}<span>${m.note}</span></div>`
   : `<div class="ota-m${m.me ? ' ota-me' : ''}${pop ? ' ota-pop' : ''}">${m.me ? '' : otaAv(OTA.who, 1)}${m.j ? `<button type="button" class="ota-b" onclick="otaTap(${i})" aria-label="${esc(otaPl(m.j))} ${esc(m.t)} · แตะฟังเสียง">${otaJp(m, 1, ' ' + icx('vol', 13))}</button>` : `<span class="ota-b ota-bp">${m.pic ? `<canvas class="ota-pic" data-otapic="${m.pic}" role="img" aria-label="${m.t}"></canvas>` : otaFood(m.food)}</span>`}</div>`;
 function otaTray({ c, r }) {
-  if (r.end) { const e = r.end; return `<div class="ota-ans"><div class="ota-at">${c.p === 'pet' ? 'คุยจบแล้ว' : 'คุยจบแล้ว นับเป็นภารกิจอ่านบทสนทนา'}</div><button type="button" class="ota-go" data-testid="ota-end" onclick="otaEnd()">${e.feed ? 'ให้อาหาร ' + esc(M.pet.name) : LV === 'n5' ? `ไปเจอ <span lang="ja">${otaName(c.p)}</span> ที่${placeOf(e.pl).n} →` : 'กลับไปรายชื่อ'}</button></div>` }
+  if (r.end) { const e = r.end; return `<div class="ota-ans"><div class="ota-at">${c.p === 'pet' ? 'คุยจบแล้ว' : 'คุยจบแล้ว นับเป็นภารกิจอ่านบทสนทนา'}</div><button type="button" class="ota-go" data-testid="ota-end" onclick="otaEnd()">${e.feed ? 'ให้อาหาร ' + esc(M.pet.name) : LV !== 'n5' ? 'กลับไปรายชื่อ' : e.l ? e.l + ' →' : `ไปเจอ <span lang="ja">${otaName(c.p)}</span> ที่${placeOf(e.pl).n} →`}</button></div>` }
   const food = r.ask[0].food; return `<div class="ota-ans"><div class="ota-at">${food ? 'ส่งรูปให้' : 'ตอบ'} <span lang="ja">${esc(otaName(c.p))}</span></div><div class="ota-os${food ? ' ota-of' : ''}">${r.ask.map((o, k) => `<button type="button" class="ota-o" data-testid="ota-o-${k}" ${r.bad.includes(k) ? 'disabled' : ''} onclick="otaPick(${k})">${o.food ? otaFood(o.food) : otaJp(o, pmast() < OTA_NEW)}</button>`).join('')}</div></div>`;
 }
 function otaChatHtml(pop) {

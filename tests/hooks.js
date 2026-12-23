@@ -523,6 +523,14 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
 
+// ---------- ESLint: ห้ามเก็บแนวจอ/ขนาดจอจาก matchMedia ไว้ใช้ภายหลัง (corrections-log "หน้าที่วัดขนาดเองต้องวัดใหม่เมื่อจอเปลี่ยน" · B7 2026-12-23) ----------
+test('lint แนวจอ: เก็บ matchMedia เรื่องแนวจอหรือขนาดจอไว้ในตัวแปร → ไม่ผ่าน บอกให้ใช้ scrTall scrWide scrOn · ถามค่าใหม่ทุกครั้ง ฟัง change และเรื่องลดการเคลื่อนไหว/ธีม → ใช้ได้', () => {
+  const bad = ["const A1 = matchMedia('(orientation:portrait) and (min-width:700px)');", "let a2 = window.matchMedia('(min-width:900px)');", "const A3 = matchMedia('(max-height:500px)').matches;", "let a4; a4 = matchMedia('(orientation:landscape)');"];
+  const ok = ["const B1 = matchMedia('(prefers-reduced-motion: reduce)');", "const B2 = () => matchMedia('(max-height:500px)').matches;", "matchMedia('(orientation:portrait)').addEventListener('change', B2);", "const B3 = matchMedia('(prefers-color-scheme: dark)').matches;"];
+  const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', 'js/learn.js', '-f', 'json'], { cwd: ROOT, input: [...bad, ...ok].join('\n') + '\n', encoding: 'utf8' });
+  const hit = JSON.parse(r.stdout)[0].messages.filter(m => /scrOn/.test(m.message)).map(m => m.line); assert.deepStrictEqual(hit, [1, 2, 3, 4], r.stdout.slice(0, 600));
+});
+
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
