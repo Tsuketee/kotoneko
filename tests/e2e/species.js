@@ -75,6 +75,38 @@ test('ชนิดสัตว์: พฤติกรรมที่ปิดไ
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ---------- รูปร่างที่ทุกชนิดต้องผ่าน (ทุกเลขที่ลงทะเบียนไว้ ยกเว้นแมว · เจ้าของติชิบะ 2026-12-23: "หน้าหันข้าง เอาเส้นที่เหมือนรอยปากออก" "ท่านอนหงายหน้ามันดูเบี้ยว") ----------
+// ชิ้นหัวต้องตั้งชื่อ head (หน้าตรง) หรือ headSide (หันข้าง) · ลาย = ชุดสีบนหัว หาแกนสมมาตรที่ลายสองฝั่งตรงกันที่สุด · ตาเป็นพิกเซลตั้งตรงเสมอ ลายจึงเอียงได้ไม่เกิน 0.3 เรเดียน
+test('ชนิดสัตว์: หัวหันข้างมีสีเข้มแค่ตากับจมูก ไม่มีเส้นปาก · ลายบนหน้าเอียงเท่าแนวตา ไม่เบี้ยว (ทุกชนิดที่ลงทะเบียน)', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, lum = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0), bad = [], n = {};
+    const groups = pts => { const left = new Map(pts.map(q => [q.join(), q])), out = []; while (left.size) { const g = [left.values().next().value]; left.delete(g[0].join()); for (const [x, y] of g) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = [x + i, y + j].join(); if (left.has(k)) { g.push(left.get(k)); left.delete(k); } } out.push(g); } return out; };
+    const box = g => [0, 1].map(i => Math.max(...g.map(q => q[i])) - Math.min(...g.map(q => q[i])) + 1), mean = (g, i) => g.reduce((s, q) => s + q[i], 0) / g.length;
+    const axis = hd => { const N = 96, m = new Array(N * N).fill(null), P = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / 2, y = (j + .5) / 2; if (hd.sdf(x, y) < -1) { m[j * N + i] = hd.mat(x, y); P.push([x, y]); } }
+      const cx = mean(P, 0), cy = mean(P, 1); let best = [1e9, 0]; for (let t = -.9; t <= .9; t += .03) for (let o = -3; o <= 3; o += .5) { const c = Math.cos(t), s = Math.sin(t); let miss = 0, all = 0;
+        for (const [x, y] of P) { const d = (x - cx) * c + (y - cy) * s - o, i = Math.floor((x - 2 * d * c) * 2), j = Math.floor((y - 2 * d * s) * 2), v = i < 0 || j < 0 || i >= N || j >= N ? null : m[j * N + i]; if (v === null) { miss += .5; all++; continue; } all++; if (v !== m[Math.floor(y * 2) * N + Math.floor(x * 2)]) miss++; }
+        if (miss / all < best[0] - 1e-9) best = [miss / all, t]; } return best[1]; };
+    for (let sp = 1; sp < 9; sp++) { const X = E.speciesOf(sp); if (X === E.speciesOf(0)) continue; const c = n[X.name] = { side: 0, front: 0 }, seen = new Map();
+      for (const k of Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k))) X.dur[k].forEach((_, f) => {
+        const id = `${X.name} ${k} ${f}`, g = E.frame(k, f, 'light', X.coat, 'none', null, sp), { parts, decals } = X.poses[k](f), hd = parts.find(q => q.name === 'head' || q.name === 'headSide'); if (!hd) { if (!parts.some(q => q.name === 'headBack')) bad.push(id + ' ไม่มีชิ้นหัว (head หรือ headSide)'); return; }
+        const orig = X.poses[k]; X.poses[k] = ff => ({ ...orig(ff), decals: [] }); let g0; try { g0 = E.frame(k, f, 'light', X.coat, 'none', 'nodecal', sp); } finally { X.poses[k] = orig; }
+        // สีเข้มบนหัว = จุดที่วาดทับแล้วเข้มกว่าขนข้างใต้ชัด (contrast ≥ 2) ไม่นับแก้มแดง
+        const dark = [...new Set(decals.map(([x, y]) => Math.round(x) + ',' + Math.round(y)))].map(v => v.split(',').map(Number)).filter(([x, y]) => { const a = (g0[y] || [])[x], v = (g[y] || [])[x]; return a && v && a[0] === '#' && v[0] === '#' && v !== E.lib.BLUSH && hd.sdf(x + .5, y + .5) < 0 && (lum(a) + .05) / (lum(v) + .05) >= 2; }), G = groups(dark);
+        if (hd.name === 'headSide') { c.side++; let front = 0; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (hd.sdf(x + .5, y + .5) < 0) front = Math.max(front, x);
+          const nose = G.filter(q => front - Math.max(...q.map(v => v[0])) <= 2), eye = G.filter(q => !nose.includes(q));
+          if (nose.length !== 1 || nose.some(q => Math.max(...box(q)) > 3)) bad.push(`${id} จมูกต้องมีกลุ่มเดียวไม่เกิน 3×3: ${nose.map(q => box(q).join('×')).join(' ') || 'ไม่มี'}`);
+          if (eye.length !== 1 || eye.some(q => Math.max(...box(q)) > 5)) bad.push(`${id} นอกจากจมูกต้องมีแค่ตา: ${eye.map(q => box(q).join('×')).join(' ') || 'ไม่มีตา'}`); return; }
+        c.front++; G.sort((a, d) => mean(a, 0) - mean(d, 0)); const L = G[0], R = G[G.length - 1]; if (G.length < 2 || mean(R, 0) - mean(L, 0) < 8) return bad.push(id + ' หาตาสองข้างไม่เจอ');
+        const eyes = Math.atan2(mean(R, 1) - mean(L, 1), mean(R, 0) - mean(L, 0)), key = [[8, 20], [24, 14], [30, 30], [16, 36], [20, 26], [36, 24]].map(([x, y]) => hd.sdf(x, y).toFixed(3)).join(), tilt = seen.has(key) ? seen.get(key) : axis(hd); seen.set(key, tilt);
+        if (Math.abs(tilt - eyes) > .15) bad.push(`${id} ลายเอียง ${tilt.toFixed(2)} แต่แนวตาเอียง ${eyes.toFixed(2)}`); if (Math.abs(tilt) > .3) bad.push(`${id} ลายเอียง ${tilt.toFixed(2)} แต่ตาเป็นพิกเซลตั้งตรง`); }); }
+    return { n, bad: bad.slice(0, 40), total: bad.length };
+  });
+  assert(Object.keys(r.n).length > 0 && Object.values(r.n).every(c => c.side > 20 && c.front > 40), 'ต้องตรวจครบทุกชนิดทั้งหน้าตรงและหันข้าง: ' + JSON.stringify(r.n));
+  assert.deepStrictEqual(r.bad, [], `หน้าผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
 // ---------- ชิบะ (js/pixeldog.js · M.pet.sp = 2) ----------
 test('ชิบะ: ทุกท่าทุกเฟรมวาดได้สองโหมด ไม่ถูกขอบภาพตัด ไม่ยื่นใต้พื้น เส้นขอบไม่ขาด · หันซ้ายรูปทรงเท่าหันขวา', async (b, base) => {
   const p = await fresh(b, base);
