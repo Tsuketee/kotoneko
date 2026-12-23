@@ -288,3 +288,12 @@ test('ก่อนขาย: หน้าขายพูดถึงสถิต
   const T = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/about-shots.json'), 'utf8')); assert.deepStrictEqual(Object.keys(T).sort(), ['home', 'kanji', 'shop', 'tokyo', 'write']); assert(!/420 \/ 120/.test(T.home) && /ความสนิท/.test(T.home), T.home);
   assert.deepStrictEqual(p.errors, []);
 });
+
+test('ก่อนขาย: หน้าเรียนไม่สัญญาฟีเจอร์ที่ยังไม่มี (ซ้อมสอบ) ทั้ง N5 และ N4 ที่ซื้อ · ทุกการ์ดในหน้าระดับแตะแล้วเปิดได้', async (b, base) => {
+  const db = mockCloud(); db.packs.n4 = FAKE_PACK; db.ent = ['n4']; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE);
+  const check = async lv => { assert(!/ซ้อมสอบ/.test(await learnHub(p)), lv + ' เส้นทางเรียน'); await p.evaluate(() => openLv()); assert(!/ซ้อมสอบ/.test(await p.locator('#app').innerText()), lv + ' หน้าระดับ'); await snap(p, 'lv-' + lv);
+    const n = await p.locator('#app .path .pc').count(); assert.strictEqual(n, 5, lv + ' มี 5 หมวด');
+    for (let i = 0; i < n; i++) { await p.evaluate(() => { goTab('learn'); openLv() }); const v = await p.evaluate(() => view), c = p.locator('#app .path .pc').nth(i), t = (await c.innerText()).split('\n')[0]; await c.click(); assert.notStrictEqual(await p.evaluate(() => view), v, lv + ' การ์ด "' + t + '" แตะแล้วไม่ไปไหน') } };
+  await check('n5'); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); await learnHub(p);
+  await Promise.all([p.waitForNavigation(), p.locator('[data-testid=path-n4]').click()]); assert.strictEqual(await p.evaluate(() => LV), 'n4'); await check('n4'); assert.deepStrictEqual(p.errors, []);
+});
