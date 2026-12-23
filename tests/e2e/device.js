@@ -17,7 +17,8 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '8');
     assert.strictEqual(await p.getByTestId('home-koban').innerText(), '210');
     const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator('.scn.px').boundingBox()];
-    assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
+    if (name === 'port') assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
+    else assert(wal.y >= scn.y && wal.y + wal.height <= scn.y + 60 && wal.x + wal.width > vp.width - 40, name + ': ฉากเต็มจอ ยอดเงินลอยมุมขวาบนของภาพ (เจ้าของเลือกแบบ ค 2026-12-23)');
     assert.strictEqual(await p.locator('.ebar').count(), 0, 'ไม่มีหลอด Energy');
     assert.strictEqual((await p.getByTestId('pet-feed').innerText()).replace(/\s+/g, ''), 'ให้อาหาร', 'ปุ่มให้อาหารไม่บอกจำนวนในตู้');
     const tix = p.locator('.scgo');
@@ -414,7 +415,8 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
     const led = await p.getByTestId('sale-led').innerText();
     assert(/夜割/.test(led) && /ร้านสะดวกซื้อ/.test(led) && /20–30%/.test(led) && /ถึง 5:00/.test(led), name + ' ป้ายไฟ: ' + led);
     const [s, t] = await Promise.all([p.locator('.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
-    assert(t.y >= s.y + s.height - 1 && t.y - (s.y + s.height) < 20 && t.x >= s.x - 1 && t.x + t.width <= s.x + s.width + 1, name + ' ป้ายไฟอยู่ใต้ฉากพอดีกว้างฉาก ' + JSON.stringify([s, t]));
+    if (vp.width === 1180) assert(t.y >= s.y && t.y + t.height <= s.y + 60 && t.width > 300 && t.x > 0 && t.x + t.width < (await p.locator('.wal').boundingBox()).x, name + ' ฉากเต็มจอ ป้ายไฟอยู่ในแถบบนซ้ายของยอดเงิน (เจ้าของเลือกแบบ ค 2026-12-23) ' + JSON.stringify([s, t]));
+    else assert(t.y >= s.y + s.height - 1 && t.y - (s.y + s.height) < 20 && t.x >= s.x - 1 && t.x + t.width <= s.x + s.width + 1, name + ' ป้ายไฟอยู่ใต้ฉากพอดีกว้างฉาก ' + JSON.stringify([s, t]));
     const [st, tk, tr] = await Promise.all([p.getByTestId('sale-stamp').boundingBox(), p.locator('.scgo').boundingBox(), p.locator('.scgo .tkx-r').boundingBox()]);
     assert(st.x >= tk.x && st.x + st.width <= tk.x + tk.width && st.y >= tk.y - 1 && st.y + st.height <= tk.y + tk.height + 1, name + ' ตราอยู่ในตั๋ว ' + JSON.stringify([st, tk]));
     assert(st.y + st.height <= tr.y + 2 || st.x >= tr.x + tr.width - 2, name + ' ตราไม่ทับชื่อที่ "→ ?" ' + JSON.stringify([st, tr]));
@@ -444,21 +446,24 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
 });
 
 // เจ้าของ 2026-12-16 "ขยายหน้าต่างสัตว์เลี้ยงหน่อย ยังมีพื้นที่เหลืออยู่ด้านล่าง" → เลือกแบบ ข ฉากบนกลางจอ + แถบแมวล่าง (ภาพเทียบ 3 แบบส่งในแชท)
-test('หน้าแรกแนวนอน: ฉากใหญ่กลางจอขยายเต็มที่ว่าง · แผงแมวเป็นแถบใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน · ไอคอนสมุด/ป้ายไฟชิดฉาก · พอดีจอแม้มีแถบชวนเปิดเพลงหรือป้ายไฟ', async (b, base) => {
+// เจ้าของเลือกแบบ ค "ภาพเต็มจอ" 2026-12-23: ภาพถึงขอบจอ ฉากกว้างขึ้น 14% · แถบบน ป้ายไฟ แถบชวนเปิดเพลง ลอยบนภาพ ฉากจึงไม่เล็กลงเมื่อมีป้าย
+test('หน้าแรกแนวนอน: ฉากใหญ่กลางจอขยายเต็มที่ว่าง · แผงแมวเป็นแถบใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน · ไอคอนสมุด/ป้ายไฟลอยบนภาพไม่ทับกัน · พอดีจอแม้มีแถบชวนเปิดเพลงหรือป้ายไฟ', async (b, base) => {
   const at = h => { const d = new Date('2026-12-15T00:00:00'); d.setHours(h, 30); return d.getTime(); };
-  for (const [vp, minW, h, ask] of [[{ width: 1180, height: 820 }, 700, 15, false], [{ width: 1180, height: 820 }, 640, 22, true], [{ width: 1366, height: 1024 }, 1000, 22, false], [{ width: 1024, height: 768 }, 600, 15, false]]) {
+  for (const [vp, minW, h, ask] of [[{ width: 1180, height: 820 }, 1085, 15, false], [{ width: 1180, height: 820 }, 1085, 22, true], [{ width: 1366, height: 1024 }, 1366, 22, false], [{ width: 1024, height: 768 }, 995, 15, false]]) {
     const p = await newPage(b, { viewport: vp, clock: at(h) }), name = `${vp.width}×${vp.height} ${h}:30${ask ? ' มีแถบเพลง' : ''}`;
     await p.addInitScript(([s, ask]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, place: { at: 'room', got: ['station', 'konbini'] }, pet: { ...s.pet, tip: { carry: 1 } } })); if (!ask) localStorage.setItem('kn_bgm_ask', '1'); }, [SEED, ask]);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(150);
-    const r = await p.evaluate(() => { const B = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().toJSON(); }; return { scn: B('.hscn .scn'), hscn: B('.hscn'), pet: B('.hpet'), cta: B('.hcta'), qb: B('[data-testid=quest-open]'), led: B('[data-testid=sale-led]'), ask: B('[data-testid=bgm-ask]'), nav: B('#nav'), main: B('#app'), sh: document.scrollingElement.scrollHeight, ih: innerHeight }; });
+    const r = await p.evaluate(() => { const B = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().toJSON(); }; return { scn: B('.hscn .scn'), hscn: B('.hscn'), pet: B('.hpet'), cta: B('.hcta'), wide: B('.scwide'), st: B('.htop .st'), wal: B('.wal'), qb: B('[data-testid=quest-open]'), led: B('[data-testid=sale-led]'), ask: B('[data-testid=bgm-ask]'), nav: B('#nav'), main: B('#app'), sh: document.scrollingElement.scrollHeight, ih: innerHeight }; });
     if (ask) assert(r.ask, name + ' มีแถบชวนเปิดเพลง');
     assert.strictEqual(!!r.led, h === 22, name + ' ป้ายไฟเฉพาะตอนคอนบินิลดราคา');
     assert(r.sh <= r.ih && r.cta.bottom <= r.nav.top + 1 && r.pet.bottom <= r.nav.top + 1, name + ' พอดีจอ ' + JSON.stringify({ sh: r.sh, cta: r.cta.bottom, pet: r.pet.bottom, nav: r.nav.top }));
     assert(r.scn.width >= minW, `${name} ฉากกว้างอย่างน้อย ${minW}px (เดิม 625) ได้ ${Math.round(r.scn.width)}`);
     assert(Math.abs(r.scn.left + r.scn.width / 2 - (r.main.left + r.main.width / 2)) < 3, name + ' ฉากอยู่กลางจอ');
     assert(r.pet.top >= r.hscn.bottom - 1 && r.cta.left >= r.pet.right - 1 && r.cta.top < r.pet.bottom && r.pet.top < r.cta.bottom, name + ' แผงแมวใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน');
-    assert(r.qb.right <= r.scn.right + 1 && r.qb.right > r.scn.right - 60 && r.qb.top >= r.scn.top - 1 && r.qb.top < r.scn.top + 40, name + ' ไอคอนสมุดเควสอยู่มุมขวาบนของฉาก');
-    if (r.led) assert(Math.abs(r.led.width - r.scn.width) < 2 && Math.abs(r.led.left - r.scn.left) < 2 && r.led.top >= r.scn.bottom - 1, name + ' ป้ายไฟใต้ฉากกว้างเท่าฉาก');
+    assert(r.wide.left === 0 && r.wide.right === vp.width && r.wide.top === 0 && Math.abs(r.wide.bottom - r.nav.top) < 1, name + ' ภาพเต็มจอถึงแถบล่าง ' + JSON.stringify(r.wide));
+    assert(r.qb.right <= r.cta.right && r.qb.right > r.cta.right - 20 && r.qb.top >= r.wal.bottom && r.qb.top < r.wal.bottom + 24, name + ' ไอคอนสมุดเควสอยู่มุมขวาบนใต้ยอดเงิน ' + JSON.stringify([r.qb, r.wal]));
+    if (r.led) assert(r.led.left >= r.st.right + 8 && r.led.right <= r.wal.left - 8 && r.led.width > 300 && r.led.top >= 0 && r.led.bottom <= r.qb.top, name + ' ป้ายไฟอยู่ในแถบบน ระหว่างป้ายระดับกับยอดเงิน ' + JSON.stringify([r.led, r.st, r.wal]));
+    if (r.ask) assert(r.ask.top >= Math.max(r.led ? r.led.bottom : 0, r.wal.bottom) && r.ask.right <= r.qb.left && r.ask.left >= 0, name + ' แถบเพลงอยู่ใต้แถบบน ไม่ทับสมุด ' + JSON.stringify([r.ask, r.led, r.qb]));
     assert(r.sh <= r.ih && r.nav.top - Math.max(r.pet.bottom, r.cta.bottom) < 90, name + ' ใช้พื้นที่ด้านล่างคุ้ม (เหลือว่างไม่เกิน 90px)');
     await snap(p, 'หน้าแรกแนวนอน-' + name);
     assert.deepStrictEqual(p.errors, []);

@@ -263,7 +263,7 @@ const TKYCOL={light:{...TCOL.light,tw1:'#e0532c',tw2:'#f7f1e6',tw3:'#b3401f',twg
 // หน้าหนาว: หิมะบนหลังคาตึก ขอบทางเท้า และร่องทางเท้า
 const TKYSEA={winter:{light:{tbt:'#f7f9fc',curb:'#f2f5f9',walk2:'#e4e8ee'},dark:{tbt:'#8d99ad',curb:'#7d8796',walk2:'#5a5f68'}}};
 const tr=(c,x,y,w,h,col)=>{if(col)rect(c,x,y,w,h,col)};
-function tkyMid(c,k){const R=seedRng(77);
+function tkyMid(c,k){const R=seedRng(77);tr(c,0,48,SW,10,k.sky2); // ฟ้าของสถานีจบที่แถว 48 ถนนเริ่มแถว 58
  [[0,34,13],[15,28,10],[30,38,12],[48,31,9],[60,40,14],[80,26,11],[132,30,12],[146,36,14]].forEach(([x,y,w],i)=>{tr(c,x,y,w,58-y,[k.tb1,k.tb2,k.tb3,k.tb4][i%4]);tr(c,x,y,w,1,k.tbt);
   for(let wy=y+2;wy<56;wy+=3)for(let wx=x+1;wx<x+w-1;wx+=2)if(R()<.5)tr(c,wx,wy,1,2,k.cwin&&R()<.55?k.cwin:(R()<.2?k.tbw2:k.tbw))});
  const cx=112,top=6,base=58;tr(c,cx,0,1,top,k.tw3);tr(c,cx,0,1,1,k.tw1);

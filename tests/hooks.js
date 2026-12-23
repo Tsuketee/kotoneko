@@ -548,8 +548,8 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
     + "const f=now=>{const k=Math.min(1,(now-t0)/400);d.style.transform='translate3d('+(k*200)+'px,0,0)';if(k<1)requestAnimationFrame(f);else window.prDone=true};requestAnimationFrame(f)}");
   fs.writeFileSync(path.join(pd, 'kf.js'), "function prPop(){const s=document.createElement('style');s.textContent='@keyframes pr-pop{from{transform:scale(.2)}to{transform:scale(1)}}.pr-pop{animation:pr-pop .3s ease-out}';document.head.appendChild(s);"
     + "const d=document.createElement('div');d.className='pr-pop';d.style.cssText='position:fixed;left:60px;top:60px;width:60px;height:60px;background:#36c;z-index:9999';document.body.appendChild(d)}");
-  const shots = (name, variants, list) => { const spec = path.join(pd, name + '.js'), out = path.join(pd, name);
-    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, viewport: { width: 320, height: 240 }, variants, shots: list }));
+  const shots = (name, variants, list, more = {}) => { const spec = path.join(pd, name + '.js'), out = path.join(pd, name);
+    fs.writeFileSync(spec, 'module.exports = ' + JSON.stringify({ seed, viewport: { width: 320, height: 240 }, variants, shots: list, ...more }));
     return { out, r: spawnSync('node', [path.join(ROOT, 'tools/proto-shots.js'), spec, out], { encoding: 'utf8', timeout: 120000 }) } };
   test('proto-shots: ไฟล์ต้นแบบมี requestAnimationFrame หรือ @keyframes แต่ spec ไม่มีภาพ anim: → ไม่ผ่าน บอกชื่อไฟล์ และไม่ถ่ายภาพเลย', () => {
     const { out, r } = shots('still', { a: ['raf.js'], b: ['kf.js'] }, [['1-move', 'prMove()']]);
@@ -582,6 +582,21 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
     assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
     const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']]);
     assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
+  test('proto-shots: clocks และ viewports หลายค่า → ถ่ายครบทุกแบบ × จอ × เวลาในรอบเดียว ชื่อไฟล์บอกจอและเวลา · ขนาดภาพและเวลาในหน้าตรงตามที่ตั้ง · เวลาผิดรูปแบบไม่ผ่าน', () => {
+    fs.writeFileSync(path.join(pd, 'ptime.js'), "function prTime(){document.body.innerHTML='<div style=\"position:fixed;inset:0;background:'+(new Date().getHours()>=18?'#112244':'#ffee88')+'\"></div>'}");
+    const { out, r } = shots('multi', { a: ['ptime.js'] }, [['1-t', 'prTime()']], { viewports: { small: { width: 320, height: 240 }, wide: { width: 480, height: 200 } }, clocks: { noon: '2026-12-23T12:00:00', night: '2026-12-23T21:00:00' } });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.deepStrictEqual(fs.readdirSync(out).sort(), ['a-1-t-small-night.png', 'a-1-t-small-noon.png', 'a-1-t-wide-night.png', 'a-1-t-wide-noon.png']);
+    const png = f => fs.readFileSync(path.join(out, f)), size = f => [png(f).readUInt32BE(16), png(f).readUInt32BE(20)]; assert.deepStrictEqual([size('a-1-t-small-noon.png'), size('a-1-t-wide-noon.png')], [[320, 240], [480, 200]]);
+    assert(!png('a-1-t-small-noon.png').equals(png('a-1-t-small-night.png')), 'หน้าเห็นเวลาต่างกัน');
+    const e = shots('badclock', { a: ['ptime.js'] }, [['1-t', 'prTime()']], { clocks: { noon: 'เที่ยง' } }); assert.notStrictEqual(e.r.status, 0); assert.match(e.r.stderr, /clocks\.noon/);
+  });
+  test('proto-shots: แมวท่าและตำแหน่งเดียวกันทุกแบบ แม้ไฟล์ต้นแบบหรือเวลาทำให้แมวเดินไปที่อื่น · cat: { x } ย้ายได้ · cat: false ไม่ตรึง', () => {
+    fs.writeFileSync(path.join(pd, 'pcat0.js'), 'window.prA=1'); fs.writeFileSync(path.join(pd, 'pcat1.js'), "Object.assign(PixelCat._t.cat,{mode:'walk',x:10,target:110})");
+    const V = { a: ['pcat0.js'], b: ['pcat1.js'] }, list = [['1-room', "document.querySelectorAll('.pbub,.scb').forEach(e=>e.remove())"]], more = { viewport: { width: 820, height: 700 }, clocks: { noon: '2026-12-23T12:00:00' } };
+    const same = o => { const { out, r } = shots('cat', V, list, { ...more, ...o }); assert.strictEqual(r.status, 0, r.stdout + r.stderr); return ['a', 'b'].map(k => fs.readFileSync(path.join(out, k + '-1-room-noon.png'))) };
+    const d = same({}), x = same({ cat: { x: 20 } }), off = same({ cat: false });
+    assert(d[0].equals(d[1]), 'สองแบบแมวต้องเหมือนกัน'); assert(x[0].equals(x[1]) && !x[0].equals(d[0]), 'ย้ายแมวด้วย cat.x'); assert(!off[0].equals(off[1]), 'cat: false แมวเดินเอง');
   });
   test('proto-shots: ภาพ anim: ที่ done ไม่จริงภายใน max เฟรม → ไม่ผ่าน และไม่สร้างหน้าเล่นที่ตัดกลางท่า', () => {
     const { out, r } = shots('long', { a: ['raf.js'] }, [{ name: '1-move', anim: 'prMove()', done: 'false', max: 8 }]);
