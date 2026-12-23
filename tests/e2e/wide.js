@@ -355,9 +355,3 @@ test('ซื้อสำเร็จ: หน้าต่างขอบคุณ
   p = await start(false); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); assert.strictEqual(await p.getByTestId('buy-start').count(), 0); assert(/ยังไม่พร้อม/.test(await p.getByTestId('buy-done').innerText())); await p.context().close();
   p = await start(true); await p.evaluate(() => { setGoal(); buyWatch('n4') }); await p.locator('.toast:has-text("ปลดล็อก N4 แล้ว")').waitFor({ timeout: 12000 }); assert.strictEqual(await p.locator('.cov').count(), 1); assert.deepStrictEqual(p.errors, []);
 });
-
-test('ตัวช่วย test: error ใน setTimeout setInterval requestAnimationFrame ถึง p.errors ทุกแบบของนาฬิกา (ไม่ตรึง · setFixedTime · install · ตรึงหลังเปิดหน้า · หลัง reload) ครั้งละหนึ่งรายการ', async (b, base) => {
-  const boom = async (p, nm) => { p.errors.length = 0; await p.evaluate(() => { setTimeout(() => { throw new Error('ลอง timeout') }, 5); const i = setInterval(() => { clearInterval(i); throw new Error('ลอง interval') }, 5); requestAnimationFrame(() => { throw new Error('ลอง raf') }) }); await p.waitForTimeout(250); assert.deepStrictEqual([...p.errors].sort(), ['ลอง interval', 'ลอง raf', 'ลอง timeout'], nm) };
-  for (const nm of ['ไม่ตรึง', 'setFixedTime', 'install', 'ตรึงหลังเปิดหน้า']) { const p = await newPage(b, { reduce: true }), at = new Date('2026-12-23T12:00:00'); if (nm === 'setFixedTime') await p.clock.setFixedTime(at); if (nm === 'install') await p.clock.install({ time: at });
-    await p.goto(base); await p.locator('.ch button').first().waitFor(); if (nm === 'ตรึงหลังเปิดหน้า') await p.clock.setFixedTime(at); await boom(p, nm); await p.reload(); await p.locator('.ch button').first().waitFor(); await boom(p, nm + ' หลัง reload'); await p.context().close() }
-});

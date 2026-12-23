@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'test-results');
 
 // นาฬิกาจำลองของ Playwright (clock.setFixedTime / install) กลืน error ที่เกิดใน callback ของ timer: ครอบ callback ให้รายงานด้วย reportError → pageerror
-// ใส่ซ้ำหลังเรียก ctx.clock ทุกครั้ง เพราะนาฬิกาแทนที่ setTimeout ของหน้า · test e2e.js "ตัวช่วย test: error"
+// ใส่ซ้ำหลังเรียก ctx.clock ทุกครั้ง เพราะนาฬิกาแทนที่ setTimeout ของหน้า · test "นาฬิกาจำลอง" ใน tests/hooks.js
 const timerGuard = () => { for (const k of ['setTimeout', 'setInterval', 'requestAnimationFrame']) { const f = window[k]; if (f.guarded) continue;
   const g = function (cb, ...a) { return f.call(window, typeof cb === 'function' ? (...x) => { try { return cb(...x) } catch (e) { reportError(e) } } : cb, ...a) }; g.guarded = true; window[k] = g } };
 async function guard(ctx) {
