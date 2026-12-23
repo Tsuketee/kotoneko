@@ -96,11 +96,10 @@ ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span c
 }
 // ฉากเต็มจอ iPad แนวนอน (เจ้าของเลือกแบบ ค 2026-12-23): ฉากเดิมกว้างที่สุดเท่าที่สูงถึงการ์ด ผืนรอบฉาก (js/scenes-wide.js) เต็มจอถึงแถบล่าง · แถบบน การ์ดแมว ปุ่มเรียน ป้ายไฟ ลอยบนภาพ
 // เรียกจาก hFit() ใน js/pet.js ทุก render และเมื่อจอเปลี่ยน · คืน true = จัดแล้ว · จอเตี้ย (iPhone แนวนอน) และสัตว์ที่ยังไม่มีฉากพิกเซลใช้แบบเดิม · test e2e.js "หน้าแรกแนวนอน:" "ฉากเต็มจอ"
-const HWIDE = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
 // ตำแหน่งของที่ลอยบนภาพ (px): edge = ปุ่มสมุดห่างขอบการ์ด · ask = ปุ่ม ? ห่างขอบการ์ด (ซ้ายของสมุด) · book/hint/led = ห่างขอบบนของหน้าแรก (สมุดและปุ่มพัสดุ · ปุ่ม ? · ป้ายไฟ) · min = ชิดขอบฉากได้ไม่เกินนี้ · gap = ช่องไฟ
 const HW = { edge: 4, ask: 72, book: 64, hint: 75, led: 11, min: 10, gap: 8 };
 function hWide(s) {
-  const h = s.closest('.hhome'), sc = s.querySelector('.scn.px'), cv = sc && sc.querySelector('#petcv'), at = plState().at, on = !!(cv && HWIDE.matches && window.PixelCat && PixelCat.ext && PixelCat.wide(at)), E = q => [...s.querySelectorAll(q)];
+  const h = s.closest('.hhome'), sc = s.querySelector('.scn.px'), cv = sc && sc.querySelector('#petcv'), at = plState().at, on = !!(cv && scrWide(900, 600) && window.PixelCat && PixelCat.ext && PixelCat.wide(at)), E = q => [...s.querySelectorAll(q)];
   let bx = s.querySelector('.scwide'); h.classList.toggle('hwd', on); s.style.margin = '';
   if (!on) { if (bx) { bx.remove(); PixelCat.ext(null); } return false; }
   const nav = document.getElementById('nav').getBoundingClientRect().top + scrollY, vw = document.documentElement.clientWidth, H0 = h.getBoundingClientRect(), y0 = H0.top + scrollY, low = Math.max(...['.hpet', '.hcta'].map(q => h.querySelector(q).offsetHeight));
