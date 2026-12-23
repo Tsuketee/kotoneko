@@ -611,6 +611,18 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   fs.rmSync(pd, { recursive: true, force: true });
 }
 
+// ---------- tests/artifacts.js: error ใน timer ต้องถึง pageerror แม้ตรึงนาฬิกา (B4 เจ้าของสั่ง 2026-12-23) · อยู่ที่นี่เพราะ log ของชุด e2e ต้องไม่มี JavaScript error ----------
+test('นาฬิกาจำลอง: error ใน setTimeout setInterval requestAnimationFrame ถึง pageerror ครั้งละหนึ่งรายการ ทั้งไม่ตรึง · setFixedTime · install · ตรึงหลังเปิดหน้า · หลัง reload', () => {
+  const src = `const { chromium } = require('playwright'), { recorder } = require('./tests/artifacts.js'), fs = require('fs');
+  (async () => { const b = await chromium.launch(), rec = recorder(b, 'timer-guard'), at = new Date('2026-12-23T12:00:00'), out = {};
+    for (const nm of ['ไม่ตรึง', 'setFixedTime', 'install', 'หลังเปิดหน้า']) { const p = await (await b.newContext()).newPage(), e = []; p.on('pageerror', x => e.push(x.message)); await p.route('http://t.test/', r => r.fulfill({ contentType: 'text/html', body: 'ok' }));
+      if (nm === 'setFixedTime') await p.clock.setFixedTime(at); if (nm === 'install') await p.clock.install({ time: at }); await p.goto('http://t.test/'); if (nm === 'หลังเปิดหน้า') await p.clock.setFixedTime(at);
+      for (const k of ['', ' reload']) { if (k) await p.reload(); e.length = 0; await p.evaluate(() => { setTimeout(() => { throw new Error('timeout') }, 5); const i = setInterval(() => { clearInterval(i); throw new Error('interval') }, 5); requestAnimationFrame(() => { throw new Error('raf') }) }); await p.waitForTimeout(200); out[nm + k] = [...e].sort().join() } }
+    await b.close(); fs.rmSync(rec.dir, { recursive: true, force: true }); console.log(JSON.stringify(out)) })()`;
+  const r = spawnSync('node', ['-e', src], { cwd: ROOT, encoding: 'utf8', timeout: 30000 }); assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout); assert.strictEqual(Object.keys(o).length, 8); for (const [k, v] of Object.entries(o)) assert.strictEqual(v, 'interval,raf,timeout', k);
+});
+
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------
 {
   const bd = path.join(tmp, 'buyer'), run = (...a) => spawnSync('node', [path.join(ROOT, 'tools/buyer-walk.js'), ...a], { encoding: 'utf8', timeout: 60000 });

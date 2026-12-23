@@ -131,6 +131,7 @@ function packUpload(el) {
 
 function packStart() {
   const m = readStr('kn_lvmsg', true); if (m) { writeStr('kn_lvmsg', null, true); toast(m) }
+  const go = readStr('kn_lvtab', true); if (go) { writeStr('kn_lvtab', null, true); if (go === LV) goTab('learn') } // กด "เริ่มเรียน" หลังซื้อ (js/buy.js): เปิดที่หน้าเรียน
   const q = new URLSearchParams(location.search), paid = q.get('paid'), cancel = q.get('buy') === 'cancel';
   if (paid || cancel) { q.delete('paid'); q.delete('buy'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash) }
   if (cancel) { delete PS.buy; psave(); toast('ยกเลิกการชำระเงินแล้ว ยังไม่มีการตัดเงินค่ะ') }

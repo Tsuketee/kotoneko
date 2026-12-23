@@ -51,7 +51,8 @@ function nsSideFit(){const s=document.querySelector('.nsside'),on=s&&s.querySele
 // จอเตี้ย (เกณฑ์เดียวกับ css/style.css): หน้าเลื่อนได้ แสดงครบทั้งหมวดไม่แบ่งหน้า · test e2e.js "iPhone จอเตี้ย"
 const NS_LOW=()=>matchMedia('(max-height:500px),(max-width:600px) and (max-height:720px)').matches;
 function nsFit(){if(!nsFit.on){nsFit.on=1;addEventListener('resize',()=>{if(tab==='shop'&&nsView==='list'){nsPer=0;render()}})}if(nsView!=='list')return;const m=document.querySelector('.nsmain:not([data-testid])'),rows=m?[...m.querySelectorAll(':scope>.nsrow:not(.nsoff)')]:[];if(!rows.length)return;
- const all=nsItems(nsCat).length,h=m.querySelector('.nsh'),cs=getComputedStyle(m),room=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0),rh=Math.max(...rows.map(r=>r.offsetHeight));
+ const all=nsItems(nsCat).length,h=m.querySelector('.nsh'),cs=getComputedStyle(m),room=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0),key=nsCat+innerWidth;if(nsFit.key!==key){nsFit.key=key;nsFit.rh=0}
+ const rh=nsFit.rh=Math.max(nsFit.rh,...rows.map(r=>r.offsetHeight)); // แถวสูงสุดที่เคยเห็นในหมวดนี้: จำนวนต่อหน้าลดได้อย่างเดียวระหว่างวัด จึงไม่วนวาดซ้ำ · test e2e.js "ร้านบนโทรศัพท์: ทุกหมวด"
  const per=NS_LOW()||all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
 // หน้าต่างรายละเอียด: ลองใส่ (ลายขน/เครื่องประดับ) · ใส่ตะกร้า · บอกเหตุผลที่สั่งไม่ได้
 function nsDetail(id){const food=nsIsFood(id),it=food?nsFood(id):kbItem(id);if(!it)return;const cat=kbCat(),bal=kbBal(),p=M.pet;let note,act;
