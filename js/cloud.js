@@ -75,11 +75,17 @@ function cloudSetSession(j) {
   if (j.user) { CS.uid = j.user.id; CS.email = j.user.email || CS.email }
   csave();
 }
+// ซิงก์กับตรวจสิทธิ์เริ่มพร้อมกันตอนเปิดแอป: ต่ออายุครั้งเดียวใช้ร่วมกัน · 408/429 (เซิร์ฟเวอร์ช้า/ขอถี่ไป) ไม่ใช่การเข้าสู่ระบบหมดอายุ · test e2e.js "ซิงก์: ต่ออายุ"
+let cloudTok = null;
 async function cloudToken() {
   if (CS.at && CS.exp - 60000 > Date.now()) return;
+  if (!cloudTok) cloudTok = cloudRefresh().finally(() => { cloudTok = null });
+  return cloudTok;
+}
+async function cloudRefresh() {
   try { cloudSetSession(await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: CS.rt }, auth: false })) }
   catch (e) {
-    if (e.status >= 400 && e.status < 500) { cloudForget(); toast('การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่นะคะ'); if (tab === 'me') render() }
+    if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { cloudForget(); toast('การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่นะคะ'); if (tab === 'me') render() }
     throw e;
   }
 }
@@ -136,7 +142,7 @@ async function cloudDelete(o) {
     toast('ลบบัญชีแล้วค่ะ'); render();
   } catch (e) {
     o.remove();
-    toast(e.status === 404 || e.code === 'PGRST202' ? 'ยังลบไม่ได้: เซิร์ฟเวอร์ยังไม่ได้ติดตั้งฟังก์ชันลบบัญชี' : 'ลบบัญชีไม่สำเร็จ: ' + e.message);
+    toast(e.status === 404 || e.code === 'PGRST202' ? 'ยังลบไม่ได้: เซิร์ฟเวอร์ยังไม่ได้ติดตั้งฟังก์ชันลบบัญชี' : 'ลบบัญชีไม่สำเร็จ: ' + esc(e.message));
   }
   cloudDeleting = false;
 }
@@ -150,7 +156,7 @@ const GLOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true
 const ALOGO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M16.400 12.600c0-2.400 2-3.600 2.100-3.700-1.100-1.700-2.900-1.900-3.500-1.900-1.500-.200-2.900.900-3.700.900-.800 0-1.900-.900-3.200-.800-1.600 0-3.200 1-4 2.400-1.700 3-.400 7.400 1.200 9.800.800 1.200 1.800 2.500 3 2.400 1.200 0 1.700-.800 3.100-.800 1.500 0 1.900.800 3.200.800 1.300 0 2.200-1.200 3-2.400.900-1.400 1.300-2.700 1.300-2.800-.100 0-2.500-1-2.500-3.900zM14 5.500c.700-.800 1.100-1.900 1-3-1 0-2.100.700-2.800 1.500-.600.700-1.100 1.800-1 2.900 1.100.100 2.100-.600 2.800-1.400z"/></svg>';
 function cloudFormInner() {
   if (!cloudAuthAsked) { cloudAuthAsked = true; setTimeout(cloudAuthCfg, 0) } // ถามว่าเปิดผู้ให้บริการไหนไว้ เฉพาะตอนฟอร์มเข้าสู่ระบบแสดง (ครั้งเดียวต่อการเปิดแอป)
-  const dis = CU.busy ? ' disabled' : '', err = CU.err ? `<div class="cer">${CU.err}</div>` : '', pv = cloudPv();
+  const dis = CU.busy ? ' disabled' : '', err = CU.err ? `<div class="cer">${esc(CU.err)}</div>` : '', pv = cloudPv();
   // หน้าเลือกวิธี: ปุ่มผู้ให้บริการ + ลิงก์อีเมลล่างสุด · ยังไม่รู้ว่าเปิดอะไรไว้ หรือเลือกอีเมลแล้ว → ฟอร์มอีเมลแบบเดิม
   if (pv.length && CU.step === 'email') return `<div class="sgn"><b class="sgt">เข้าสู่ระบบ</b><div class="st">ด้วยบัญชีที่มีอยู่แล้ว เก็บความคืบหน้าไว้บนคลาวด์ ใช้ต่อบนเครื่องอื่นได้</div>${pv.map(k => k === 'google' ? `<button class="sgb sgg"${dis} onclick="cloudOAuth('google')">${GLOGO}<span>${CU.busy ? 'กำลังไปหน้า Google…' : 'ลงชื่อเข้าใช้ด้วย Google'}</span></button>` : `<button class="sgb sga"${dis} onclick="cloudOAuth('apple')">${ALOGO}<span>ลงชื่อเข้าใช้ด้วย Apple</span></button>`).join('')}${err}<button class="sgm" onclick="CU={...CU,step:'mail',err:''};render()">${icx('mail', 18)}<span>ใช้อีเมลแทน</span></button></div>`;
   const back = pv.length ? `<button class="lk" onclick="CU={...CU,step:'email',err:''};render()">‹ เลือกวิธีอื่น</button>` : '';

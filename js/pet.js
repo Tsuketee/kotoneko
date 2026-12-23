@@ -142,7 +142,7 @@ function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.p
 <div class="hcols">
 <section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b><button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
 <div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n}</span></div>
-${row('heart','ความสนิท',p.bond+' / 120',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
+${row('heart','ความสนิท',p.bond<120?p.bond+' / 120':p.bond+' · เต็มแล้ว',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
 <div class="hrow"><div class="hrl">${icx('rice',16,'hl-i')} ความหิว<b>${phgN(hg)}</b></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div></div>${pclean()}
 <div class="hact"><button class="hfd" data-testid="pet-feed" onclick="pfeed()">${icx('rice',22)}<span>ให้อาหาร</span></button><button class="scgo" onclick="${tp?'tripHome()':'placeAsk()'}" aria-label="${tp?'กลับบ้าน':'ไปเที่ยว'} · ตอนนี้อยู่ที่${pl.n}">${saleStamp()}<span class="tkx-l"><span class="tkx-h"><span class="tkx-hole" aria-hidden="true"></span><span lang="ja">乗車券</span>${tp?'ตั๋วกลับบ้าน':'ตั๋วไปเที่ยว'}</span><span class="tkx-r"><b>${pl.n}</b><i>&nbsp;→&nbsp;</i><b>${tp?'บ้าน':'?'}</b></span></span><span class="tkx-s">${icx('train',22)}<b>${tp?'กลับบ้าน':'ไปเที่ยว'}</b></span></button></div></section></div>${cta}`}
 // แมวพิกเซล (js/pixelcat.js): สัตว์เลี้ยงตัวแรกที่มีภาพจริง กระต่าย/หมายังเป็นอิโมจิ

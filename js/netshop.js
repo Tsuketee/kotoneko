@@ -43,9 +43,11 @@ function nsDec(id){if(!nsCart[id])return;if(--nsCart[id]<=0)delete nsCart[id];re
 const nsGo=(v,c)=>{nsView=v;if(c){nsCat=c;nsPg=0}render()};
 const nsPage=d=>{nsPg=Math.max(0,nsPg+d);render()};
 // ร้านพอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): วัดความสูงรายการกับแถว แล้วแบ่งหน้าให้ไม่ล้น · test e2e.js "พอดีจอไม่ต้องเลื่อน"
+// จอเตี้ย (เกณฑ์เดียวกับ css/style.css): หน้าเลื่อนได้ แสดงครบทั้งหมวดไม่แบ่งหน้า · test e2e.js "iPhone จอเตี้ย"
+const NS_LOW=()=>matchMedia('(max-height:500px),(max-width:600px) and (max-height:720px)').matches;
 function nsFit(){if(!nsFit.on){nsFit.on=1;addEventListener('resize',()=>{if(tab==='shop'&&nsView==='list'){nsPer=0;render()}})}if(nsView!=='list')return;const m=document.querySelector('.nsmain:not([data-testid])'),rows=m?[...m.querySelectorAll(':scope>.nsrow:not(.nsoff)')]:[];if(!rows.length)return;
  const all=nsItems(nsCat).length,h=m.querySelector('.nsh'),cs=getComputedStyle(m),room=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0),rh=Math.max(...rows.map(r=>r.offsetHeight));
- const per=all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
+ const per=NS_LOW()||all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
 // หน้าต่างรายละเอียด: ลองใส่ (ลายขน/เครื่องประดับ) · ใส่ตะกร้า · บอกเหตุผลที่สั่งไม่ได้
 function nsDetail(id){const food=nsIsFood(id),it=food?nsFood(id):kbItem(id);if(!it)return;const cat=kbCat(),bal=kbBal(),p=M.pet;let note,act;
  if(food){const room=nsRoom(id),have=(p.food||{})[id]||0;note=`ในตู้ ${have}/${FMAX}${nsCart[id]?` · ในตะกร้า ${nsCart[id]}`:''} · มี ${p.energy} Energy${room<=0?' · ตู้กับข้าวเต็มแล้ว (นับของที่กำลังส่งด้วย)':''}`;
@@ -65,7 +67,7 @@ function nsPay(){const s=nsSum(),p=M.pet,ids=Object.keys(nsCart);if(!ids.length|
  p.energy-=s.en;nsOrd().push({id,it:{...nsCart},sh:nsShip,at:now,eta:now+sh.h*36e5});nsCart={};nsView='track';saveM();nsArm();render();
  toast(icx('mail',16)+` สั่งแล้ว ${id} · ถึงประมาณ ${hhmm(now+sh.h*36e5)}`)}
 // ตั้งเวลา render ตอนกล่องถัดไปถึง (เปิดแอปค้างไว้ก็เห็นกล่องโผล่)
-function nsArm(){clearTimeout(nsTimer);const next=nsOrd().filter(o=>!nsDue(o)).reduce((a,o)=>Math.min(a,o.eta),Infinity);if(next<Infinity)nsTimer=setTimeout(()=>{render();nsArm()},next-Date.now()+50)}
+function nsArm(){clearTimeout(nsTimer);const next=nsOrd().filter(o=>!nsDue(o)).reduce((a,o)=>Math.min(a,o.eta),Infinity);if(next<Infinity)nsTimer=setTimeout(()=>{if(tab==='home'||tab==='shop')render();nsArm()},next-Date.now()+50)}
 // ฉากห้อง: มีกล่องที่ถึงแล้ว = กล่องพัสดุวางในห้อง (แมวเดินไปดม/นั่งในกล่องเหมือนกล่องกระดาษปกติ)
 function nsSync(){if(!window.PixelCat)return;PixelCat.parcel(nsArrived().length>0);const st=pStow(),got=t=>KBI.filter(it=>it.t===t&&kbOwns(it.id)&&!nsTransit(it.id)&&!st.includes(it.id)).map(it=>it.k);PixelCat.toys(got('toy'));PixelCat.decor(got('room'));PixelCat.lamp(!st.includes('lamp'))} // ของเล่นและของแต่งบ้านที่เปิดกล่องแล้ววางในห้องเอง · ยกเว้นที่เก็บไว้ในคลังสะสม (M.pet.stow)
 const nsParcelBtn=()=>{const a=nsArrived();return a.length?`<button class="nspop" data-testid="parcel-open" onclick="nsOpenBox()">${NS_BOX}<span>พัสดุ ${a[0].id} มาถึงแล้ว! แตะเพื่อเปิดกล่อง${a.length>1?` (อีก ${a.length-1} กล่อง)`:''}</span></button>`:''};

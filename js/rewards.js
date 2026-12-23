@@ -10,7 +10,7 @@ const pomiLeft=()=>{const s=pomiP();return s?Math.max(0,s.unlock.n-plCount(s.unl
 // ภารกิจพิเศษวันนี้ 2 อย่าง (เจ้าของอนุมัติ 2026-12-09): สุ่มตามวันที่จาก PSP ทุกเครื่องได้ชุดเดียวกัน · ได้ 10 Energy + 3 โคบัง · ครบ 5 อย่าง +10 โคบัง (js/koban.js kbClaim)
 // ตัวนับใน M.pet.d: write (เขียนแล้วกดตัวต่อไป) gram (ไวยากรณ์จบชุด) combo (ถูกติดกันมากสุดวันนี้ · cbn = ตอนนี้) miss (ถูกในหมวดผิดบ่อย) place (ถูกคำหมวดของที่ที่อยู่) care (ให้อาหาร)
 const PSP=[{id:'write',n:'ฝึกเขียนตามลำดับขีด 3 ตัว',ic:'pen',go:"pgoW()",t:()=>3},{id:'gram',n:'ทำแบบฝึกไวยากรณ์จบ 1 ชุด',ic:'book',go:"pgo('g')",t:()=>1},
- {id:'combo',n:'ตอบถูกติดกัน 10 ข้อ',ic:'flame',go:'resume()',t:()=>10},{id:'miss',n:'ทบทวนคำที่เคยผิดให้ถูก 5 ข้อ',ic:'alert',go:"goMis('k')",t:()=>5},
+ {id:'combo',n:'ตอบถูกติดกัน 10 ข้อ',ic:'flame',go:'resume()',t:()=>10},{id:'miss',n:'ทบทวนคำที่เคยผิดให้ถูก 5 ข้อ',ic:'alert',go:'misGo()',t:()=>5},
  {id:'place',n:'ตอบถูกคำหมวดของที่ที่แมวอยู่ 5 ข้อ',ic:'ticket',go:'placeCats()?resume():placeAsk()',t:()=>5},{id:'care',n:'ให้อาหารสัตว์เลี้ยง 1 ครั้ง',ic:'rice',go:'pfeed()',t:()=>1}].map(m=>({...m,e:10,sp:1}));
 function pspPick(day){const R=seedRng(strHash(day));R();R();R();const a=Math.floor(R()*PSP.length);let b=Math.floor(R()*(PSP.length-1));if(b>=a)b++;return [PSP[a].id,PSP[b].id]}
 const pall=()=>{const d=M.pet&&M.pet.d;return [...PM.filter(m=>!m.need||m.need()),...((d&&d.sp)||[]).map(id=>PSP.find(x=>x.id===id)).filter(Boolean)]};
@@ -38,7 +38,9 @@ function pclaim(id){const p=M.pet;if(!p)return;pens();const m=pall().find(x=>x.i
 const punclaimed=()=>{const p=M.pet;if(!p||!p.name)return 0;const w=pwk(),wn=PW.filter(m=>!w.cl[m.id]&&pwOk(m,w)).length;if(!p.d||p.d.date!==dstr(new Date()))return wn;const cl=p.d.cl||p.d.done;return wn+pall().filter(m=>p.d.done[m.id]&&!cl[m.id]).length};
 // ถูกติดกัน: ผิด = เริ่มนับใหม่ (ควิซ การ์ด ไวยากรณ์)
 function pcombo(ok){if(!M.pet||!M.pet.name)return;pens();const d=M.pet.d;d.cbn=ok?(d.cbn||0)+1:0;if(ok)ptrack('combo',d.cbn);else saveM()}
-function pdd(i){if(!M.pet||!M.pet.name)return;pens();if(!M.pet.d.r.includes(i)){M.pet.d.r.push(i);ptrack('dlg')}render()}
+// บทที่อ่านแล้ววันนี้ (M.pet.d.r): N5 = เลขลำดับ · ระดับอื่นมีชื่อระดับนำหน้า ไม่ชนกับบทเลขเดียวกันของ N5
+const pddKey=i=>LV==='n5'?i:LV+':'+i;
+function pdd(i){if(!M.pet||!M.pet.name)return;pens();if(!M.pet.d.r.includes(pddKey(i))){M.pet.d.r.push(pddKey(i));ptrack('dlg')}render()}
 // ปุ่ม "ให้อาหาร" บนการ์ดหน้าแรก: เปิดหน้าต่างตู้กับข้าว (js/shop.js feedOpen) · ตู้ว่าง = แมวขออาหาร
 function pfeed(){feedOpen()}
 function pmast(){let n=0;for(const k in DS)n+=Object.values(readJSON(DS[k].key,{})||{}).filter(v=>v&&v.b>=MASTERY).length;return n}

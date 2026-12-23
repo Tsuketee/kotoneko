@@ -93,7 +93,7 @@ function mktSpot(id) { ({ rice: () => mktShop('katsuo'), fish: () => mktShop('fi
 const MKT_TXT = { katsuo: ['แผงข้าว', 'ข้าวสวยหุงเช้านี้ โรยปลาโอแห้งขูดสดๆ', 'rice'], fish: ['แผงปลาย่าง', 'ปลาปิ้งเตาถ่าน หนังกรอบ ไม่ใส่เกลือ', 'fish'] };
 const mktFood = k => FOOD.find(f => f.k === k && f.map === 'market');
 const mktWhy = f => { const p = M.pet; return !mktOpen() ? 'ตลาดปิดแล้ว' : ((p.food || {})[f.k] || 0) >= FMAX ? 'ตู้เต็ม' : p.energy < f.me ? 'Energy ไม่พอ' : ''; };
-const mktChip = () => { const o = mktOpen(); return `<span class="mkt-chip${o ? '' : ' mkt-off'}">${o ? `เปิดอยู่ · ถึง ${MKT_CLOSE}:00` : `ปิดแล้ว · เปิดพรุ่งนี้ ${MKT_OPEN}:00`}</span>`; };
+const mktChip = () => { const o = mktOpen(); return `<span class="mkt-chip${o ? '' : ' mkt-off'}">${o ? `เปิดอยู่ · ถึง ${MKT_CLOSE}:00` : `ปิดแล้ว · เปิด${new Date().getHours() < MKT_OPEN ? 'วันนี้' : 'พรุ่งนี้'} ${MKT_OPEN}:00`}</span>`; };
 // แถบเวลา 0–24 ชม. (แบบ ค): ช่วงเปิดสีเขียว เส้น "ตอนนี้" และบรรทัดบอกเวลาที่เหลือ
 function mktHours() { const d = new Date(), h = d.getHours() + d.getMinutes() / 60, L = mktLeft(), pc = v => v / 24 * 100 + '%';
   return `<div class="mkt-hours" data-testid="mkt-hours"><div class="mkt-tl" role="img" aria-label="เปิด ${MKT_OPEN}:00–${MKT_CLOSE}:00">

@@ -506,44 +506,45 @@ test('สีโคบัง: ไอคอนโคบัง (ยอดเงิ�
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', async (b, base) => {
-  for (const reduce of [false, true]) {
-    const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];
-    p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
-    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
-    await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
-    const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    const swipe = async (x0, y0, dx, dy = 0) => { await T('touchStart', x0, y0); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y0 + dy * i / 8); await p.waitForTimeout(16); } await T('touchEnd'); };
-    const name = reduce ? 'ปิดอนิเมชัน' : 'ปกติ', tabNow = () => p.evaluate(() => tab), settle = () => p.waitForTimeout(600);
-    const at = async sel => { const r = await p.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-    let [x, y] = await at('.hpet');
-    await swipe(x + 150, y, -300);
-    if (!reduce) { await p.waitForTimeout(60); assert.strictEqual(await p.locator('.sw-old').count(), 1, name + ' ระหว่างเปลี่ยนแท็บมีหน้าเก่ากำลังเลื่อนออก'); }
-    else assert.strictEqual(await p.locator('.sw-old').count(), 0, name + ' ไม่มีอนิเมชัน');
-    await settle();
-    assert.strictEqual(await tabNow(), 'learn', name + ' ปัดซ้ายจากหน้าแรก = แท็บเรียน');
-    assert.deepStrictEqual(await p.evaluate(() => [document.querySelectorAll('.sw-old').length, document.getElementById('app').style.transform]), [0, ''], name + ' อนิเมชันจบแล้วไม่เหลือค้าง');
-    [x, y] = await at('#app'); await swipe(x - 150, y, 300); await settle();
-    assert.strictEqual(await tabNow(), 'home', name + ' ปัดขวา = กลับหน้าแรก');
-    await swipe(x - 150, y, 300); await settle();
-    assert.strictEqual(await tabNow(), 'home', name + ' หน้าแรกปัดขวาต่อไม่ได้ (แท็บแรก)');
-    [x, y] = await at('#petcv'); await swipe(x + 100, y, -250); await settle();
-    assert.strictEqual(await tabNow(), 'home', name + ' ปัดบนฉากแมวไม่เปลี่ยนแท็บ');
-    [x, y] = await at('.hpet'); await swipe(x, y, -120, -400); await settle();
-    assert.strictEqual(await tabNow(), 'home', name + ' ปัดแนวตั้งไม่เปลี่ยนแท็บ');
-    await p.getByTestId('quest-open').click(); [x, y] = await at('#nav'); await swipe(x + 150, y - 300, -300); await settle();
-    assert.strictEqual(await tabNow(), 'home', name + ' มีหน้าต่างเปิดอยู่ไม่เปลี่ยนแท็บ');
-    await p.getByTestId('quest-close').click();
-    for (const t of ['learn', 'stats', 'shop', 'me']) { [x, y] = await at((await tabNow()) === 'home' ? '.hpet' : '#app'); await swipe(x + 200, y, -300); await settle(); assert.strictEqual(await tabNow(), t, name + ' ปัดซ้ายต่อเนื่อง → ' + t); }
-    await swipe(x + 200, y, -300); await settle();
-    assert.strictEqual(await tabNow(), 'me', name + ' แท็บสุดท้ายปัดซ้ายต่อไม่ได้');
-    await p.evaluate(() => { goTab('learn'); openDs('k'); }); const v = await p.evaluate(() => view);
-    [x, y] = await at('#app'); await swipe(x + 200, y, -300); await settle();
-    assert.deepStrictEqual(await p.evaluate(() => [tab, view]), ['learn', v], name + ' หน้าเรียนการ์ด/ควิซ/ฝึกเขียนไม่รับการปัด');
-    assert.deepStrictEqual(p.errors, []);
-    await ctx.close();
-  }
-});
+// สองโหมด (ปกติ · ปิดอนิเมชันในระบบ) เป็นคนละข้อ: ข้อเดียวยาว 26 วินาทีชิดเวลาหมดเขต 30
+const swipeTabs = reduce => async (b, base) => {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: reduce ? 'reduce' : 'no-preference' }), p = await ctx.newPage(); p.errors = [];
+  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+  await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const swipe = async (x0, y0, dx, dy = 0) => { await T('touchStart', x0, y0); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y0 + dy * i / 8); await p.waitForTimeout(16); } await T('touchEnd'); };
+  const name = reduce ? 'ปิดอนิเมชัน' : 'ปกติ', tabNow = () => p.evaluate(() => tab), settle = () => p.waitForTimeout(600);
+  const at = async sel => { const r = await p.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  let [x, y] = await at('.hpet');
+  await swipe(x + 150, y, -300);
+  if (!reduce) { await p.waitForTimeout(60); assert.strictEqual(await p.locator('.sw-old').count(), 1, name + ' ระหว่างเปลี่ยนแท็บมีหน้าเก่ากำลังเลื่อนออก'); }
+  else assert.strictEqual(await p.locator('.sw-old').count(), 0, name + ' ไม่มีอนิเมชัน');
+  await settle();
+  assert.strictEqual(await tabNow(), 'learn', name + ' ปัดซ้ายจากหน้าแรก = แท็บเรียน');
+  assert.deepStrictEqual(await p.evaluate(() => [document.querySelectorAll('.sw-old').length, document.getElementById('app').style.transform]), [0, ''], name + ' อนิเมชันจบแล้วไม่เหลือค้าง');
+  [x, y] = await at('#app'); await swipe(x - 150, y, 300); await settle();
+  assert.strictEqual(await tabNow(), 'home', name + ' ปัดขวา = กลับหน้าแรก');
+  await swipe(x - 150, y, 300); await settle();
+  assert.strictEqual(await tabNow(), 'home', name + ' หน้าแรกปัดขวาต่อไม่ได้ (แท็บแรก)');
+  [x, y] = await at('#petcv'); await swipe(x + 100, y, -250); await settle();
+  assert.strictEqual(await tabNow(), 'home', name + ' ปัดบนฉากแมวไม่เปลี่ยนแท็บ');
+  [x, y] = await at('.hpet'); await swipe(x, y, -120, -400); await settle();
+  assert.strictEqual(await tabNow(), 'home', name + ' ปัดแนวตั้งไม่เปลี่ยนแท็บ');
+  await p.getByTestId('quest-open').click(); [x, y] = await at('#nav'); await swipe(x + 150, y - 300, -300); await settle();
+  assert.strictEqual(await tabNow(), 'home', name + ' มีหน้าต่างเปิดอยู่ไม่เปลี่ยนแท็บ');
+  await p.getByTestId('quest-close').click();
+  for (const t of ['learn', 'stats', 'shop', 'me']) { [x, y] = await at((await tabNow()) === 'home' ? '.hpet' : '#app'); await swipe(x + 200, y, -300); await settle(); assert.strictEqual(await tabNow(), t, name + ' ปัดซ้ายต่อเนื่อง → ' + t); }
+  await swipe(x + 200, y, -300); await settle();
+  assert.strictEqual(await tabNow(), 'me', name + ' แท็บสุดท้ายปัดซ้ายต่อไม่ได้');
+  await p.evaluate(() => { goTab('learn'); openDs('k'); }); const v = await p.evaluate(() => view);
+  [x, y] = await at('#app'); await swipe(x + 200, y, -300); await settle();
+  assert.deepStrictEqual(await p.evaluate(() => [tab, view]), ['learn', v], name + ' หน้าเรียนการ์ด/ควิซ/ฝึกเขียนไม่รับการปัด');
+  assert.deepStrictEqual(p.errors, []);
+  await ctx.close();
+};
+test('ปัดเปลี่ยนแท็บ: นิ้วปัดซ้าย-ขวาไปแท็บถัดไป/ก่อนหน้าพร้อมอนิเมชันเลื่อนตามกัน · ไม่รับบนฉากแมว หน้าเรียน หน้าต่างที่เปิด ปัดแนวตั้ง · ปิดอนิเมชันในระบบเปลี่ยนทันที', swipeTabs(false));
+test('ปัดเปลี่ยนแท็บ (ปิดอนิเมชันในระบบ): เปลี่ยนแท็บทันทีไม่มีหน้าเก่าค้าง · กติกาไม่รับการปัดเหมือนโหมดปกติทุกข้อ', swipeTabs(true));
 
 // เจ้าของส่งวิดีโอ iPad 2026-12-17: "ปรับปรุงความเสถียรของการเลื่อนหน้าจอซ้ายขวา ยังมีความกระตุก องค์ประกอบเลื่อนอยู่" (จอคอมร้านค้าหดตอนเริ่มปัด หน้าแรกขยับก่อนเลื่อนออก)
 test('ปัดเปลี่ยนแท็บลื่น: หน้าเก่าที่กำลังเลื่อนออกหน้าตาเหมือนก่อนปัดทุกชิ้น (ขนาดและตำแหน่งในหน้า) · หน้าเก่า/ใหม่เลื่อนด้วยอนิเมชันของเบราว์เซอร์ · ระหว่างเลื่อนและหลังจบหน้าใหม่ไม่ขยับ ไม่ยาวจนเลื่อนได้', async (b, base) => {
