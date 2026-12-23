@@ -7,7 +7,7 @@
 //  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
 //  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
-//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ไม่ได้แก้ docs/corrections-log.md หลังจากนั้น และข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
+//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
 //     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
@@ -30,7 +30,7 @@ const sentImage = file => {
   return false;
 };
 
-// turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ และดูว่าหลังจากนั้นแตะ corrections-log หรือยัง
+// turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ แตะ corrections-log หลังจากนั้นนับว่าสรุปแล้วเฉพาะเมื่อเคยเสนอรายการให้เจ้าของ (แก้จุดชนตอนดึง main ไม่นับ · PR #77)
 const PR_OPEN = /\bgh\s+api\b[^\n]*\/pulls(?![/\w])[^\n]*\s-f\s+head=/;
 // PR ที่ต่างจาก origin/main แค่ไฟล์ .md · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
 const docsOnly = command => {
@@ -39,21 +39,25 @@ const docsOnly = command => {
   const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
+const LISTED = /อนุมัติข้อไหน/;
 const prWithoutWrapup = file => {
   let rows;
   try { rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return false; }
-  let logged = false;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i], c = r.message && r.message.content;
-    if (r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result')))) return false;
-    if (r.type !== 'assistant' || !Array.isArray(c)) continue;
-    for (const x of c) if (x.type === 'tool_use') {
-      const inp = JSON.stringify(x.input || {});
-      if (/corrections-log\.md/.test(inp)) logged = true;
-      else if (x.name === 'Bash' && PR_OPEN.test((x.input || {}).command || '') && !logged && !docsOnly(x.input.command)) return true;
+  const owner = r => { const c = r.message && r.message.content; return r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result'))); };
+  const start = rows.findLastIndex(owner);
+  let listed = false, need = false; // listed = เสนอรายการให้เจ้าของแล้วหลังเปิด PR ครั้งก่อน · need = PR ของ turn นี้ยังไม่ได้สรุป
+  rows.forEach((r, i) => {
+    const c = r.message && r.message.content;
+    if (r.type !== 'assistant' || !Array.isArray(c)) return;
+    for (const x of c) {
+      if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; }
+      if (x.type !== 'tool_use') continue;
+      const command = (x.input || {}).command || '';
+      if (x.name === 'Bash' && PR_OPEN.test(command)) { if (i < start) listed = false; else if (!docsOnly(command)) need = true; }
+      else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) need = false;
     }
-  }
-  return false;
+  });
+  return need;
 };
 
 // JavaScript error ของหน้าใน log ของ test ครั้งล่าสุด
@@ -93,7 +97,7 @@ if (base && base.notes) {
   if (n['docs/HANDOFF.md'] !== base.notes['docs/HANDOFF.md'] && n['docs/corrections-log.md'] === base.notes['docs/corrections-log.md'])
     problems.push('แก้ docs/HANDOFF.md (ส่งต่องานท้าย session) แต่ยังไม่ได้เพิ่มเรื่องที่ต้องบอกซ้ำใน session นี้ลง docs/corrections-log.md · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md → รออนุมัติ)');}
 
-if (input.transcript_path && !/อนุมัติข้อไหน/.test(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
+if (input.transcript_path && !LISTED.test(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
   problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ');
 
 if (!problems.length) process.exit(0);

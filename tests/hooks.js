@@ -217,7 +217,7 @@ test('ก่อนจบ session: แก้ docs/HANDOFF.md แต่ไม่�
   fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n'); fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน รอบสาม\n');
   assert.strictEqual(stop({ last_assistant_message: EV + UNT }), null);
 });
-test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได้สรุปท้าย session → บล็อก บอกให้ใช้ /session-wrapup · เสนอรายการรออนุมัติ หรือแก้ corrections-log หลังเปิด PR → จบได้ · ไม่ได้เปิด PR → ไม่ตรวจ', () => {
+test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได้สรุปท้าย session → บล็อก บอกให้ใช้ /session-wrapup · เสนอรายการรออนุมัติ หรือแก้ corrections-log ตามรายการที่เสนอแล้ว → จบได้ · แตะ corrections-log โดยไม่เคยเสนอรายการ → ยังบล็อก · ไม่ได้เปิด PR → ไม่ตรวจ', () => {
   hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
   const bashRow = command => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
   const PR = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md';
@@ -225,8 +225,13 @@ test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได
   const r = stop({ last_assistant_message: 'เปิด PR #9 แล้วค่ะ', transcript_path: opened });
   assert.strictEqual(r && r.decision, 'block', 'เปิด PR แล้วยังไม่ได้สรุป'); assert.match(r.reason, /session-wrapup/);
   assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว · A1 … อนุมัติข้อไหนบ้างคะ', transcript_path: opened }), null, 'เสนอรายการรออนุมัติ');
-  const logged = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path.join(tmp, 'docs/corrections-log.md') } }] } }, toolResult]);
-  assert.strictEqual(stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: logged }), null, 'แก้ corrections-log หลังเปิด PR');
+  const touch = [bashRow('git checkout --theirs docs/corrections-log.md && git add docs/corrections-log.md'), toolResult], say = text => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }), LIST = say('A1 … อนุมัติข้อไหนบ้างคะ');
+  const end = rows => stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: transcript(rows) });
+  const merged = end([prompt('เปิด PR เลย'), bashRow(PR), toolResult, ...touch]); // แก้จุดชนตอนดึง main ไม่ใช่การสรุป (PR #77 2026-12-23)
+  assert.strictEqual(merged && merged.decision, 'block', 'แตะ corrections-log หลังเปิด PR แต่ไม่เคยเสนอรายการ'); assert.match(merged.reason, /session-wrapup/);
+  assert.strictEqual(end([prompt('จบ session'), LIST, prompt('อนุมัติทุกข้อ เปิด PR เลย'), bashRow(PR), toolResult, ...touch]), null, 'เสนอรายการแล้วเจ้าของอนุมัติ จึงแก้ corrections-log หลังเปิด PR');
+  const again = end([prompt('จบ session'), LIST, prompt('อนุมัติ เปิด PR เลย'), bashRow(PR), toolResult, prompt('เปิด PR ถัดไป'), bashRow(PR), toolResult, ...touch]);
+  assert.strictEqual(again && again.decision, 'block', 'รายการที่เสนอไว้เป็นของ PR ก่อนหน้า');
   const earlier = transcript([prompt('เปิด PR เลย'), bashRow(PR), toolResult, prompt('ขอบคุณ')]);
   assert.strictEqual(stop({ last_assistant_message: 'ยินดีค่ะ', transcript_path: earlier }), null, 'PR เปิดใน turn ก่อน');
   const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
@@ -522,6 +527,24 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   const cfg = fs.readFileSync(path.join(ROOT, 'eslint.config.mjs'), 'utf8');
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
+
+// ---------- tools/mutate.js: ใส่ของผิดทีละแบบแล้วดูว่า test จับได้ไหม (C9 2026-12-23) ----------
+{
+  const md = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-mutate-')), app = path.join(md, 'app'); fs.mkdirSync(path.join(app, 'tests'), { recursive: true }); fs.mkdirSync(path.join(app, 'node_modules'));
+  fs.writeFileSync(path.join(app, 'a.js'), 'const ear = 4, tail = 11;\n');
+  fs.writeFileSync(path.join(app, 'tests/e2e.js'), "const s = require('fs').readFileSync(__dirname + '/../a.js', 'utf8'), w = process.argv[2]; if (w === 'หู') { const ok = s.includes('ear = 4'); console.log(ok ? 'ผ่านทั้งหมด 1 ข้อ' : '  ✗ หู\\nไม่ผ่าน 1/1'); process.exit(ok ? 0 : 1); } if (w === 'แดง') { console.log('ไม่ผ่าน 1/1'); process.exit(1); } console.log('ผ่านทั้งหมด 0 ข้อ');\n");
+  const mut = list => { const f = path.join(md, 'list.js'); fs.writeFileSync(f, 'module.exports = ' + JSON.stringify(list)); return spawnSync('node', [path.join(ROOT, 'tools/mutate.js'), f], { cwd: app, encoding: 'utf8', timeout: 60000 }); };
+  const high = { name: 'หูสูงเกิน', file: 'a.js', from: 'ear = 4', to: 'ear = 9', test: 'หู' }, fat = { name: 'หางใหญ่', file: 'a.js', from: 'tail = 11', to: 'tail = 30', test: 'หู' };
+  test('mutate: test จับของผิดได้ทุกแบบ → exit 0 · มีแบบที่จับไม่ได้ → exit 1 บอกชื่อแบบ · ไฟล์จริงไม่ถูกแก้', () => {
+    const ok = mut([high]); assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr); assert.match(ok.stdout, /หูสูงเกิน/);
+    const bad = mut([high, fat]); assert.strictEqual(bad.status, 1, bad.stdout + bad.stderr); assert.match(bad.stdout, /จับไม่ได้ 1\/2.*หางใหญ่/);
+    assert.strictEqual(fs.readFileSync(path.join(app, 'a.js'), 'utf8'), 'const ear = 4, tail = 11;\n');
+  });
+  test('mutate: ผลที่เชื่อไม่ได้ต้องหยุดและบอกสาเหตุ (exit 2): ข้อความเดิมไม่ได้มีที่เดียว · คำไม่ตรงชื่อ test · test ล้มอยู่แล้วก่อนใส่ของผิด', () => {
+    for (const [o, re] of [[{ from: 'ไม่มี' }, /พบ 0 ที่/], [{ from: ' = ' }, /พบ 2 ที่/], [{ test: 'ไม่มีข้อนี้' }, /0 ข้อ/], [{ test: 'แดง' }, /ก่อนใส่ของผิด/]]) { const r = mut([{ ...high, ...o }]); assert.strictEqual(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, re); }
+  });
+  fs.rmSync(md, { recursive: true, force: true });
+}
 
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
