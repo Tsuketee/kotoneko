@@ -1,0 +1,65 @@
+// e2e: หมุนจอแล้วผังตรงกับแนวใหม่ทุกหน้าที่วัดขนาดเอง (หน้าแรก เรียน ร้านค้า) · เจ้าของส่งวิดีโอและภาพ iPad 2026-12-23 · รันผ่าน node tests/e2e.js "หมุนจอ"
+// iPad ส่งค่าใหม่มาไม่พร้อมกัน จำลอง 3 แบบ: stale = matches ของ MediaQueryList ที่สร้างไว้แล้วยังเป็นค่าเดิม · step = ความกว้างมาก่อนความสูง · quiet = ขนาดเปลี่ยนโดยไม่มี resize
+const { assert, SEED, test, newPage, snap } = require('./harness');
+
+const GOT = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
+const META = { ...SEED, tips: Object.fromEntries(['room', ...GOT].map(k => [k, 1])), place: { at: 'konbini', got: GOT }, pet: { ...SEED.pet, energy: 60, tip: { carry: 1 }, d: { date: '2026-12-23', rev: 3, neu: 0, dlg: 0, write: 0, done: {}, cl: {}, r: [], sp: ['combo', 'gram'] } } };
+const init = ({ meta, quiet }) => {
+  if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(meta)); localStorage.setItem('kn_bgm_ask', '1') }
+  const get = Object.getOwnPropertyDescriptor(MediaQueryList.prototype, 'matches').get, all = [], mm = window.matchMedia.bind(window); window.matchMedia = q => { const m = mm(q); all.push(m); return m };
+  window.__stale = on => all.forEach(m => { if (on) { const v = get.call(m); Object.defineProperty(m, 'matches', { configurable: true, get: () => v }) } else delete m.matches });
+  if (quiet) for (const [t, k] of [[window, 'resize'], [window, 'orientationchange'], [visualViewport, 'resize']]) t.addEventListener(k, e => e.stopImmediatePropagation(), true);
+};
+async function open(b, base, viewport, tab, quiet) {
+  const p = await newPage(b, { viewport, reduce: true }); await p.clock.setFixedTime(new Date('2026-12-23T20:52:00')); await p.addInitScript(init, { meta: META, quiet });
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.evaluate(t => goTab(t), tab); await p.waitForTimeout(300); return p;
+}
+async function rotate(p, to, how) {
+  if (how === 'stale') await p.evaluate(() => window.__stale(true));
+  if (how === 'step') { await p.setViewportSize({ width: to.width, height: to.width > to.height ? to.width - 1 : to.width }); await p.waitForTimeout(150) }
+  await p.setViewportSize(to); await p.waitForTimeout(300);
+  if (how === 'stale') await p.evaluate(() => window.__stale(false)); await p.waitForTimeout(500);
+}
+// ตำแหน่งและขนาดของทุกชิ้นที่แอปจัดเอง · ต้องเท่ากับตอนวาดหน้าเดียวกันใหม่ที่ขนาดจอเดียวกัน
+const layout = p => p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top + scrollY, q.width, q.height].map(Math.round) }, nav = document.getElementById('nav').getBoundingClientRect().top;
+  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpplan', '.lptrail', '.lptrail .pc', '.lpcat', '.lpflag', '.path .pc', '.nsmain', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
+  return { nav, hwd: !!document.querySelector('.hhome.hwd'), box } });
+const again = async (p, tab) => { await p.evaluate(t => { goTab(t === 'home' ? 'learn' : 'home'); goTab(t) }, tab); await p.waitForTimeout(300); return layout(p) };
+const overlap = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 0 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 0).map(b => [a, b]));
+const CHECK = {
+  home(g, tall, nm) { assert.deepStrictEqual([g.hwd, !!g.box['.scwide canvas'], !!g.box['canvas.scext']], tall ? [false, false, true] : [true, true, false], nm + 'ผังตรงแนวจอ ' + JSON.stringify(g)) },
+  learn(g, tall, nm) { assert.strictEqual(!!g.box['.lptrail'], tall, nm + 'แนวตั้ง = ทางเดิน แนวนอน = รายการ'); if (!tall) return; const [, y, , h] = g.box['.lptrail'][0], gap = g.nav - y - h;
+    assert(gap >= 0 && gap <= 24, nm + 'ทางเดินยาวถึงแถบล่าง เหลือ ' + gap); assert.deepStrictEqual(overlap(g.box['.lptrail .pc']), [], nm + 'การ์ดบนทางเดินไม่ซ้อนกัน') },
+  shop(g, tall, nm) { assert.strictEqual(!!g.box['.nsshelf canvas'], tall, nm + 'แนวตั้งมีชั้นวาง'); const [, y, , h] = g.box['.nsmain'][0]; for (const r of g.box['.nsrow']) assert(r[1] + r[3] <= y + h + 1, nm + 'แถวไม่ล้นกรอบ') },
+};
+const LAND = { width: 1180, height: 820 }, PORT = { width: 820, height: 1180 }, MINI = { width: 1133, height: 744 }, MINIP = { width: 744, height: 1133 };
+const HOW = { now: 'ค่าใหม่มาพร้อมกัน', stale: 'matchMedia มาช้า', step: 'ความกว้างมาก่อนความสูง' };
+
+for (const [tab, n] of [['home', 'หน้าแรก'], ['learn', 'หน้าเรียน'], ['shop', 'ร้านค้า']]) for (const how of Object.keys(HOW))
+  test(`หมุนจอ ${n}: ${HOW[how]} ทั้งแนวนอน→ตั้ง และตั้ง→นอน → ผังเท่ากับวาดหน้าใหม่ ไม่มีของค้างจากแนวเดิม`, async (b, base) => {
+    await Promise.all([[LAND, PORT], [PORT, LAND], [MINI, MINIP], [MINIP, MINI]].map(async ([from, to]) => {
+      const p = await open(b, base, from, tab), nm = `${from.width}→${to.width} `; await rotate(p, to, how); const g = await layout(p);
+      if (to === PORT || to === LAND) await snap(p, `${tab}-${how}-${to.width}`);
+      CHECK[tab](g, to.height > to.width, nm); assert.deepStrictEqual(g, await again(p, tab), nm + 'เท่ากับวาดใหม่'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+    }));
+  });
+
+test('หมุนจอ ไม่มี resize: ความสูงจอมาทีหลังโดยไม่มีเหตุการณ์ใดบอก หน้าแรก เรียน ร้านค้า ยังจัดใหม่เอง', async (b, base) => {
+  for (const tab of ['home', 'learn', 'shop']) await Promise.all([[LAND, PORT], [PORT, LAND]].map(async ([from, to]) => {
+    const p = await open(b, base, from, tab, true), nm = `${tab} ${from.width}→${to.width} `; await rotate(p, to, 'step'); const g = await layout(p);
+    CHECK[tab](g, to === PORT, nm); assert.deepStrictEqual(g, await again(p, tab), nm + 'เท่ากับวาดใหม่'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('หมุนจอ หน้าแรก: วัดครั้งเดียวหลังหมุนเป็นแนวตั้งได้ฉากสูงครบและผืนต่อยังวาดอยู่ ไม่ต้องรอเหตุการณ์ถัดไป', async (b, base) => {
+  const p = await open(b, base, PORT, 'home');
+  // กลับไปเป็นสภาพผังแนวนอนที่ขนาดจอแนวตั้ง เรียก hFit ครั้งเดียว แล้วอ่านผลทันทีก่อน ResizeObserver ทำงาน
+  const [want, got, last] = await p.evaluate(() => { const box = () => ['.scn', '#petcv', '.hpet', '.hcta'].map(q => { const r = document.querySelector('#app ' + q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round) }), want = box(), ext = PixelCat.ext; let last;
+    const s = document.querySelector('#app .hhome .hscn'), bx = document.createElement('div'); bx.className = 'scwide'; bx.appendChild(document.createElement('canvas')); s.insertBefore(bx, s.firstChild); s.closest('.hhome').classList.add('hwd');
+    PixelCat.ext = (...a) => { last = a[0] && a[0].className; ext(...a) }; hFit(); PixelCat.ext = ext; return [want, box(), last] });
+  assert.deepStrictEqual(got, want); assert.strictEqual(last, 'scext', 'แมวยังวาดผืนต่ออยู่'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('หน้าเรียนตารางวันนี้: หน้าต่างแนวตั้งเตี้ย (แบ่งจอ iPad) การ์ดบนทางเดินไม่ซ้อนกัน', async (b, base) => {
+  for (const [width, height] of [[744, 900], [768, 1024], [820, 860]]) { const p = await open(b, base, { width, height }, 'learn'), g = await layout(p); if (height === 900) await snap(p, 'short'); assert.deepStrictEqual(overlap(g.box['.lptrail .pc']), [], width + '×' + height); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});

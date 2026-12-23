@@ -29,11 +29,15 @@ function pathHtml(sts){const m=Object.fromEntries(sts),L=['k','w','v'],A=m.a||{l
 function openLv(){tab='learn';nv('n5');window.scrollTo(0,0)}
 // หน้ารวมของแท็บเรียน (view='path'): ปุ่มเรียนต่อจากหมวดล่าสุด + เส้นทางเรียน (คานะ → ระดับที่เรียน → ระดับอื่น)
 function renderPath(){const sts=Object.keys(DS).map(k=>[k,dsStat(k)]),due=sts.reduce((a,x)=>a+x[1].due,0),ln={...DN,d:'บทสนทนา',g:'ไวยากรณ์'}[M.last]||DN.k;
- if(LP_Q.matches)return lpRender(sts,due);
+ if(!renderPath.on){renderPath.on=1;scrOn(lpRe)}if(scrTall(700))return lpRender(sts,due);
  document.getElementById('app').innerHTML=`<h1>เรียน</h1><div class="st">กำลังเรียนระดับ ${LEVELS[LV].n}${due?' · ถึงเวลาทบทวน '+due+' ข้อ':''}</div><button class="big" style="margin-top:12px" onclick="resume()">${due>0?'ทบทวน '+due+' ข้อที่ถึงเวลา':'เรียนต่อ · '+ln} →</button><h2>เส้นทางเรียน</h2>${pathHtml(sts)}`}
 // หน้าเรียน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ตารางเรียนวันนี้ + ทางเดินพิกเซล (การ์ดขั้นเดิมวางข้างป้าย แมวนั่งที่ขั้นที่เรียนอยู่ ธงก้าววันนี้ 1 ธงต่อ 1 ข้อ)
 // ตาราง = คำที่ถึงเวลาทบทวน + ภารกิจรายวันฝั่งเรียน (pall ไม่รวมเซียมซี/ให้อาหาร) ทำแล้วนับในสมุดเควสด้วย · แนวนอน/iPhone ใช้รายการเดิม · test e2e.js "หน้าเรียนตารางวันนี้"
-const LP_Q=matchMedia('(orientation:portrait) and (min-width:700px)');LP_Q.addEventListener('change',()=>{if(tab==='learn'&&view==='path')render()});
+// ขนาดจอเปลี่ยน: แนวเปลี่ยน = วาดหน้าใหม่ · แนวเดิมแต่ที่ว่างเปลี่ยน = จัดทางเดินใหม่ ตารางไม่ถูกวาดซ้ำ · test e2e.js "หมุนจอ หน้าเรียน"
+let lpKey='',lpArg=null;
+const lpSig=()=>{const t=document.querySelector('#app .lptrail');return t?[innerWidth,innerHeight,t.clientWidth,Math.round(t.getBoundingClientRect().top+scrollY),Math.round(document.getElementById('nav').getBoundingClientRect().top)].join():''};
+function lpRe(){if(tab!=='learn'||view!=='path'||!document.querySelector('#app .path,#app .lptrail'))return;const t=document.querySelector('#app .lptrail');if(scrTall(700)!==!!t)return render();if(t&&lpSig()!==lpKey){t.innerHTML=pathHtml(lpArg.sts);lpTrail(lpArg.L)}}
+const LP_MIN=340; // ทางเดินเตี้ยสุดที่การ์ดสองใบฝั่งเดียวกันไม่ซ้อนกัน (px) · test e2e.js "หน้าเรียนตารางวันนี้"
 const LP_SUB={rev:'นับคำตอบที่ถูกวันนี้',neu:'คำศัพท์และคันจิใหม่ตามเส้นทาง',dlg:'บทสนทนาถัดไปของระดับ'};
 const LP_SEA={spring:['#a8d77e','#97cb6f','#b5df8c','#2f7a3f','#3f9450','#4fa860','#c9a46c','#e8d1a0',['#f6a6c1','#fff1a8','#ffffff']],summer:['#93c96a','#84bd5c','#a3d47a','#22663a','#2f7a46','#3f9450','#c9a46c','#e8d1a0',['#fff1a8','#ffffff','#f6d872']],
  autumn:['#c9c27a','#b9b06a','#d6cf8a','#b4532a','#d0703a','#e8964a','#b99060','#e2c896',['#e2b04a','#c8372d','#fff1a8']],winter:['#e8eef4','#dbe4ee','#f6f9fc','#3f6b55','#527d66','#f6f9fc','#bfb6a6','#e9e4da',['#ffffff','#c9d6e3','#dbe4ee']]};
@@ -42,9 +46,9 @@ function lpPlan(due){pens();const d=M.pet.d,L=[{id:'due',n:due?'ทบทวน�
 function lpRender(sts,due){const app=document.getElementById('app'),L=lpPlan(due),ok=L.filter(x=>x.ok).length,wd=new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short'});
  app.innerHTML=`<h1>เรียน</h1><div class="st">กำลังเรียนระดับ ${LEVELS[LV].n}${due?' · ถึงเวลาทบทวน '+due+' ข้อ':''}</div><section class="lpplan" data-testid="learn-plan" aria-label="ตารางเรียนวันนี้"><h2>ตารางเรียนวันนี้ <small>${wd}</small><em>เสร็จ ${ok}/${L.length}</em></h2>
 ${L.map(x=>`<div class="lprow${x.ok?' ok':''}" data-testid="plan-${x.id}"><span class="lpck" aria-hidden="true">${x.ok?icx('check',16):''}</span><span class="lpn"><b>${x.n}</b><small>${x.s}</small></span><span class="lppg"><span class="bar"><i style="width:${x.p*100}%"></i></span><small>${x.c}</small></span><button type="button" onclick="${x.go}">${x.ok?'ทำแล้ว':x.b}</button></div>`).join('')}</section>
-<div class="lptrail" data-testid="learn-trail">${pathHtml(sts)}</div>`;lpTrail(L)}
-function lpTrail(L){const tr=document.querySelector('.lptrail'),path=tr&&tr.querySelector('.path');if(!path)return;const cards=[...path.children];path.remove();
- const nav=document.getElementById('nav'),H=Math.max(260,Math.floor((nav?nav.getBoundingClientRect().top:innerHeight)-12-tr.getBoundingClientRect().top));tr.style.height=H+'px';
+<div class="lptrail" data-testid="learn-trail">${pathHtml(sts)}</div>`;lpArg={sts,L};lpTrail(L)}
+function lpTrail(L){const tr=document.querySelector('#app .lptrail'),path=tr&&tr.querySelector('.path');if(!path)return;const cards=[...path.children];path.remove();
+ const nav=document.getElementById('nav'),H=Math.max(LP_MIN,Math.floor((nav?nav.getBoundingClientRect().top:innerHeight)-12-tr.getBoundingClientRect().top-scrollY));tr.style.height=H+'px';lpKey=lpSig();
  const W=tr.clientWidth,S=4,cw=Math.ceil(W/S),ch=Math.ceil(H/S),cv=document.createElement('canvas');cv.className='lpbg';cv.width=cw;cv.height=ch;cv.setAttribute('aria-hidden','true');tr.appendChild(cv);
  const se=window.PixelCat?PixelCat.season():'spring',[g0,g1,g2,t0,t1,t2,e0,e1,fl]=LP_SEA[se]||LP_SEA.spring,g=cv.getContext('2d'),R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},rnd=seedRng(7);
  R(0,0,cw,ch,g0);for(let i=0;i<cw*ch/9;i++)R(rnd()*cw,rnd()*ch,1,1,rnd()<.5?g1:g2);
