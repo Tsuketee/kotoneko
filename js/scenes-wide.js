@@ -3,7 +3,7 @@
 // พิกัดเดียวกับฉาก: x < 0 = ซ้าย · x ≥ 160 = ขวา · y < 0 = บน · y ≥ 90 = ล่าง · n = ช่องที่เพิ่มข้างละ · n < 9 วาดเฉพาะพื้นหลังต่อ (ของชิ้นใหญ่จะเหลือเป็นเศษ)
 // ฟังก์ชันวาดเดิมของแต่ละที่วาดซ้ำบนผืนนี้ (แถบเต็มความกว้างยืดเอง ของที่ขอบฉากตัดไว้วาดครบทรง) แล้ว WIDE[ที่] เติมลายที่ซ้ำเป็นคาบและของประจำข้าง
 const PixelScenesWide = k => {
-const { SW, SH, rect, blob, poly, clumpPad, fall, season } = k;
+const { SW, SH, rect, blob, poly, clumpPad, fall, season, mktOpen } = k;
 const md = (a, b) => ((a % b) + b) % b, px = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgb = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const A = hx(a), B = hx(b); return rgb(A.map((v, i) => v + (B[i] - v) * t)); };
@@ -21,7 +21,7 @@ function outlined(c, G, col, f) { const W = c.canvas.width, H = c.canvas.height,
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) o.push([x, y]);
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = col; o.forEach(([x, y]) => g.fillRect(x, y, 1, 1)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(v, 0, 0); c.restore(); }
 // ฟ้าเหนือฉากกับดาวข้างๆ
-function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187); R(); R();
+function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187);
   for (let i = 0; i < 5 + n / 2 + top; i++) { const x = R() < .5 ? -n + Math.floor(R() * n) : SW + Math.floor(R() * n), y = -top + 2 + Math.floor(R() * (28 + top)); px(c, x, y, R() < .3 ? '#fff6d0' : 'rgba(255,250,225,.6)'); }
   for (let i = 0; i < top; i++) px(c, Math.floor(R() * SW), -top + Math.floor(R() * top), 'rgba(255,250,225,.55)'); }
 // เพดานในอาคาร: คานไม้หรือแถบบนสุด

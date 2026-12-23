@@ -97,9 +97,11 @@ ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span c
 // ฉากเต็มจอ iPad แนวนอน (เจ้าของเลือกแบบ ค 2026-12-23): ฉากเดิมกว้างที่สุดเท่าที่สูงถึงการ์ด ผืนรอบฉาก (js/scenes-wide.js) เต็มจอถึงแถบล่าง · แถบบน การ์ดแมว ปุ่มเรียน ป้ายไฟ ลอยบนภาพ
 // เรียกจาก hFit() ใน js/pet.js ทุก render และเมื่อจอเปลี่ยน · คืน true = จัดแล้ว · จอเตี้ย (iPhone แนวนอน) และสัตว์ที่ยังไม่มีฉากพิกเซลใช้แบบเดิม · test e2e.js "หน้าแรกแนวนอน:" "ฉากเต็มจอ"
 const HWIDE = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
+// ตำแหน่งของที่ลอยบนภาพ (px): edge = ปุ่มสมุดห่างขอบการ์ด · ask = ปุ่ม ? ห่างขอบการ์ด (ซ้ายของสมุด) · book/hint/led = ห่างขอบบนของหน้าแรก (สมุดและปุ่มพัสดุ · ปุ่ม ? · ป้ายไฟ) · min = ชิดขอบฉากได้ไม่เกินนี้ · gap = ช่องไฟ
+const HW = { edge: 4, ask: 72, book: 64, hint: 75, led: 11, min: 10, gap: 8 };
 function hWide(s) {
   const h = s.closest('.hhome'), sc = s.querySelector('.scn.px'), cv = sc && sc.querySelector('#petcv'), at = plState().at, on = !!(cv && HWIDE.matches && window.PixelCat && PixelCat.ext && PixelCat.wide(at)), E = q => [...s.querySelectorAll(q)];
-  let bx = s.querySelector('.scwide'); h.classList.toggle('hwd', on); E('.sal-led,.qbk-btn,.scq').forEach(e => e.style.removeProperty('--wx')); s.style.margin = '';
+  let bx = s.querySelector('.scwide'); h.classList.toggle('hwd', on); s.style.margin = '';
   if (!on) { if (bx) { bx.remove(); PixelCat.ext(null); } return false; }
   const nav = document.getElementById('nav').getBoundingClientRect().top + scrollY, vw = document.documentElement.clientWidth, H0 = h.getBoundingClientRect(), y0 = H0.top + scrollY, low = Math.max(...['.hpet', '.hcta'].map(q => h.querySelector(q).offsetHeight));
   const room = nav - 12 - low - 12 - y0, w = Math.max(320, Math.min(vw, room * 16 / 9)); s.style.width = w + 'px'; s.style.margin = `${Math.max(0, room - w * 9 / 16)}px ${(h.clientWidth - w) / 2}px 0`;
@@ -109,13 +111,13 @@ function hWide(s) {
   Object.assign(bx.style, { left: -x0 + 'px', top: -top + 'px', width: vw + 'px', height: nav + 'px' });
   Object.assign(c.style, { left: x0 - n * Z + 'px', top: top - t * Z + 'px', width: (160 + 2 * n) * Z + 'px', height: (90 + t + b) * Z + 'px' });
   // ปุ่มสมุดเควสชิดขอบขวาของการ์ด · ปุ่ม ? อยู่ซ้ายของสมุด · ป้ายไฟอยู่กลางแถบบนระหว่างป้ายระดับกับ Energy
-  const gap = H0.right - r.right, put = (e, o) => Object.entries(o).forEach(([k, v]) => e.style.setProperty('--' + k, v + 'px')); put(s, { wr: 4 - gap, wq: Math.max(10, 72 - gap), wy: y0 + 64 - top, wh: Math.max(10, y0 + 75 - top) });
-  const led = E('.sal-led'), a = h.querySelector('.htop .st').getBoundingClientRect().right + 12, z = h.querySelector('.wal').getBoundingClientRect().left - 12, lw = (z - a - (led.length - 1) * 8) / Math.max(1, led.length); led.forEach((e, i) => put(e, { wx: a + i * (lw + 8) - r.left, ww: lw, wt: y0 + 11 - top }));
+  const gap = H0.right - r.right, put = (e, o) => Object.entries(o).forEach(([k, v]) => e.style.setProperty('--' + k, v + 'px')); const bm = h.querySelector('.bgmask'); put(s, { wr: HW.edge - gap, wq: Math.max(HW.min, HW.ask - gap), wy: y0 + HW.book - top, wh: Math.max(HW.min, y0 + HW.hint - top), wm: bm ? bm.offsetHeight + HW.gap : 0 });
+  const led = E('.sal-led'), a = h.querySelector('.htop .st').getBoundingClientRect().right + 12, z = h.querySelector('.wal').getBoundingClientRect().left - 12, lw = (z - a - (led.length - 1) * HW.gap) / Math.max(1, led.length); led.forEach((e, i) => put(e, { wx: a + i * (lw + HW.gap) - r.left, ww: lw, wt: y0 + HW.led - top }));
   PixelCat.ext(c, t, b, n); return true;
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
-// ช่วงลดราคา/เวลาเปิดที่เป็นอยู่ตอนนี้ (เจ้าของเลือกแบบ ก + ข 2026-12-16): ตราบนตั๋ว saleStamp · ป้ายไฟใต้ฉาก saleLed · ป้ายบนหมุดแผนที่ (TownMap opt sale)
+// ช่วงลดราคา/เวลาเปิดที่เป็นอยู่ตอนนี้ (เจ้าของเลือกแบบ ก + ข 2026-12-16): ตราบนตั๋ว saleStamp · ป้ายไฟ saleLed (ใต้ฉาก · iPad แนวนอนอยู่กลางแถบบน) · ป้ายบนหมุดแผนที่ (TownMap opt sale)
 // เฉพาะที่ปลดล็อกแล้ว · ไม่ขึ้นระหว่างเที่ยวต่างเมือง · กติการาคาอยู่ที่ js/konbini.js (kbnNight kbnDisc) และ js/market.js (mktOpen)
 function saleNow(ms = Date.now()) {
   if (tripNow()) return [];

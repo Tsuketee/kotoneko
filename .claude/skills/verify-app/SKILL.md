@@ -34,6 +34,7 @@ description: ตรวจแอป Kotoneko เหมือนผู้ใช้
    **ยืนยันว่า test จับได้**: ถอดโค้ดด้วย sed แล้วใส่คืนด้วย sed หรือ Edit · ห้ามใช้ `git checkout <ไฟล์>` (ทับงานที่ยังไม่ commit · hook ถามแล้ว)
    **ทุกครั้งที่รัน `test-results/<ชุด>/` ถูกล้างก่อน** (`tests/artifacts.js` ฟังก์ชัน `recorder`) ภาพของรอบก่อนจะหาย: ใช้คำเดียวที่ครอบทุกข้อที่เกี่ยวข้อง (เช่น `node tests/e2e.js "คอนบินิ:"`) หรือเปิดดูภาพให้ครบก่อนรันคำถัดไป
 5. ก่อนบอกว่าเสร็จ: `git fetch -q origin main` ก่อน (ขั้น version/test-count เทียบกับ `origin/main` ถ้าค้างเก่าจะเทียบผิดฐาน · ดู sha/วันที่ของฐานในบรรทัดผลขั้น version) แล้วรันทั้งชุด: `npm run check` (type → lint → schema → data → determinism → featuremap → version → test-count → unit → hooks → e2e → flows ราว 3–4 นาที · ขั้น version ตรวจเลข VERSION ให้แล้ว)
+   - **รอผล `npm run check` จนจบก่อนตอบเจ้าของ** (C2 2026-12-23): รันเบื้องหลังได้ แต่ห้ามส่งข้อความว่าเสร็จหรือสรุปงานระหว่างที่ยังไม่เห็นบรรทัด `ผ่านทั้งหมด N ขั้น`
    - เครื่องทำงานรีสตาร์ตกลางงาน (ข้อความ "worker process was restarted"): ดู `git status -s` และ `git stash list` ก่อนทำต่อ · commit + push ทันทีที่แต่ละข้อผ่าน check (2026-12-08 รีสตาร์ต 4 ครั้งใน session เดียว) · hook ก่อน `git commit` ถามถ้ายังไม่ได้รัน `npm run check` กับโค้ดชุดนั้น
    - หลังดึง main เข้ามา (`git merge` · `--ff-only`) หรือ merge branch อื่น โค้ดเปลี่ยน ต้องรัน `npm run check` ใหม่ทั้งชุด (hook Stop บล็อก 2026-11-29) · ข้อความสุดท้ายของ turn ที่แก้ `js/` หรือ `css/` ต้องอ้างชื่อภาพใน `test-results/` หรือส่งภาพด้วย SendUserFile และต้องมีหัวข้อ "ยังไม่ได้ทดสอบ" เสมอ (hook Stop ข้อ 5 และ 7)
    - ข้อความรายงานงานเสร็จต้องแปะบรรทัด `ผ่านทั้งหมด N ขั้น` หรือตารางขั้นของ `npm run check` เสมอ แม้จะรายงานเป็นตารางงานหรือส่งภาพไปแล้ว (hook Stop ข้อ 4 บล็อก 2026-12-08)
@@ -88,6 +89,7 @@ console error ใน log ต่อท้ายด้วย ` @ <URL>` ที่�
 - `warning` ที่แอปตั้งใจพิมพ์ด้วย `console.warn` พร้อมบริบทภาษาไทย (เช่น "อ่านราคา n3 ไม่ได้ ถือว่ายังไม่เปิดขาย") ไม่ใช่ปัญหา · ให้ดูเฉพาะคำเตือน**ใหม่**ที่ไม่เคยมี: `grep -h "\[p[0-9]* warning\]" test-results/*/*.console.log | sed 's/ @ .*//' | sort | uniq -c`
 
 ## 5. สรุป
+- **จำนวนที่รายงาน** (ไฟล์ บรรทัด test ที่เพิ่ม) ให้นับจาก git ไม่ใช่จากความจำ (C5 2026-12-23): `git diff --stat origin/main` · test ที่เพิ่ม `git diff origin/main -- tests | grep -c "^+test("`
 ตอบเจ้าของด้วยตารางนี้ หนึ่งแถวต่อ flow ที่รัน:
 
 | flow | ผ่าน/ไม่ผ่าน | หลักฐาน |

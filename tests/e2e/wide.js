@@ -46,15 +46,16 @@ test('ก่อนขาย: ร้านออนไลน์บนโทรศ
 test('ก่อนขาย: หน้าเรียนไม่บอกว่าเป็นเวอร์ชันทดลอง บอกทางแจ้งข้อมูลผิดแทน และทางนั้นมีอีเมลติดต่อจริง · แผงผักตลาดเช้าไม่สัญญาของที่ยังไม่มี', async (b, base) => {
   const p = await open(b, base, IPAD); await p.evaluate(() => goTab('learn')); await p.locator('main button:has-text("เรียนต่อ")').first().click(); await p.locator('details.ft summary').click(); await snap(p, 'foot');
   const foot = await p.locator('details.ft').innerHTML();
-  assert(!/ทดลอง/.test(foot), foot); assert(/พบข้อมูลผิด/.test(foot) && /href="terms\.html"/.test(foot) && /ข้อกำหนดการใช้งาน/.test(foot), 'บอกทางแจ้ง: ' + foot);
+  assert(!/ทดลอง/.test(foot), foot); assert(/พบข้อมูลผิด/.test(foot) && /href="terms\.html#contact"/.test(foot) && /ข้อกำหนดการใช้งาน/.test(foot), 'บอกทางแจ้ง: ' + foot);
   assert(/ติดต่อเรา[\s\S]*mailto:|ติดต่อเรา[\s\S]*@/.test(await p.evaluate(async () => (await fetch('terms.html')).text())), 'หน้าข้อกำหนดมีอีเมลติดต่อ');
+  const c = await p.evaluate(async () => { const d = new DOMParser().parseFromString(await (await fetch('terms.html')).text(), 'text/html'), h = d.getElementById('contact'); return h && h.textContent + ' ' + h.nextElementSibling.textContent }); assert(c && /ติดต่อเรา/.test(c) && /เนื้อหา.*ผิด/.test(c) && /@/.test(c), 'ลิงก์ไปหัวข้อที่บอกวิธีแจ้งเนื้อหาผิด: ' + c);
   await p.evaluate(() => { goTab('home'); mktVeg() }); const t = await p.getByTestId('market').innerText();
   assert(/ดูอย่างเดียว/.test(t) && !/เร็วๆ นี้/.test(t), 'แผงผัก: ' + t);
   await snap(p, 'veg'); assert.deepStrictEqual(p.errors, []);
 });
 
 test('ก่อนขาย: หน้าแรก iPad แนวนอน ป้ายร่างกับนิสัยอยู่แถวเดียวทุกนิสัย (ตัดคำขยายในวงเล็บ) · หน้าโปรไฟล์ยังบอกชื่อนิสัยเต็ม', async (b, base) => {
-  for (const vp of [{ width: 1024, height: 768 }, IPAD]) {
+  for (const vp of [{ width: 960, height: 768 }, { width: 1024, height: 768 }, IPAD]) {
     const p = await open(b, base, vp), r = await p.evaluate(() => TR.map((t, i) => { M.pet.trait = i; render(); const c = document.querySelector('.hchips'), y = [...c.children].map(e => Math.round(e.getBoundingClientRect().top)); return { n: t.n, tx: c.textContent, one: new Set(y).size === 1 } }));
     assert.deepStrictEqual(r.filter(x => !x.one || /\(/.test(x.tx) || !x.tx.includes(x.n.split(' (')[0])), [], vp.width + ' ป้ายนิสัยแถวเดียว');
     if (vp.width === 1024) { await p.evaluate(() => { M.pet.trait = 2; render() }); await snap(p, 'trait'); await p.evaluate(() => { goProf(); pfT('trait') }); assert((await p.locator('#app').innerText()).includes('ขี้อาย (พูดไม่เก่งแต่อยากพูด)') || (await p.locator('body').innerText()).includes('ขี้อาย (พูดไม่เก่งแต่อยากพูด)'), 'โปรไฟล์บอกชื่อเต็ม') }
@@ -123,10 +124,8 @@ test('ฉากเต็มจอ: แตะของในฉากยังต
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ฉากเต็มจอ: เมฆลอยต่อเนื่องข้ามขอบฉากและรถไฟวิ่งผ่านนอกฉาก · พัสดุมาถึงปุ่มลอยในภาพ · หมา/กระต่ายที่ยังไม่มีฉากพิกเซลใช้แบบเดิม', async (b, base) => {
+test('ฉากเต็มจอ: พัสดุมาถึงปุ่มลอยในภาพ · หมา/กระต่ายที่ยังไม่มีฉากพิกเซลใช้แบบเดิม', async (b, base) => {
   const p = await open(b, base, { width: 1133, height: 744 }); await at(p, 'station'); await p.waitForTimeout(60);
-  const strip = ms => p.evaluate(ms => { PixelCat._t.setPlaying(true); PixelCat._t.setSnow(false); PixelCat._t.setNow(ms); return new Promise(r => setTimeout(() => { const c = document.querySelector('.scwide canvas'); r([...c.getContext('2d').getImageData(c.width - 14, 0, 13, 90).data].join()) }, 200)) }, ms);
-  const T0 = 120000 * 14850000, a = await strip(T0 + 60000), t = await strip(T0 + 700); assert.notStrictEqual(a, t, 'รถไฟโผล่ในแถบขวา');
   await p.evaluate(() => { PixelCat._t.setNow(null); M.ord = [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.now() - 9e6, eta: Date.now() - 1000 }]; saveM(); render() });
   const r = await p.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(); return { b: B('[data-testid=parcel-open]').toJSON(), pet: B('.hpet').top, sc: B('.scn').toJSON(), nav: B('#nav').top, pb: B('.hpet').bottom } });
   assert(r.b.bottom <= r.pet && r.b.top > r.sc.top && r.pb <= r.nav, 'ปุ่มพัสดุอยู่ในภาพ การ์ดไม่ถูกดันลง ' + JSON.stringify(r)); await snap(p, 'parcel');
@@ -164,4 +163,64 @@ test('ร้านบนโทรศัพท์: ลากนิ้วบนแ
   await p.evaluate(() => { document.querySelector('.nsside').scrollLeft = 0 }); assert.strictEqual((await drag('.nsside', 120))[0], 'shop', 'สุดทางซ้ายแล้วลากต่อ');
   assert.strictEqual((await drag('.nsh', -200))[0], 'me', 'ปัดนอกแถบยังเปลี่ยนแท็บ');
   assert.deepStrictEqual(p.errors, []); await ctx.close();
+});
+
+// สีของช่อง [x ตั้งแต่, ถึงก่อน, y ตั้งแต่, ถึงก่อน] (พิกัดฉาก) บนผืนรอบฉาก เมื่อตั้งค่าของแมวพิกเซลตาม set · คืน { px, colors }
+const SMALL = { width: 1133, height: 744 };
+const strip = async (p, set, box) => { await p.evaluate(set => { for (const [k, v] of Object.entries(set)) PixelCat._t[k](v) }, set); await p.waitForTimeout(120);
+  return p.evaluate(([x0, x1, y0, y1]) => { const c = document.querySelector('.scwide canvas'), cv = document.querySelector('#petcv').getBoundingClientRect(), q = c.getBoundingClientRect(), n = (c.width - 160) / 2, top = Math.round((cv.top - q.top) / (cv.width / 160)), D = c.getContext('2d').getImageData(x0 + n, y0 + top, x1 - x0, y1 - y0).data, k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return { px: [...D].join(), colors: k.size } }, box) };
+// จำนวนสีขั้นต่ำข้างฉาก [ซ้าย, ขวา] เมื่อของตกแต่งครบ (พื้นหลังเปล่าของห้อง 4/5 · ร้านสะดวกซื้อ 4/7 · ตลาด 6/6 · สถานี 17/19)
+const DECO = { room: [7, 20], garden: [14, 12], cafe: [6, 10], station: [18, 20], konbini: [12, 14], classroom: [7, 12], shrine: [14, 11], onsen: [16, 9], market: [14, 13] };
+const RIGHT = [162, 174], LEFT = [-14, -2];
+
+test('ผืนรอบฉากทีละชั้น: รถไฟวิ่งผ่านสองข้าง · เมฆลอยสองข้าง · กลีบ/ใบ/หิมะร่วงสองข้าง', async (b, base) => {
+  const p = await open(b, base, SMALL), T0 = 120000 * 14850000; await p.evaluate(() => { PixelCat._t.setPlaying(true); PixelCat._t.setSnow(false) });
+  await at(p, 'station'); const rail = [34, 44], none = await strip(p, { setNow: T0 + 60000 }, [...RIGHT, ...rail]);
+  assert.strictEqual((await strip(p, { setNow: T0 + 90000 }, [...RIGHT, ...rail])).px, none.px, 'ไม่มีรถไฟ แถวรถไฟนิ่ง');
+  assert.notStrictEqual((await strip(p, { setNow: T0 + 700 }, [...RIGHT, ...rail])).px, none.px, 'รถไฟโผล่ทางขวา');
+  const l0 = await strip(p, { setNow: T0 + 60000 }, [...LEFT, ...rail]); assert.notStrictEqual((await strip(p, { setNow: T0 + 2500 }, [...LEFT, ...rail])).px, l0.px, 'รถไฟออกทางซ้าย');
+  await at(p, 'garden');
+  for (const [nm, side] of [['ซ้าย', LEFT], ['ขวา', RIGHT]]) {
+    const sky = new Set(); for (let i = 0; i < 8; i++) sky.add((await strip(p, { setSeason: 'summer', setNow: T0 + i * 47000 }, [...side, 1, 9])).px); assert(sky.size > 1, 'เมฆลอยข้าง' + nm);
+    for (const se of ['spring', 'autumn', 'winter']) { const f = new Set(); for (let i = 0; i < 10; i++) f.add((await strip(p, { setSnow: se === 'winter', setSeason: se, setNow: T0 + i * 900 }, [...side, 33, 80])).px); assert(f.size > 1, se + ' ของร่วงข้าง' + nm) }
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ผืนรอบฉากเปลี่ยนตามฤดู ช่วงวัน และเวลาเปิดตลาดโดยไม่ต้องโหลดใหม่ · แสงเช้า/เย็นสีเดียวกับฉาก · มีของตกแต่งครบสองข้างทุกที่', async (b, base) => {
+  const p = await open(b, base, SMALL, seed(), '2026-05-12T11:59:00'); const area = [...LEFT, 40, 88];
+  await at(p, 'garden'); const S = []; for (const se of ['spring', 'winter', 'autumn']) S.push((await strip(p, { setSeason: se }, area)).px); assert.strictEqual(new Set(S).size, 3, 'สวนสามฤดูต่างกัน'); await p.evaluate(() => PixelCat._t.setSeason(null));
+  const P = []; for (const d of ['day', 'dusk', 'night']) P.push((await strip(p, { setTod: d, setSeason: null }, area)).px); assert.strictEqual(new Set(P).size, 3, 'สวนสามช่วงวันต่างกัน'); await p.evaluate(() => { PixelCat._t.setTod(null); PixelCat._t.setSeason(null) });
+  await at(p, 'market'); const ms = Date.parse('2026-05-12T11:59:00'), o = await p.evaluate(() => Date.now()); assert(Math.abs(o - ms) < 86400e3);
+  const open1 = await strip(p, { setNow: o }, [...LEFT, 50, 75]), shut = await strip(p, { setNow: o + 120000 }, [...LEFT, 50, 75]); assert.notStrictEqual(open1.px, shut.px, 'ตลาดปิดแล้วแผงข้างๆ เปลี่ยน'); await p.evaluate(() => PixelCat._t.setNow(null));
+  const few = []; for (const id of ['room', ...PLACES]) { await at(p, id); for (const [i, side] of [LEFT, RIGHT].entries()) { const c = (await strip(p, {}, [...side, 30, 75])).colors; if (c < DECO[id][i]) few.push([id, i ? 'ขวา' : 'ซ้าย', c, DECO[id][i]]) } } assert.deepStrictEqual(few, [], 'ข้างฉากมีของตกแต่งครบ [ที่ ข้าง สีที่พบ สีขั้นต่ำ]');
+  for (const id of ['room', 'garden', 'cafe']) { await at(p, id); await p.evaluate(() => { PixelCat._t.setTod('dusk'); PixelCat._t.setSeason(null) }); await p.waitForTimeout(120); const g = await look(p); assert(g.L >= .75 && g.R >= .75, id + ' แสงเย็นต่อกับฉาก ' + JSON.stringify(g)) }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากเต็มจอ: กดค้างที่ตัวแมวตรงคำใบ้แล้วยกได้ · ปุ่มพัสดุไม่ทับคำใบ้ ตัวแมว แถบบน สมุดเควส · ปุ่ม ? ไม่ทับสมุดเควส · ป้ายไฟอยู่แถวเดียวกับแถบบนแม้มีขอบปลอดภัย', async (b, base) => {
+  for (const vp of [SMALL, IPAD, { width: 1024, height: 768 }, { width: 1366, height: 1024 }]) for (const ask of [false, true]) {
+    const p = await open(b, base, vp, seed(PLACES, { ord: [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.parse('2026-12-23T08:00:00'), eta: Date.parse('2026-12-23T11:00:00') }], pet: { tip: {} }, place: { at: 'konbini', got: PLACES } }), '2026-12-23T11:30:00'), nm = vp.width + (ask ? ' มีแถบชวนเปิดเพลง ' : ' ');
+    if (ask) await p.evaluate(() => { localStorage.removeItem('kn_bgm_ask'); document.documentElement.style.setProperty('--sat', '24px'); document.documentElement.style.paddingTop = '24px'; render() });
+    await p.getByTestId('carry-hint').waitFor(); await p.getByTestId('parcel-open').waitFor(); await p.evaluate(() => { PixelCat._t.setPlaying(false); Object.assign(PixelCat._t.cat, { mode: 'sit', x: 57, ey: 0, dy: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null }) }); await p.waitForTimeout(150);
+    const r = await p.evaluate(() => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getBoundingClientRect().toJSON() }, cv = B('#petcv'), z = cv.width / 160, k = PixelCat._t.headAt(); return { z, cat: { left: cv.left, right: cv.right, top: cv.top + k.y * z, bottom: cv.bottom }, parcel: B('.nspop'), hint: B('.cthint'), quest: B('.qbk-btn'), ask: B('.scq'), led: B('.sal-led'), st: B('.htop .st'), wal: B('.wal'), bgm: B('.bgmask') } });
+    const hit = (a, b) => a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    assert(r.led && r.parcel && r.hint && r.quest && r.ask && !!r.bgm === ask, nm + 'ของครบ ' + JSON.stringify(r));
+    const bad = ['cat', 'hint', 'quest', 'ask', 'led', 'st', 'wal', 'bgm'].filter(k => hit(r.parcel, r[k])); assert.deepStrictEqual(bad, [], nm + 'ปุ่มพัสดุทับ ' + JSON.stringify(r));
+    assert(!hit(r.ask, r.quest), nm + 'ปุ่ม ? ทับสมุดเควส'); assert(!hit(r.led, r.st) && !hit(r.led, r.wal) && Math.abs((r.led.top + r.led.bottom) / 2 - (r.st.top + r.st.bottom) / 2) <= 6, nm + 'ป้ายไฟอยู่แถวแถบบน ' + JSON.stringify([r.led, r.st]));
+    if (ask || vp === SMALL) await snap(p, 'float-' + vp.width + (ask ? '-ask' : ''));
+    const y = r.hint.top + r.hint.height / 2, x = r.hint.left + r.hint.width / 2; assert.strictEqual(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, [x, y]), 'petcv', nm + 'นิ้วที่คำใบ้ถึงฉากแมว');
+    if (vp === SMALL && !ask) { await p.evaluate(() => PixelCat._t.setPlaying(true)); await p.mouse.move(x, y - 8); await p.mouse.down(); await p.waitForTimeout(700); assert(await p.evaluate(() => !!PixelCat._t.carry()), 'กดค้างตรงคำใบ้ยกแมวได้'); await p.mouse.up() }
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});
+
+test('แตะสองทีเร็วๆ ที่ปุ่มเปิดหน้าต่าง (ป้ายไฟ สมุดเควส ให้อาหาร ตั๋ว): หน้าต่างยังเปิดอยู่ · หลังจากนั้นแตะพื้นหลังปิดได้ตามเดิม', async (b, base) => {
+  for (const [vp, sel] of [[IPAD, '.sal-led'], [IPAD, '.qbk-btn'], [IPAD, '.hfd'], [IPAD, '.scgo'], [PHONE, '.sal-led']]) for (const gap of [60, 200, 350]) {
+    const p = await open(b, base, vp, seed(), '2026-12-23T11:30:00'), nm = [vp.width, sel, gap].join(' '), e = p.locator('#app ' + sel).first(), r = await e.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    await p.evaluate(([x, y, gap]) => { const tap = () => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y })); tap(); setTimeout(tap, gap) }, [x, y, gap]); await p.waitForTimeout(gap + 150);
+    assert.strictEqual(await p.locator('.cov').count(), 1, nm + ' หน้าต่างต้องยังเปิด'); await p.waitForTimeout(300);
+    if (gap === 200) { await p.evaluate(() => document.querySelector('.cov').click()); await p.waitForTimeout(100); assert.strictEqual(await p.locator('.cov').count(), 0, nm + ' แตะพื้นหลังปิดได้') }
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
 });

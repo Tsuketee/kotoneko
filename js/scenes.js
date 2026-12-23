@@ -14,7 +14,7 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
  KSEA={winter:{light:{...SNOW.light},dark:{...SNOW.dark}}},
  TSEA={winter:{light:{btop:'#f7f9fc',...SNOW.light},dark:{btop:'#8d99ad',...SNOW.dark}}};
 // ฉากแต่ละกลุ่มอยู่ js/scenes-home.js js/scenes-town.js js/scenes-hill.js · K = kit + ของส่วนกลางด้านบน
-const K = { ...k, handAt, SNOW, GSEA, RSEA, KSEA, TSEA };
+const K = { ...k, handAt, SNOW, GSEA, RSEA, KSEA, TSEA, mktOpen: ms => mktOpen(ms) };
 const { roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, gardenFar, gardenMid, gardenBg, gardenLive, gardenFg, gardenFront, gardenTick, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, birdAt, BIRD_ON, BIRD_T, sunSkew, bflyAt, shishiA, moonGlow } = PixelScenesHome(K);
 const { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, trainX, TRAIN_T, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenesTown(K);
 const { JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick } = PixelScenesHill(K);

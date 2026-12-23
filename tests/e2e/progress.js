@@ -379,7 +379,7 @@ test('หน้าต่าง: ทุกหน้าต่างกลางจ
   await p.evaluate(() => pfEdit()); assert.strictEqual((await st()).length, 1, 'ห้ามเปิดซ้อน');
   await p.keyboard.press('Escape'); assert.deepStrictEqual(await st(), []);
   // แตะพื้นหลังปิดได้
-  await p.evaluate(() => setGoal()); await p.mouse.click(5, 5); assert.deepStrictEqual(await st(), []);
+  await p.evaluate(() => setGoal()); await p.waitForTimeout(450); await p.mouse.click(5, 5); assert.deepStrictEqual(await st(), []);
   // close:false: พื้นหลังและ Escape ไม่ปิด ต้องกดปุ่มเอง
   await p.evaluate(() => { const o = openDlg('<button data-p="1">ตกลง</button>', { close: false }); o.querySelector('button').onclick = () => o.remove(); o.querySelector('button').focus(); });
   await p.mouse.click(5, 5); await p.keyboard.press('Escape'); assert.strictEqual((await st()).length, 1, 'close:false ต้องไม่ปิดเอง');

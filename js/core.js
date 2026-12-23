@@ -25,8 +25,10 @@ const goalOk=v=>{const s=String(v).trim();if(!/^\d+$/.test(s))return null;const 
 // หน้าต่างกลางจอตัวเดียวทั้งแอป: พื้นหลังมืด .cov + กล่อง .cdl role=dialog aria-modal · คืนพื้นหลัง (o.firstChild = กล่อง) หรือ null ถ้ามีหน้าต่างเปิดอยู่แล้ว
 // cls/box = class เพิ่มของพื้นหลัง/กล่อง · tid label labelledby = data-testid aria-label aria-labelledby ของกล่อง · bare = ไม่มีกล่อง ใส่ html ลงพื้นหลังตรงๆ (tid label อยู่ที่พื้นหลัง)
 // close = ปิดด้วยแตะพื้นหลัง ปุ่ม [data-x] และ Escape (ค่าเริ่มต้น) · false = ต้องกดปุ่มในหน้าต่างเอง · replace = selector ของหน้าต่างที่ปิดก่อนเปิดอันใหม่ · stack = เปิดซ้อนหน้าต่างอื่นได้ · shut(o) = ปิดเอง (เช่นมีอนิเมชันปิด) แทน o.remove()
+const DLG_TAP=400;
 function openDlg(html,{cls='',box='',tid,label,labelledby,bare=false,close=true,shut,replace,stack=false}={}){if(replace)document.querySelectorAll(replace).forEach(x=>x.remove());if(!stack&&document.querySelector('.cov'))return null;
- const o=document.createElement('div');o.className='cov'+(cls?' '+cls:'');let d=o;
+ const o=document.createElement('div'),t0=performance.now();o.className='cov'+(cls?' '+cls:'');let d=o;
+ o.addEventListener('click',e=>{if(e.target===o&&performance.now()-t0<DLG_TAP)e.stopImmediatePropagation()}); // แตะซ้ำเร็วๆ ที่ปุ่มเดิมตกบนพื้นหลังของหน้าต่างที่เพิ่งเปิด: ไม่นับเป็นปิด · test e2e.js "แตะสองทีเร็ว"
  if(!bare){d=document.createElement('div');d.className='cdl'+(box?' '+box:'');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');o.appendChild(d)}
  if(tid)d.dataset.testid=tid;if(label)d.setAttribute('aria-label',label);if(labelledby)d.setAttribute('aria-labelledby',labelledby);d.innerHTML=html;
  if(close){const x=()=>shut?shut(o):o.remove();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))x()});o.addEventListener('keydown',e=>{if(e.key==='Escape')x()})}
