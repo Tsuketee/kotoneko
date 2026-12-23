@@ -1,0 +1,454 @@
+// e2e: ช่องลงทะเบียนชนิดสัตว์ของเอนจินพิกเซล (js/pixelcat.js) และชิบะ (js/pixeldog.js) · รันผ่าน node tests/e2e.js "ชนิดสัตว์:" หรือ "ชิบะ:"
+const { assert, test, fresh, snap } = require('./harness');
+
+// ฉากทดสอบ: ผืนผ้าใบกับกล่องคำพูดแยกจากหน้าแรก (window.RIGT) · at(sp, ที่) = ใส่สัตว์ชนิดนั้น · sim(นาที) = เดินตัวควบคุมทีละ 50 ms เก็บสถานะ ท่า และเสียงที่ขึ้น
+const RIG = () => {
+  const E = PixelCat._t, box = document.createElement('div'), cv = document.createElement('canvas'), bub = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;z-index:99'; cv.style.cssText = 'width:480px;height:270px'; box.append(cv, bub); document.body.append(box);
+  window.RIGT = {
+    at(sp, place = 'room', o = {}) {
+      E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
+      PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o });
+      Object.assign(E.cat, { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0 });
+    },
+    sim(min) {
+      const modes = new Set(), poses = new Set(), said = new Set(), t0 = E.cat; let out = 0;
+      for (let i = 0; i < min * 1200; i++) { E.step(50); const [k, f] = E.catPose(); if (!poses.has(k + f)) { E.frame(k, f, 'light'); poses.add(k + f); } modes.add(t0.mode); if (bub.textContent) said.add(bub.textContent); bub.classList.remove('on'); if (t0.x < E.XMIN || t0.x > E.XMAX) out++; }
+      return { modes: [...modes], poses: [...new Set([...poses].map(p => p.replace(/\d+$/, '')))], said: [...said], out };
+    },
+    text: () => bub.textContent,
+    done() { E.setRand(null); PixelCat.unmount(); box.remove(); } };
+};
+const rig = async p => p.evaluate(RIG);
+
+test('ชนิดสัตว์: ลงทะเบียนไม่ครบทุกท่าที่ตัวควบคุมเรียกได้ = error บอกชื่อท่าที่ขาด (ไม่ใช้ภาพแมวแทนเงียบๆ)', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, tryIt = def => { try { PixelCat.species(9, def); return 'ลงทะเบียนได้'; } catch (e) { return e.message; } };
+    const pose = f => E.lib.sitCat({ dy: 0, face: () => {}, tail: null, f }), all = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
+    const base = { name: 'หุ่น', dur, coats: { a: { name: 'ก', fur: 'white' } }, coat: 'a', gait: E.speciesOf(0).gait, voice: t => t, off: { lift: 1 } };
+    const { yawn, sit, ...some } = all; void yawn; void sit;
+    const noDur = { ...dur }; delete noDur.eat;
+    return { short: tryIt(() => ({ ...base, poses: some })), noDur: tryIt(() => ({ ...base, poses: all, dur: noDur })), lift: tryIt(() => ({ ...base, off: {}, poses: all })), ok: tryIt(() => ({ ...base, poses: all })), used: (() => { try { E.frame('ไม่มีท่านี้', 0, 'light', 'a', 'none', null, 9); return ''; } catch (e) { return e.message; } })() };
+  });
+  assert(/หุ่น/.test(r.short) && /sit/.test(r.short) && /yawn/.test(r.short) && !/walkR/.test(r.short), 'ต้องบอกชื่อชนิดและท่าที่ขาด: ' + r.short);
+  assert(/eat/.test(r.noDur) && /จังหวะ/.test(r.noDur), 'ท่าที่ไม่มีจังหวะเฟรมต้องบอก: ' + r.noDur);
+  assert(/hang/.test(r.lift) && /land/.test(r.lift), 'เปิดให้หยิบย้ายแต่ไม่มีท่าถูกหิ้วต้องบอก: ' + r.lift);
+  assert.strictEqual(r.ok, 'ลงทะเบียนได้');
+  assert(/ไม่มีท่านี้/.test(r.used) && /หุ่น/.test(r.used), 'เรียกท่าที่ไม่ได้ลงทะเบียนต้องบอกชื่อ: ' + r.used);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หุ่น: ชนิดทดสอบเลข 9 ใช้ท่านั่งแมวสีดำทุกท่า ปิดพฤติกรรมที่ปิดได้ทั้งหมด · เสียงใส่วงเล็บครอบไว้ให้ดูออก
+const PUPPET = () => {
+  const E = PixelCat._t, pose = () => E.lib.sitCat({ face: () => {}, tail: null }), poses = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
+  PixelCat.species(9, () => ({ name: 'หุ่น', poses, dur, coats: { a: { name: 'ก', fur: 'black' } }, coat: 'a', gait: E.speciesOf(0).gait, voice: t => '〔' + t + '〕', off: { hunt: 1, ball: 1, wand: 1, tower: 1, daruma: 1, lift: 1, knead: 1 } }));
+};
+test('ชนิดสัตว์: ใส่ชนิดอื่นแล้วกลับมาเป็นแมว แมววาดและทำท่าเรียงเหมือนหน้าที่ไม่เคยสลับทุกค่า', async (b, base) => {
+  const run = async swap => {
+    const p = await fresh(b, base); await rig(p);
+    if (swap) { await p.evaluate(PUPPET); }
+    const r = await p.evaluate(swap => {
+      const E = PixelCat._t, T = window.RIGT, pic = g => g.map(r => r.join()).join('/');
+      let other = null; if (swap) { T.at(9); other = pic(E.frame('sit', 0, 'light')); }
+      T.at(0); const out = { pics: E.KEYS.map(k => pic(E.frame(k, 0, 'light', 'cream', 'none'))).join('#'), sim: JSON.stringify(T.sim(10)), other, sit: pic(E.frame('sit', 0, 'light')) };
+      T.done(); return out;
+    }, swap);
+    assert.deepStrictEqual(p.errors, []); await p.close(); return r;
+  };
+  const a = await run(false), c = await run(true);
+  assert(c.pics === a.pics, 'ภาพแมวต้องเหมือนเดิมหลังสลับชนิด'); assert.strictEqual(c.sim, a.sim, 'พฤติกรรมแมวต้องเหมือนเดิมหลังสลับชนิด');
+  assert(c.other !== c.sit, 'ชนิดที่ลงทะเบียนต้องใช้ภาพของตัวเอง ไม่ใช่ภาพแมวที่จำไว้');
+});
+
+test('ชนิดสัตว์: พฤติกรรมที่ปิดไว้ไม่ถูกเรียก (ของเล่น ซุ่มตะปบ หยิบย้าย) · เสียงทุกคำผ่านเสียงของชนิดนั้น', async (b, base) => {
+  const p = await fresh(b, base); await rig(p); await p.evaluate(PUPPET);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT; PixelCat.toys(['ball', 'wand', 'tower']); PixelCat.decor(['daruma']);
+    T.at(9); const s = T.sim(30); T.at(9, 'garden'); const g = T.sim(15); E.cat.mode = 'sit'; const lifted = E.liftable();
+    T.at(0); E.cat.mode = 'sit'; const catLift = E.liftable(); PixelCat.toys([]); PixelCat.decor([]); T.done();
+    return { poses: [...s.poses, ...g.poses], said: [...s.said, ...g.said], out: s.out + g.out, lifted, catLift };
+  });
+  assert.deepStrictEqual(r.poses.filter(k => /^(crouch|pounce|pin|bat|leapUp|knead)/.test(k)), [], 'พฤติกรรมที่ปิดไว้ต้องไม่ถูกเรียก');
+  assert(r.said.length > 0 && r.said.every(t => /^〔.*〕$/.test(t)), 'เสียงต้องผ่านเสียงของชนิดนั้น: ' + r.said.join(' '));
+  assert.strictEqual(r.out, 0, 'ต้องไม่ออกนอกฉาก'); assert.strictEqual(r.lifted, false, 'ชนิดที่ปิดการหยิบย้ายต้องยกไม่ได้'); assert.strictEqual(r.catLift, true, 'แมวยังยกได้');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- ชิบะ (js/pixeldog.js · M.pet.sp = 2) ----------
+test('ชิบะ: ทุกท่าทุกเฟรมวาดได้สองโหมด ไม่ถูกขอบภาพตัด ไม่ยื่นใต้พื้น เส้นขอบไม่ขาด · หันซ้ายรูปทรงเท่าหันขวา', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(2), INK = ['#4f372b', '#86604c', '#d8b898', '#a98563'], FXC = [E.lib.FX, E.lib.GOLD, E.lib.HEART, E.lib.TEAR, '#dcc8b0', '#6f5d4d', '#fff4e2'], bad = []; let n = 0;
+    const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], body = v => v && !/rgba/.test(v) && !INK.includes(v) && !FXC.includes(v);
+    for (const k of Object.keys(X.poses).filter(k => X.dur[k])) { const F = X.dur[k];
+      for (const tm of ['light', 'dark']) for (const idle of tm === 'light' ? [null, ...E.IDLE_NAMES] : [null]) for (let f = 0; f < F.length; f++) { n++;
+        const g = E.frame(k, f, tm, 'aka', 'none', idle, 2), at = [k, f, tm, idle || ''].join(' ');
+        for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { if (!body(g[y][x])) continue;
+          if (x === 0 || x === 47 || y === 0 || y === 47) bad.push(at + ' โดนขอบภาพ ' + x + ',' + y); else if (y > 43) bad.push(at + ' ยื่นใต้พื้น ' + x + ',' + y);
+          else if (N4.some(([i, j]) => { const v = g[y + j][x + i]; return !v || /rgba/.test(v); })) bad.push(at + ' เส้นขอบขาด ' + x + ',' + y); } }
+      if (/R$/.test(k)) { const solid = g => g.map(r => r.map(v => v && !/rgba/.test(v) ? 1 : 0)), a = solid(E.frame(k, 0, 'light', 'aka', 'none', null, 2)), c = solid(E.frame(k.replace(/R$/, 'L'), 0, 'light', 'aka', 'none', null, 2)); if (a.some((r, y) => r.some((v, x) => v !== c[y][47 - x]))) bad.push(k + ' หันซ้ายไม่ใช่รูปกลับด้าน'); } }
+    return { bad: bad.slice(0, 12), poses: [...new Set(bad.map(v => v.replace(/ [\d,]+$/, '')))].slice(0, 30), total: bad.length, n };
+  });
+  assert(r.n > 900, 'ต้องตรวจครบทุกท่า ' + r.n); assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total} จุด ใน: ${r.poses.join(' · ')}`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ลายนิ้วมือภาพที่เจ้าของอนุมัติ 2026-12-23 (สีแดงทีละท่า · SHIBA_COAT = ดำแทน งา ขาว ครบทุกท่ารวมกันต่อสี): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
+const SHIBA = { sit: '517b0a9c82', think: '64f22d8e87', read: '916d2d1293', happy: '3859cef437', sad: 'ce86038b9d', curl: 'f2ed2a941b', bask: 'f6ffee63fd', doze: 'dceb9d79fd', eat: '6ab2cb3a88', shy: '46304f1211', curious: 'ab089fa5c6', birdwatch: '4a9967aede', groom: 'ded2b12ffc', groomLeg: '74e14c9ea5', paw: 'e05a4a7efe', pet: '958f0f6344', annoyed: '49a861969e', lash: '5c42812087', slowBlink: '4728f02c3e', yawn: '37f75c288b', startle: 'a2fdb72a62', belly: 'b92e1a5d29', standR: 'b7e89c280e', walkR: '34f9de4a4d', walkUpR: '4668bebdb0', runR: '5539592ed7', sniffR: 'c8cf7aa261', stretchR: '3d9d148006', hindR: '2c82f9ee60', turnR: '7533cead04',
+  rear: 'e90bc425a0', out: 'b6212839a4', den: 'c469bcea8f', denZ: '1d1f338e9b', denHi: '04c527790a', denYawn: 'b8d53f7a33', denMad: 'd11eab4b01', denSlow: 'abf34bea45', bowR: '5a4f56017a', pickR: 'ad4b22a3a7', fetchR: '6375ed073d', tugR: '2c51b163d9', shakeR: '64048d6cb7', turnBR: '0700ae67a5', bath: 'a17700de3e', bathZ: '93655ca605' }; // แถวล่าง = ท่าเล่นของเล่นและแช่ถัง (เจ้าของอนุมัติ 2026-12-23)
+const SHIBA_COAT = { kuro: '8cf82b6b02', goma: '82eca928b2', shiro: '59687c40ef' };
+// ท่าที่วาดแล้วแต่เจ้าของยังไม่ได้ดู: ไม่มีลายนิ้วมือจนกว่าจะอนุมัติ · อนุมัติแล้วใส่ค่าใน SHIBA SHIBA_COAT SHIBA_ACC และเอาออกจากรายการนี้
+const WAIT = [];
+test('ชิบะ: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล ครบ 4 สี (แดงบอกชื่อท่าที่เปลี่ยน)', async (b, base) => {
+  const p = await fresh(b, base), sha = s => require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10);
+  const all = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(2), out = {};
+    for (const c of Object.keys(X.coats)) { out[c] = {}; for (const k of Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k))) out[c][k] = ['light', 'dark'].map(tm => X.dur[k].map((_, f) => PixelCat.frame(k, f, tm, c, 'none', 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@'); }
+    return out; }, WAIT);
+  const now = Object.fromEntries(Object.entries(all.aka).map(([k, s]) => [k, sha(s)])), coat = Object.fromEntries(Object.entries(all).filter(([c]) => c !== 'aka').map(([c, o]) => [c, sha(Object.keys(o).sort().map(k => k + o[k]).join('|'))]));
+  const diff = (a, c) => [...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).map(k => `${k} ${c[k]}`);
+  assert.deepStrictEqual(diff(SHIBA, now), [], 'ภาพสีแดงที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA: ' + diff(SHIBA, now).join(' · '));
+  assert.deepStrictEqual(diff(SHIBA_COAT, coat), [], 'ภาพสีอื่นที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_COAT: ' + diff(SHIBA_COAT, coat).join(' · '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: หัวหน้าตรงและหูขนาดเท่าท่านั่งทุกท่า หูไม่แหลม · หางม้วนไม่เกินครึ่งหัวและกลางวงเป็นรูเข้ม · ตัว ขาข้างใกล้ โคนหางเป็นเนื้อเดียว', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(2), bad = [], n = { head: 0, tail: 0, side: 0 }, lum = h => [1, 3, 5].reduce((s, i, j) => s + parseInt(h.slice(i, i + 2), 16) * [.2126, .7152, .0722][j], 0);
+    const mask = q => { const m = []; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) m.push([x, y]); return m; };
+    const wide = m => Math.max(...m.map(v => v[0])) - Math.min(...m.map(v => v[0])) + 1;
+    // หัว: กว้างทั้งหัว · หูสูงพ้นกระหม่อม · ปลายหูกว้าง (แถวบนสุดของหูแต่ละข้าง)
+    const head = m => { const x0 = Math.min(...m.map(v => v[0])), w = wide(m), mid = x0 + (w >> 1), top = f => Math.min(...m.filter(f).map(v => v[1])), crown = top(v => v[0] === mid), L = top(v => v[0] < mid), R = top(v => v[0] > mid);
+      return { w, earL: crown - L, earR: crown - R, tipL: m.filter(v => v[0] < mid && v[1] === L).length, tipR: m.filter(v => v[0] > mid && v[1] === R).length }; };
+    const at = (k, f) => X.poses[k](f), H = head(mask(at('sit', 0).parts.find(q => q.name === 'head')));
+    for (const k of Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k))) X.dur[k].forEach((_, f) => {
+      const { parts } = at(k, f), hd = parts.find(q => q.name === 'head'), tail = parts.find(q => q.name === 'tail'), id = k + ' ' + f;
+      if (hd && hd.upright) { n.head++; const h = head(mask(hd)); for (const v in h) if (Math.abs(h[v] - H[v]) > 1) bad.push(`${id} ${v} ${h[v]} (ท่านั่ง ${H[v]})`); }
+      if (!tail) { if (!/^(den|bath)/.test(k)) bad.push(id + ' ไม่มีหาง'); } else { n.tail++; const m = mask(tail), w = wide(m), g = E.frame(k, f, 'light', 'aka', 'none', null, 2), cx = Math.min(...m.map(v => v[0])) + (w >> 1), cy = Math.min(...m.map(v => v[1])) + (w >> 1);
+        if (w > H.w / 2) bad.push(`${id} หางกว้าง ${w} เกินครึ่งหัว ${H.w}`); const mid = [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => lum(g[cy + j][cx + i]))); if (Math.min(...mid) > 90 || Math.max(...mid) > 200) bad.push(`${id} กลางหางไม่เป็นรูเข้ม (ความสว่าง ${mid.map(Math.round).join(' ')})`); }
+      // ท่าที่เห็นขาข้างใกล้จากด้านข้าง: ชิ้นที่อยู่หน้าหรือระดับเดียวกับตัวมีได้แค่ หัว หู ขดหาง · ขาข้างใกล้หรือโคนหางแยกชิ้นจะโผล่ตรงนี้
+      if (/R$/.test(k) || ['happy', 'paw', 'belly'].includes(k)) { n.side++; const skin = parts.filter(q => q.name === 'skin'), ex = parts.filter(q => q.z >= 0 && !['skin', 'head', 'headSide', 'earFar', 'tail'].includes(q.name)); if (skin.length !== 1 || ex.length) bad.push(`${id} ตัว ${skin.length} ชิ้น มีชิ้นแยกทับตัว ${ex.length}`); }
+    });
+    return { bad: bad.slice(0, 10), total: bad.length, n, H };
+  });
+  assert(r.n.head > 40 && r.n.tail > 100 && r.n.side > 40, 'ต้องตรวจครบ: ' + JSON.stringify(r.n));
+  assert(r.H.earL <= 4 && r.H.earR <= 4 && r.H.tipL >= 3 && r.H.tipR >= 3, 'หูท่านั่งแหลมหรือสูงเกินแบบที่อนุมัติ: ' + JSON.stringify(r.H));
+  assert.deepStrictEqual(r.bad, [], `รูปร่างผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ลายขน 4 สี (แดง ดำแทน งา ขาว) ทุกท่ารูปร่างเท่าสีแดง สีต่างกันจริง เห็นตาและจมูกทุกสี · ดำแทนมีสีแทนคั่นระหว่างดำกับขาว', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(2), R = E.lib.RAMP, keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k)), bad = [], solid = g => g.map(r => r.map(v => v && !/rgba/.test(v) ? 1 : 0).join('')).join('/');
+    const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+    const cr = (a, c) => { const [x, y] = [lin(a), lin(c)].sort((m, n) => n - m); return (x + .05) / (y + .05); }, EYE = '#3b2b25', N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const mean = g => { const s = [0, 0, 0]; let n = 0; g.forEach(r => r.forEach(v => { if (v && v[0] === '#') { n++; [1, 3, 5].forEach((i, j) => { s[j] += parseInt(v.slice(i, i + 2), 16); }); } })); return s.map(v => v / n); };
+    for (const c of Object.keys(X.coats)) for (const k of keys) for (const tm of ['light', 'dark']) X.dur[k].forEach((_, f) => {
+      const g = E.frame(k, f, tm, c, 'none', null, 2), id = [c, k, f, tm].join(' ');
+      if (solid(g) !== solid(E.frame(k, f, tm, 'aka', 'none', null, 2))) bad.push(id + ' รูปร่างไม่เท่าสีแดง');
+      // ตาและจมูก: พิกเซลสีตาทุกจุดที่ติดขน ต้องมีขนอย่างน้อยหนึ่งด้านที่ต่างจากตาชัด (contrast ≥ 3)
+      let eye = 0, dim = 0; for (let y = 1; y < 47; y++) for (let x = 1; x < 47; x++) if (g[y][x] === EYE) { eye++; const near = N4.map(([i, j]) => g[y + j][x + i]).filter(v => v && v[0] === '#' && v !== EYE); if (near.length && !near.some(v => cr(v, EYE) >= 3)) dim++; }
+      if (!eye && k !== 'rear') bad.push(id + ' ไม่เห็นตาหรือจมูก'); if (dim > eye * .1) bad.push(`${id} ตา/จมูกจม ${dim}/${eye}`); });
+    // ดำแทน: ขนดำต้องไม่ติดกับลายขาวโดยตรงบนหัวและตัว (ท่านั่ง ยืน)
+    const k = X.coats.kuro, touch = []; if (k) for (const q of ['sit', 'standR']) { const g = E.frame(q, 0, 'light', 'kuro', 'none', null, 2), blk = R[k.fur].slice(0, 4), wht = R.dgWhite.slice(0, 4); let t = 0, w = 0, tan = 0;
+      for (let y = 1; y < 40; y++) for (let x = 1; x < 47; x++) { if (R[k.tan].includes(g[y][x])) tan++; if (!wht.includes(g[y][x])) continue; w++; if (N4.some(([i, j]) => blk.includes(g[y + j][x + i]))) t++; } touch.push({ q, w, t, tan }); }
+    const M = Object.keys(X.coats).map(c => mean(E.frame('sit', 0, 'light', c, 'none', null, 2))), diff = []; M.forEach((a, i) => M.forEach((c, j) => { if (j > i) diff.push(Math.round(Math.hypot(...a.map((v, q) => v - c[q])))); }));
+    return { coats: Object.keys(X.coats), names: Object.values(X.coats).map(c => c.name), bad: bad.slice(0, 8), total: bad.length, touch, diff };
+  });
+  assert.deepStrictEqual(r.coats, ['aka', 'kuro', 'goma', 'shiro']); assert.strictEqual(new Set(r.names).size, 4, 'ชื่อลายต้องไม่ซ้ำ');
+  assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
+  for (const t of r.touch) assert(t.tan > 25 && t.t < t.w * .1, 'ดำแทนต้องมีสีแทนคั่นระหว่างดำกับขาว: ' + JSON.stringify(t));
+  assert(Math.min(...r.diff) >= 18, 'สีเฉลี่ยของลายต้องต่างกันจริง: ' + r.diff.join(' '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ของที่ใส่ = พิกเซลที่ต่างจากภาพไม่ใส่ของ · หน้าถูกวาดทับของเสมอ จึงตรวจการบังตาด้วยภาพที่ถอดหน้าออก (decals ว่าง): ของต้องไม่อยู่ตรงจุดที่เป็นตาหรือจมูก
+// ท่าหันซ้ายเป็นภาพกลับด้าน ตรวจแค่ ยืน เดิน (โบว์ย้ายหู) · โหมดมืดต่างแค่เส้นขอบ ตรวจเฟรมแรกของทุกท่า · แยกตามช่อง หัว / คอ+ตัว ให้แต่ละข้อไม่ใกล้เพดานเวลา 30 วินาที
+for (const [slot, count, title] of [[['head'], 9, 'ของบนหัว 9 ชิ้นเห็นทุกท่าทั้งสองโหมด ไม่บังตา (แว่นเห็นตาในเลนส์) ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว'], [['neck', 'body'], 17, 'ของที่คอและตัว 17 ชิ้นเห็นทุกท่าทั้งสองโหมด ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว · เสื้อไม่ยื่นนอกทรงตัวและไม่ทับเท้า']]) test('ชิบะ: เครื่องประดับ ' + title, async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(slot => {
+    const E = PixelCat._t, X = E.speciesOf(2), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k)).concat('standL', 'walkL'), items = KBI.filter(i => i.t === 'acc' && slot.includes(i.s)), bad = [], EYE = '#3b2b25', n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let n = 0;
+    for (const k of keys) for (const tm of ['light', 'dark']) for (const f of tm === 'dark' ? [0] : [0, X.dur[k].length >> 1]) { const g0 = E.frame(k, f, tm, 'aka', 'none', null, 2), eyeAt = [];
+      g0.forEach((row, y) => row.forEach((v, x) => { if (v === EYE) eyeAt.push([x, y]); }));
+      const orig = X.poses[k], bare = a => { X.poses[k] = ff => ({ ...orig(ff), decals: [] }); try { return E.frame(k, f, tm, 'aka', a, 'noface', 2); } finally { X.poses[k] = orig; } }, b0 = bare('none');
+      for (const it of items) { n++; const g = E.frame(k, f, tm, 'aka', it.k, null, 2), id = [it.k, k, f, tm].join(' '), px = []; g.forEach((row, y) => row.forEach((v, x) => { if (v !== g0[y][x]) px.push([x, y]); }));
+        if (k === 'rear' && (it.s === 'neck' || it.k === 'megane')) { if (px.length) bad.push(id + ' เห็นจากด้านหลังไม่ได้ ' + px.length); continue; }
+        if (px.length < 5) { bad.push(id + ' ไม่เห็นของ ' + px.length); continue; }
+        const b1 = it.s === 'head' ? bare(it.k) : null, hid = b1 ? eyeAt.filter(([x, y]) => b1[y][x] !== b0[y][x]).length : 0; if (hid) bad.push(`${id} บังตา/จมูก ${hid} จุด`);
+        if (px.some(([x, y]) => !g0[y][x] && (x === 0 || y === 0 || x === 47 || y === 47))) bad.push(id + ' ชนขอบภาพ');
+        // ของที่ใส่ต้องติดกับตัว: ไล่พิกเซลของที่ต่อเนื่องกันทีละกลุ่ม กลุ่มที่ไม่ติดพิกเซลตัวหมาเลย = ลอย
+        const solid = (x, y) => { const v = g[y] && g[y][x]; return v && !/rgba/.test(v); }, isPx = new Set(px.filter(([x, y]) => solid(x, y)).map(v => v.join())), seen = new Set();
+        for (const s0 of isPx) { if (seen.has(s0)) continue; const q = [s0.split(',').map(Number)]; let size = 0, body = false; seen.add(s0); while (q.length) { const [a, c] = q.pop(); size++; for (const [i, j] of n4) { const u = a + i, w = c + j, key = u + ',' + w; if (isPx.has(key)) { if (!seen.has(key)) { seen.add(key); q.push([u, w]); } } else if (solid(u, w)) body = true; } } if (!body) bad.push(`${id} ลอยหลุดจากตัว ${size} px`); }
+        if (it.s === 'body' && !['randoseru', 'mant'].includes(it.k)) { const out = px.filter(([x, y]) => !g0[y][x] || /rgba/.test(g0[y][x])).length, foot = px.filter(([, y]) => y >= 42).length; if (out) bad.push(`${id} เสื้อยื่นนอกตัว ${out}`); if (foot && !/belly|curl|bask|run/.test(k)) bad.push(`${id} เสื้อทับเท้า ${foot}`); } } }
+    return { bad: bad.slice(0, 12), total: bad.length, kinds: [...new Set(bad.map(v => v.replace(/^(\S+) (\S+) \d+ \S+ (\D+).*$/, '$1 $3')))].slice(0, 40), n, items: items.length, poses: keys.length };
+  }, slot);
+  assert.strictEqual(r.items, count); assert.strictEqual(r.n, r.poses * 3 * count, 'ต้องตรวจครบทุกท่า');
+  assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total}/${r.n}: ${r.bad.slice(0, 4).join(' · ')} · ชนิด: ${r.kinds.join(' | ')}`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ลายนิ้วมือเครื่องประดับที่เจ้าของอนุมัติ 2026-12-23 (ป้ายชื่อของหมา = รูปกระดูก): สีแดง โหมดสว่าง ทุกท่า เฟรมแรกกับเฟรมกลาง ต่อชิ้น
+const SHIBA_ACC = { 'scarf': '55f165b0', 'bow': '872c3eae', 'oma-gaku': '40d0c81e', 'oma-ken': 'c1148631', 'oma-kotsu': 'e060090c', 'oma-en': '08da3869', 'straw': '0d8c5b93', 'knit': 'ed5c1e19', 'sakura': 'e9ab4f10', 'momiji': 'd0811f54', 'kitsune': '83b77f6f', 'hachimaki': 'f50ca3c2', 'megane': '7550fbdf', 'hanakan': 'bf704258', 'suzu': '399429da', 'yodare': 'e3aa57aa', 'bowtie': '181f0135', 'muffler': '590408fe', 'tenugui': '885d8d2e', 'tag': 'ec58df32', 'hanten': 'c8f0ca41', 'yukata': '1d0e06c6', 'rain': '0265f02c', 'happi': '3125b6a4', 'randoseru': 'b3e4aac7', 'mant': '8655c656' };
+test('ชิบะ: เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน)', async (b, base) => {
+  const p = await fresh(b, base);
+  const pics = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(2), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k)).sort(), out = {};
+    for (const it of KBI.filter(i => i.t === 'acc')) out[it.k] = keys.map(k => [0, X.dur[k].length >> 1].map(f => PixelCat.frame(k, f, 'light', 'aka', it.k, 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@');
+    return out; }, WAIT);
+  const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 8)]));
+  const bad = [...new Set([...Object.keys(SHIBA_ACC), ...Object.keys(now)])].filter(k => SHIBA_ACC[k] !== now[k]);
+  assert.deepStrictEqual(bad, [], 'ภาพที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_ACC: ' + bad.map(k => `'${k}': '${now[k]}'`).join(', '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: อยู่ในฉากได้ทุกสถานที่ ไม่ออกนอกฉาก ไม่ส่งเสียงแมว ไม่ทำท่าที่ปิดไว้ · เห็นผีเสื้อแล้ววิ่งไปดม', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT, S = { modes: new Set(), poses: new Set(), said: new Set(), out: 0 }; PixelCat.toys(['ball', 'wand', 'tower']); PixelCat.decor(['daruma']);
+    for (const [place, min] of Object.keys(E.scenes).map(k => [k, k === 'room' ? 30 : 6])) for (const trait of [0, 4]) { T.at(2, place, { trait, seed: trait + 3, fam: 9 }); const s = T.sim(min); S.out += s.out; for (const k of ['modes', 'poses', 'said']) s[k].forEach(v => S[k].add(v)); }
+    // ผีเสื้อในสวน: ตั้งเวลาให้ผีเสื้ออยู่ในจอ
+    T.at(2, 'garden', { fam: 9 }); E.setJit(false); E.setRand(3); let ms = new Date('2026-04-22T12:00:00').getTime(); for (let i = 0; i < 4000; i++, ms += 250) { E.setNow(ms); const f = E.bflyAt({ ms, P: true, td: 'day' }); if (f && f.x > 90 && f.x < 140) break; }
+    const seq = []; Object.assign(E.cat, { x: 10, mode: 'sit', t: 0, dur: 1e9 }); E.hunt(); for (let i = 0; i < 200 && E.cat.mode !== 'sit'; i++) { if (seq[seq.length - 1] !== E.cat.mode) seq.push(E.cat.mode); E.step(50); }
+    PixelCat.toys([]); PixelCat.decor([]); T.done();
+    return { modes: [...S.modes], poses: [...S.poses], said: [...S.said], out: S.out, seq };
+  });
+  assert.strictEqual(r.out, 0, 'ต้องไม่ออกนอกฉาก');
+  for (const m of ['sit', 'walk', 'run', 'groom', 'nap', 'curl', 'sniff', 'bask', 'wake', 'stretch', 'yawn']) assert(r.modes.includes(m), 'ชิบะต้องได้ทำ ' + m + ': ' + r.modes.join(' '));
+  for (const k of ['fetch', 'tug', 'shake', 'rear', 'den']) assert(r.poses.some(q => q.startsWith(k)), 'มีของเล่นครบแล้วต้องได้เล่น ' + k + ': ' + r.poses.join(' '));
+  assert.deepStrictEqual(r.poses.filter(k => /^(crouch|pounce|pin|bat|leapUp|knead|hang|land)/.test(k)), [], 'ท่าที่ปิดไว้ต้องไม่ถูกเรียก');
+  assert(r.said.length > 3, 'ต้องได้ยินเสียง: ' + r.said.join(' ')); assert.deepStrictEqual(r.said.filter(t => /ニャ|ゴロゴロ|カカカ|フシャ|ふみふみ|ぺろぺろ/.test(t)), [], 'ชิบะต้องไม่ส่งเสียงแมว');
+  assert.deepStrictEqual(r.seq.slice(0, 4), ['turnOut', 'run', 'halt', 'sniff'], 'เห็นผีเสื้อต้องวิ่งไปแล้วหยุดดม: ' + r.seq.join(' '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ลูบหัวแล้วหูแนบหางกระดิกครางแบบหมา · ขออาหารด้วยท่าขอมือ', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT, bub = () => T.text(), out = {}; T.at(2); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5);
+    PixelCat.poke('head', 76, 60); out.pet = [E.catPose()[0], bub()];
+    T.at(2); PixelCat.cue('beg'); for (let i = 0; i < 400 && E.cat.mode !== 'pose'; i++) E.step(50); out.beg = [E.catPose()[0], bub()]; T.done(); return out;
+  });
+  assert.deepStrictEqual(r.pet, ['pet', 'クゥーン…']); assert.deepStrictEqual(r.beg, ['paw', 'ワン']);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: กดค้างแล้วอุ้มใต้อก หัวอยู่ที่เดิมตอนเริ่มยก ลากไปวาง ตกลงพื้นแล้วนั่งตรงใต้นิ้ว · หลังวาง ร่าง 1 เบือนหน้า ร่าง 2 เกาแล้วสะบัดตัว ร่าง 3 ดีใจ เสียงหมา', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT, EYE = '#3b2b25', out = {};
+    const eyes = (k, f, x, y) => { let mx = 0, my = 0, n = 0; E.frame(k, f, 'light', 'aka', 'none', null, 2).forEach((r, yy) => r.forEach((v, xx) => { if (v === EYE) { mx += xx + x; my += yy + y; n++; } })); return [Math.round(mx / n), Math.round(my / n)]; };
+    for (const stage of [1, 2, 3]) { T.at(2, 'room', { stage }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); const o = out[stage] = { can: E.liftable(), phases: [] };
+      const sit = eyes('sit', 0, 52, E.CY); E.carryStart(76, 76); const c0 = E.carry(); o.start = c0.k; const up = eyes(c0.k, 0, c0.gx - E.HANG.X, c0.gy - E.HANG.Y); o.jump = [up[0] - sit[0], up[1] - sit[1]];
+      E.carryMove(110, 40); for (let i = 0; i < 40; i++) E.carryStep(33); const c1 = E.carry(); o.at = [Math.round(c1.gx), Math.round(c1.gy)]; o.key = c1.k; E.carryDrop();
+      for (let i = 0; i < 80 && E.carry(); i++) { const ph = E.carry().ph; if (o.phases[o.phases.length - 1] !== ph) o.phases.push(ph); E.carryStep(16); }
+      o.x = E.cat.x; o.pose = E.catPose()[0]; o.said = T.text(); T.done(); document.querySelectorAll('div[style*="z-index:99"]').forEach(d => d.remove()); }
+    return out;
+  });
+  for (const s of [1, 2, 3]) { const o = r[s], at = ' ร่าง ' + s + ' ' + JSON.stringify(o); assert.strictEqual(o.can, true, 'ต้องยกได้' + at); assert(/^hang/.test(o.start), at); assert(Math.abs(o.jump[0]) <= 1 && Math.abs(o.jump[1]) <= 1, 'หน้าต้องไม่กระโดดตอนเริ่มยก' + at);
+    assert.deepStrictEqual(o.phases, ['fall', 'land'], at); assert(Math.abs(o.x + 24 - o.at[0]) <= 1, 'ต้องนั่งตรงใต้จุดที่ปล่อย' + at); assert(!/ニャ|ゴロゴロ|フシャ|ぺろぺろ/.test(o.said) && o.said, 'ต้องเป็นเสียงหมา' + at); }
+  assert.deepStrictEqual([r[1].pose, r[2].pose, r[3].pose], ['annoyed', 'groom', 'happy']);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ลายนิ้วมือท่าอุ้มที่เจ้าของอนุมัติ 2026-12-23: หน้าตามร่าง 1–3 (ร่าง 1 รวมดิ้นสองข้าง) × มุมแกว่ง 5 มุม × ระยะพับ 3 ระดับ × ตก · ต่อสี สองโหมด + ลงพื้น
+const SHIBA_HOLD = { aka: '0e8a5832c8', kuro: 'aa8c7ee91c', goma: 'f5b7920495', shiro: '0c8894f81b' };
+test('ชิบะ: ภาพท่าอุ้มและลงพื้นตรงกับที่เจ้าของอนุมัติทุกพิกเซล ครบ 4 สี', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const pics = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, out = {}; T.at(2); const X = E.speciesOf(2), pic = (k, f, tm, c) => PixelCat.frame(k, f, tm, c, 'none', 2).map(r => r.map(v => v || '-').join()).join('/');
+    for (const c of Object.keys(X.coats)) out[c] = ['light', 'dark'].flatMap(tm => [1, 2, 3].flatMap(mood => (mood === 1 ? [0, 1, 2] : [0]).flatMap(kick => [-18, -9, 0, 9, 18].flatMap(deg => [[0, 0], [.5, 0], [1, 0], [0, 1]].map(([fold, fall]) => pic(E.hangKey(deg * Math.PI / 180, fall, fold, mood, kick), 0, tm, c))))).concat(pic('land', 0, tm, c), pic('land', 1, tm, c))).join('@');
+    T.done(); return out; });
+  const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)]));
+  assert.deepStrictEqual(now, SHIBA_HOLD, 'ภาพท่าอุ้มที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_HOLD: ' + JSON.stringify(now));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ท่าถูกอุ้มทุกมุมแกว่ง ทุกระยะ ทุกหน้า ทุกสี อยู่ในกรอบ เส้นขอบไม่ขาด หัวเท่าท่านั่ง เท้าถึงระยะพื้น · ใส่เครื่องประดับแล้วเห็นครบ 26 ชิ้น', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT, bad = [], INK = ['#4f372b', '#86604c', '#d8b898', '#a98563']; T.at(2); const X = E.speciesOf(2), N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let n = 0;
+    const solid = v => v && !/rgba/.test(v), shapes = new Set(), faces = {};
+    const look = (g, id) => { n++; let low = 0; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const v = g[y][x]; if (!solid(v)) continue; low = y; if (INK.includes(v)) continue; if (x === 0 || x === 47 || y === 0 || y === 47) bad.push(id + ' ชนขอบ ' + x + ',' + y); else if (N4.some(([i, j]) => !solid(g[y + j][x + i]))) bad.push(id + ' เส้นขอบขาด ' + x + ',' + y); } return low; };
+    for (const deg of [-18, -9, 0, 9, 18]) for (const fold of [0, .5, 1]) for (const fall of [0, 1]) for (const mood of [1, 2, 3]) for (const kick of mood === 1 ? [0, 1, 2] : [0]) { const k = E.hangKey(deg * Math.PI / 180, fall, fold, mood, kick), id = [deg, fold, fall, mood, kick].join('/'), low = look(E.frame(k, 0, 'light', 'aka', 'none', null, 2), id); shapes.add(k); if (!deg && !fall && !kick && Math.abs(low - (47 - 8 * fold)) > 1) bad.push(`${id} เท้าอยู่แถว ${low} ต้องราว ${47 - 8 * fold}`); }
+    for (const m of [1, 2, 3]) faces[m] = JSON.stringify(E.frame(E.hangKey(0, 0, 0, m), 0, 'light', 'aka', 'none', null, 2));
+    for (const c of Object.keys(X.coats)) for (const tm of ['light', 'dark']) { look(E.frame(E.hangKey(.1, 0, 0, 2), 0, tm, c, 'none', null, 2), c + tm); look(E.frame('land', 0, tm, c, 'none', null, 2), 'land ' + c + tm); }
+    const wide = k => { const h = X.poses[k](0).parts.find(q => q.name === 'head'); let a = 99, z = 0; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (h.sdf(x + .5, y + .5) < 0) { a = Math.min(a, x); z = Math.max(z, x); } return z - a + 1; }, k0 = E.hangKey(0, 0, 0, 2);
+    const miss = KBI.filter(i => i.t === 'acc').filter(i => { const d = (k) => { const g0 = E.frame(k, 0, 'light', 'aka', 'none', null, 2), g = E.frame(k, 0, 'light', 'aka', i.k, null, 2); let c = 0; g.forEach((r, y) => r.forEach((v, x) => { if (v !== g0[y][x]) c++; })); return c; }; return d(k0) < 5 || d('land') < 5; }).map(i => i.k);
+    const w = [wide('sit'), wide(k0)]; T.done(); return { bad: bad.slice(0, 10), total: bad.length, n, kinds: shapes.size, w, miss, faces: new Set(Object.values(faces)).size };
+  });
+  assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total}/${r.n}: ${r.bad.slice(0, 4).join(' · ')}`); assert(r.n > 140, 'ตรวจครบ ' + r.n);
+  assert(Math.abs(r.w[0] - r.w[1]) <= 1, 'หัวต้องเท่าท่านั่ง ' + r.w); assert.deepStrictEqual(r.miss, [], 'ใส่ของแล้วไม่เห็นตอนถูกอุ้ม'); assert.strictEqual(r.faces, 3, 'หน้าต้องต่างกันตามร่าง');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- ของเล่นของชิบะ (ช่อง toys): ลูกเทนนิส เชือกดึง บ้านหมา ใช้คีย์ของที่ซื้อเดียวกับแมว (ball wand tower) ----------
+// TOYT = ตัวช่วยในหน้า: start(ชนิดของเล่น, ตั้งค่า) เริ่มเล่น · run(ทำทุกก้าว) เดินทีละ 25 ms จนเลิกเล่น · pic() ภาพฉากตอนนี้ (mount ซ้ำ = วาดทันที สถานะสัตว์อยู่ต่อ)
+const TOYT = () => {
+  const E = PixelCat._t, T = window.RIGT, K = E.speciesOf(2).toys, cv = () => document.querySelector('div[style*="z-index: 99"] canvas');
+  window.TOYT = { E, T, K,
+    start(k, o = {}) { PixelCat.toys(o.toys || ['ball', 'wand', 'tower']); PixelCat.decor(o.decor || []); T.at(o.sp ?? 2, 'room', { stage: 2 }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); E.setBox(false); E.cat.x = o.x ?? 40; E.cat.dir = 1; if (o.ball != null) Object.assign(K.ball, { x: o.ball, h: 0, v: 0, vh: 0 }); if (o.rope != null) K.rope.x = o.rope; if (k) E.toyGo(k); },
+    run(each, max = 1600) { let i = 0; for (; i < max; i++) { E.step(25); K.key(); each && each(E.catPose(), i); if (E.cat.mode === 'sit') break; } return i; },
+    pic(o = {}) { PixelCat.mount(cv(), { sp: o.sp ?? 2, place: o.place || 'room', acc: o.acc, stage: 2, label: 'ทดสอบ' }); const d = cv().getContext('2d').getImageData(0, 0, 160, 90).data; return Array.from({ length: 160 * 90 }, (_, i) => d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2]); },
+    box(a, b, y0 = 0) { const P = []; a.forEach((v, i) => { if (v !== b[i] && Math.floor(i / 160) >= y0) P.push([i % 160, Math.floor(i / 160)]); }); return P.length ? { n: P.length, x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), y0: Math.min(...P.map(p => p[1])), y1: Math.max(...P.map(p => p[1])) } : { n: 0 }; } };
+};
+const toyRig = async p => { await rig(p); await p.evaluate(TOYT); };
+
+test('ชิบะ: ห้องที่มีของเล่นวาดลูกเทนนิส เชือกดึง บ้านหมา แทนของแมว ทั้งกลางวันและกลางคืน · แมวยังได้ของแมวเหมือนเดิม', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, start, pic, box } = window.TOYT, out = {}, bg = () => { const d = E.sceneBg('light').getContext('2d').getImageData(0, 0, 160, 90).data; return Array.from(d).join(); };
+    for (const tod of ['day', 'night']) for (const k of ['ball', 'wand', 'tower']) { const shot = toys => { start(null, { toys, x: 112, ball: 72, rope: 96 }); E.setTod(tod); return pic(); }, a = shot([]), c = shot([k]); out[tod + k] = { ...box(a, c, 45), lum: c.filter((v, i) => v !== a[i]).reduce((m, v, i, L) => m + ((v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11) / L.length, 0) }; }
+    start(null, { toys: [] }); const d0 = bg(); start(null, { toys: ['tower'] }); out.dogBg = bg() === d0; start(null, { toys: [], sp: 0 }); const c0 = bg(); start(null, { toys: ['tower'], sp: 0 }); out.catBg = bg() === c0; window.RIGT.done(); return out;
+  });
+  const IN = { ball: [66, 78, 74, 90], wand: [80, 124, 78, 90], tower: [0, 60, 45, 83] };
+  for (const tod of ['day', 'night']) for (const [k, [x0, x1, y0, y1]] of Object.entries(IN)) { const q = r[tod + k]; assert(q.n > 30 && q.x0 >= x0 && q.x1 <= x1 && q.y0 >= y0 && q.y1 <= y1, `${tod} ${k} ต้องเห็นในกรอบ ${[x0, x1, y0, y1]}: ${JSON.stringify(q)}`); assert(r['night' + k].lum < r['day' + k].lum * .72, `${k} กลางคืนต้องใช้สีกลางคืน ความสว่าง ${r['day' + k].lum} → ${r['night' + k].lum}`); }
+  assert.strictEqual(r.dogBg, true, 'ฉากหลังของหมาต้องไม่มีคอนโดแมว'); assert.strictEqual(r.catBg, false, 'ฉากหลังของแมวต้องมีคอนโดแมว');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ลูกเทนนิสอยู่ตรงไหนก็ดุนโดน วิ่งตามไปคาบโดน แล้วคาบกลับมาวาง · ไม่ออกนอกฉาก ลูกบอลไม่วาร์ป', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, K, T, start, run } = window.TOYT, out = [];
+    for (const decor of [[], ['daruma']]) for (const ball of [8, 20, 34, 47, 48, 60, 72, 90, 110, 125]) for (const x of [0, 60, 110]) {
+      start('ball', { ball, x, decor }); const o = { id: `ลูก ${ball} หมา ${x} ${decor}`, poses: new Set(), out: 0, warp: 0, kick: null, bite: null, far: 0 }; let px = K.ball.x, held = null, pv = 0;
+      o.n = run(([k]) => { o.poses.add(k); if (E.cat.x < E.XMIN || E.cat.x > E.XMAX) o.out++; const h = K.held(), dx = Math.abs(K.ball.x - px);
+        if (h && !held) o.bite = dx; if (!h && !held) o.warp = Math.max(o.warp, dx); if (!pv && K.ball.v) o.kick = Math.abs(px - (E.cat.x + (E.cat.dir > 0 ? 50 : -2))); o.far = Math.max(o.far, Math.abs(K.ball.x - ball)); px = K.ball.x; held = h; pv = K.ball.v; });
+      o.poses = [...o.poses]; o.end = [Math.round(K.ball.x), K.ball.h, K.held()]; o.R = decor.length ? 125 : 136; out.push(o); }
+    T.done(); return out;
+  });
+  assert.strictEqual(r.length, 60); let runs = 0;
+  for (const o of r) { const at = o.id + ' ' + JSON.stringify(o); assert(o.n < 1600, 'เล่นไม่จบ ' + at); assert.strictEqual(o.out, 0, 'ออกนอกฉาก ' + at); assert(o.bite != null && o.bite <= 3, 'ต้องคาบโดนลูก ' + at); assert(o.warp <= 2.5, 'ลูกบอลวาร์ป ' + at);
+    if (o.poses.some(k => /^run/.test(k))) { runs++; assert(o.kick <= 2, 'ต้องดุนโดนลูก ' + at); assert(o.far >= 28, 'ลูกต้องกลิ้งไปไกลพอให้วิ่งตาม ' + at); }
+    assert(o.poses.some(k => /^fetch/.test(k)), 'ต้องคาบเดินกลับ ' + at); assert(o.end[0] >= 8 && o.end[0] <= o.R && o.end[1] === 0 && o.end[2] === null, 'จบแล้วลูกต้องอยู่บนพื้นในห้อง ' + at); }
+  assert(runs >= 30, 'ส่วนใหญ่ต้องได้วิ่งตามลูก ' + runs); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: เชือกดึงอยู่ตรงไหนก็คาบโดน เหยียบแล้วงัด สะบัด แล้ววางบนพื้นในห้อง', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, K, T, start, run } = window.TOYT, out = [];
+    for (const decor of [[], ['daruma']]) for (const rope of [30, 50, 70, 85, 100]) for (const x of [0, 60, 110]) { start('wand', { rope, x, decor }); const o = { id: `เชือก ${rope} หมา ${x} ${decor}`, poses: new Set(), out: 0, bite: null }; let px = K.rope.x, held = null;
+      o.n = run(([k]) => { o.poses.add(k); if (E.cat.x < E.XMIN || E.cat.x > E.XMAX) o.out++; const h = K.held(); if (h && !held) o.bite = Math.abs(K.rope.x - px); px = K.rope.x; held = h; }); o.poses = [...o.poses]; o.end = [K.rope.x, K.rope.h, K.held()]; o.R = decor.length ? 125 : 136; out.push(o); }
+    T.done(); return out;
+  });
+  assert.strictEqual(r.length, 30);
+  for (const o of r) { const at = o.id + ' ' + JSON.stringify(o); assert(o.n < 1600, 'เล่นไม่จบ ' + at); assert.strictEqual(o.out, 0, at); assert(o.bite != null && o.bite <= 3, 'ต้องคาบโดนเชือก ' + at); for (const k of ['bow', 'tug', 'shake']) assert(o.poses.some(q => q.startsWith(k)), 'ขาดท่า ' + k + ' ' + at); assert(o.end[0] >= 8 && o.end[0] <= o.R && o.end[1] === 0 && o.end[2] === null, 'จบแล้วเชือกต้องอยู่บนพื้นในห้อง ' + at); }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: เข้าบ้านหมาแล้วโผล่หน้าออกมา ระหว่างมุดไม่มีส่วนใดทะลุผนังบ้าน · ในบ้านลูบได้ หลับได้ ยกไม่ได้ · เหตุการณ์ในแอปที่ต้องใช้ทั้งตัวเดินออกมาก่อน', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, T, start, run, pic } = window.TOYT, out = { poses: [], leak: 0, clips: 0 }, pose = () => E.catPose()[0], note = k => { if (out.poses[out.poses.length - 1] !== k) out.poses.push(k); };
+    E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); start('tower', { x: 30 }); let n = 0; run(([k]) => { note(k); const q = E.cat.sq && E.cat.sq[E.cat.sqI]; if (E.cat.mode === 'play' && q && q.clip && n++ % 5 === 0) { out.clips++; const a = pic(), x = E.cat.x; E.cat.x = 112; const mode = E.cat.sq; E.cat.sq = [{ ...q, clip: 0, shade: null, k: 'sit', f: 0 }]; const i = E.cat.sqI; E.cat.sqI = 0; const c = pic(); Object.assign(E.cat, { x, sq: mode, sqI: i });
+      a.forEach((v, j) => { const X = j % 160, Y = Math.floor(j / 160); if (v !== c[j] && X < 100 && Y > 46 && (X < 14 || X > 41 || Y < 53 || Y > 78)) out.leak++; }); } });
+    out.on = [E.cat.on, E.cat.ey, pose(), E.liftable()];
+    const h = E.headAt(); PixelCat.poke(E.zoneAt(28, 74), 28, 74); out.zone = E.zoneAt(28, 74); out.pet = pose();
+    Object.assign(E.cat, { mode: 'curl', t: 0, dur: 1e9 }); out.sleep = pose(); PixelCat.act('yawn', 900); out.stay = [E.cat.on, pose()];
+    Object.assign(E.cat, { mode: 'sit', t: 0, dur: 1e9 }); PixelCat.act('eat', 900); out.eat0 = pose(); for (let i = 0; i < 200 && E.cat.mode === 'play'; i++) E.step(25); out.eat = [E.cat.on, E.cat.ey, pose()];
+    start('tower', { x: 30 }); run(); PixelCat.toys([]); out.gone = [E.cat.on, E.cat.ey, pose()];
+    start('tower', { x: 30 }); run(); T.at(2); start(null, { x: 4 }); Object.assign(E.cat, { on: 'tower', ey: 5 }); pic({ sp: 0 }); out.cat = [E.cat.on, E.cat.ey, pose()];
+    out.h = h.y; T.done(); return out;
+  });
+  const first = k => r.poses.indexOf(k); assert(first('rear') > 0 && first('den') > first('rear'), 'ต้องหันหลังมุดเข้าแล้วโผล่หน้า: ' + r.poses.join(' '));
+  assert(r.clips > 8, 'ต้องตรวจช่วงมุดหลายภาพ ' + r.clips); assert.strictEqual(r.leak, 0, 'มีส่วนของหมาทะลุผนังบ้าน');
+  assert.deepStrictEqual(r.on, ['tower', 5, 'den', false]); assert.deepStrictEqual([r.zone, r.pet], ['head', 'denHi']); assert.strictEqual(r.sleep, 'denZ'); assert.strictEqual(r.stay[0], 'tower');
+  assert.strictEqual(r.eat0, 'den', 'ต้องเริ่มเดินออกจากในบ้าน'); assert.deepStrictEqual(r.eat, [null, 0, 'eat'], 'ออกจากบ้านแล้วค่อยกิน');
+  assert.deepStrictEqual(r.gone, [null, 0, 'sit'], 'ของเล่นหายไประหว่างอยู่ในบ้าน'); assert.deepStrictEqual(r.cat, [null, 0, 'sit'], 'สลับเป็นแมวต้องไม่ค้างในบ้าน');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ถูกอุ้มระหว่างคาบของ ของตกลงพื้นตรงนั้น ไม่หายไม่ลอยค้าง', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, K, T, start } = window.TOYT, out = {}; E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); 
+    for (const [k, S] of [['ball', K.ball], ['wand', K.rope]]) { start(k, { ball: 60, rope: 80, x: 20 }); const want = k === 'ball' ? /^fetch/ : /^shake/; for (let i = 0; i < 1600 && !want.test(E.catPose()[0]); i++) { E.step(25); K.key(); } for (let i = 0; i < 8; i++) { E.step(25); K.key(); }
+      const o = out[k] = { held: K.held(), h: S.h, x: S.x }; E.carryStart(E.cat.x + 24, 70); o.after = K.held(); let top = 0; for (let i = 0; i < 40; i++) { E.step(25); K.key(); if (i > 20) top = Math.max(top, S.h); } o.end = [S.h, Math.abs(S.x - o.x) <= 1, top]; E.carryDrop(); for (let i = 0; i < 80 && E.carry(); i++) E.carryStep(16); }
+    T.done(); return out;
+  });
+  for (const k of ['ball', 'wand']) { assert.strictEqual(r[k].held, k); assert(r[k].h > 5, 'ต้องคาบลอยจากพื้น ' + JSON.stringify(r[k])); assert.strictEqual(r[k].after, null); assert.deepStrictEqual(r[k].end, [0, true, 0], k + ' ต้องตกลงพื้นตรงที่ปล่อย ' + JSON.stringify(r[k])); }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ลายนิ้วมือของที่เจ้าของอนุมัติ 2026-12-23: ลูกเทนนิส เชือกดึง บ้านหมา ถังไม้ หน้าต่างอาบน้ำ วาดบนผืนผ้าใบเปล่า (ไม่ขึ้นกับฉากห้อง)
+const SHIBA_PROP = { 'ball-light': '40f12be2ce', 'wand-light': '62ce110769', 'tower-light': '7bbcf06e3f', 'ball-dark': 'ade5b03651', 'wand-dark': '576a3a8138', 'tower-dark': '01de9f4a5c', 'tub-light': 'b91fd71f7c', 'tub-dark': 'c32978f946', 'soak-light': 'a9b54d4ed4', 'soak-dark': '1a9386dd69', 'wash-start': '1b3c77de57', 'wash-end': '9431bba280' };
+test('ชิบะ: ของเล่น 3 ชิ้นและถังไม้ (ตัวของ ไม่รวมฉาก) ตรงกับที่เจ้าของอนุมัติทุกพิกเซล กลางวันและกลางคืน', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const pics = await p.evaluate(() => {
+    const { E, K, T, start } = window.TOYT, out = {}, shot = f => { const v = document.createElement('canvas'); v.width = 160; v.height = 90; f(v.getContext('2d')); return Array.from(v.getContext('2d').getImageData(0, 0, 160, 90).data).join(); };
+    for (const sk of ['light', 'dark']) { for (const k of ['ball', 'wand', 'tower']) { start(null, { toys: [k], ball: 72, rope: 96, x: 20 }); K.ball.roll = 0; K.rope.d = 1; out[k + '-' + sk] = shot(c => { K.back(c, sk, {}); K.front(c, sk, {}); }); } }
+    // ถังไม้ (เจ้าของอนุมัติ 2026-12-23): ว่าง · มีหมาแช่ · หน้าต่างอาบน้ำตอนเริ่มและตอนโปะผ้าแล้ว (ปิดแอนิเมชัน = ภาพนิ่งตอนจบ)
+    PixelCat.toys([]); T.at(2, 'onsen', { stage: 2 }); E.setPlaying(false); for (const on of [false, true]) { if (on) PixelCat.bathGo(true); for (const sk of ['light', 'dark']) out[(on ? 'soak-' : 'tub-') + sk] = shot(c => { K.back(c, sk, {}); K.front(c, sk, {}); }); }
+    const cv = document.createElement('canvas'), W = PixelCat.wash(cv, { sp: 2, coat: 'aka', dust: 9 }), px = () => Array.from(cv.getContext('2d').getImageData(0, 0, 48, 48).data).join(); out['wash-start'] = px(); for (let i = 0; i < 9; i++) cv.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); W.towel(); out['wash-end'] = px();
+    E.setPlaying(true); T.done(); return out; });
+  const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)]));
+  assert.deepStrictEqual(now, SHIBA_PROP, 'ภาพของที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_PROP: ' + JSON.stringify(now)); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: ออนเซ็นมีถังไม้น้ำอุ่น เดินจากตรงไหนก็กระโดดลงถังได้ ถอดชุดไว้ในตะกร้า ผ้าบนหัว · ในถังลูบได้ ยกไม่ได้ · แช่ไม่นานก็ขึ้นเอง สะบัดน้ำ ใส่ชุดคืน · แมวไม่มีถัง', async (b, base) => {
+  const p = await fresh(b, base); await toyRig(p);
+  const r = await p.evaluate(() => {
+    const { E, K, T, pic, box } = window.TOYT, out = { go: [] }, fix = () => { E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); }, pose = () => E.catPose()[0], see = o => pic({ place: 'onsen', ...o });
+    const at = (x, o = {}) => { T.at(o.sp ?? 2, 'onsen', { stage: 2, ...o }); fix(); E.setPlaying(false); Object.assign(E.cat, { x, mode: 'sit', dur: 1e9 }); }, tick = (n, f) => { E.setPlaying(true); let i = 0; for (; i < n; i++) { E.step(20); K.key({ P: true, t: i * 20 }); if (f && f(i) === false) break; } E.setPlaying(false); return i; };
+    // ถังอยู่ในฉากของหมาเท่านั้น: เทียบภาพที่หมา/แมวยืนไกลถัง กับฉากหลังล้วน
+    at(0); const dog = see(); at(0, { sp: 0 }); const cat = see({ sp: 0 }); out.tub = box(dog, cat, 60); out.night = (() => { at(0); E.setTod('night'); const a = see(); E.setTod('day'); const m = L => { let s = 0; for (let y = 70; y < 83; y++) for (let x = 88; x < 124; x++) { const v = L[y * 160 + x]; s += (v >> 16) + (v >> 8 & 255) + (v & 255); } return s; }; return m(a) / m(dog); })();
+    out.catBath = (() => { at(40, { sp: 0 }); return PixelCat.bathGo(); })(); T.at(2, 'room'); out.room = PixelCat.bathGo();
+    for (const x of [-2, 20, 46, 70, 82, 95, 114]) { at(x, { acc: 'straw,hanten' }); const o = { x, poses: [], low: 99, out: 0 }; o.ok = PixelCat.bathGo(); let pu = 0; o.n = tick(1500, () => { const k = pose(); if (o.poses[o.poses.length - 1] !== k) o.poses.push(k); if (E.cat.x < E.XMIN || E.cat.x > E.XMAX) o.out++; const q = E.cat.sq && E.cat.sq[E.cat.sqI]; if (E.cat.mode === 'play' && /^run/.test(q.k)) { const u = E.cat.t / q.d; if (pu < .5 && u >= .5) o.low = E.cat.ey; pu = u; } return !(E.cat.on === 'tub' && E.cat.mode === 'sit'); }); o.end = [E.cat.on, E.cat.x, E.cat.ey, pose()]; out.go.push(o); }
+    // ในถัง: ชุดที่ใส่ไม่อยู่บนตัว (ภาพต่างจากไม่ใส่เฉพาะที่ตะกร้า) · วาดหน้าใหม่แล้วยังอยู่ในถัง
+    at(20); PixelCat.bathGo(true); out.now = [E.cat.on, E.cat.x, pose()]; const a = see({ acc: 'none' }), c = see({ acc: 'straw,scarf,hanten' }); out.bare = box(a, c); out.stay = E.cat.on;
+    out.lift = E.liftable(); out.zone = E.zoneAt(106, 56); PixelCat.poke('head', 106, 56); out.pet = pose(); Object.assign(E.cat, { mode: 'curl', t: 0, dur: 1e9 }); out.nap = pose();
+    Object.assign(E.cat, { mode: 'sit', t: 0, dur: 1e9 }); PixelCat.act('eat', 900); const seen = []; tick(400, () => { seen.push(pose()); return E.cat.mode === 'play'; }); out.eat = [E.cat.on, E.cat.ey, pose(), seen.includes('groomLeg')];
+    at(20); PixelCat.bathGo(true); out.mins = tick(6000, () => !!E.cat.on) * 20 / 6e4; out.left = E.cat.on;
+    at(20); PixelCat.bathGo(true); pic({ place: 'garden' }); out.moved = [E.cat.on, E.cat.ey]; E.setPlaying(true); T.done(); return out;
+  });
+  assert(r.tub.n > 300 && r.tub.x0 >= 0 && r.tub.x1 <= 130 && r.tub.y1 <= 88, 'ต้องเห็นถัง ' + JSON.stringify(r.tub)); assert(r.night < .75, 'กลางคืนถังต้องมืดลง ' + r.night); assert.deepStrictEqual([r.catBath, r.room], [false, false], 'แมวและที่อื่นไม่มีถัง');
+  for (const o of r.go) { const at = JSON.stringify(o); assert(o.ok && o.n < 1500, 'ต้องไปถึงถัง ' + at); assert.strictEqual(o.out, 0, at); assert.deepStrictEqual(o.end, ['tub', 82, 17, 'bath'], at); assert(o.poses.some(k => /^run/.test(k)), 'ต้องกระโดดลง ' + at); assert(o.low >= 18, 'ตอนข้ามขอบถัง เท้าต้องอยู่เหนือขอบ ' + at); }
+  assert.deepStrictEqual(r.now, ['tub', 82, 'bath']); assert.strictEqual(r.stay, 'tub', 'วาดหน้าใหม่แล้วต้องยังแช่อยู่'); assert(r.bare.n > 40 && r.bare.x1 < 84 && r.bare.y0 > 72, 'ชุดต้องอยู่ในตะกร้าข้างถัง ไม่อยู่บนตัว ' + JSON.stringify(r.bare));
+  assert.deepStrictEqual([r.lift, r.zone, r.pet, r.nap], [false, 'head', 'denHi', 'bathZ']); assert.deepStrictEqual(r.eat, [null, 0, 'eat', true], 'ต้องขึ้นจากถังและสะบัดน้ำก่อนกิน');
+  assert(r.left === null && r.mins < 1.2, 'แช่แล้วต้องขึ้นเอง ' + r.mins + ' นาที'); assert.deepStrictEqual(r.moved, [null, 0], 'ย้ายที่แล้วต้องไม่ค้างในถัง'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: หน้าต่างอาบน้ำ ลากนิ้วถูฝุ่นเป็นฟองทีละจุด หน้าจอไม่เลื่อนตาม ฝุ่นไม่บังหน้า · ถูหมดแล้วค่อยโปะผ้าได้ · ถูค้างไว้กลับมาต่อได้ ใช้คีย์บอร์ดได้', async (b, base) => {
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1100 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await fresh({ newContext: () => ctx }, base);
+  const set = (coat, dust, gone) => p.evaluate(([coat, dust, gone]) => { document.querySelectorAll('#wcv').forEach(v => v.remove()); const cv = document.createElement('canvas'); cv.id = 'wcv'; cv.style.cssText = 'position:absolute;left:100px;top:200px;width:480px;height:480px;z-index:99;background:#f5e9d8'; document.body.style.minHeight = '3000px'; document.body.append(cv);
+    window.WL = { left: [], gone: [], done: 0 }; window.W = PixelCat.wash(cv, { sp: 2, coat, dust, gone, onRub: (g, l) => { window.WL.left.push(l); window.WL.gone = g; } }); const eye = PixelCat.frame('bath', 0, 'light', coat, 'none', 2).flatMap((r, y) => r.flatMap((v, x) => v === '#3b2b25' ? [[x, y - 12]] : []));
+    const P = window.W.points(); return { P, eye: P.filter(([x, y]) => eye.some(([u, v]) => Math.abs(u - x) < 2 && Math.abs(v - y) < 2)).length, left: window.W.left() }; }, [coat, dust, gone]);
+  for (const c of ['aka', 'kuro', 'goma', 'shiro']) for (const n of [5, 9, 14]) { const q = await set(c, n, []); assert.strictEqual(q.P.length, n, `${c} ฝุ่น ${n} จุดต้องครบ`); assert.strictEqual(q.eye, 0, c + ' ฝุ่นบังตาหรือจมูก'); assert(q.P.every(([, y]) => y >= 0 && y < 30), 'ฝุ่นต้องอยู่เหนือขอบถัง'); }
+  const { P } = await set('aka', 9, []), cdp = await ctx.newCDPSession(p), xy = ([x, y]) => [{ x: 100 + x * 10 + 5, y: 200 + y * 10 + 5 }], send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  assert.strictEqual(await p.evaluate(() => window.W.towel()), false, 'ยังมีฝุ่น โปะผ้าไม่ได้');
+  await send('touchStart', xy(P[0])); const [f] = xy(P[0]); await send('touchMove', [{ x: f.x + 2, y: f.y + 3 }]); for (const q of P.slice(1, 5)) await send('touchMove', xy(q)); await snap(p, 'suds', { animations: true }); await send('touchEnd', []);
+  const mid = await p.evaluate(() => ({ ...window.WL, now: window.W.left(), y: scrollY })); assert(mid.now <= 4 && mid.now > 0, 'ลากผ่าน 5 จุดต้องหายไปราว 5 ' + JSON.stringify(mid)); assert.strictEqual(mid.y, 0, 'หน้าจอต้องไม่เลื่อนตามนิ้ว');
+  const again = await set('aka', 9, mid.gone); assert.strictEqual(again.left, mid.now, 'กลับมาต่อแล้วจุดที่ถูไปต้องไม่กลับมา');
+  await p.locator('#wcv').focus(); for (let i = 0; i < mid.now; i++) await p.keyboard.press('Enter'); assert.strictEqual(await p.evaluate(() => window.W.left()), 0, 'กด Enter ถูทีละจุดได้');
+  assert.strictEqual(await p.evaluate(() => window.W.towel(() => { window.WL.done++; })), true); await p.waitForFunction(() => window.WL.done > 0, null, { timeout: 6000 }); await snap(p, 'towel', { animations: true });
+  assert.strictEqual(await p.evaluate(() => window.W.towel()), false, 'โปะผ้าได้ครั้งเดียว'); await p.waitForTimeout(300); assert.strictEqual(await p.evaluate(() => window.WL.done), 1);
+  assert.deepStrictEqual(p.errors, []); await ctx.close();
+});
+
+// ลายนิ้วมือรูปอาหารหมาที่เจ้าของอนุมัติ 2026-12-23 (ตารางใน js/foodart.js และสีที่ใช้)
+const SHIBA_FOOD = { dudon: 'cf57613c2b', dsushi: '4745f13a1a', dimo: '2a4fdc6ba5', dfish: '53e3afbde4', dmilk: '749eabe40b', dpudding: 'a072908649', dice: '516278e3dc', dtreat: '0585514395', ddry: '923aabd707' };
+test('ชิบะ: เมนูหมา 26 ชนิด รหัส ราคา และผลเท่าเมนูแมว · เปลี่ยน 13 ชนิดตามที่เจ้าของเลือก ไม่มีต้นหอม ปลาดิบ ก้าง หรือคำว่าของแมว · รูปครบ 32×32 · แอปยังแสดงเมนูเดิม', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const D = FOOD.map(f => foodFor(f, 2)), bad = [], rgb = ch => [1, 3, 5].map(i => parseInt(FPAL[ch].slice(i, i + 2), 16)), green = k => FOODART[k].join('').split('').filter(ch => { if (ch === '.') return false; const [r, g, b] = rgb(ch); return g > r + 15 && g > b + 15; }).length;
+    D.forEach((d, i) => { const f = FOOD[i]; for (const k of ['k', 'e', 'b', 'h', 'me', 'map', 'src', 'c', 'fresh', 'warm', 'from']) if (d[k] !== f[k]) bad.push(d.k + ' ' + k + ' ไม่เท่าเมนูแมว'); const a = FOODART[d.art || d.k]; if (!a) return bad.push(d.k + ' ไม่มีรูป'); if (a.length !== 32 || a.some(q => q.length !== 32)) bad.push(d.k + ' รูปไม่ใช่ 32×32'); a.join('').split('').forEach(ch => { if (ch !== '.' && !FPAL[ch]) bad.push(d.k + ' ไม่มีสี ' + ch); }); });
+    const draw = (k, sp) => { const c = document.createElement('canvas'); c.width = c.height = 32; c.dataset.food = k; if (sp) c.dataset.sp = sp; foodDraw(c); return Array.from(c.getContext('2d').getImageData(0, 0, 32, 32).data).join(); };
+    return { bad, n: D.length, changed: D.filter((d, i) => d.n !== FOOD[i].n).map(d => d.k).sort(), names: D.map(d => d.n), text: D.map(d => [d.n, d.jp, d.mjp].join(' ')), green: [green('dudon'), green('udon')], raw: [...'αβγ>=@A'].filter(ch => FOODART.dsushi.join('').includes(ch)), cat: FOOD.every(f => JSON.stringify(foodFor(f, 0)) === JSON.stringify(f)), pics: D.filter(d => draw(d.k, 2) !== draw(d.k)).map(d => d.k).sort(), art: Object.fromEntries([...new Set(Object.values(FOOD_SP[2]).map(v => v.art).filter(Boolean))].map(k => [k, FOODART[k].map(q => [...q].map(ch => FPAL[ch] || '-').join()).join('/')])) };
+  });
+  assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 26); assert.deepStrictEqual(r.changed, ['dango', 'dry', 'ffish', 'fish', 'fudon', 'ice', 'kmilk', 'milk', 'pudding', 'sand', 'sushi', 'treat', 'udon']);
+  assert.strictEqual(new Set(r.names).size, 26, 'ชื่อในเมนูหมาต้องไม่ซ้ำ'); assert.deepStrictEqual(r.text.filter(t => /แมว|ねこ(?!まんま)/.test(t)), [], 'เมนูหมาต้องไม่มีคำว่าของแมว'); // ねこまんま = ชื่อเมนูข้าวโรยปลาโอ
+  assert.strictEqual(r.green[0], 0, 'อุด้งของหมาต้องไม่มีต้นหอม'); assert(r.green[1] > 3, 'ตัวตรวจสีเขียวต้องเจอต้นหอมในอุด้งของแมว'); assert.deepStrictEqual(r.raw, [], 'ซูชิของหมาต้องไม่มีสีปลาดิบ');
+  const now = Object.fromEntries(Object.entries(r.art).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)])); assert.deepStrictEqual(now, SHIBA_FOOD, 'รูปอาหารที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_FOOD: ' + JSON.stringify(now));
+  assert.strictEqual(r.cat, true, 'เมนูแมวต้องไม่เปลี่ยน'); assert.deepStrictEqual(r.pics, r.changed.filter(k => k !== 'sand'), 'รูปต้องเปลี่ยนเฉพาะชนิดที่เปลี่ยนของ');
+  await p.evaluate(() => { M.pet.sp = 2; M.pet.food = { milk: 1, udon: 1 }; saveM(); render(); feedOpen(); }); const t = await p.getByTestId('feed-dialog').innerText(); assert(t.includes('นมอุ่นๆ') && t.includes('อุด้งร้อน') && !t.includes('สำหรับหมา'), 'แอปต้องยังแสดงเมนูเดิมจนกว่าเจ้าของสั่งระยะ 3');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ชิบะ: แอปยังไม่เปิดให้ผู้ใช้เห็น คนที่เลี้ยงหมายังเห็นอิโมจิเดิม (เปิดเมื่อเจ้าของสั่งระยะ 3)', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.evaluate(() => { M.pet.sp = 2; saveM(); render(); });
+  assert.strictEqual(await p.locator('#petcv').count(), 0, 'หน้าแรกของคนเลี้ยงหมาต้องยังไม่มีผืนผ้าใบพิกเซล');
+  await p.getByText('🐶').first().waitFor();
+  assert.deepStrictEqual(p.errors, []);
+});

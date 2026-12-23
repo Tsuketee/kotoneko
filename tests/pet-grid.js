@@ -1,6 +1,7 @@
 // ตรวจภาพแมวพิกเซล: node tests/pet-grid.js [โฟลเดอร์ผลลัพธ์]   (ต้องติดตั้ง playwright ก่อน: npm install)
 // เปิดแอปจริง (index.html + js/pixelcat.js ผ่าน http server เล็กๆ) แล้วเรนเดอร์ทุกท่า × ทุกลายขน เป็นภาพตาราง PNG ทั้งโหมดสว่างและมืด
 // แถว = ลายขน, คอลัมน์ = ท่า (เฟรม 1 ของทุกท่า แล้วตามด้วยท่าพักแต่ละแบบ) · pet-grid-light.png / pet-grid-dark.png
+// สัตว์ชนิดอื่นที่ลงทะเบียนแล้ว (PixelCat.species): แถว = ท่า, คอลัมน์ = เฟรม · pet-grid-sp<เลข>-<ลาย>-light.png / -dark.png
 // ฉาก: จำลองตัวควบคุมสถานะ 30 นาที (ปิดอารมณ์รายวัน ตรึงนาฬิกาฉาก) ต้องไม่ออกนอกขอบฉากและผ่านทุกสถานะ แล้วถ่ายฉากห้องจริงบนหน้าแรก (เดิน/หลับ × กลางวัน/กลางคืน)
 // ถ้าหน้าเว็บมีข้อผิดพลาด JavaScript หรือการจำลองฉากไม่ผ่าน สคริปต์จะจบด้วย exit 1
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -41,6 +42,17 @@ const SEED = { goal: 20, days: {}, pet: { name: 'กริด', sp: 0, energy: 0
     const file = path.join(OUT, `pet-grid-${theme}.png`);
     fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
     console.log('เขียนแล้ว', file);
+    for (const [sp, coat] of await page.evaluate(() => [1, 2].filter(n => PixelCat._t.speciesOf(n) !== PixelCat._t.speciesOf(0)).flatMap(n => Object.keys(PixelCat._t.speciesOf(n).coats).map(c => [n, c])))) {
+      const u = await page.evaluate(([theme, sp, coat]) => {
+        const { W, H, frame, draw, speciesOf } = PixelCat._t, X = speciesOf(sp), Z = 3, keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k));
+        const c = document.createElement('canvas'); c.width = Math.max(...keys.map(k => X.dur[k].length)) * W * Z; c.height = keys.length * H * Z;
+        const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = theme === 'dark' ? '#2b241f' : '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+        const t = document.createElement('canvas'); t.width = W; t.height = H;
+        keys.forEach((k, r) => X.dur[k].forEach((_, f) => { draw(t.getContext('2d'), frame(k, f, theme, coat, 'none', null, sp)); x.drawImage(t, f * W * Z, r * H * Z, W * Z, H * Z); }));
+        return c.toDataURL('image/png');
+      }, [theme, sp, coat]), out = path.join(OUT, `pet-grid-sp${sp}-${coat}-${theme}.png`);
+      fs.writeFileSync(out, Buffer.from(u.split(',')[1], 'base64')); console.log('เขียนแล้ว', out);
+    }
   }
 
   // ฉาก: จำลองทีละ 50 ms เป็นเวลา 30 นาที

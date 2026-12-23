@@ -5,7 +5,7 @@ let shLog=false;
 const shCv=(it,cls,tid)=>`<canvas class="${cls}"${tid?` data-testid="${tid}"`:''} data-coat="${it.t==='coat'?it.k:(M.pet.coat||'cream')}" data-acc="${it.t==='acc'?(tid?accWith(M.pet.acc,it.k):it.k):(tid?(M.pet.acc||'none'):'none')}" width="48" height="48" ${tid?`role="img" aria-label="${M.pet.name}ลองใส่${kbName(it)}"`:'aria-hidden="true"'}></canvas>`;
 const foodImg=(f,cls,tid)=>`<canvas class="${cls}" data-food="${f.k}"${tid?` data-testid="${tid}"`:''} width="32" height="32" role="img" aria-label="${f.n}"></canvas>`;
 const FOODPX=Object.fromEntries(Object.entries(FOODART).map(([k,rows])=>[k,g=>rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.'){g.fillStyle=FPAL[ch];g.fillRect(x,y,1,1)}}))]));
-function foodDraw(c){const g=c.getContext('2d'),f=FOOD.find(x=>x.k===c.dataset.food),k=f&&f.art||c.dataset.food;g.clearRect(0,0,32,32);if(FOODPX[k])FOODPX[k](g)}
+function foodDraw(c){const g=c.getContext('2d'),f0=FOOD.find(x=>x.k===c.dataset.food),f=f0&&foodFor(f0,+c.dataset.sp||0),k=f&&f.art||c.dataset.food;g.clearRect(0,0,32,32);if(FOODPX[k])FOODPX[k](g)}
 function shDraw(root){(root||document).querySelectorAll('canvas[data-food]').forEach(foodDraw);accIcons(root);if(!window.PixelCat)return;const T=PixelCat._t,tm=pdark()?'dark':'light';
  (root||document).querySelectorAll('canvas[data-coat]').forEach(c=>{try{T.draw(c.getContext('2d'),T.frame('sit',0,tm,c.dataset.coat,c.dataset.acc||'none'))}catch(e){console.warn('วาดตัวอย่างไม่ได้',c.dataset.coat,e)}});accIcons(root)}
 function shopMount(){shDraw();nsFit();nsSideFit();nsShelf()}
