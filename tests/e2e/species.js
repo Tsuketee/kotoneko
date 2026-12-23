@@ -185,6 +185,19 @@ for (const [slot, count, title] of [[['head'], 9, 'ของบนหัว 9 �
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ลายนิ้วมือเครื่องประดับที่เจ้าของอนุมัติ 2026-12-23 (ป้ายชื่อของหมา = รูปกระดูก): สีแดง โหมดสว่าง ทุกท่า เฟรมแรกกับเฟรมกลาง ต่อชิ้น
+const SHIBA_ACC = { 'scarf': 'd2a9e921', 'bow': '126f1c1c', 'oma-gaku': 'cad63797', 'oma-ken': '746a7ba5', 'oma-kotsu': 'b4e73626', 'oma-en': '0c583394', 'straw': 'b159d2c9', 'knit': '4f409a19', 'sakura': 'd00eadd9', 'momiji': 'e321b78c', 'kitsune': '9ecc8e82', 'hachimaki': '32dc4760', 'megane': '7b81a0b7', 'hanakan': 'feee8b28', 'suzu': '7e306d60', 'yodare': '79e2b586', 'bowtie': '93faebd2', 'muffler': '2c4ed2c4', 'tenugui': '49aae95a', 'tag': 'cdb2e4ce', 'hanten': '84096842', 'yukata': '2d2d5d44', 'rain': 'be838940', 'happi': '9eb81a93', 'randoseru': '4db3f274', 'mant': '1831d59e' };
+test('ชิบะ: เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน)', async (b, base) => {
+  const p = await fresh(b, base);
+  const pics = await p.evaluate(() => { const X = PixelCat._t.speciesOf(2), keys = Object.keys(X.poses).filter(k => !/L$/.test(k)).sort(), out = {};
+    for (const it of KBI.filter(i => i.t === 'acc')) out[it.k] = keys.map(k => [0, X.dur[k].length >> 1].map(f => PixelCat.frame(k, f, 'light', 'aka', it.k, 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@');
+    return out; });
+  const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 8)]));
+  const bad = [...new Set([...Object.keys(SHIBA_ACC), ...Object.keys(now)])].filter(k => SHIBA_ACC[k] !== now[k]);
+  assert.deepStrictEqual(bad, [], 'ภาพที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_ACC: ' + bad.map(k => `'${k}': '${now[k]}'`).join(', '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
 test('ชิบะ: อยู่ในฉากได้ทุกสถานที่ ไม่ออกนอกฉาก ไม่ส่งเสียงแมว ไม่ทำท่าที่ปิดไว้ · เห็นผีเสื้อแล้ววิ่งไปดม', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(() => {

@@ -106,7 +106,11 @@ PixelCat.species(2, lib => {
       if (!N.short) out.push({ z: 1.95, R: 2, ground: false, skipUp: true, sdf: C(N.b[0] - 3, N.b[1] + 1.2, N.b[0] - 1.4, N.b[1] + 5.4, 1.9, 1.5), ramp: 'scarf', contour: RAMP.scarf[4] }); }
     if (lib.AH(acc, 'bow')) { const bp = lib.bowPart(...H.bow); out.push({ ...bp, sdf: (x, y) => H.sc * bp.sdf(...H.T(x, y)) }); }
     if (oma) out.push(...lib.omaP(...N.a, ...N.b, oma));
-    return out.concat(lib.accWear(acc, { H, N, B })); };
+    // ป้ายชื่อของหมาเป็นรูปกระดูก (ของแมวเป็นรูปปลา · เจ้าของเลือก 2026-12-23): ก้านกับปุ่มสี่ปุ่มปลายสองข้าง ห้อยใต้สายปลอกคอ
+    if (lib.AH(acc, 'tag')) { const mx = Math.round((N.a[0] + N.b[0]) / 2) + .5, my = Math.round((N.a[1] + N.b[1]) / 2 + 2.4) + .5, ac = { ac: 1, ground: false, cast: false };
+      out.push({ ...ac, z: 1.92, R: 1, sdf: C(...N.a, ...N.b, .9), ramp: 'acbrown', contour: RAMP.acbrown[4] },
+        { ...ac, z: 1.97, R: 1.4, skipUp: true, sdf: (x, y) => Math.min(sdCap(x, y, mx - 2, my, mx + 2, my, 1.3, 1.3), ...[[-3, -1.3], [-3, 1.3], [3, -1.3], [3, 1.3]].map(([u, v]) => Math.hypot(x - mx - u, y - my - v) - 1.6)), ramp: 'acgold', contour: RAMP.acgold[4] }); }
+    return out.concat(lib.accWear(String(acc).split(',').filter(k => k !== 'tag').join() || 'none', { H, N, B })); };
   const drapeC = (nA, nB, back, tailX, low) => [[nA[0] - .4, Math.max(nA[1] - 2, back - .9)], [tailX + 5, back - .7], [tailX + 1.4, low], [nB[0] - 7, low - .6], [nB[0] - 1, nB[1] + .8]]; // ผ้าคลุมด้านข้าง: จากคอพาดสันหลังลงมาถึงสะโพก
 
   // ---------- นั่งหันหน้า ----------
