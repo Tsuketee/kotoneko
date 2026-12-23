@@ -9,9 +9,10 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'test-results');
 
-function recorder(browser, suite) {
+// part = เลขกลุ่มตอนรันแบบแบ่งกลุ่ม (tests/shard.js ล้างโฟลเดอร์และเขียน summary.md เองตอนรวมผล)
+function recorder(browser, suite, part) {
   const dir = path.join(ROOT, suite);
-  fs.rmSync(dir, { recursive: true, force: true });
+  if (part == null) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const rows = [];
   let cur = null;
@@ -54,13 +55,14 @@ function recorder(browser, suite) {
       rows.push({ id: t.id, name: t.name, ok, shots: t.shots, errs });
       await Promise.all(t.ctx.map(c => c.close().catch(() => {})));
     },
-    finish() {
-      const md = [`# ${suite} · ${new Date().toISOString()}`, '', `ผ่าน ${rows.filter(r => r.ok).length}/${rows.length}`, '',
-        '| ข้อ | ชื่อ | ผล | ภาพ | console error |', '|---|---|---|---|---|',
-        ...rows.map(r => `| ${r.id} | ${r.name.replace(/\|/g, '/')} | ${r.ok ? '✅ ผ่าน' : '❌ ไม่ผ่าน'} | ${r.shots.join('<br>')} | ${r.errs} (${r.id}.console.log) |`)];
-      fs.writeFileSync(path.join(dir, 'summary.md'), md.join('\n') + '\n');
-    },
+    finish() { if (part == null) summary(suite, rows); else fs.writeFileSync(path.join(dir, `part-${part}.json`), JSON.stringify(rows)); },
   };
 }
+function summary(suite, rows) {
+  const md = [`# ${suite} · ${new Date().toISOString()}`, '', `ผ่าน ${rows.filter(r => r.ok).length}/${rows.length}`, '',
+    '| ข้อ | ชื่อ | ผล | ภาพ | console error |', '|---|---|---|---|---|',
+    ...rows.map(r => `| ${r.id} | ${r.name.replace(/\|/g, '/')} | ${r.ok ? '✅ ผ่าน' : '❌ ไม่ผ่าน'} | ${r.shots.join('<br>')} | ${r.errs} (${r.id}.console.log) |`)];
+  fs.writeFileSync(path.join(ROOT, suite, 'summary.md'), md.join('\n') + '\n');
+}
 
-module.exports = { recorder };
+module.exports = { recorder, summary, ROOT };

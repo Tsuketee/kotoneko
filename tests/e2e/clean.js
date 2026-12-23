@@ -158,3 +158,14 @@ test('PWA: อัปเดตรุ่นใหม่ได้ไฟล์ให
     assert.match(await p.evaluate(async () => (await (await caches.open('kotoneko-v902')).match('js/rand.js')).text()), /build 2/);
   } finally { srv.close() }
 });
+
+// เจ้าของอนุมัติ 2026-12-23: นับเข้าเป้าต่อวันเฉพาะตัวที่วาดจริง
+test('ฝึกเขียน: กด "ตัวต่อไป" โดยไม่วาด ไม่นับเข้าเป้าต่อวันและสตรีค (ข้ามไปตัวถัดไปได้) · วาดด้วยนิ้ว/ปากกาแล้วนับ 1 ข้อ · ลบหมดแล้วไม่นับ', async (b, base) => {
+  const p = await open(b, base, { width: 820, height: 1180 }), day = () => p.evaluate(() => M.days[dstr(new Date())] || 0), next = () => p.getByTestId('write-next').click();
+  await p.evaluate(() => { openDs('k'); mode = 'write'; go() }); const t0 = await p.getByTestId('write-prompt').innerText();
+  await next(); assert.strictEqual(await day(), 0); assert.notStrictEqual(await p.getByTestId('write-prompt').innerText(), t0, 'ยังข้ามไปตัวถัดไปได้');
+  const draw = async () => { const r = await p.getByTestId('write-canvas').first().boundingBox(); await p.mouse.move(r.x + 20, r.y + 20); await p.mouse.down(); await p.mouse.move(r.x + 60, r.y + 60, { steps: 5 }); await p.mouse.up() };
+  await draw(); await next(); assert.strictEqual(await day(), 1);
+  await p.getByTestId('write-eraser').click(); await p.getByTestId('write-pen').click(); await draw(); await p.evaluate(() => { st = st.map(() => []) }); await next(); assert.strictEqual(await day(), 1);
+  assert.deepStrictEqual(p.errors, []);
+});

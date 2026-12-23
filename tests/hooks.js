@@ -590,6 +590,23 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   fs.rmSync(pd, { recursive: true, force: true });
 }
 
+// e2e แบ่งกลุ่มรันพร้อมกัน (tests/shard.js · เจ้าของอนุมัติ 2026-12-23 B1): ผลรวมต้องไม่หลุดข้อที่ล้มหรือข้อที่หายไป
+{
+  const sd = path.join(tmp, 'shard'), suite = path.join(sd, 'suite.js'), lib = path.join(ROOT, 'tests', 'shard.js'); fs.mkdirSync(sd, { recursive: true });
+  const go = (body, n = 3, total = 7) => { fs.writeFileSync(suite, `const fs=require('fs'),{mine}=require(${JSON.stringify(lib)});const all=[...Array(${total})].map((_,i)=>({id:String(i+1),name:'ข้อ '+(i+1),ok:true})),me=mine(all,process.env.SHARD),part=${JSON.stringify(sd)}+'/out/part-'+process.env.SHARD.split('/')[0]+'.json';${body}`);
+    return JSON.parse(spawnSync(process.execPath, ['-e', `require(${JSON.stringify(lib)}).runShards(${JSON.stringify(suite)},${n},${total},${JSON.stringify(sd + '/out')}).then(r=>console.log('\\n@@'+JSON.stringify(r)))`], { encoding: 'utf8' }).stdout.split('@@').pop()); };
+  test('e2e แบ่งกลุ่ม: ทุกข้อถูกรันครั้งเดียว เรียงตามเลขข้อ · ผ่านหมด = ผ่าน', () => {
+    const r = go('fs.writeFileSync(part,JSON.stringify(me))'); assert.deepStrictEqual(r.rows.map(x => x.id), ['1', '2', '3', '4', '5', '6', '7']); assert.strictEqual(r.ok, true);
+  });
+  test('e2e แบ่งกลุ่ม: ข้อเดียวในกลุ่มใดกลุ่มหนึ่งล้ม → ทั้งชุดไม่ผ่าน', () => {
+    const r = go("me.forEach(x=>{if(x.id==='5')x.ok=false});fs.writeFileSync(part,JSON.stringify(me));process.exit(me.some(x=>!x.ok)?1:0)"); assert.strictEqual(r.ok, false); assert.strictEqual(r.bad, 1);
+  });
+  test('e2e แบ่งกลุ่ม: โปรเซสล่มกลางทางหรือเขียนผลไม่ครบ → ไม่ผ่าน แม้ exit 0', () => {
+    const a = go("if(process.env.SHARD[0]==='1')process.exit(0);fs.writeFileSync(part,JSON.stringify(me))"); assert.strictEqual(a.ok, false); assert.strictEqual(a.bad, 2);
+    const b = go("fs.writeFileSync(part,JSON.stringify(process.env.SHARD[0]==='0'?me.slice(1):me))"); assert.strictEqual(b.ok, false); assert.strictEqual(b.bad, 1);
+  });
+}
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
