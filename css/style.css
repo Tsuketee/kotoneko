@@ -709,7 +709,7 @@ main[data-tab="shop"] .nsside{overflow-y:auto}
 @media (max-width:560px){main[data-tab="shop"] .nsside{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}main[data-tab="shop"] .nsside>*{flex:none}}
 /* ร้านออนไลน์ iPad แนวตั้ง (เจ้าของ 2026-12-17 "หน้าไอแพดของร้านค้าออนไลน์ยาวไป"): จอคอมกว้างขึ้น สัดส่วน 4:3 ไม่ยืดลงถึงแถบล่าง · test e2e.js "พอดีจอไม่ต้องเลื่อน" */
 @media(orientation:portrait) and (min-width:700px){main[data-tab="shop"]{max-width:760px}main[data-tab="shop"] .nspc{flex:0 1 auto;aspect-ratio:4/3}}
-@media(max-height:500px),(max-width:600px) and (max-height:720px){main[data-tab="shop"]{height:auto}main[data-tab="shop"] .nspc{flex:none;height:620px}}
+@media(max-height:500px),(max-width:600px) and (max-height:720px){main[data-tab="shop"]{height:auto}main[data-tab="shop"] .nspc,main[data-tab="shop"] .nsbd{flex:none}main[data-tab="shop"] .nsmain{overflow:visible}}
 .nsshelf{display:none}
 @media(orientation:portrait) and (min-width:700px){main[data-tab="shop"] .nsshelf{display:block;position:relative;flex:1 1 0;min-height:150px;margin-top:10px;overflow:hidden}.nsshelf>canvas{display:block;image-rendering:pixelated;pointer-events:none}
 .nsst{position:absolute;left:18px;padding:2px 10px;border-radius:6px;background:rgba(92,44,21,.88);color:#fff3cf;font-size:12px;font-weight:700;pointer-events:none}.nsst2{position:absolute;transform:translateY(-50%);padding:2px 8px;border-radius:6px;background:#fff8e6;color:#5c2c15;font-size:12px;font-weight:700}

@@ -43,9 +43,11 @@ function nsDec(id){if(!nsCart[id])return;if(--nsCart[id]<=0)delete nsCart[id];re
 const nsGo=(v,c)=>{nsView=v;if(c){nsCat=c;nsPg=0}render()};
 const nsPage=d=>{nsPg=Math.max(0,nsPg+d);render()};
 // ร้านพอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): วัดความสูงรายการกับแถว แล้วแบ่งหน้าให้ไม่ล้น · test e2e.js "พอดีจอไม่ต้องเลื่อน"
+// จอเตี้ย (เกณฑ์เดียวกับ css/style.css): หน้าเลื่อนได้ แสดงครบทั้งหมวดไม่แบ่งหน้า · test e2e.js "iPhone จอเตี้ย"
+const NS_LOW=matchMedia('(max-height:500px),(max-width:600px) and (max-height:720px)');
 function nsFit(){if(!nsFit.on){nsFit.on=1;addEventListener('resize',()=>{if(tab==='shop'&&nsView==='list'){nsPer=0;render()}})}if(nsView!=='list')return;const m=document.querySelector('.nsmain:not([data-testid])'),rows=m?[...m.querySelectorAll(':scope>.nsrow:not(.nsoff)')]:[];if(!rows.length)return;
  const all=nsItems(nsCat).length,h=m.querySelector('.nsh'),cs=getComputedStyle(m),room=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0),rh=Math.max(...rows.map(r=>r.offsetHeight));
- const per=all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
+ const per=NS_LOW.matches||all*rh<=room?0:Math.max(1,Math.floor((room-60)/rh));if(per!==nsPer){nsPer=per;render()}}
 // หน้าต่างรายละเอียด: ลองใส่ (ลายขน/เครื่องประดับ) · ใส่ตะกร้า · บอกเหตุผลที่สั่งไม่ได้
 function nsDetail(id){const food=nsIsFood(id),it=food?nsFood(id):kbItem(id);if(!it)return;const cat=kbCat(),bal=kbBal(),p=M.pet;let note,act;
  if(food){const room=nsRoom(id),have=(p.food||{})[id]||0;note=`ในตู้ ${have}/${FMAX}${nsCart[id]?` · ในตะกร้า ${nsCart[id]}`:''} · มี ${p.energy} Energy${room<=0?' · ตู้กับข้าวเต็มแล้ว (นับของที่กำลังส่งด้วย)':''}`;
