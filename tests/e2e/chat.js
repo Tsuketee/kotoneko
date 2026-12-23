@@ -4,7 +4,7 @@ const vm = require('vm'), { assert, fs, path, ROOT, SEED, test, newPage, snap } 
 const GOT = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'], DAY = '2026-12-24';
 const META = (o = {}) => ({ ...SEED, tips: Object.fromEntries(['room', ...GOT].map(k => [k, 1])), place: { at: 'room', got: GOT }, ...o, pet: { ...SEED.pet, coat: 'cream', energy: 60, bond: 46, tip: { carry: 1 }, ...(o.pet || {}) } });
 // q = เรื่องที่ทักมาแล้ว [รหัส, วันที่] · d = วันที่ส่งล่าสุด
-const ALL = [['yui1', '2026-12-21'], ['ken1', '2026-12-22'], ['takuya1', '2026-12-23'], ['pet1', DAY]], chat = (q = ALL, o = {}) => ({ chat: { d: DAY, q, t: {}, tr: 0, ...o } });
+const ALL = [['yui1', '2026-12-21'], ['ken1', '2026-12-22'], ['takuya1', '2026-12-23'], ['pet1', DAY]], chat = (q = ALL, o = {}) => ({ chat: { d: DAY, q, t: {}, ...o } });
 const PORT = { width: 820, height: 1180 }, LAND = { width: 1180, height: 820 }, MINI = { width: 1133, height: 744 }, PHONE = { width: 390, height: 844 };
 async function open(b, base, viewport, meta = META(), at = DAY + 'T19:00:00', reduce = true) {
   const p = await newPage(b, { viewport, reduce }); await p.clock.setFixedTime(new Date(at));
@@ -42,7 +42,7 @@ test('แชท: ทักมาวันละ 1 เรื่อง · วั�
   assert.deepStrictEqual(await day('2026-12-25T08:00:00'), ['yui1', 'ken1'], 'วันถัดไป');
   assert.deepStrictEqual(await day('2026-12-30T08:00:00'), ['yui1', 'ken1', 'takuya1'], 'ค้างไม่เกิน 3'); assert.strictEqual(await badge(p), 4, 'たくや ส่งสองข้อความ');
   await p.getByTestId('ota-open').click(); await talk(p, 'yui'); assert.deepStrictEqual(await day('2026-12-31T08:00:00'), ['yui1', 'ken1', 'takuya1', 'pet1'], 'คุยจบหนึ่งเรื่องแล้วมีเรื่องใหม่');
-  const T = await doneT(p), n = Object.keys(T).length; await p.evaluate(T => { M.chat = { d: '2026-12-31', q: Object.keys(T).map(k => [k, '2026-12-31']), t: T, tr: 0 }; saveM(); render() }, T); await p.getByTestId('ota-open').click();
+  const T = await doneT(p), n = Object.keys(T).length; await p.evaluate(T => { M.chat = { d: '2026-12-31', q: Object.keys(T).map(k => [k, '2026-12-31']), t: T }; saveM(); render() }, T); await p.getByTestId('ota-open').click();
   assert.match(await p.getByTestId('ota-dlg').innerText(), /ครบทุกเรื่องแล้ว/); assert.deepStrictEqual((await day('2027-01-20T08:00:00')).length, n); assert.strictEqual(await badge(p), 0); assert.strictEqual(await p.getByTestId('ota-preview').count(), 0);
   assert.deepStrictEqual(p.errors, []);
 });
@@ -74,12 +74,21 @@ test('แชท: คุยจบแล้วไปเจอกัน = เปิ
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('แชท: ฟุริงะนะและคำแปลเปิดปิดได้และจำไว้ · ผู้เริ่มใหม่เห็นคำแปลตั้งแต่แรก · แตะข้อความได้คำแปลข้อความนั้นและเสียงอ่าน', async (b, base) => {
-  const p = await open(b, base, PORT); await p.evaluate(() => { window.__say = []; window.speak = t => window.__say.push(t) }); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); const log = p.getByTestId('ota-log');
-  assert.match(await log.innerText(), /วันนี้ว่างไหม/, 'ผู้เริ่มใหม่เห็นคำแปล'); assert.match(await p.getByTestId('ota-o-0').innerText(), /ทำไมเหรอ/); assert.strictEqual(await log.locator('ruby').count(), 1);
-  await p.getByTestId('ota-tr').click(); assert.doesNotMatch(await log.innerText(), /วันนี้ว่างไหม/); await p.getByTestId('ota-furi').click(); assert.strictEqual(await log.locator('ruby').count(), 0);
-  await log.locator('button').first().click(); assert.match(await log.innerText(), /วันนี้ว่างไหม/); assert.deepStrictEqual(await p.evaluate(() => window.__say), ['今日、ひま？']);
-  await p.reload(); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); assert.deepStrictEqual([await log.locator('ruby').count(), /วันนี้ว่างไหม/.test(await log.innerText())], [0, false], 'จำค่าที่ตั้ง'); assert.deepStrictEqual(p.errors, []);
+// เจ้าของ 2026-12-23: "คำแปล และ furi ขอเป็นตัวหนังสือเล็กๆข้างบนประโยคแชทภาษาญี่ปุ่นแทน" ขยายมือถือได้ถ้าพื้นที่ไม่พอ
+test('แชท: คำแปลไทยและฟุริงะนะเป็นตัวเล็กเหนือประโยคญี่ปุ่นทุกข้อความ ไม่มีปุ่มเปิดปิด · ตัวเลือก: ผู้เริ่มใหม่เห็นคำแปล จำได้แม่น 20 ข้อขึ้นไปเห็นหลังเลือก · แตะข้อความได้เสียงอ่าน (iPad โทรศัพท์)', async (b, base) => {
+  await Promise.all([PORT, PHONE].map(async vp => { const p = await open(b, base, vp, META(chat([ALL[0]]))); await p.evaluate(() => { window.__say = []; window.speak = t => window.__say.push(t) }); const opt = () => p.getByTestId('ota-o-0').innerText();
+    await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); assert.match(await opt(), /^อื้อ ว่าง[\s\S]*うん、ひま/, 'ผู้เริ่มใหม่เห็นคำแปลเหนือตัวเลือก'); assert.deepStrictEqual([await p.getByTestId('ota-tr').count(), await p.getByTestId('ota-furi').count()], [0, 0]);
+    await p.getByTestId('ota-log').locator('button').first().click(); assert.deepStrictEqual(await p.evaluate(() => window.__say), ['今日、ひま？']); await pick(p, 1); await pick(p, 0); await p.getByTestId('ota-o-1').waitFor({ timeout: 6000 }); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => [...document.querySelectorAll('.ota-log button.ota-b')].map(e => { const R = q => e.querySelector(q).getBoundingClientRect(), th = R('small'), jp = R('span[lang=ja]'), rt = e.querySelector('rt'), fs = q => parseFloat(getComputedStyle(e.querySelector(q)).fontSize); return { up: th.bottom <= (rt ? rt.getBoundingClientRect().top : jp.top) + 3, small: fs('small') < fs('span[lang=ja]') * .85, th: /[ก-๙]/.test(e.querySelector('small').innerText) } }));
+    assert(g.length >= 5 && g.every(x => x.up && x.small && x.th), JSON.stringify(g)); assert((await p.getByTestId('ota-log').locator('rt').count()) >= 3); await snap(p, 'ota-above-' + vp.width);
+    await p.evaluate(() => { writeJSON('kn5', Object.fromEntries(K.slice(0, 20).map(x => [x.k, { b: 4, d: Date.now() + 9e8 }]))); otaPaint() }); assert.doesNotMatch(await opt(), /[ก-๙]/, 'จำได้แม่น 20 ข้อแล้ว ตัวเลือกไม่มีคำแปลก่อนเลือก'); await pick(p, 1); await p.waitForTimeout(400); assert.match(await p.getByTestId('ota-log').innerText(), /ดีเลย จะดูเรื่องอะไร/, 'เลือกแล้วเห็นคำแปล');
+    assert.deepStrictEqual(p.errors, []); await p.context().close() }));
+});
+
+test('แชท: มือถือขยายให้คำแปลกับฟุริงะนะไม่อัดแน่น เห็นข้อความล่าสุดอย่างน้อย 2 ข้อความเหนือตัวเลือก (iPad ตั้ง/นอน mini โทรศัพท์)', async (b, base) => {
+  await Promise.all([PORT, LAND, MINI, PHONE].map(async vp => { const p = await open(b, base, vp, META(chat())); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-ken').click(); await pick(p, 1); await pick(p, 0); await p.getByTestId('ota-o-0').waitFor({ timeout: 6000 }); await p.waitForTimeout(500);
+    const g = await p.evaluate(() => { const l = document.querySelector('.ota-log').getBoundingClientRect(), ph = document.querySelector('.ota-ph').getBoundingClientRect(); return { n: [...document.querySelectorAll('.ota-log .ota-m')].filter(e => { const r = e.getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1 }).length, w: ph.width, h: ph.height } });
+    await snap(p, 'ota-room-' + vp.width); assert(g.n >= 2, vp.width + ' ' + JSON.stringify(g)); assert.deepStrictEqual(p.errors, []); await p.context().close() }));
 });
 
 test('แชท: แมวเดินมานั่งข้างมือถือ ตัวแมวและฟองคำพูดไม่ถูกมือถือหรือปุ่มในฉากบัง · มือถืออยู่ในจอ ปุ่มสูงอย่างน้อย 44 · หมุนจอแล้วยังถูกที่ (iPad ตั้ง/นอน mini โทรศัพท์)', async (b, base) => {
@@ -106,7 +115,7 @@ test('แชท: ไอคอนมือถือไม่ทับสมุด
 });
 
 test('แชท: กระต่าย/หมายังไม่มีฉากพิกเซล คุยกับเพื่อนได้ คำอธิบายอยู่ในแชท ไม่มีเรื่องของแมว · ปัดเปลี่ยนแท็บไม่ทำงานระหว่างเปิดมือถือ · ยังไม่ตั้งชื่อสัตว์เลี้ยงไม่มีไอคอน', async (b, base) => {
-  const p = await open(b, base, PORT, META({ chat: { d: '2026-12-01', q: [], t: {}, tr: 0 }, pet: { sp: 1 } })); assert.deepStrictEqual((await saved(p)).q.map(x => x[0]), ['yui1', 'ken1', 'takuya1']); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); await pick(p, 1); await p.getByTestId('ota-note').waitFor({ timeout: 6000 });
+  const p = await open(b, base, PORT, META({ chat: { d: '2026-12-01', q: [], t: {} }, pet: { sp: 1 } })); assert.deepStrictEqual((await saved(p)).q.map(x => x[0]), ['yui1', 'ken1', 'takuya1']); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); await pick(p, 1); await p.getByTestId('ota-note').waitFor({ timeout: 6000 });
   assert.strictEqual(await p.evaluate(() => swOk({ target: document.querySelector('.ota-log') })), false); await p.keyboard.press('Escape'); for (const w of ['yui', 'ken', 'takuya']) { await p.getByTestId('ota-open').click(); await talk(p, w); await p.keyboard.press('Escape') }
   await p.clock.setFixedTime(new Date('2027-02-03T09:00:00')); await p.reload(); await p.getByTestId('ota-open').waitFor(); const q3 = (await saved(p)).q.map(x => x[0]); assert.strictEqual(q3.length, 6); assert(!q3.includes('pet1'), 'ข้ามเรื่องของแมว ' + q3); assert.deepStrictEqual(p.errors, []);
   const q = await newPage(b, { viewport: PORT, reduce: true }); await q.goto(base); await q.waitForTimeout(300); assert.strictEqual(await q.getByTestId('ota-open').count(), 0); assert.deepStrictEqual(q.errors, []);
