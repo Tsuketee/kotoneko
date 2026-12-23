@@ -142,7 +142,7 @@ PixelCat.species(2, lib => {
   function pawDog({ u, wag }) {
     const a = [], px = 41.4, py = 32.6 + u, H = headF(27, 20, { z: 2, face: { hi: true, mouth: 'open' } }), tl = maki(11 + wag, 36.4, 1.2, 1); tl.marks(a); a.push(...H.a); sparkle(a, 43, 18 + u);
     const body = S(3, E(19.6, 36.8, 7.6, 7.6), E(26.6, 31, 6.6, 7.4)), foot = E(22.8, 41.7, 3.5, 2.4), stand = S(1.2, C(30, 32, 30, 40.4, 3, 2.6), E(30.2, 41.5, 3, 2.5));
-    const give = S(1, C(30.6, 32, 35.6, 34.8, 3, 2.6), C(35.6, 34.8, px - 1, py + .4, 2.5, 2.1), E(px, py, 3.4, 3.1)), chest = E(32, 30, 3.4, 5);
+    const give = S(1, C(30.6, 32, 35.6, 34.6, 3, 2.4), C(35.6, 34.6, px - 1, py + .4, 2.4, 2.1), E(px, py, 3.4, 3.1)), chest = E(32, 30, 3.4, 5);
     const white = (x, y) => Math.hypot(x - px, y - py) < 3.7 || (y > SOCK && x > 27) || foot(x, y) < 0 || chest(x, y) < 0;
     put(a, 18, 35, [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [4, 3]], RAMP[F][3]); put(a, Math.round(px), Math.round(py), [[-1, 1], [-1, 2], [1, 1], [1, 2]], RAMP[W][4]);
     return { parts: [skin(floor(S(1, S(1.4, body, tl.root(14, 38.6)), stand, give, foot)), two(white)), tl.ring, H.part], decals: a, shadow: [23, 44.4, 16, 2.4], ground: 44 };
