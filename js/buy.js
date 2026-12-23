@@ -49,9 +49,11 @@ function buyPrice(l) {
   const c = String(p.currency || 'thb').toUpperCase(), a = ZERO_DEC.includes(p.currency) ? p.amount : p.amount / 100;
   try { return new Intl.NumberFormat('th-TH', { style: 'currency', currency: c, maximumFractionDigits: a % 1 ? 2 : 0 }).format(a) } catch { return a + ' ' + c }
 }
+// จำนวนเนื้อหาของแพ็ก (ตรงกับหน้าขาย about.html · test e2e.js "ซื้อ: หน้าต่างบอกคืนเงิน")
+const BUY_HAS = { n4: ['คันจิ 179', 'คำศัพท์ 630', 'ไวยากรณ์ 25 บท', 'บทสนทนา 20 บท'], n3: ['คันจิ 370', 'คำศัพท์ 1,715', 'ไวยากรณ์ 30 บท', 'บทสนทนา 20 บท'] };
 function buyAsk(l) {
   const n = LEVELS[l].n;
-  const o = openDlg(`<h2 style="margin-top:0">ปลดล็อก ${n}</h2><div style="font-size:28px;font-weight:700;color:var(--ac)">${buyPrice(l)}</div><div class="st" style="line-height:1.7;margin-top:6px">คันจิ คำศัพท์ ไวยากรณ์ และบทสนทนาระดับ ${n} ทั้งหมด<br><b>ซื้อครั้งเดียว ไม่มีค่ารายเดือน</b> ผูกกับบัญชี <b>${esc(CS.email)}</b> เข้าสู่ระบบบัญชีนี้บนเครื่องไหนก็เรียนได้<br>ชำระเงินผ่าน Stripe (บัตร หรือ PromptPay) แอปไม่เห็นและไม่เก็บข้อมูลบัตร</div><div class="st" style="margin-top:8px">การซื้อถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">ข้อกำหนดการใช้งาน</a> (รวมเงื่อนไขการคืนเงิน)</div><div class="btns" style="margin-top:12px"><button data-p="go">ไปหน้าชำระเงิน</button><button data-p="no" class="g">ไว้ก่อน</button></div>`, { close: false }); if (!o) return;
+  const o = openDlg(`<h2 style="margin-top:0">ปลดล็อก ${n}</h2><div style="font-size:28px;font-weight:700;color:var(--ac)">${buyPrice(l)}</div><div class="st" style="line-height:1.7;margin-top:6px"><b>${BUY_HAS[l].join(' · ')}</b><br>ซื้อครั้งเดียว ไม่มีค่ารายเดือน<br><b>ไม่ถูกใจ ขอคืนเงินเต็มจำนวนได้ภายใน ${REFUND_DAYS} วัน</b> ที่ โปรไฟล์ › บัญชีและซิงก์<br>ผูกกับบัญชี <b>${esc(CS.email)}</b> เข้าสู่ระบบบัญชีนี้บนเครื่องไหนก็เรียนได้<br>ชำระเงินผ่าน Stripe (บัตร หรือ PromptPay) แอปไม่เห็นและไม่เก็บข้อมูลบัตร</div><div class="st" style="margin-top:8px">การซื้อถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">ข้อกำหนดการใช้งาน</a></div><div class="btns" style="margin-top:12px"><button data-p="go">ไปหน้าชำระเงิน</button><button data-p="no" class="g">ไว้ก่อน</button></div>`, { close: false }); if (!o) return;
   o.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.p === 'go') { x.disabled = true; x.textContent = 'กำลังเปิดหน้าชำระเงิน…'; buyGo(l, o) } else o.remove() });
 }
 async function buyGo(l, o) {
@@ -75,8 +77,16 @@ function buyWatch(l, tries = 20) {
   clearTimeout(buyTimer);
   if (!cloudIn()) return;
   packCheck().then(() => {
-    if (packEnt(l)) return toast('ปลดล็อก ' + LEVELS[l].n + ' แล้ว ขอบคุณนะคะ แตะการ์ด ' + LEVELS[l].n + ' ในแท็บเรียนเพื่อเริ่มเรียนได้เลย');
+    if (packEnt(l)) return buyDone(l);
     if (tries > 1) buyTimer = setTimeout(() => buyWatch(l, tries - 1), 3000);
     else toast('ยังไม่เห็นการชำระเงิน ถ้าจ่ายแล้ว ลองเปิดแอปใหม่อีกครั้งภายหลังนะคะ');
   });
+}
+// ปลดล็อกแล้ว: หน้าต่างขอบคุณพร้อมปุ่มเริ่มเรียน อยู่จนกว่าจะกด · มีหน้าต่างอื่นเปิดอยู่ = บอกด้วยข้อความลอยแทน
+function buyDone(l) {
+  const n = LEVELS[l].n, ok = packReady(l);
+  render();
+  const o = openDlg(`<h2 style="margin-top:0">ปลดล็อก ${n} แล้ว</h2><div class="st" style="line-height:1.7">ขอบคุณที่สนับสนุนนะคะ ${ok ? `${n} ผูกกับบัญชี <b>${esc(CS.email)}</b> แล้ว ความคืบหน้าของ N5 ยังอยู่ครบ สลับระดับได้ที่แท็บเรียน` : `เนื้อหา ${n} ยังไม่พร้อมบนเซิร์ฟเวอร์ รออัปเดตสักครู่ แล้วเปิดจากแท็บเรียนได้เลย`}</div><div class="btns" style="margin-top:12px">${ok ? `<button data-p="go" data-testid="buy-start">เริ่มเรียน ${n}</button><button data-p="no" class="g">ไว้ทีหลัง</button>` : '<button data-p="no">ตกลง</button>'}</div>`, { tid: 'buy-done', label: 'ปลดล็อก ' + n + ' แล้ว', close: false });
+  if (!o) return toast('ปลดล็อก ' + n + ' แล้ว ขอบคุณนะคะ แตะการ์ด ' + n + ' ในแท็บเรียนเพื่อเริ่มเรียนได้เลย');
+  o.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.p === 'go') { x.disabled = true; x.textContent = 'กำลังเปิด…'; writeStr('kn_lvtab', l, true); lvSwitch(l).finally(() => o.remove()) } else o.remove() });
 }

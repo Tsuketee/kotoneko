@@ -186,7 +186,7 @@ test('ซื้อ N4: เห็นราคา → หน้าต่างย�
   setTimeout(() => { db.ent = ['n4'] }, 2500);
   await p.goto(base + '?paid=n4');
   assert.strictEqual(new URL(p.url()).search, '', 'ลบ ?paid ออกจากแถบที่อยู่');
-  await p.waitForSelector('.toast:has-text("ปลดล็อก N4 แล้ว")', { timeout: 12000 });
+  await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); await p.locator('.cdl button:text-is("ไว้ทีหลัง")').click();
   assert.strictEqual(await p.evaluate(() => PS.buy), undefined);
   assert((await learnHub(p)).includes('ปลดล็อกแล้ว'));
   await Promise.all([p.waitForNavigation(), p.locator('.pc:has-text("ปลดล็อกแล้ว")').click()]);

@@ -226,9 +226,9 @@ test('แตะสองทีเร็วๆ ที่ปุ่มเปิด�
 });
 
 // ความชัดต่ำสุดของตัวหนังสือเทียบกับพิกเซลจริงด้านหลัง (ซ่อนตัวหนังสือแล้วถ่ายภาพ)
-const contrast = async (p, sel) => {
-  const e = await p.evaluate(sel => { const e = document.querySelector('#app ' + sel), g = document.createRange(); g.selectNodeContents([...e.childNodes].find(k => k.nodeType === 3 && k.data.trim())); const r = g.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; return { op, col: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3), clip: { x: r.left, y: r.top, width: r.width, height: r.height } } }, sel);
-  const css = await p.addStyleTag({ content: '#app *{color:transparent!important;text-shadow:none!important}' }), png = (await p.screenshot({ clip: e.clip })).toString('base64'); await css.evaluate(x => x.remove());
+const contrast = async (p, sel, root = '#app ') => {
+  const e = await p.evaluate(sel => { const e = document.querySelector(sel), g = document.createRange(); g.selectNodeContents([...e.childNodes].find(k => k.nodeType === 3 && k.data.trim())); const r = g.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; return { op, col: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3), clip: { x: r.left, y: r.top, width: r.width, height: r.height } } }, root + sel);
+  const css = await p.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important}' }), png = (await p.screenshot({ clip: e.clip })).toString('base64'); await css.evaluate(x => x.remove());
   return p.evaluate(async ([png, col, op]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
     const L = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }; let m = 99; for (let i = 0; i < D.length; i += 4) { const bg = [D[i], D[i + 1], D[i + 2]], b = L(bg), t = L(col.map((v, j) => v * op + bg[j] * (1 - op))); m = Math.min(m, (Math.max(b, t) + .05) / (Math.min(b, t) + .05)) } return +m.toFixed(2) }, [png, e.col, e.op]);
 };
@@ -296,4 +296,68 @@ test('ก่อนขาย: หน้าเรียนไม่สัญญา
     for (let i = 0; i < n; i++) { await p.evaluate(() => { goTab('learn'); openLv() }); const v = await p.evaluate(() => view), c = p.locator('#app .path .pc').nth(i), t = (await c.innerText()).split('\n')[0]; await c.click(); assert.notStrictEqual(await p.evaluate(() => view), v, lv + ' การ์ด "' + t + '" แตะแล้วไม่ไปไหน') } };
   await check('n5'); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); await learnHub(p);
   await Promise.all([p.waitForNavigation(), p.locator('[data-testid=path-n4]').click()]); assert.strictEqual(await p.evaluate(() => LV), 'n4'); await check('n4'); assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- P7–P11 (เจ้าของสั่ง 2026-12-23 "แก้ทุกจุดต่อเลย") ----------
+test('ร้านบนโทรศัพท์: ตะกร้าว่างและหน้าติดตามพัสดุ แถบหมวดสูงเท่าหน้ารายการ ไม่ยืดกินพื้นที่', async (b, base) => {
+  for (const vp of [PHONE, { width: 430, height: 932 }, { width: 390, height: 664 }]) { const p = await open(b, base, vp, seed([])); const h = {};
+    for (const v of ['list', 'cart', 'track']) { await p.evaluate(v => { goTab('shop'); nsView = v; render() }, v); await p.waitForTimeout(80); h[v] = await p.evaluate(() => Math.round(document.querySelector('.nsside').getBoundingClientRect().height)); if (vp === PHONE) await snap(p, 'ns-' + v) }
+    assert(h.list <= 70 && h.cart === h.list && h.track === h.list, vp.width + '×' + vp.height + ' ' + JSON.stringify(h)); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
+});
+
+test('ร้านบนโทรศัพท์: ทุกหมวด ทุกหน้า ทุกขนาดจอ วาดแล้วหยุด (ไม่วนวาดซ้ำ) และของไม่ล้นกรอบ', async (b, base) => {
+  for (const vp of [PHONE, { width: 430, height: 932 }, { width: 375, height: 812 }, { width: 390, height: 740 }, { width: 834, height: 1194 }, IPAD]) { const p = await open(b, base, vp, seed([]));
+    const bad = await p.evaluate(() => { goTab('shop'); const out = [], R = render; let n = 0; window.render = (...a) => { if (++n > 30) throw new Error('วนวาดซ้ำ'); return R(...a) };
+      for (const [c] of NS_CATS.filter(x => nsTabOk(x[0]))) { n = 0; try { nsGo('list', c); for (let i = 0; i < 9; i++) { const m = document.querySelector('.nsmain'); if (nsPer && m.scrollHeight > m.clientHeight + 1) out.push(`${c} หน้า ${nsPg + 1} ล้น ${m.scrollHeight - m.clientHeight}`); const nx = document.querySelector('[data-testid=shop-next]'); if (!nx || nx.disabled) break; n = 0; nx.click() } } catch (e) { out.push(c + ' ' + e.message) } } window.render = R; return out });
+    assert.deepStrictEqual(bad, [], vp.width + '×' + vp.height); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
+});
+
+test('คอนบินิบนโทรศัพท์: ชื่อของบนชั้นไม่ทับภาพและป้าย "เหลือ" ทุกชั้น ทุกความกว้าง 320–834 · ป้ายราคาในแถวเดียวกันอยู่ระดับเดียวกัน', async (b, base) => {
+  for (const width of [320, 360, 390, 430, 834]) { const p = await open(b, base, { width, height: 844 }, seed(PLACES, { place: { at: 'konbini', got: PLACES } })), bad = [];
+    for (const id of ['snack', 'light', 'cold']) { await p.evaluate(id => { document.querySelectorAll('.cov').forEach(e => e.remove()); kbnShelf(id); }, id); await p.waitForTimeout(120);
+      for (const taken of [0, 1]) { if (taken) await p.evaluate(() => document.querySelectorAll('.kbcell[data-testid]').forEach(e => { const k = e.dataset.testid.slice(9); if (!e.disabled) kbnAdd(k, 1) })); await p.waitForTimeout(taken ? 900 : 0);
+        bad.push(...await p.evaluate(([id, taken]) => [...document.querySelectorAll('.kbcell[data-testid]')].flatMap(c => { const g = document.createRange(), t = c.querySelector('.kbth'); g.selectNodeContents(t); const r = g.getBoundingClientRect(), hit = e => { const q = e.getBoundingClientRect(); return Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2 };
+          return [...c.querySelectorAll('.kbfd,.kbleft')].filter(hit).slice(0, 1).map(e => `${id}${taken ? ' หยิบแล้ว' : ''} "${t.textContent}" ทับ ${String(e.className)}`) }), [id, taken]));
+        const rows = await p.evaluate(() => [...document.querySelectorAll('.kbrow')].map(r => new Set([...r.querySelectorAll('.kbtagw')].map(e => Math.round(e.getBoundingClientRect().top))).size)); if (rows.some(n => n !== 1)) bad.push(id + ' ป้ายราคาไม่เสมอกัน ' + rows) }
+      if (width === 390) await snap(p, 'shelf-' + id) }
+    assert.strictEqual(bad.length, 0, width + 'px ' + bad.join(' | ')); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
+});
+
+test('ตัวหนังสือรองอ่านชัด ≥ 4.5 ทั้งสองธีม: คำอธิบายสีรอง ชื่อและตัวย่อผู้พูดทุกคน วันในการ์ดสะสมตรา ตั๋วไปเที่ยว ปุ่มเรียนต่อ หน้าตั้งค่าครั้งแรก หน้าขาย', async (b, base) => {
+  const bad = [], see = async (p, nm, sels) => { for (const s of sels) { assert(await p.locator('#app ' + s).first().count(), nm + ' ไม่พบ ' + s); const c = await contrast(p, s); if (c < 4.5) bad.push(`${nm} ${s} ${c}`) } };
+  for (const vp of [PHONE, IPAD]) for (const th of ['light', 'dark']) { const nm = vp.width + ' ' + th, set = p => p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply() }, th);
+    const q = await newPage(b, { viewport: vp, reduce: true }); await q.goto(base); await q.locator('.ch button').first().waitFor(); await set(q); await see(q, nm, ['.st']); await q.context().close();
+    const p = await open(b, base, vp, { ...seed(), days: { '2026-12-22': 25, '2026-12-21': 3, '2026-12-23': 4 } }); await set(p); await p.evaluate(() => goTab('home')); await see(p, nm + ' หน้าแรก', ['.tkx-h', '.tkx-h>span[lang]', '.tkx-s b', '.tkx-r i', '.hcta small'].filter(s => vp !== PHONE || !/small|tkx-h/.test(s)));
+    await p.evaluate(() => goTab('learn')); await see(p, nm + ' เรียน', ['.st']); await p.evaluate(() => goTab('stats')); await see(p, nm + ' สถิติ', ['.stc-wd', '.stc-d:not([data-fut]):not(.ok) i', '.stc-d:not([data-fut]):not(.ok) u']); await snap(p, 'mut-stats-' + vp.width + '-' + th);
+    await p.evaluate(() => goTab('shop')); await see(p, nm + ' ร้าน', ['.nssub', '.shsub']); await p.evaluate(() => openDs('k')); await see(p, nm + ' การ์ด', ['.mhint', '.st']);
+    await p.evaluate(() => openDs('d')); for (let i = 0; i < 20; i += 2) { await p.evaluate(i => dgo(i), i); await see(p, nm + ' บทสนทนา ' + (i + 1), ['.dr:not(.r) .av', '.dr:not(.r) .dn', '.dr.r .av', '.dr.r .dn']); if (i === 0) await snap(p, 'mut-dlg-' + vp.width + '-' + th) }
+    if (vp === PHONE) { await p.evaluate(() => { M.place.at = 'station'; goTab('home'); spotGo('ben') }); await see(p, nm + ' ตู้ตั๋วอาหาร', []); for (const s of ['.sta-pay .sta-cap', '.sta-slot>.sta-cap', '.sta-key span[lang]']) { const c = await contrast(p, s, ''); if (c < 4.5) bad.push(`${nm} ${s} ${c}`) } await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); openDs('d') }) }
+    else { await p.setViewportSize({ width: 834, height: 1194 }); await p.evaluate(() => goTab('learn')); await see(p, nm + ' ตารางวันนี้', ['.lpplan h2 em']); await p.evaluate(() => openDs('d')) }
+    const av = await p.evaluate(() => { const L = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]) }, n = s => s.match(/\d+/g).map(Number), e = document.querySelector('.av'), t = L(n(getComputedStyle(e).color)); return AVC.map(c => { e.style.background = c; const b = L(n(getComputedStyle(e).backgroundColor)); return +((Math.max(b, t) + .05) / (Math.min(b, t) + .05)).toFixed(2) }) }); if (av.some(v => v < 4.5)) bad.push(nm + ' ตัวย่อผู้พูด ' + av);
+    assert.deepStrictEqual(p.errors, []); await p.context().close(); }
+  assert.strictEqual(bad.length, 0, 'จาง ' + bad.length + ' จุด: ' + bad.join(' | '));
+});
+
+test('ซื้อ: หน้าต่างบอกคืนเงินได้ภายใน 7 วันและจำนวนเนื้อหาที่ได้ ตรงกับหน้าขายทั้ง N4 และ N3', async (b, base) => {
+  const db = mockCloud(); db.price = { amount: 24900, currency: 'thb' }; const p = await cloudPage(b, base, db); await p.setViewportSize({ width: 390, height: 664 }); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy);
+  const html = fs.readFileSync(path.join(ROOT, 'about.html'), 'utf8');
+  for (const l of ['n4', 'n3']) { const part = html.slice(html.indexOf('>JLPT ' + l.toUpperCase())), chips = part.slice(part.indexOf('ab-chips'), part.indexOf('ab-x')).match(/<span>[^<]+/g).map(s => s.slice(6)); assert.strictEqual(chips.length, 4, chips.join());
+    await p.evaluate(l => buyAsk(l), l); const d = p.locator('.cdl'), t = await d.innerText(); for (const c of chips) assert(t.includes(c), `${l} ต้องบอก "${c}": ${t}`); assert(/ขอคืนเงินเต็มจำนวนได้ภายใน 7 วัน/.test(t), t); await snap(p, 'ask-' + l);
+    const r = await p.evaluate(() => { const c = document.querySelector('.cdl').getBoundingClientRect(), g = document.querySelector('.cdl [data-p=go]').getBoundingClientRect(); return [c.top >= 0, c.bottom <= innerHeight, g.bottom <= innerHeight] }); assert.deepStrictEqual(r, [true, true, true], l + ' หน้าต่างพอดีจอ iPhone'); await p.locator('.cdl [data-p=no]').click(); }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ซื้อสำเร็จ: หน้าต่างขอบคุณมีปุ่ม "เริ่มเรียน N4" กดแล้วเข้าเรียนทันที · ไว้ทีหลังก็ปิดได้ · เนื้อหายังไม่พร้อมไม่มีปุ่มเริ่ม · มีหน้าต่างอื่นเปิดอยู่ไม่ซ้อนทับ', async (b, base) => {
+  const start = async (packs, ent = ['n4']) => { const db = mockCloud(); if (packs) db.packs.n4 = FAKE_PACK; db.price = { amount: 24900, currency: 'thb' }; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); db.ent = ent; return p };
+  let p = await start(true); await p.goto(base + '?paid=n4'); const d = p.getByTestId('buy-done'); await d.waitFor({ timeout: 12000 }); await snap(p, 'done'); assert(/ปลดล็อก N4 แล้ว/.test(await d.innerText()) && /ขอบคุณ/.test(await d.innerText()));
+  await p.waitForTimeout(3000); assert.strictEqual(await d.count(), 1, 'ไม่หายเอง'); await Promise.all([p.waitForNavigation(), p.getByTestId('buy-start').click()]); await p.waitForFunction(() => LV === 'n4'); assert.deepStrictEqual(await p.evaluate(() => [tab, document.querySelectorAll('.cov').length]), ['learn', 0], 'เข้าหน้าเรียน N4'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  p = await start(true); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); await p.locator('.cdl button:text-is("ไว้ทีหลัง")').click(); assert.deepStrictEqual(await p.evaluate(() => [LV, document.querySelectorAll('.cov').length]), ['n5', 0]); await p.context().close();
+  p = await start(false); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); assert.strictEqual(await p.getByTestId('buy-start').count(), 0); assert(/ยังไม่พร้อม/.test(await p.getByTestId('buy-done').innerText())); await p.context().close();
+  p = await start(true); await p.evaluate(() => { setGoal(); buyWatch('n4') }); await p.locator('.toast:has-text("ปลดล็อก N4 แล้ว")').waitFor({ timeout: 12000 }); assert.strictEqual(await p.locator('.cov').count(), 1); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ตัวช่วย test: error ใน setTimeout setInterval requestAnimationFrame ถึง p.errors ทุกแบบของนาฬิกา (ไม่ตรึง · setFixedTime · install · ตรึงหลังเปิดหน้า · หลัง reload) ครั้งละหนึ่งรายการ', async (b, base) => {
+  const boom = async (p, nm) => { p.errors.length = 0; await p.evaluate(() => { setTimeout(() => { throw new Error('ลอง timeout') }, 5); const i = setInterval(() => { clearInterval(i); throw new Error('ลอง interval') }, 5); requestAnimationFrame(() => { throw new Error('ลอง raf') }) }); await p.waitForTimeout(250); assert.deepStrictEqual([...p.errors].sort(), ['ลอง interval', 'ลอง raf', 'ลอง timeout'], nm) };
+  for (const nm of ['ไม่ตรึง', 'setFixedTime', 'install', 'ตรึงหลังเปิดหน้า']) { const p = await newPage(b, { reduce: true }), at = new Date('2026-12-23T12:00:00'); if (nm === 'setFixedTime') await p.clock.setFixedTime(at); if (nm === 'install') await p.clock.install({ time: at });
+    await p.goto(base); await p.locator('.ch button').first().waitFor(); if (nm === 'ตรึงหลังเปิดหน้า') await p.clock.setFixedTime(at); await boom(p, nm); await p.reload(); await p.locator('.ch button').first().waitFor(); await boom(p, nm + ' หลัง reload'); await p.context().close() }
 });

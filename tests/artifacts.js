@@ -9,6 +9,15 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'test-results');
 
+// นาฬิกาจำลองของ Playwright (clock.setFixedTime / install) กลืน error ที่เกิดใน callback ของ timer: ครอบ callback ให้รายงานด้วย reportError → pageerror
+// ใส่ซ้ำหลังเรียก ctx.clock ทุกครั้ง เพราะนาฬิกาแทนที่ setTimeout ของหน้า · test e2e.js "ตัวช่วย test: error"
+const timerGuard = () => { for (const k of ['setTimeout', 'setInterval', 'requestAnimationFrame']) { const f = window[k]; if (f.guarded) continue;
+  const g = function (cb, ...a) { return f.call(window, typeof cb === 'function' ? (...x) => { try { return cb(...x) } catch (e) { reportError(e) } } : cb, ...a) }; g.guarded = true; window[k] = g } };
+async function guard(ctx) {
+  const put = async () => { await ctx.addInitScript(timerGuard); await Promise.all(ctx.pages().map(p => p.evaluate(timerGuard))) };
+  await put(); for (const k of ['setFixedTime', 'install']) { const f = ctx.clock[k].bind(ctx.clock); ctx.clock[k] = async (...a) => { await f(...a); await put() } }
+}
+
 // part = เลขกลุ่มตอนรันแบบแบ่งกลุ่ม (tests/shard.js ล้างโฟลเดอร์และเขียน summary.md เองตอนรวมผล)
 function recorder(browser, suite, part) {
   const dir = path.join(ROOT, suite);
@@ -18,7 +27,7 @@ function recorder(browser, suite, part) {
   let cur = null;
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (o) => {
-    const ctx = await newContext(o), t = cur;
+    const ctx = await newContext(o), t = cur; await guard(ctx);
     if (t) { t.ctx.push(ctx); ctx.on('page', p => watch(p, t)); }
     return ctx;
   };
