@@ -25,4 +25,27 @@ function askAnswers(file) {
   }
   return out.join(' ');
 }
-module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, NO_EDIT, DATA_NO, DATA_OK };
+// ตำแหน่งในคำสั่งเชลล์ที่รันจริง: ข้อความในเครื่องหมายคำพูด comment และเนื้อ heredoc ไม่นับ ยกเว้น $(…) · bash -c '…' · heredoc ที่ส่งเข้า sh
+// ใช้แยกคำสั่งจริงออกจากข้อความตัวอย่างในไฟล์ที่กำลังแก้ (2026-12-23 hook Stop ข้อ 9 นับข้อความใน heredoc เป็นการเปิด PR)
+function liveAt(cmd) {
+  const on = new Array(cmd.length).fill(false), st = [{ t: 'sh', live: true }]; let here = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i], top = st[st.length - 1], sub = c === '$' && cmd[i + 1] === '('; on[i] = top.live;
+    if (top.t === "'") { if (c === "'") st.pop(); continue; }
+    if (top.t === '#') { if (c !== '\n') continue; st.pop(); }
+    if (top.t === '<<') { const end = cmd[i - 1] === '\n' && new RegExp(`^\\s*${top.tag}(?=\\n|$)`).exec(cmd.slice(i)); if (end) { st.pop(); i += end[0].length - 1; } else if (sub && top.sub) { st.push({ t: 'sh', live: true }); i++; } continue; }
+    if (c === '\\') { i++; continue; }
+    if (sub) { st.push({ t: 'sh', live: true }); i++; continue; }
+    if (top.t === '"') { if (c === '"') st.pop(); continue; }
+    if (c === "'" || c === '"') st.push({ t: c, live: /\s-c\s+$/.test(cmd.slice(0, i)) });
+    else if (c === '#' && /^$|\s/.test(cmd[i - 1] || '')) st.push({ t: '#', live: false });
+    else if (c === '(') st.push({ t: 'sh', live: top.live });
+    else if (c === ')' && st.length > 1) st.pop();
+    else if (c === '\n' && here) { st.push(here); here = null; }
+    else if (c === '<' && !here) { const m = /^<<-?\s*(['"]?)(\w+)\1/.exec(cmd.slice(i)); if (m) { here = { t: '<<', tag: m[2], sub: !m[1], live: /(^|[\s;&|(])(ba|z|da)?sh\b[^\n;&|]*$/.test(cmd.slice(0, i)) }; i += m[0].length - 1; } }
+  }
+  return on;
+}
+// หาคำสั่งที่รันจริงซึ่งเริ่มตรงกับ re · คืนข้อความตั้งแต่จุดนั้นถึงจบบรรทัด หรือ null
+const liveMatch = (cmd, re) => { const on = liveAt(cmd); for (const m of cmd.matchAll(new RegExp(re.source, 'g'))) if (on[m.index]) return cmd.slice(m.index).split('\n')[0]; return null; };
+module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, liveMatch, NO_EDIT, DATA_NO, DATA_OK };

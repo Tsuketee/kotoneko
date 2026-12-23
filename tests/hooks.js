@@ -237,6 +237,13 @@ test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได
   const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
   assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
 });
+test('ก่อนจบ turn ที่เปิด PR: ข้อความตัวอย่างการเปิด PR ในไฟล์ที่กำลังแก้ (heredoc) หรือในเครื่องหมายคำพูด ไม่ใช่การเปิดจริง → ไม่บล็อก · เปิดจริงทุกรูปแบบยังบล็อก', () => {
+  hook('session-base.js'); turnStart('แก้ hook'); check(true);
+  const CMD = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main';
+  const run = command => stop({ last_assistant_message: 'แก้แล้วค่ะ', transcript_path: transcript([prompt('แก้ hook'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } }, toolResult]) });
+  for (const c of [`python3 - <<'E'\ns = "${CMD}"\nE\nnode tests/hooks.js`, `cat > a.md <<EOF\n${CMD}\nEOF`, `git commit -m "แก้ hook (${CMD})"`, `grep -n '${CMD}' tools/hooks/stop-check.js`, `# ${CMD}\nls`]) assert.strictEqual(run(c), null, 'ไม่ใช่การเปิดจริง: ' + c);
+  for (const c of [CMD, `cd /home/user/kotoneko && ${CMD}`, `N=$(${CMD} --jq .number)`, `echo "PR $(${CMD} --jq .number)"`, `cat > pr.md <<'E'\nรายละเอียด\nE\n${CMD} -F body=@pr.md`, `bash -c '${CMD}'`, `bash <<'E'\n${CMD}\nE`, `gh api -X POST "repos/Tsuketee/kotoneko/pulls" -f title="ก (ข)" -f head=claude/b`, `echo "it's ok"; ${CMD}`]) assert.match((run(c) || {}).reason || '', /session-wrapup/, 'เปิดจริงต้องยังบล็อก: ' + c);
+});
 test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่างจาก main แค่ไฟล์ .md → ไม่ต้องสรุปท้าย session ซ้ำ · มีโค้ดปน หรือหา branch ไม่เจอ → ยังบล็อก', () => {
   hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
   const env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, '.git/idx-pr'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, g = (a, input) => execFileSync('git', a, { cwd: tmp, env, input, encoding: 'utf8' }).trim();

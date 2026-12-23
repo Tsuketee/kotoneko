@@ -13,7 +13,7 @@
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
-const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED, liveMatch } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -39,6 +39,7 @@ const docsOnly = command => {
   const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
+// PR_OPEN ต้องเป็นคำสั่งที่รันจริง (liveMatch ใน gate-rules.js) ไม่ใช่ข้อความในไฟล์ที่กำลังแก้
 const LISTED = /อนุมัติข้อไหน/;
 const prWithoutWrapup = file => {
   let rows;
@@ -53,7 +54,7 @@ const prWithoutWrapup = file => {
       if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; }
       if (x.type !== 'tool_use') continue;
       const command = (x.input || {}).command || '';
-      if (x.name === 'Bash' && PR_OPEN.test(command)) { if (i < start) listed = false; else if (!docsOnly(command)) need = true; }
+      if (x.name === 'Bash' && liveMatch(command, PR_OPEN)) { if (i < start) listed = false; else if (!docsOnly(command)) need = true; }
       else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) need = false;
     }
   });
