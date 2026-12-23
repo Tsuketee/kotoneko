@@ -3,7 +3,8 @@
 // สกุลตามชนิดของ: อาหาร = Energy · ของอื่น = โคบัง (สมุดโคบังคีย์ buy:<รหัส> จ่ายตอนสั่ง จึงนับว่ามีแล้ว แต่ใส่ได้หลังเปิดกล่อง) · ห้ามมีราคาเงินจริง
 // คำสั่งซื้อ M.ord = [{id, it:{รหัส: จำนวน}, sh:'std'|'exp', at, eta}] เปิดกล่องแล้วลบออก · รหัสที่มี ':' = ของใน KBI · ไม่มี = ชนิดอาหารใน FOOD
 const NS_SHIP={std:{n:'ส่งปกติ',h:4,kb:0,en:0},exp:{n:'ส่งด่วน',h:1,kb:20,en:10}};
-const NS_CATS=[['toy','ของเล่น'],['home','ของแต่งบ้าน'],['acc','เครื่องประดับ'],['ffood','อาหารต่างประเทศ'],['old','ของเดิม']],NS_CAT_ONLY=['toy','home','acc'],nsTabOk=c=>!NS_CAT_ONLY.includes(c)||kbCat();
+const NS_CATS=[['toy','ของเล่น'],['home','ของแต่งบ้าน'],['acc','เครื่องประดับ'],['ffood','อาหารต่างประเทศ'],['old','ของเดิม']],NS_CAT_ONLY=['toy','home','acc'],nsTabOk=c=>c==='old'?nsItems(c).length>0:!NS_CAT_ONLY.includes(c)||kbCat(); // ปลดล็อกแมพครบ หมวดของเดิมไม่มีของแล้ว = ซ่อนหมวด
+const nsMv=at=>`ย้ายไป${PLACES.find(q=>q.id===at).n}เมื่อปลดล็อก`;
 let nsCat='ffood',nsView='list',nsCart={},nsShip='std',nsTimer=0,nsPg=0,nsPer=0; // nsPg หน้าที่ดูอยู่ · nsPer จำนวนชิ้นต่อหน้า (วัดจากพื้นที่จริง nsFit · 0 = ยังไม่วัด)
 const nsOrd=()=>Array.isArray(M.ord)?M.ord:(M.ord=[]);
 const nsIsFood=id=>!id.includes(':');
@@ -35,13 +36,17 @@ const nsCur=(c,n)=>c==='en'?`${n} ${icx('bolt',14,'hl-i')}`:`${n} ${icx('koban',
 function nsThumb(it){if(it.t==='acc')return accIc(it.k,'accbig');if(it.t==='coat')return shCv(it,'pfth');if(it.t)return accIc(it.k,'accbig');return foodImg(it,'fdth')}
 function nsRow(it){const food=!it.t,id=food?it.k:it.id;
  if(food){const room=nsRoom(it.k),have=(M.pet.food||{})[it.k]||0,c=nsCart[it.k]||0;
-  return `<div class="nsrow"><button class="nsrb" data-testid="food-item-${it.k}" onclick="nsDetail('${id}')" aria-label="${it.n} ${it.e} Energy ในตู้ ${have}${c?' ในตะกร้า '+c:''}"><span class="nsth">${nsThumb(it)}</span><span class="nsnm"><b>${it.n}</b><span class="nssub">${it.from?it.from+' ไม่ปรุงรส':'<span class="nsmv">ย้ายไปแมพเร็วๆ นี้</span>'}${c?` · ในตะกร้า ${c}`:''}</span></span><span class="nspr">${nsCur('en',it.e)}</span></button><button class="nsbtn" data-testid="ns-add-${id}" ${room>0?'':'disabled'} aria-label="ใส่${it.n}ลงตะกร้า" onclick="nsAdd('${id}')">+ ตะกร้า</button></div>`}
+  return `<div class="nsrow"><button class="nsrb" data-testid="food-item-${it.k}" onclick="nsDetail('${id}')" aria-label="${it.n} ${it.e} Energy ในตู้ ${have}${c?' ในตะกร้า '+c:''}"><span class="nsth">${nsThumb(it)}</span><span class="nsnm"><b>${it.n}</b><span class="nssub">${it.from?it.from+' ไม่ปรุงรส':`<span class="nsmv">${nsMv(it.map)}</span>`}${c?` · ในตะกร้า ${c}`:''}</span></span><span class="nspr">${nsCur('en',it.e)}</span></button><button class="nsbtn" data-testid="ns-add-${id}" ${room>0?'':'disabled'} aria-label="ใส่${it.n}ลงตะกร้า" onclick="nsAdd('${id}')">+ ตะกร้า</button></div>`}
  const s=nsState(it),tag={soon:'<span class="nssoon">เร็วๆ นี้</span>',goal:`แม่น ${it.goal} ข้อ`,ship:'<span class="nsship">กำลังส่ง</span>',on:'ใส่อยู่',own:'มีแล้ว',cart:'ในตะกร้า',buy:''}[s];
- return `<div class="nsrow"><button class="nsrb" data-testid="shop-item-${id}" onclick="nsDetail('${id}')" aria-label="${kbName(it)} ${it.p?it.p+' โคบัง':''} ${s==='buy'?'':String(tag).replace(/<[^>]+>/g,'')}"><span class="nsth">${nsThumb(it)}</span><span class="nsnm"><b>${kbName(it)}</b><span class="nssub">${tag}${it.t==='coat'&&!it.goal?' <span class="nsmv">ย้ายไปศาลเจ้าเร็วๆ นี้</span>':''}${it.r?' · หายาก':''}</span></span><span class="nspr">${it.p?nsCur('kb',it.p):''}</span></button>${s==='buy'?`<button class="nsbtn" data-testid="ns-add-${id}" aria-label="ใส่${kbName(it)}ลงตะกร้า" onclick="nsAdd('${id}')">+ ตะกร้า</button>`:''}</div>`}
+ return `<div class="nsrow"><button class="nsrb" data-testid="shop-item-${id}" onclick="nsDetail('${id}')" aria-label="${kbName(it)} ${it.p?it.p+' โคบัง':''} ${s==='buy'?'':String(tag).replace(/<[^>]+>/g,'')}"><span class="nsth">${nsThumb(it)}</span><span class="nsnm"><b>${kbName(it)}</b><span class="nssub">${tag}${it.t==='coat'&&!it.goal?` <span class="nsmv">${nsMv('shrine')}</span>`:''}${it.r?' · หายาก':''}</span></span><span class="nspr">${it.p?nsCur('kb',it.p):''}</span></button>${s==='buy'?`<button class="nsbtn" data-testid="ns-add-${id}" aria-label="ใส่${kbName(it)}ลงตะกร้า" onclick="nsAdd('${id}')">+ ตะกร้า</button>`:''}</div>`}
 function nsAdd(id){if(nsIsFood(id)){if(nsRoom(id)<=0)return}else if(nsState(kbItem(id))!=='buy')return;nsCart[id]=(nsCart[id]||0)+1;shClose();render()}
 function nsDec(id){if(!nsCart[id])return;if(--nsCart[id]<=0)delete nsCart[id];render()}
 const nsGo=(v,c)=>{nsView=v;if(c){nsCat=c;nsPg=0}render()};
 const nsPage=d=>{nsPg=Math.max(0,nsPg+d);render()};
+// แถบหมวดบนโทรศัพท์เลื่อนแนวนอน: เลื่อนให้หมวดที่เลือกเห็นเต็มชื่อ และขึ้นลูกศรขอบที่ยังเลื่อนต่อได้ (.nsmr ขวา · .nsml ซ้าย) · test e2e.js "ก่อนขาย: ร้านออนไลน์บนโทรศัพท์"
+function nsSideFit(){const s=document.querySelector('.nsside'),on=s&&s.querySelector('[role=tab][aria-selected="true"]');if(!s)return;
+ const mark=()=>{const m=s.scrollWidth-s.clientWidth;s.classList.toggle('nsml',m>4&&s.scrollLeft>4);s.classList.toggle('nsmr',m>4&&s.scrollLeft<m-4)};
+ if(on&&s.scrollWidth>s.clientWidth)s.scrollLeft=on.offsetLeft-s.offsetLeft-(s.clientWidth-on.offsetWidth)/2;s.addEventListener('scroll',mark,{passive:true});mark()}
 // ร้านพอดีจอ (เจ้าของเลือกแบบ ก 2026-12-14): วัดความสูงรายการกับแถว แล้วแบ่งหน้าให้ไม่ล้น · test e2e.js "พอดีจอไม่ต้องเลื่อน"
 // จอเตี้ย (เกณฑ์เดียวกับ css/style.css): หน้าเลื่อนได้ แสดงครบทั้งหมวดไม่แบ่งหน้า · test e2e.js "iPhone จอเตี้ย"
 const NS_LOW=()=>matchMedia('(max-height:500px),(max-width:600px) and (max-height:720px)').matches;
@@ -56,7 +61,7 @@ function nsDetail(id){const food=nsIsFood(id),it=food?nsFood(id):kbItem(id);if(!
   note={buy:`มี ${bal} โคบัง · จ่ายตอนสั่ง`,cart:'อยู่ในตะกร้าแล้ว',ship:`กำลังส่ง · ถึงประมาณ ${o?hhmm(o.eta):''}`,own:'มีแล้ว · ใส่ได้ที่คลังสะสม',on:'มีแล้ว · ใส่อยู่',goal:`ได้เมื่อจำได้แม่นครบ ${it.goal} ข้อ (ตอนนี้ ${pmast()}) สั่งไม่ได้`,soon:`ยังไม่ได้วาด${KBT[it.t]}ลงในห้อง เร็วๆ นี้`}[s];
   act=s==='buy'?`<button class="g" data-testid="shop-add" onclick="nsAdd('${id}')">ใส่ตะกร้า · ${it.p} โคบัง</button>`:s==='own'||s==='on'?`<button class="g" data-testid="shop-go-col" onclick="shClose();goCol()">ไปที่คลังสะสม</button>`:''}
  const pic=food?foodImg(it,'fdbig'):(cat||it.t==='room'||it.t==='toy')?(it.t==='coat'||it.t==='acc'?shCv(it,'shcv','shop-preview'):accIc(it.k,'shib')):'';
- const sub=food?`${it.from?it.from+' · ไม่ปรุงรส แมวกินได้ปลอดภัย':'อาหารญี่ปุ่น · ย้ายไปขายในแมพเร็วๆ นี้'} · สนิท +${it.b} · หิวลด ${it.h}`:KBT[it.t]+(it.t==='coat'&&!it.goal?' · ย้ายไปขอพรที่ศาลเจ้าเร็วๆ นี้':'');
+ const sub=food?`${it.from?it.from+' · ไม่ปรุงรส แมวกินได้ปลอดภัย':'อาหารญี่ปุ่น · '+nsMv(it.map)} · สนิท +${it.b} · หิวลด ${it.h}`:KBT[it.t]+(it.t==='coat'&&!it.goal?' · '+nsMv('shrine'):'');
  shOpen(`<div class="nswin"><div class="nstb">${food?it.n:kbName(it)}</div><div class="shsv">${pic}<div class="shst"><h2>${food?it.n:kbName(it)}</h2>${it.r?'<span class="bd b3">หายาก</span>':''}<div class="st">${sub}</div><div class="nspr nsprb">${food?nsCur('en',it.e):it.p?nsCur('kb',it.p):''}</div><div class="shnote">${note}</div></div></div><div class="btns"><button class="sec" data-x="1" data-testid="shop-sheet-close">ปิด</button>${act}</div></div>`,{tid:'shop-sheet'})}
 // สั่งซื้อ: จ่ายทันที (โคบังลงสมุด · Energy หัก) แล้วเริ่มนับเวลาส่ง
 function nsPay(){const s=nsSum(),p=M.pet,ids=Object.keys(nsCart);if(!ids.length||s.kb>kbBal()||s.en>p.energy)return;

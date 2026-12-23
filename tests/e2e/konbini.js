@@ -286,8 +286,10 @@ test('คอนบินิ: ไปที่อื่นแล้วตะกร
   const head = async (q, c) => { await q.getByTestId('shop-tab-' + c).click(); return q.locator('.nsh .st').first().innerText(); };
   const all = await open(b, base, { at: 'room', got: ['shrine', 'station', 'onsen', 'market'] });
   await all.getByTestId('nav-shop').click();
-  const old = await head(all, 'old');
-  assert(!/จะย้ายไปแมพ/.test(old) && /ย้ายไปแมพแล้ว/.test(old), 'ย้ายครบ 3 ที่แล้ว: ' + old);
+  assert.strictEqual(await all.getByTestId('shop-tab-old').count(), 0, 'ย้ายครบ 3 ที่และลายขนย้ายไปศาลเจ้าแล้ว หมวดของเดิมว่าง จึงซ่อน (เจ้าของอนุมัติ 2026-12-23)');
+  const half = await open(b, base, { at: 'room', got: ['station', 'onsen', 'market'] });
+  await half.getByTestId('nav-shop').click(); const old = await head(half, 'old');
+  assert(!/จะย้ายไปแมพ/.test(old) && /ย้ายไปแมพแล้ว/.test(old), 'ย้ายอาหารครบ 3 ที่แล้ว เหลือลายขน: ' + old);
   const toy = await head(all, 'toy');
   assert(!/ยังไม่ได้วาด|เร็วๆ นี้/.test(toy) && /วางในห้อง/.test(toy), 'หัวหมวดของเล่น: ' + toy);
   const some = await open(b, base, { at: 'room', got: ['station'] });

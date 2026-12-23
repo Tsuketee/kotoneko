@@ -109,11 +109,11 @@ function hTall(){const sc=document.querySelector('.hhome .scn.px'),cv=sc&&sc.que
 // วัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize (เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน"): ตอนเปิด/กลับเข้าแอป ฟอนต์และการ์ดล่างยังโหลด ความกว้างเปลี่ยนช่วงอนิเมชันเปิดแอป
 // ResizeObserver ดูแอป แถบล่าง และของใต้ฉาก + pageshow · visibilitychange · visualViewport · ฟอนต์โหลดเสร็จ · วัดใหม่เฉพาะเมื่อขนาดที่ใช้คำนวณเปลี่ยน (กล่องฉากที่ hTall ตั้งเองไม่นับ จึงไม่วนซ้ำ) · test e2e.js "ฉากสูงจัดใหม่"
 let hKey='',hRO=null;
-const hSig=()=>{const h=document.querySelector('.hhome'),nav=document.getElementById('nav');if(!h||!nav)return '';return [innerWidth,innerHeight,h.clientWidth,Math.round(nav.getBoundingClientRect().top),...[...h.children].filter(e=>!e.classList.contains('hscn')).map(e=>e.offsetHeight)].join(',')};
+const hSig=()=>{const h=document.querySelector('#app .hhome'),nav=document.getElementById('nav');if(!h||!nav)return '';return [innerWidth,innerHeight,h.clientWidth,Math.round(nav.getBoundingClientRect().top),...[...h.children].filter(e=>!e.classList.contains('hscn')).map(e=>e.offsetHeight)].join(',')};
 const hRe=()=>{const k=hSig();if(k&&k!==hKey)hFit()};
 function hWatch(){if(typeof ResizeObserver==='function')hRO=new ResizeObserver(hRe);addEventListener('pageshow',hRe);addEventListener('orientationchange',hRe);document.addEventListener('visibilitychange',()=>{if(!document.hidden)hRe()});if(window.visualViewport)visualViewport.addEventListener('resize',hRe);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hRe)}
 function hObserve(){if(!hRO)return;hRO.disconnect();const h=document.querySelector('.hhome'),nav=document.getElementById('nav');[document.getElementById('app'),nav,...(h?[...h.children].filter(e=>!e.classList.contains('hscn')):[])].forEach(e=>e&&hRO.observe(e))}
-function hFit(){const s=document.querySelector('.hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit);hWatch()}hObserve();hTall();hKey=hSig();if(!HFIT.matches)return;
+function hFit(){const s=document.querySelector('#app .hhome .hscn');if(!s)return;s.style.width='';if(!hfitOn){hfitOn=1;addEventListener('resize',hFit);hWatch()}hObserve();hTall();hKey=hSig();if(hWide(s))return hKey=hSig();if(!HFIT.matches)return;
  const h=s.closest('.hhome'),sc=s.querySelector('.scn'),nav=document.getElementById('nav');if(!sc||!nav)return;
  for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}hKey=hSig()}
 // แตะภารกิจในสมุดเพื่อไปทำ: ปิดสมุดก่อน (หน้าต่างไม่เปิดซ้อน · แผนที่เมืองเปิดไม่ได้ถ้าสมุดยังเปิด)
@@ -141,7 +141,7 @@ function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.p
  return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,(p.sp||0)===0&&!!window.PixelCat)}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
 <div class="hcols">
 <section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b><button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
-<div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n}</span></div>
+<div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n.replace(/ \(.*$/,'')}</span></div>
 ${row('heart','ความสนิท',p.bond<120?p.bond+' / 120':p.bond+' · เต็มแล้ว',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
 <div class="hrow"><div class="hrl">${icx('rice',16,'hl-i')} ความหิว<b>${phgN(hg)}</b></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div></div>${pclean()}
 <div class="hact"><button class="hfd" data-testid="pet-feed" onclick="pfeed()">${icx('rice',22)}<span>ให้อาหาร</span></button><button class="scgo" onclick="${tp?'tripHome()':'placeAsk()'}" aria-label="${tp?'กลับบ้าน':'ไปเที่ยว'} · ตอนนี้อยู่ที่${pl.n}">${saleStamp()}<span class="tkx-l"><span class="tkx-h"><span class="tkx-hole" aria-hidden="true"></span><span lang="ja">乗車券</span>${tp?'ตั๋วกลับบ้าน':'ตั๋วไปเที่ยว'}</span><span class="tkx-r"><b>${pl.n}</b><i>&nbsp;→&nbsp;</i><b>${tp?'บ้าน':'?'}</b></span></span><span class="tkx-s">${icx('train',22)}<b>${tp?'กลับบ้าน':'ไปเที่ยว'}</b></span></button></div></section></div>${cta}`}

@@ -112,4 +112,4 @@ function mktBuy(k) { const p = M.pet, f = mktFood(k); if (!f || mktWhy(f)) retur
 function mktVeg() { const se = PixelCat.season();
   mktView(`${mktOpen() ? '' : `<div class="mkt-hero">${mktCv('closed')}${mktChip()}</div>`}<div class="mkt-head"><span class="st">แผงผักผลไม้</span><h2>ของสด${MKT_SEA_TH[se]}วันนี้</h2><p class="st">เปลี่ยนทุกเช้า</p></div>
 ${mktOpen() ? `<div class="mkt-veg">${mktToday().map(v => `<div class="mkt-vc" data-testid="mkt-veg-${v.k}"><img src="${mktTile(v)}" width="40" height="30" alt=""><b lang="ja">${v.jp}</b><span>${v.th}</span></div>`).join('')}</div>` : ''}
-${mktHours()}<p class="st mkt-sub">ดูอย่างเดียว · ไว้ใช้ทำอาหาร เร็วๆ นี้</p>`); }
+${mktHours()}<p class="st mkt-sub">ดูอย่างเดียว</p>`); }

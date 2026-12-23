@@ -75,7 +75,8 @@ function scnTip(text, tid) { const scn = document.querySelector('.scn.px'); if (
   clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
 function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.add('sclabs');
   scnTip(u.tip);
-  for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = y / .9 + '%'; b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
+  for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = `max(28px, ${y / .9}%)`; // ของที่สูงถึงขอบบน (โตเกียวทาวเวอร์) ป้ายไม่ถูกตัด
+    b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
   clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
 function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.querySelector(`.scn.px[data-place="${at}"]`); if (!u || !scn || scn.querySelector('.scq')) return;
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
@@ -92,6 +93,24 @@ function placeHero(say, pet, size, px) {
   return `<div class="scn${px ? ' px' : ''}" data-place="${p.id}" data-tod="${plTod()}">${px ? '<canvas id="petcv" data-testid="pet-canvas"></canvas>' : `<svg viewBox="0 0 820 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${p.svg}</svg>`}
 <div class="pzb scb ${p.bub === 'r' && !px ? 'r' : ''}">${say}</div>
 ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}</div>`;
+}
+// ฉากเต็มจอ iPad แนวนอน (เจ้าของเลือกแบบ ค 2026-12-23): ฉากเดิมกว้างที่สุดเท่าที่สูงถึงการ์ด ผืนรอบฉาก (js/scenes-wide.js) เต็มจอถึงแถบล่าง · แถบบน การ์ดแมว ปุ่มเรียน ป้ายไฟ ลอยบนภาพ
+// เรียกจาก hFit() ใน js/pet.js ทุก render และเมื่อจอเปลี่ยน · คืน true = จัดแล้ว · จอเตี้ย (iPhone แนวนอน) และสัตว์ที่ยังไม่มีฉากพิกเซลใช้แบบเดิม · test e2e.js "หน้าแรกแนวนอน:" "ฉากเต็มจอ"
+const HWIDE = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
+function hWide(s) {
+  const h = s.closest('.hhome'), sc = s.querySelector('.scn.px'), cv = sc && sc.querySelector('#petcv'), at = plState().at, on = !!(cv && HWIDE.matches && window.PixelCat && PixelCat.ext && PixelCat.wide(at)), E = q => [...s.querySelectorAll(q)];
+  let bx = s.querySelector('.scwide'); h.classList.toggle('hwd', on); E('.sal-led,.qbk-btn,.scq').forEach(e => e.style.removeProperty('--wx')); s.style.margin = '';
+  if (!on) { if (bx) { bx.remove(); PixelCat.ext(null); } return false; }
+  const nav = document.getElementById('nav').getBoundingClientRect().top + scrollY, vw = document.documentElement.clientWidth, H0 = h.getBoundingClientRect(), y0 = H0.top + scrollY, low = Math.max(...['.hpet', '.hcta'].map(q => h.querySelector(q).offsetHeight));
+  const room = nav - 12 - low - 12 - y0, w = Math.max(320, Math.min(vw, room * 16 / 9)); s.style.width = w + 'px'; s.style.margin = `${Math.max(0, room - w * 9 / 16)}px ${(h.clientWidth - w) / 2}px 0`;
+  if (!bx) { bx = document.createElement('div'); bx.className = 'scwide'; bx.setAttribute('aria-hidden', 'true'); bx.appendChild(document.createElement('canvas')); s.insertBefore(bx, s.firstChild); }
+  const r = cv.getBoundingClientRect(), Z = r.width / 160, top = r.top + scrollY, up = v => Math.ceil(v / Z - .01), n = up(r.left), t = up(top), b = up(nav - top - r.height), c = bx.firstChild;
+  Object.assign(bx.style, { left: -r.left + 'px', top: -top + 'px', width: vw + 'px', height: nav + 'px' });
+  Object.assign(c.style, { left: r.left - n * Z + 'px', top: top - t * Z + 'px', width: (160 + 2 * n) * Z + 'px', height: (90 + t + b) * Z + 'px' });
+  // ปุ่มสมุดเควสชิดขอบขวาของการ์ด · ปุ่ม ? อยู่ซ้ายของสมุด · ป้ายไฟอยู่กลางแถบบนระหว่างป้ายระดับกับ Energy
+  const gap = H0.right - r.right, put = (e, o) => Object.entries(o).forEach(([k, v]) => e.style.setProperty('--' + k, v + 'px')); put(s, { wr: 4 - gap, wq: Math.max(10, 72 - gap), wy: y0 + 64 - top, wh: Math.max(10, y0 + 75 - top) });
+  const led = E('.sal-led'), a = h.querySelector('.htop .st').getBoundingClientRect().right + 12, z = h.querySelector('.wal').getBoundingClientRect().left - 12, lw = (z - a - (led.length - 1) * 8) / Math.max(1, led.length); led.forEach((e, i) => put(e, { wx: a + i * (lw + 8) - r.left, ww: lw, wt: y0 + 11 - top }));
+  PixelCat.ext(c, t, b, n); return true;
 }
 // หน้าต่างเลือกที่เที่ยว placeAsk() เป็นแผนที่เมืองพิกเซล อยู่ใน js/town.js
 // ---------- หน้าต่าง "ไปเที่ยว": ต่อแผนที่เมือง (window.TownMap ใน js/town.js) เข้ากับข้อมูลของแอป · ย้ายจาก js/town.js (ถอนวัชพืชข้อ 17) ----------
