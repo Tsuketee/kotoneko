@@ -224,3 +224,23 @@ test('แตะสองทีเร็วๆ ที่ปุ่มเปิด�
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
 });
+
+// ความชัดต่ำสุดของตัวหนังสือเทียบกับพิกเซลจริงด้านหลัง (ซ่อนตัวหนังสือแล้วถ่ายภาพ)
+const contrast = async (p, sel) => {
+  const e = await p.evaluate(sel => { const e = document.querySelector('#app ' + sel), g = document.createRange(); g.selectNodeContents([...e.childNodes].find(k => k.nodeType === 3 && k.data.trim())); const r = g.getBoundingClientRect(), c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); return { col: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3), clip: { x: r.left, y: r.top, width: r.width, height: r.height } } }, sel);
+  const css = await p.addStyleTag({ content: '#app *{color:transparent!important;text-shadow:none!important}' }), png = (await p.screenshot({ clip: e.clip })).toString('base64'); await css.evaluate(x => x.remove());
+  return p.evaluate(async ([png, col]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
+    const L = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }, t = L(col); let m = 99; for (let i = 0; i < D.length; i += 4) { const b = L([D[i], D[i + 1], D[i + 2]]); m = Math.min(m, (Math.max(b, t) + .05) / (Math.min(b, t) + .05)) } return +m.toFixed(2) }, [png, e.col]);
+};
+test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางวัน/เย็น/กลางคืน ธีมสว่าง/มืด · แนวตั้งและโทรศัพท์ด้วย', async (b, base) => {
+  const bad = [];
+  for (const [vp, ids] of [[IPAD, ['room', ...PLACES]], [{ width: 834, height: 1194 }, ['room']], [PHONE, ['room']]]) for (const t of ['2026-12-23T11:30:00', '2026-12-23T18:00:00', '2026-12-23T22:30:00']) {
+    const p = await open(b, base, vp, seed(PLACES, { pet: { tip: {} } }), t);
+    for (const th of ['light', 'dark']) { await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply() }, th);
+      for (const id of ids) { await p.evaluate(id => { M.place.at = id; saveM(); render() }, id); await p.waitForTimeout(80);
+        for (const sel of ['.htop .st', '.cthint']) if (await p.locator('#app ' + sel).isVisible()) { const c = await contrast(p, sel); if (c < 7) bad.push([vp.width, t.slice(11, 13), th, id, sel, c].join(' ')) } }
+      if (t.includes('T11')) await snap(p, 'text-' + vp.width + '-' + th) }
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+  assert.strictEqual(bad.length, 0, 'ตัวหนังสือจาง ' + bad.length + ' จุด: ' + bad.join(' | '));
+});
