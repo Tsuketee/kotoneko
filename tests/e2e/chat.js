@@ -1,0 +1,117 @@
+// e2e: แชท おたより (js/chat.js · บทแชท js/data/chats.js · เจ้าของเลือกแบบ ข มือถือในห้องแมว 2026-12-23) · รันผ่าน node tests/e2e.js "แชท:"
+const vm = require('vm'), { assert, fs, path, ROOT, SEED, test, newPage, snap } = require('./harness');
+
+const GOT = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'], DAY = '2026-12-24';
+const META = (o = {}) => ({ ...SEED, tips: Object.fromEntries(['room', ...GOT].map(k => [k, 1])), place: { at: 'room', got: GOT }, ...o, pet: { ...SEED.pet, coat: 'cream', energy: 60, bond: 46, tip: { carry: 1 }, ...(o.pet || {}) } });
+// q = เรื่องที่ทักมาแล้ว [รหัส, วันที่] · d = วันที่ส่งล่าสุด
+const ALL = [['yui1', '2026-12-21'], ['ken1', '2026-12-22'], ['takuya1', '2026-12-23'], ['pet1', DAY]], chat = (q = ALL, o = {}) => ({ chat: { d: DAY, q, t: {}, tr: 0, ...o } });
+const PORT = { width: 820, height: 1180 }, LAND = { width: 1180, height: 820 }, MINI = { width: 1133, height: 744 }, PHONE = { width: 390, height: 844 };
+async function open(b, base, viewport, meta = META(), at = DAY + 'T19:00:00', reduce = true) {
+  const p = await newPage(b, { viewport, reduce }); await p.clock.setFixedTime(new Date(at));
+  await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, meta);
+  await p.goto(base); await p.locator('#app .hhome').waitFor(); return p;
+}
+const badge = async p => { const e = p.getByTestId('ota-badge'); return await e.count() ? +(await e.textContent()) : 0 };
+const pick = async (p, k) => { const o = p.locator(`[data-testid=ota-o-${k}]:not(:disabled)`); await o.waitFor({ timeout: 6000 }); await o.click() };
+const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')).chat);
+const RIGHT = { yui: [0, 1, 0], ken: [1, 0, 1], takuya: [0, 1], pet: [1] };
+const talk = async (p, who) => { await p.getByTestId('ota-p-' + who).click(); for (const k of RIGHT[who]) await pick(p, k); await p.getByTestId('ota-end').waitFor({ timeout: 6000 }) };
+
+test('แชท: ข้อมูลบทแชท · ตัวเลือกที่เหมาะมีข้อเดียว ที่ไม่เหมาะมีคำตอบกลับและคำอธิบาย · คันจิมีคำอ่าน · บรรทัดที่ไม่ทำเครื่องหมายร่างอยู่ในบทสนทนาเดิม · รายการรอตรวจครบใน docs/chat-review.md', async () => {
+  const ctx = vm.createContext({ window: {} }), run = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx); run('js/data/content.js'); run('js/data/places.js'); run('js/data/chats.js'); const { C, D, P } = vm.runInContext('({ C: CHATS, D, P: PLACES })', ctx);
+  const plain = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), say = D.flatMap(d => d.turns.map(t => plain(t[1]))), review = fs.readFileSync(path.join(ROOT, 'docs/chat-review.md'), 'utf8'), ids = new Set(); let drafts = 0;
+  const line = (m, at) => { assert(m.j && m.t, at + ' ต้องมีประโยคและคำแปล'); assert(!/\p{Script=Han}/u.test(m.j.replace(/\{[^|}]+\|[ぁ-ゖー]+\}/gu, '')), at + ' คันจิไม่มีคำอ่าน: ' + m.j);
+    if (m.n) { drafts++; assert(review.includes(`| ${plain(m.j)} |`), at + ' ประโยคร่างไม่อยู่ใน docs/chat-review.md: ' + plain(m.j)) } else assert(say.some(s => s.includes(plain(m.j))), at + ' ไม่ได้มาจากบทสนทนาเดิม ต้องทำเครื่องหมาย n: 1: ' + plain(m.j)) };
+  for (const c of C) {
+    assert(!ids.has(c.id), 'รหัสซ้ำ ' + c.id); ids.add(c.id); assert(c.s.some(x => x.ask) && c.s[0].j, c.id + ' ขึ้นต้นด้วยข้อความและมีตัวเลือก');
+    if (c.end.d) { assert(D.some(d => d.l + '-' + d.p === c.end.d), c.id + ' ไม่มีบท ' + c.end.d); assert(P.some(p => p.id === c.end.pl), c.id + ' ไม่มีที่ ' + c.end.pl) } else assert(c.end.feed, c.id + ' ไม่มีปุ่มตอนจบ');
+    c.s.forEach((x, i) => { const at = c.id + ' ขั้น ' + (i + 1); if (x.ask) { assert.strictEqual(x.ask.filter(o => o.ok).length, 1, at + ' ตัวเลือกที่เหมาะต้องมีข้อเดียว'); x.ask.forEach(o => { if (!o.food) line(o, at); if (!o.ok) { line(o.re, at); assert(o.tip, at + ' ไม่มีคำอธิบาย') } }) } else if (!x.pic) line(x, at) });
+  }
+  assert.strictEqual((review.match(/^\| (?:ゆい|けん|たくや|แมว|ผู้เรียน) \|/gm) || []).length, drafts, 'จำนวนแถวรอตรวจ');
+});
+
+test('แชท: ทักมาวันละ 1 เรื่อง · วันแรกเลขแดง 1 และข้อความล่าสุดเด้งข้างไอคอน · เปิดซ้ำวันเดิมไม่เพิ่ม · หายไป 5 วันค้างไม่เกิน 3 · นาฬิกาย้อนไม่เพิ่ม · ครบทุกเรื่องแล้วไม่มีเลขแดงใหม่', async (b, base) => {
+  const p = await open(b, base, PORT); assert.strictEqual(await badge(p), 1); assert.match(await p.getByTestId('ota-preview').innerText(), /ゆい[\s\S]*今日、ひま？/); await snap(p, 'ota-home');
+  assert.deepStrictEqual((await saved(p)).q, [['yui1', DAY]]);
+  const day = async at => { await p.clock.setFixedTime(new Date(at)); await p.reload(); await p.getByTestId('ota-open').waitFor(); return (await saved(p)).q.map(x => x[0]) };
+  assert.deepStrictEqual(await day(DAY + 'T23:00:00'), ['yui1'], 'วันเดิม');
+  assert.deepStrictEqual(await day('2026-12-20T10:00:00'), ['yui1'], 'นาฬิกาย้อน');
+  assert.deepStrictEqual(await day('2026-12-25T08:00:00'), ['yui1', 'ken1'], 'วันถัดไป');
+  assert.deepStrictEqual(await day('2026-12-30T08:00:00'), ['yui1', 'ken1', 'takuya1'], 'ค้างไม่เกิน 3'); assert.strictEqual(await badge(p), 4, 'たくや ส่งสองข้อความ');
+  await p.getByTestId('ota-open').click(); await talk(p, 'yui'); assert.deepStrictEqual(await day('2026-12-31T08:00:00'), ['yui1', 'ken1', 'takuya1', 'pet1'], 'คุยจบหนึ่งเรื่องแล้วมีเรื่องใหม่');
+  await p.getByTestId('ota-open').click(); for (const w of ['ken', 'takuya', 'pet']) { await talk(p, w); await p.getByTestId('ota-back').click() }
+  assert.match(await p.getByTestId('ota-dlg').innerText(), /ครบทุกเรื่องแล้ว/); assert.deepStrictEqual((await day('2027-01-05T08:00:00')).length, 4); assert.strictEqual(await badge(p), 0); assert.strictEqual(await p.getByTestId('ota-preview').count(), 0);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แชท: ตอบไม่เหมาะ เพื่อนตอบกลับ แมวอธิบาย และมีการ์ดคำอธิบายในแชท ตัวเลือกนั้นกดซ้ำไม่ได้ · ตอบเหมาะแล้วคุยต่อจนจบ นับเป็นภารกิจอ่านบทสนทนาครั้งเดียว · เปิดแอปใหม่บทสนทนายังอยู่', async (b, base) => {
+  const p = await open(b, base, PORT, META(chat())); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click();
+  await pick(p, 1); await p.getByTestId('ota-note').waitFor({ timeout: 6000 }); const log = () => p.getByTestId('ota-log').innerText();
+  assert.match(await log(), /どうしたの/); assert.match(await p.getByTestId('ota-note').innerText(), /เพื่อนสนิท/); assert.match(await p.locator('.scn .scb').innerText(), /เพื่อนสนิท/, 'แมวพูดคำอธิบาย'); assert(await p.getByTestId('ota-o-1').isDisabled()); await snap(p, 'ota-wrong');
+  assert.strictEqual(await p.evaluate(() => M.pet.d.dlg), 0); for (const k of RIGHT.yui) await pick(p, k); await p.getByTestId('ota-end').waitFor({ timeout: 6000 });
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.d.dlg, M.wk.dlg]), [1, 1]); await snap(p, 'ota-end'); const text = await log();
+  await p.reload(); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); assert.strictEqual(await log(), text, 'ข้อความเท่าเดิม'); assert.strictEqual(await p.getByTestId('ota-end').count(), 1); assert.deepStrictEqual(await p.evaluate(() => [M.pet.d.dlg, M.wk.dlg]), [1, 1], 'ไม่นับซ้ำ');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แชท: ปิดกลางคันตอนเพื่อนกำลังพิมพ์ ข้อความที่ยังไม่เห็นขึ้นเลขแดง · เปิดใหม่คุยต่อจากเดิม · Esc และแตะนอกมือถือปิดได้ โฟกัสกลับไอคอน', async (b, base) => {
+  const p = await open(b, base, PORT, META(chat([ALL[0]]))), ic = p.getByTestId('ota-open'), dlg = p.getByTestId('ota-dlg');
+  await ic.click(); await p.getByTestId('ota-p-yui').click(); assert.strictEqual(await badge(p), 0); await pick(p, 0); await p.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' }); assert.strictEqual(await badge(p), 1, 'えいが… ยังไม่เห็น');
+  assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.testid), 'ota-open'); await ic.click(); assert.match(await p.getByTestId('ota-p-yui').innerText(), /見に行かない/); await p.getByTestId('ota-p-yui').click(); assert.strictEqual(await badge(p), 0); await pick(p, 1); await pick(p, 0); await p.getByTestId('ota-end').waitFor({ timeout: 6000 });
+  await p.waitForTimeout(450); await p.mouse.click(60, 300); await dlg.waitFor({ state: 'detached' }); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แชท: คุยจบแล้วไปเจอกัน = เปิดบทสนทนาที่มีภาพสถานที่ ไม่ย้ายที่อยู่ของแมว · ให้อาหารแมว · ระดับ N4 คุยได้ ปุ่มตอนจบกลับไปรายชื่อ', async (b, base) => {
+  const p = await open(b, base, PORT, META(chat())); await p.getByTestId('ota-open').click(); await talk(p, 'yui'); await p.getByTestId('ota-end').click(); await p.getByTestId('ota-scene').waitFor();
+  assert.deepStrictEqual(await p.evaluate(() => [tab, view, D[di].l + '-' + D[di].p, M.place.at, document.querySelectorAll('.cov').length]), ['learn', 'd', '5-2', 'room', 0]); await snap(p, 'ota-meet');
+  assert(await p.getByTestId('ota-scene').evaluate(c => { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size }) > 24, 'ภาพคาเฟ่');
+  await p.evaluate(() => dgo(di + 1)); assert.strictEqual(await p.getByTestId('ota-scene').count(), 0, 'บทอื่นไม่มีภาพ');
+  await p.evaluate(() => goTab('home')); await p.getByTestId('ota-open').click(); await talk(p, 'pet'); await p.getByTestId('ota-end').click(); await p.locator('.cov').waitFor(); assert.strictEqual(await p.getByTestId('ota-dlg').count(), 0); assert.match(await p.locator('.cov').innerText(), /ตู้กับข้าว|อาหาร/);
+  await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); LV = 'n4'; render() }); await p.getByTestId('ota-open').click(); await talk(p, 'ken'); assert.doesNotMatch(await p.getByTestId('ota-end').innerText(), /ไปเจอ/); await p.getByTestId('ota-end').click(); await p.getByTestId('ota-p-ken').waitFor();
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แชท: ฟุริงะนะและคำแปลเปิดปิดได้และจำไว้ · ผู้เริ่มใหม่เห็นคำแปลตั้งแต่แรก · แตะข้อความได้คำแปลข้อความนั้นและเสียงอ่าน', async (b, base) => {
+  const p = await open(b, base, PORT); await p.evaluate(() => { window.__say = []; window.speak = t => window.__say.push(t) }); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); const log = p.getByTestId('ota-log');
+  assert.match(await log.innerText(), /วันนี้ว่างไหม/, 'ผู้เริ่มใหม่เห็นคำแปล'); assert.match(await p.getByTestId('ota-o-0').innerText(), /ทำไมเหรอ/); assert.strictEqual(await log.locator('ruby').count(), 1);
+  await p.getByTestId('ota-tr').click(); assert.doesNotMatch(await log.innerText(), /วันนี้ว่างไหม/); await p.getByTestId('ota-furi').click(); assert.strictEqual(await log.locator('ruby').count(), 0);
+  await log.locator('button').first().click(); assert.match(await log.innerText(), /วันนี้ว่างไหม/); assert.deepStrictEqual(await p.evaluate(() => window.__say), ['今日、ひま？']);
+  await p.reload(); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); assert.deepStrictEqual([await log.locator('ruby').count(), /วันนี้ว่างไหม/.test(await log.innerText())], [0, false], 'จำค่าที่ตั้ง'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แชท: แมวเดินมานั่งข้างมือถือ ตัวแมวและฟองคำพูดไม่ถูกมือถือหรือปุ่มในฉากบัง · มือถืออยู่ในจอ ปุ่มสูงอย่างน้อย 44 · หมุนจอแล้วยังถูกที่ (iPad ตั้ง/นอน mini โทรศัพท์)', async (b, base) => {
+  await Promise.all([[PORT, LAND], [LAND, PORT], [MINI, null], [PHONE, null]].map(async ([vp, next]) => {
+    const p = await open(b, base, vp, META(chat())); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click();
+    const look = async nm => { await p.waitForFunction(() => { const c = PixelCat._t.cat; return Math.abs(c.x - otaSpot()) <= 2 && !['walk', 'turnOut', 'turnIn'].includes(c.mode) }, null, { timeout: 9000 }); await p.evaluate(() => otaSay('ゆい เป็นเพื่อนสนิท พูดกันเองได้เลย ไม่ต้องลงท้าย です ます', 6000)); await p.waitForTimeout(700);
+      const g = await p.evaluate(() => { const B = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }, cv = document.getElementById('petcv').getBoundingClientRect(), Z = cv.width / 160, c = PixelCat._t.cat, k = PixelCat._t.headAt(), hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        const ph = B(document.querySelector('.ota-ph')), cat = { l: cv.left + (c.x + 8) * Z, r: cv.left + (c.x + 40) * Z, t: cv.top + k.y * Z, b: cv.top + 85 * Z }, bub = B(document.querySelector('.scn .scb')), on = [...document.querySelectorAll('.hscn .qbk-btn,.hscn .scq,.hscn .ota-ic')].map(B);
+        return { ph, W: innerWidth, H: innerHeight, cat: hit(ph, cat), bub: hit(ph, bub), box: bub, btn: on.filter(x => hit(x, bub)), in: bub.l >= 0 && bub.r <= innerWidth, small: [...document.querySelectorAll('.ota-ph button')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).length } });
+      await snap(p, 'ota-' + nm); assert(!g.cat && !g.bub && !g.btn.length && g.in && !g.small, nm + ' ' + JSON.stringify(g)); assert(g.ph.l >= 0 && g.ph.r <= g.W && g.ph.t >= 0 && g.ph.b <= g.H, nm + ' มือถือล้นจอ ' + JSON.stringify(g.ph)) };
+    await look(vp.width + ''); if (next) { await p.setViewportSize(next); await p.waitForTimeout(500); await look(vp.width + '-' + next.width) } assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('แชท: ไอคอนมือถือไม่ทับสมุดเควส ปุ่ม ? ปุ่มพัสดุ ป้ายไฟ แถบบน และกดถึงจริง · หน้าแรกยังพอดีจอ (iPad ตั้ง/นอน mini 9.7" โทรศัพท์)', async (b, base) => {
+  const M0 = META({ ...chat(), ord: [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.parse(DAY + 'T10:00:00'), eta: Date.parse(DAY + 'T18:00:00') }] });
+  await Promise.all([PORT, LAND, MINI, { width: 1024, height: 768 }, PHONE].map(async vp => {
+    const p = await open(b, base, vp, M0, DAY + 'T22:30:00'); await p.getByTestId('parcel-open').waitFor(); await p.waitForTimeout(400);
+    const g = await p.evaluate(() => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getBoundingClientRect() }, hit = (a, b) => a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, ic = B('.ota-ic'), pv = B('.ota-pv'), sc = B('.hscn');
+      const L = ['.qbk-btn', '.scq', '.nspop', '.sal-led', '.htop .st', '.wal', '.hpet', '.hcta'], at = document.elementFromPoint(ic.left + ic.width / 2, ic.top + ic.height / 2);
+      return { ic: L.filter(q => hit(ic, B(q))), pv: L.filter(q => hit(pv, B(q))), tap: !!at.closest('.ota-ic'), size: ic.width >= 44 && ic.height >= 44, inn: ic.bottom <= sc.bottom + 400, scroll: document.documentElement.scrollHeight - innerHeight, sx: document.documentElement.scrollWidth - innerWidth } });
+    await snap(p, 'ota-icon-' + vp.width); assert.deepStrictEqual([g.ic, g.pv, g.tap, g.size], [[], [], true, true], vp.width + ' ' + JSON.stringify(g)); assert(g.sx <= 0 && (vp.width < 700 || g.scroll <= 1), vp.width + ' ' + JSON.stringify(g)); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('แชท: กระต่าย/หมายังไม่มีฉากพิกเซล คุยกับเพื่อนได้ คำอธิบายอยู่ในแชท ไม่มีเรื่องของแมว · ปัดเปลี่ยนแท็บไม่ทำงานระหว่างเปิดมือถือ · ยังไม่ตั้งชื่อสัตว์เลี้ยงไม่มีไอคอน', async (b, base) => {
+  const p = await open(b, base, PORT, META({ chat: { d: '2026-12-01', q: [], t: {}, tr: 0 }, pet: { sp: 1 } })); assert.deepStrictEqual((await saved(p)).q.map(x => x[0]), ['yui1', 'ken1', 'takuya1']); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-yui').click(); await pick(p, 1); await p.getByTestId('ota-note').waitFor({ timeout: 6000 });
+  assert.strictEqual(await p.evaluate(() => swOk({ target: document.querySelector('.ota-log') })), false); await p.keyboard.press('Escape'); for (const w of ['yui', 'ken', 'takuya']) { await p.getByTestId('ota-open').click(); await talk(p, w); await p.keyboard.press('Escape') }
+  await p.clock.setFixedTime(new Date('2027-01-03T09:00:00')); await p.reload(); await p.getByTestId('ota-open').waitFor(); assert.strictEqual((await saved(p)).q.length, 3); assert.deepStrictEqual(p.errors, []);
+  const q = await newPage(b, { viewport: PORT, reduce: true }); await q.goto(base); await q.waitForTimeout(300); assert.strictEqual(await q.getByTestId('ota-open').count(), 0); assert.deepStrictEqual(q.errors, []);
+});
+
+test('แชท: เปิดอนิเมชันปกติ ข้อความขึ้นทีละบรรทัดหลังจุดกำลังพิมพ์ · แชทยาวเลื่อนไปข้อความล่าสุดเอง · โหมดมืดข้อความอ่านออก', async (b, base) => {
+  const p = await open(b, base, PHONE, META(chat()), DAY + 'T19:00:00', false); await p.evaluate(() => { writeStr('kn_theme', 'dark'); thApply(); render() }); await p.getByTestId('ota-open').click(); await p.getByTestId('ota-p-ken').click(); await pick(p, 0); await p.getByTestId('ota-typing').waitFor({ timeout: 3000 }); await p.getByTestId('ota-note').waitFor({ timeout: 6000 });
+  for (const k of RIGHT.ken) await pick(p, k); await p.getByTestId('ota-end').waitFor({ timeout: 9000 }); await p.waitForTimeout(400); await snap(p, 'ota-dark');
+  const g = await p.evaluate(() => { const l = document.querySelector('.ota-log'), rgb = s => s.match(/[\d.]+/g).map(Number), lum = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }; return { over: l.scrollHeight > l.clientHeight, end: Math.round(l.scrollHeight - l.scrollTop - l.clientHeight), cr: [...document.querySelectorAll('.ota-b')].map(e => { const s = getComputedStyle(e), a = lum(rgb(s.color)), b = lum(rgb(s.backgroundColor)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }) } });
+  assert(g.over && g.end <= 1, JSON.stringify(g)); assert(Math.min(...g.cr) >= 4.5, 'contrast ' + Math.min(...g.cr)); assert.deepStrictEqual(p.errors, []);
+});
