@@ -1,7 +1,8 @@
 // รันชุดทดสอบแบบแบ่งกลุ่มพร้อมกันหลายโปรเซส (tests/e2e.js) แล้วรวมผลเป็นชุดเดียว · test ใน tests/hooks.js "e2e แบ่งกลุ่ม"
 // แต่ละกลุ่มได้ตัวแปร SHARD=<i>/<n> และเขียนผลลง <dir>/part-<i>.json = [{id, name, ok, ...}] · ข้อที่ไม่มีผล (โปรเซสล่มกลางทาง) = ไม่ผ่าน
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const jobs = () => Math.max(1, +process.env.E2E_JOBS || Math.min(4, os.cpus().length));
+// เหลือ 1 คอร์ให้โปรเซสอื่น: แย่ง CPU กันแล้วข้อที่ยาวเกิน 30 วินาที (CI 2026-12-23)
+const jobs = () => Math.max(1, +process.env.E2E_JOBS || Math.min(4, os.cpus().length - 1));
 const mine = (list, shard) => { if (!shard) return list; const [i, n] = shard.split('/').map(Number); return list.filter((_, k) => k % n === i); };
 async function runShards(script, n, total, dir) {
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });

@@ -6,7 +6,7 @@ const { runShards, mine, jobs } = require('./shard');
 const { server, tests, setRec } = require('./e2e/harness');
 for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean']) require('./e2e/' + f);
 
-// ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติเท่าจำนวนคอร์ ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
+// ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติจำนวนคอร์ − 1 ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
 const shard = process.env.SHARD, only = process.argv[2];
 if (!shard && !only && jobs() > 1) runShards(__filename, jobs(), tests.length, require('path').join(ROOT, 'e2e')).then(r => {
   summary('e2e', r.rows); console.log('หลักฐาน: test-results/e2e/summary.md');
