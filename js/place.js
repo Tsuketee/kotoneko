@@ -104,9 +104,10 @@ function hWide(s) {
   const nav = document.getElementById('nav').getBoundingClientRect().top + scrollY, vw = document.documentElement.clientWidth, H0 = h.getBoundingClientRect(), y0 = H0.top + scrollY, low = Math.max(...['.hpet', '.hcta'].map(q => h.querySelector(q).offsetHeight));
   const room = nav - 12 - low - 12 - y0, w = Math.max(320, Math.min(vw, room * 16 / 9)); s.style.width = w + 'px'; s.style.margin = `${Math.max(0, room - w * 9 / 16)}px ${(h.clientWidth - w) / 2}px 0`;
   if (!bx) { bx = document.createElement('div'); bx.className = 'scwide'; bx.setAttribute('aria-hidden', 'true'); bx.appendChild(document.createElement('canvas')); s.insertBefore(bx, s.firstChild); }
-  const r = cv.getBoundingClientRect(), Z = r.width / 160, top = r.top + scrollY, up = v => Math.ceil(v / Z - .01), n = up(r.left), t = up(top), b = up(nav - top - r.height), c = bx.firstChild;
-  Object.assign(bx.style, { left: -r.left + 'px', top: -top + 'px', width: vw + 'px', height: nav + 'px' });
-  Object.assign(c.style, { left: r.left - n * Z + 'px', top: top - t * Z + 'px', width: (160 + 2 * n) * Z + 'px', height: (90 + t + b) * Z + 'px' });
+  // x0 = ขอบซ้ายของฉากเมื่อ #app อยู่กลางจอ (ไม่นับระยะที่อนิเมชันเปลี่ยนแท็บเลื่อนอยู่) · test e2e.js "ฉากเต็มจอ: ปัดกลับ"
+  const r = cv.getBoundingClientRect(), A = document.getElementById('app').getBoundingClientRect(), x0 = (vw - A.width) / 2 + r.left - A.left, Z = r.width / 160, top = r.top + scrollY, up = v => Math.ceil(v / Z - .01), n = up(x0), t = up(top), b = up(nav - top - r.height), c = bx.firstChild;
+  Object.assign(bx.style, { left: -x0 + 'px', top: -top + 'px', width: vw + 'px', height: nav + 'px' });
+  Object.assign(c.style, { left: x0 - n * Z + 'px', top: top - t * Z + 'px', width: (160 + 2 * n) * Z + 'px', height: (90 + t + b) * Z + 'px' });
   // ปุ่มสมุดเควสชิดขอบขวาของการ์ด · ปุ่ม ? อยู่ซ้ายของสมุด · ป้ายไฟอยู่กลางแถบบนระหว่างป้ายระดับกับ Energy
   const gap = H0.right - r.right, put = (e, o) => Object.entries(o).forEach(([k, v]) => e.style.setProperty('--' + k, v + 'px')); put(s, { wr: 4 - gap, wq: Math.max(10, 72 - gap), wy: y0 + 64 - top, wh: Math.max(10, y0 + 75 - top) });
   const led = E('.sal-led'), a = h.querySelector('.htop .st').getBoundingClientRect().right + 12, z = h.querySelector('.wal').getBoundingClientRect().left - 12, lw = (z - a - (led.length - 1) * 8) / Math.max(1, led.length); led.forEach((e, i) => put(e, { wx: a + i * (lw + 8) - r.left, ww: lw, wt: y0 + 11 - top }));

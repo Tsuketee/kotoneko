@@ -190,6 +190,6 @@ function draw(c, id, s, p, A, G, scene, warm, key) { if (!WIDE[id]) return; cons
   if (LAY.mid) g.drawImage(LAY.mid, -G.n, -G.top); if (s.back) { s.back(g, p, A); if (season(A.ms) === 'winter') fall(g, A, 'winter', [-G.n, 9, W, 64], Math.round(26 * W / SW)); } g.drawImage(LAY.bg, -G.n, -G.top);
   if (WIDE[id].drop) { const se = season(A.ms); fall(g, A, se, se === 'winter' ? [-G.n, -G.top - 3, W, H] : [-G.n, 10, W, 80], Math.round((se === 'winter' ? 30 : 11) * W / SW)); }
   if (warm) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = warm; g.fillRect(-G.n, -G.top, W, H); g.restore(); }
-  g.drawImage(scene, 0, 0); } // ภาพฉากเดียวกันใต้ฉากจริง: รอยต่อที่ปัดเศษพิกเซลจอไม่เห็นเป็นเส้น
+  g.drawImage(scene, 0, 0); }
 return { draw, has: id => !!WIDE[id] };
 };

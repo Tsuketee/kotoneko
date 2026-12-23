@@ -72,29 +72,34 @@ test('ก่อนขาย: หน้าแรก iPad แนวนอน ช�
 });
 
 // ---------- ฉากเต็มจอ iPad แนวนอน (js/scenes-wide.js · hWide ใน js/place.js) ----------
-const look = p => p.evaluate(() => {
+// rows = แถวของฉากที่ตรวจรอยต่อซ้าย [ตั้งแต่, ถึงก่อน] · ค่าเริ่มต้นทุกแถว
+const look = (p, rows = [[0, 90]]) => p.evaluate(rows => {
   const cv = document.querySelector('#petcv'), bx = document.querySelector('.scwide'); if (!bx) return null;
   const x = bx.firstChild, r = cv.getBoundingClientRect(), b = bx.getBoundingClientRect(), q = x.getBoundingClientRect(), Z = r.width / 160, W = x.width, H = x.height, n = (W - 160) / 2, top = Math.round((r.top - q.top) / Z);
   const D = x.getContext('2d').getImageData(0, 0, W, H).data, M = cv.getContext('2d').getImageData(0, 0, 160, 90).data, at = (a, w, i, y) => { const o = (y * w + i) * 4; return [a[o], a[o + 1], a[o + 2]] }, near = (a, c) => Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2]) < 30;
   let hole = 0; for (let i = 3; i < D.length; i += 4) if (D[i] < 255) hole++;
   // รอยต่อ: สีของคอลัมน์แรกหรือที่สองนอกฉาก (คอลัมน์เดียวอาจตกเส้นลายผนังพอดี)ต้องมีอยู่ใน 14 คอลัมน์ริมฉากแถวเดียวกัน (±1 แถว · ช่องพื้นลายตารางกว้าง 10)
-  const seam = (out, i0) => { let k = 0; for (let y = 0; y < 90; y++) { const c = at(D, W, out, y + top); let ok = false; for (let dy = -1; dy < 2 && !ok; dy++) for (let i = i0; i < i0 + 14 && !ok; i++) if (y + dy >= 0 && y + dy < 90) ok = near(c, at(M, 160, i, y + dy)); if (ok) k++ } return +(k / 90).toFixed(2) };
+  const seam = (out, i0, rows) => { let k = 0, N = 0; for (const [y0, y1] of rows) for (let y = y0; y < y1; y++) { N++; const c = at(D, W, out, y + top); let ok = false; for (let dy = -1; dy < 2 && !ok; dy++) for (let i = i0; i < i0 + 14 && !ok; i++) if (y + dy >= 0 && y + dy < 90) ok = near(c, at(M, 160, i, y + dy)); if (ok) k++ } return +(k / N).toFixed(2) }, ALL = [[0, 90]];
+  // ริมฉากเดิมทั้งสี่ด้าน: ผืนที่อยู่ข้างใต้ต้องเป็นสีเดียวกับฉาก
+  let under = 0; for (let y = 0; y < 90; y++) for (let i = 0; i < 160; i++) if ((i < 1 || i > 158 || y < 1 || y > 88) && !near(at(D, W, i + n, y + top), at(M, 160, i, y))) under++;
   const R = document.getElementById('nav').getBoundingClientRect(); let lum = 0; for (let i = 0; i < D.length; i += 4) lum += D[i] + D[i + 1] + D[i + 2];
-  return { n, top, hole, full: b.left <= 0 && b.right >= innerWidth && b.top <= 0 && Math.abs(b.bottom - R.top) < 1, cover: q.left <= 0.5 && q.right >= innerWidth - .5 && q.top <= .5 && q.bottom >= R.top - .5, ratio: +(r.width / r.height).toFixed(2), sq: Math.abs(q.width / W - q.height / H) < .02, L: n ? Math.max(seam(n - 1, 0), seam(n - 2, 0)) : 1, R: n ? Math.max(seam(n + 160, 146), seam(n + 161, 146)) : 1, lum: Math.round(lum / (W * H * 3)), scroll: document.documentElement.scrollHeight - innerHeight, sx: document.documentElement.scrollWidth - innerWidth, pe: getComputedStyle(bx).pointerEvents } });
+  return { n, top, hole, full: b.left <= 0 && b.right >= innerWidth && b.top <= 0 && Math.abs(b.bottom - R.top) < 1, cover: q.left <= 0.5 && q.right >= innerWidth - .5 && q.top <= .5 && q.bottom >= R.top - .5, ratio: +(r.width / r.height).toFixed(2), sq: Math.abs(q.width / W - q.height / H) < .02, L: n ? Math.max(seam(n - 1, 0, rows), seam(n - 2, 0, rows)) : 1, R: n ? Math.max(seam(n + 160, 146, ALL), seam(n + 161, 146, ALL)) : 1, lum: Math.round(lum / (W * H * 3)), scroll: document.documentElement.scrollHeight - innerHeight, sx: document.documentElement.scrollWidth - innerWidth, pe: getComputedStyle(bx).pointerEvents, under, zoom: +Z.toFixed(3) } }, rows);
+// แถวฟ้าและพื้นของโรงอาบน้ำ: อาคารในฉาก (แถว 23–58) จบที่ขอบซ้ายพอดี
+const ROWS = { onsen: [[0, 23], [59, 90]] };
 const at = async (p, id) => { await p.evaluate(id => { M.place.at = id; saveM(); render() }, id); await p.waitForFunction(() => { const c = document.querySelector('.scwide canvas'), r = c && c.getBoundingClientRect(); return !c || c.width !== 300 && Math.abs(r.width / c.width - r.height / c.height) < .02 }) };
 
 for (const [name, w, h] of [['iPad 11"', 1194, 834], ['iPad mini', 1133, 744], ['iPad 13"', 1366, 1024], ['iPad 9.7"', 1024, 768]])
   test(`ฉากเต็มจอ ${name}: ทุกสถานที่ กลางวัน/กลางคืน ภาพเต็มถึงขอบจอและแถบล่าง ไม่มีช่องว่าง ฉากเดิม 16:9 ไม่ถูกตัด รอยต่อสีเดียวกับขอบฉาก ไม่ต้องเลื่อน`, async (b, base) => {
     const day = {}; for (const t of ['2026-12-23T13:00:00', '2026-05-12T20:00:00']) {
       const p = await open(b, base, { width: w, height: h }, seed(), t), out = {};
-      for (const id of ['room', ...PLACES]) { await at(p, id); await p.waitForTimeout(60); out[id] = await look(p); if (w === 1194 && ['garden', 'konbini'].includes(id)) await snap(p, id + '-' + t.slice(11, 13)) }
+      for (const id of ['room', ...PLACES]) { await at(p, id); await p.waitForTimeout(60); out[id] = await look(p, ROWS[id]); if (w === 1194 && ['garden', 'konbini'].includes(id)) await snap(p, id + '-' + t.slice(11, 13)) }
       await p.evaluate(d => { M.trip = { to: 'tokyo', d, got: [], n: 1 }; saveM() }, t.slice(0, 10)); await at(p, 'room'); await p.waitForTimeout(60); assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo'); out.tokyo = await look(p);
       await p.evaluate(() => { document.querySelectorAll('.sclab').forEach(e => e.remove()); document.querySelector('.scq').click() }); assert.deepStrictEqual(await p.evaluate(() => { const s = document.querySelector('.scn.px').getBoundingClientRect(); return [...document.querySelectorAll('.sclab')].filter(e => { const r = e.getBoundingClientRect(); return r.top < s.top || r.bottom > s.bottom }).map(e => e.textContent) }), [], 'ป้ายชื่อของในฉากโตเกียวไม่ถูกตัดขอบบน'); if (w === 1133) await snap(p, 'tokyo-' + t.slice(11, 13));
       for (const [id, g] of Object.entries(out)) {
         assert(g && g.full && g.cover && g.hole === 0 && g.sq && g.pe === 'none', `${id} ${t} ภาพเต็มจอ ` + JSON.stringify(g));
         assert(g.ratio === 1.78 && g.scroll <= 0 && g.sx <= 0, `${id} ${t} ฉากไม่ถูกตัด ไม่ต้องเลื่อน ` + JSON.stringify(g));
-        const end = ['onsen', 'market'].includes(id) ? .55 : .75; // โรงอาบน้ำและสถานีของตลาดเช้าจบที่ขอบฉากพอดี ข้างๆ จึงเป็นอาคารอื่น เหลือฟ้ากับพื้นที่ต้องต่อกัน
-        assert(g.L >= end && g.R >= end, `${id} ${t} รอยต่อซ้าย/ขวา ` + JSON.stringify(g));
+        assert.strictEqual(g.under, 0, `${id} ${t} ภาพใต้ริมฉากคนละสี: ขนาดจอที่ขอบฉากตกกลางพิกเซลจะเห็นเส้นรอบฉาก (zoom ${g.zoom})`);
+        assert(g.L >= .75 && g.R >= .75, `${id} ${t} รอยต่อซ้าย/ขวา ` + JSON.stringify(g));
         if (t.includes('T13')) day[id] = g.lum; else assert(g.lum < day[id] - 40, `${id} กลางคืนมืดกว่ากลางวัน ` + [g.lum, day[id]]);
       }
       assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -129,4 +134,34 @@ test('ฉากเต็มจอ: เมฆลอยต่อเนื่อง
   const q = await newPage(b, { viewport: IPAD, reduce: true }); await q.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, seed(PLACES, { pet: { sp: 1 } }));
   await q.goto(base); await q.locator('.hhome .scn').waitFor(); await q.waitForTimeout(200);
   assert.deepStrictEqual(await q.evaluate(() => [document.querySelectorAll('.scwide').length, !!document.querySelector('.hwd'), !!document.querySelector('#petcv')]), [0, false, false], 'ไม่มีฉากพิกเซล = หน้าแรกแบบเดิม'); assert.deepStrictEqual(q.errors, []);
+});
+
+test('ฉากเต็มจอ: ปัดกลับหน้าแรกแล้วแตะ/วาดใหม่/จอเปลี่ยนขนาดระหว่างอนิเมชัน ผืนรอบฉากเคลื่อนไปพร้อมฉาก และจบแล้วเต็มจอเท่าเดิม', async (b, base) => {
+  const p = await newPage(b, { viewport: IPAD, reduce: false }); await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, seed());
+  await p.goto(base); await p.locator('.scwide').waitFor(); await p.waitForTimeout(300);
+  const box = () => p.evaluate(() => { const B = q => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)] }; return { wide: B('.scwide'), scene: B('#petcv') } }), rest = await box(); assert.deepStrictEqual(rest.wide, [0, IPAD.width]);
+  for (const act of ['none', 'nav', 'render', 'resize']) {
+    const mid = await p.evaluate(async act => {
+      goTab('learn'); swGo(-1); await new Promise(r => setTimeout(r, 90));
+      if (act === 'nav') document.querySelector('[data-testid=nav-home]').click(); if (act === 'render') render(); if (act === 'resize') dispatchEvent(new Event('resize'));
+      const L = q => document.querySelector(q).getBoundingClientRect().left; return { busy: !!document.querySelector('.sw-old'), shift: Math.round(L('#petcv')), gap: Math.round(L('#petcv') - L('.scwide')) };
+    }, act);
+    assert(mid.busy && mid.shift !== rest.scene[0], act + ' วัดระหว่างอนิเมชัน ' + JSON.stringify(mid)); assert(Math.abs(mid.gap - rest.scene[0]) <= 1, act + ' ผืนเคลื่อนพร้อมฉาก ' + JSON.stringify([mid, rest]));
+    await p.waitForFunction(() => !document.querySelector('.sw-old')); await p.waitForTimeout(100);
+    assert.deepStrictEqual(await box(), rest, act + ' หลังอนิเมชันจบ ผืนเต็มจอ'); await snap(p, 'swipe-' + act);
+  }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ร้านบนโทรศัพท์: ลากนิ้วบนแถบหมวดเลื่อนแถบ ไม่เด้งไปหน้าอื่น ทั้งซ้าย/ขวาและตอนสุดทาง · ปัดนอกแถบยังเปลี่ยนแท็บ', async (b, base) => {
+  const ctx = await b.newContext({ viewport: PHONE, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()) });
+  await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, seed([])); await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.evaluate(() => goTab('shop')); await p.locator('.nsside').waitFor();
+  const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const drag = async (sel, dx) => { const r = await p.locator(sel).first().boundingBox(), x = r.x + r.width / 2 - dx / 2, y = r.y + r.height / 2; await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await p.waitForTimeout(16) } await T('touchEnd'); await p.waitForTimeout(700); return p.evaluate(() => [tab, Math.round(document.querySelector('.nsside')?.scrollLeft ?? -1)]) };
+  const a = await drag('.nsside', -120); assert(a[0] === 'shop' && a[1] > 60, 'ลากซ้าย 120 px: อยู่ร้านเดิม แถบเลื่อน ' + JSON.stringify(a)); await snap(p, 'cat-drag');
+  await p.evaluate(() => { document.querySelector('.nsside').scrollLeft = 9999 }); assert.strictEqual((await drag('.nsside', -120))[0], 'shop', 'สุดทางขวาแล้วลากต่อ');
+  const c = await drag('.nsside', 120); assert(c[0] === 'shop', 'ลากขวากลับ ' + JSON.stringify(c));
+  await p.evaluate(() => { document.querySelector('.nsside').scrollLeft = 0 }); assert.strictEqual((await drag('.nsside', 120))[0], 'shop', 'สุดทางซ้ายแล้วลากต่อ');
+  assert.strictEqual((await drag('.nsh', -200))[0], 'me', 'ปัดนอกแถบยังเปลี่ยนแท็บ');
+  assert.deepStrictEqual(p.errors, []); await ctx.close();
 });
