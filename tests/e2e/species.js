@@ -96,10 +96,10 @@ test('ชิบะ: ทุกท่าทุกเฟรมวาดได้ส
 
 // ลายนิ้วมือภาพที่เจ้าของอนุมัติ 2026-12-23 (สีแดงทีละท่า · SHIBA_COAT = ดำแทน งา ขาว ครบทุกท่ารวมกันต่อสี): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
 const SHIBA = { sit: '517b0a9c82', think: '64f22d8e87', read: '916d2d1293', happy: '3859cef437', sad: 'ce86038b9d', curl: 'f2ed2a941b', bask: 'f6ffee63fd', doze: 'dceb9d79fd', eat: '6ab2cb3a88', shy: '46304f1211', curious: 'ab089fa5c6', birdwatch: '4a9967aede', groom: 'ded2b12ffc', groomLeg: '74e14c9ea5', paw: 'e05a4a7efe', pet: '958f0f6344', annoyed: '49a861969e', lash: '5c42812087', slowBlink: '4728f02c3e', yawn: '37f75c288b', startle: 'a2fdb72a62', belly: 'b92e1a5d29', standR: 'b7e89c280e', walkR: '34f9de4a4d', walkUpR: '4668bebdb0', runR: '5539592ed7', sniffR: 'c8cf7aa261', stretchR: '3d9d148006', hindR: '2c82f9ee60', turnR: '7533cead04',
-  rear: 'e90bc425a0', out: 'b6212839a4', den: 'c469bcea8f', denZ: '1d1f338e9b', denHi: '04c527790a', denYawn: 'b8d53f7a33', denMad: 'd11eab4b01', denSlow: 'abf34bea45', bowR: '5a4f56017a', pickR: 'ad4b22a3a7', fetchR: '6375ed073d', tugR: '2c51b163d9', shakeR: '64048d6cb7', turnBR: '0700ae67a5' }; // แถวล่าง = ท่าเล่นของเล่น (เจ้าของอนุมัติ 2026-12-23)
-const SHIBA_COAT = { kuro: '2ae980f553', goma: '698b1794aa', shiro: '8043de85f3' };
+  rear: 'e90bc425a0', out: 'b6212839a4', den: 'c469bcea8f', denZ: '1d1f338e9b', denHi: '04c527790a', denYawn: 'b8d53f7a33', denMad: 'd11eab4b01', denSlow: 'abf34bea45', bowR: '5a4f56017a', pickR: 'ad4b22a3a7', fetchR: '6375ed073d', tugR: '2c51b163d9', shakeR: '64048d6cb7', turnBR: '0700ae67a5', bath: 'a17700de3e', bathZ: '93655ca605' }; // แถวล่าง = ท่าเล่นของเล่นและแช่ถัง (เจ้าของอนุมัติ 2026-12-23)
+const SHIBA_COAT = { kuro: '8cf82b6b02', goma: '82eca928b2', shiro: '59687c40ef' };
 // ท่าที่วาดแล้วแต่เจ้าของยังไม่ได้ดู: ไม่มีลายนิ้วมือจนกว่าจะอนุมัติ · อนุมัติแล้วใส่ค่าใน SHIBA SHIBA_COAT SHIBA_ACC และเอาออกจากรายการนี้
-const WAIT = ['bath', 'bathZ'];
+const WAIT = [];
 test('ชิบะ: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล ครบ 4 สี (แดงบอกชื่อท่าที่เปลี่ยน)', async (b, base) => {
   const p = await fresh(b, base), sha = s => require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10);
   const all = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(2), out = {};
@@ -190,7 +190,7 @@ for (const [slot, count, title] of [[['head'], 9, 'ของบนหัว 9 �
 });
 
 // ลายนิ้วมือเครื่องประดับที่เจ้าของอนุมัติ 2026-12-23 (ป้ายชื่อของหมา = รูปกระดูก): สีแดง โหมดสว่าง ทุกท่า เฟรมแรกกับเฟรมกลาง ต่อชิ้น
-const SHIBA_ACC = { 'scarf': 'e257e0d3', 'bow': '43709de2', 'oma-gaku': 'a501892d', 'oma-ken': 'aac74da3', 'oma-kotsu': '8c060f75', 'oma-en': '0d96f92d', 'straw': 'ac53747c', 'knit': 'a12f62ee', 'sakura': 'a9adf3b0', 'momiji': 'fed1dc63', 'kitsune': 'b1f96ace', 'hachimaki': '58435ca1', 'megane': '7d7f78a7', 'hanakan': 'e45bce79', 'suzu': '3bca1530', 'yodare': '3bafa4b5', 'bowtie': '49fc4773', 'muffler': '55bc8ef9', 'tenugui': 'd0479d20', 'tag': 'a2bac02b', 'hanten': '15eead1d', 'yukata': '9ca631b9', 'rain': '9978821c', 'happi': '0481c7d8', 'randoseru': '1064b7c7', 'mant': 'c1bba60a' };
+const SHIBA_ACC = { 'scarf': '55f165b0', 'bow': '872c3eae', 'oma-gaku': '40d0c81e', 'oma-ken': 'c1148631', 'oma-kotsu': 'e060090c', 'oma-en': '08da3869', 'straw': '0d8c5b93', 'knit': 'ed5c1e19', 'sakura': 'e9ab4f10', 'momiji': 'd0811f54', 'kitsune': '83b77f6f', 'hachimaki': 'f50ca3c2', 'megane': '7550fbdf', 'hanakan': 'bf704258', 'suzu': '399429da', 'yodare': 'e3aa57aa', 'bowtie': '181f0135', 'muffler': '590408fe', 'tenugui': '885d8d2e', 'tag': 'ec58df32', 'hanten': 'c8f0ca41', 'yukata': '1d0e06c6', 'rain': '0265f02c', 'happi': '3125b6a4', 'randoseru': 'b3e4aac7', 'mant': '8655c656' };
 test('ชิบะ: เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน)', async (b, base) => {
   const p = await fresh(b, base);
   const pics = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(2), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k)).sort(), out = {};
@@ -371,14 +371,17 @@ test('ชิบะ: ถูกอุ้มระหว่างคาบของ
   assert.deepStrictEqual(p.errors, []);
 });
 
-// ลายนิ้วมือของเล่นที่เจ้าของอนุมัติ 2026-12-23: ลูกเทนนิส เชือกดึง บ้านหมา วาดบนผืนผ้าใบเปล่า (ไม่ขึ้นกับฉากห้อง)
-const SHIBA_PROP = { 'ball-light': '40f12be2ce', 'wand-light': '62ce110769', 'tower-light': '7bbcf06e3f', 'ball-dark': 'ade5b03651', 'wand-dark': '576a3a8138', 'tower-dark': '01de9f4a5c' };
-test('ชิบะ: ของเล่น 3 ชิ้น (ตัวของ ไม่รวมฉาก) ตรงกับที่เจ้าของอนุมัติทุกพิกเซล กลางวันและกลางคืน', async (b, base) => {
+// ลายนิ้วมือของที่เจ้าของอนุมัติ 2026-12-23: ลูกเทนนิส เชือกดึง บ้านหมา ถังไม้ หน้าต่างอาบน้ำ วาดบนผืนผ้าใบเปล่า (ไม่ขึ้นกับฉากห้อง)
+const SHIBA_PROP = { 'ball-light': '40f12be2ce', 'wand-light': '62ce110769', 'tower-light': '7bbcf06e3f', 'ball-dark': 'ade5b03651', 'wand-dark': '576a3a8138', 'tower-dark': '01de9f4a5c', 'tub-light': 'b91fd71f7c', 'tub-dark': 'c32978f946', 'soak-light': 'a9b54d4ed4', 'soak-dark': '1a9386dd69', 'wash-start': '1b3c77de57', 'wash-end': '9431bba280' };
+test('ชิบะ: ของเล่น 3 ชิ้นและถังไม้ (ตัวของ ไม่รวมฉาก) ตรงกับที่เจ้าของอนุมัติทุกพิกเซล กลางวันและกลางคืน', async (b, base) => {
   const p = await fresh(b, base); await toyRig(p);
   const pics = await p.evaluate(() => {
     const { E, K, T, start } = window.TOYT, out = {}, shot = f => { const v = document.createElement('canvas'); v.width = 160; v.height = 90; f(v.getContext('2d')); return Array.from(v.getContext('2d').getImageData(0, 0, 160, 90).data).join(); };
     for (const sk of ['light', 'dark']) { for (const k of ['ball', 'wand', 'tower']) { start(null, { toys: [k], ball: 72, rope: 96, x: 20 }); K.ball.roll = 0; K.rope.d = 1; out[k + '-' + sk] = shot(c => { K.back(c, sk, {}); K.front(c, sk, {}); }); } }
-    PixelCat.toys([]); T.done(); void E; return out; });
+    // ถังไม้ (เจ้าของอนุมัติ 2026-12-23): ว่าง · มีหมาแช่ · หน้าต่างอาบน้ำตอนเริ่มและตอนโปะผ้าแล้ว (ปิดแอนิเมชัน = ภาพนิ่งตอนจบ)
+    PixelCat.toys([]); T.at(2, 'onsen', { stage: 2 }); E.setPlaying(false); for (const on of [false, true]) { if (on) PixelCat.bathGo(true); for (const sk of ['light', 'dark']) out[(on ? 'soak-' : 'tub-') + sk] = shot(c => { K.back(c, sk, {}); K.front(c, sk, {}); }); }
+    const cv = document.createElement('canvas'), W = PixelCat.wash(cv, { sp: 2, coat: 'aka', dust: 9 }), px = () => Array.from(cv.getContext('2d').getImageData(0, 0, 48, 48).data).join(); out['wash-start'] = px(); for (let i = 0; i < 9; i++) cv.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); W.towel(); out['wash-end'] = px();
+    E.setPlaying(true); T.done(); return out; });
   const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 10)]));
   assert.deepStrictEqual(now, SHIBA_PROP, 'ภาพของที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_PROP: ' + JSON.stringify(now)); assert.deepStrictEqual(p.errors, []);
 });
@@ -421,6 +424,22 @@ test('ชิบะ: หน้าต่างอาบน้ำ ลากนิ�
   assert.strictEqual(await p.evaluate(() => window.W.towel(() => { window.WL.done++; })), true); await p.waitForFunction(() => window.WL.done > 0, null, { timeout: 6000 }); await snap(p, 'towel', { animations: true });
   assert.strictEqual(await p.evaluate(() => window.W.towel()), false, 'โปะผ้าได้ครั้งเดียว'); await p.waitForTimeout(300); assert.strictEqual(await p.evaluate(() => window.WL.done), 1);
   assert.deepStrictEqual(p.errors, []); await ctx.close();
+});
+
+test('ชิบะ: เมนูหมา 26 ชนิด รหัส ราคา และผลเท่าเมนูแมว · เปลี่ยน 13 ชนิดตามที่เจ้าของเลือก ไม่มีต้นหอม ปลาดิบ ก้าง หรือคำว่าของแมว · รูปครบ 32×32 · แอปยังแสดงเมนูเดิม', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const D = FOOD.map(f => foodFor(f, 2)), bad = [], rgb = ch => [1, 3, 5].map(i => parseInt(FPAL[ch].slice(i, i + 2), 16)), green = k => FOODART[k].join('').split('').filter(ch => { if (ch === '.') return false; const [r, g, b] = rgb(ch); return g > r + 15 && g > b + 15; }).length;
+    D.forEach((d, i) => { const f = FOOD[i]; for (const k of ['k', 'e', 'b', 'h', 'me', 'map', 'src', 'c', 'fresh', 'warm', 'from']) if (d[k] !== f[k]) bad.push(d.k + ' ' + k + ' ไม่เท่าเมนูแมว'); const a = FOODART[d.art || d.k]; if (!a) return bad.push(d.k + ' ไม่มีรูป'); if (a.length !== 32 || a.some(q => q.length !== 32)) bad.push(d.k + ' รูปไม่ใช่ 32×32'); a.join('').split('').forEach(ch => { if (ch !== '.' && !FPAL[ch]) bad.push(d.k + ' ไม่มีสี ' + ch); }); });
+    const draw = (k, sp) => { const c = document.createElement('canvas'); c.width = c.height = 32; c.dataset.food = k; if (sp) c.dataset.sp = sp; foodDraw(c); return Array.from(c.getContext('2d').getImageData(0, 0, 32, 32).data).join(); };
+    return { bad, n: D.length, changed: D.filter((d, i) => d.n !== FOOD[i].n).map(d => d.k).sort(), names: D.map(d => d.n), text: D.map(d => [d.n, d.jp, d.mjp].join(' ')), green: [green('dudon'), green('udon')], raw: [...'αβγ>=@A'].filter(ch => FOODART.dsushi.join('').includes(ch)), cat: FOOD.every(f => JSON.stringify(foodFor(f, 0)) === JSON.stringify(f)), pics: D.filter(d => draw(d.k, 2) !== draw(d.k)).map(d => d.k).sort() };
+  });
+  assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 26); assert.deepStrictEqual(r.changed, ['dango', 'dry', 'ffish', 'fish', 'fudon', 'ice', 'kmilk', 'milk', 'pudding', 'sand', 'sushi', 'treat', 'udon']);
+  assert.strictEqual(new Set(r.names).size, 26, 'ชื่อในเมนูหมาต้องไม่ซ้ำ'); assert.deepStrictEqual(r.text.filter(t => /แมว|ねこ(?!まんま)/.test(t)), [], 'เมนูหมาต้องไม่มีคำว่าของแมว'); // ねこまんま = ชื่อเมนูข้าวโรยปลาโอ
+  assert.strictEqual(r.green[0], 0, 'อุด้งของหมาต้องไม่มีต้นหอม'); assert(r.green[1] > 3, 'ตัวตรวจสีเขียวต้องเจอต้นหอมในอุด้งของแมว'); assert.deepStrictEqual(r.raw, [], 'ซูชิของหมาต้องไม่มีสีปลาดิบ');
+  assert.strictEqual(r.cat, true, 'เมนูแมวต้องไม่เปลี่ยน'); assert.deepStrictEqual(r.pics, r.changed.filter(k => k !== 'sand'), 'รูปต้องเปลี่ยนเฉพาะชนิดที่เปลี่ยนของ');
+  await p.evaluate(() => { M.pet.sp = 2; M.pet.food = { milk: 1, udon: 1 }; saveM(); render(); feedOpen(); }); const t = await p.getByTestId('feed-dialog').innerText(); assert(t.includes('นมอุ่นๆ') && t.includes('อุด้งร้อน') && !t.includes('สำหรับหมา'), 'แอปต้องยังแสดงเมนูเดิมจนกว่าเจ้าของสั่งระยะ 3');
+  assert.deepStrictEqual(p.errors, []);
 });
 
 test('ชิบะ: แอปยังไม่เปิดให้ผู้ใช้เห็น คนที่เลี้ยงหมายังเห็นอิโมจิเดิม (เปิดเมื่อเจ้าของสั่งระยะ 3)', async (b, base) => {
