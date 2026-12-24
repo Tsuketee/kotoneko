@@ -317,8 +317,8 @@ test('ร้านบนโทรศัพท์: ทุกหมวด ทุ�
     assert.deepStrictEqual(bad, [], vp.width + '×' + vp.height); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
 });
 
-test('คอนบินิบนโทรศัพท์: ชื่อของบนชั้นไม่ทับภาพและป้าย "เหลือ" ทุกชั้น ทุกความกว้าง 320–834 · ป้ายราคาในแถวเดียวกันอยู่ระดับเดียวกัน', async (b, base) => {
-  for (const width of [320, 360, 390, 430, 834]) { const p = await open(b, base, { width, height: 844 }, seed(PLACES, { place: { at: 'konbini', got: PLACES } })), bad = [];
+const shelfNames = async (b, base, widths) => {
+  for (const width of widths) { const p = await open(b, base, { width, height: 844 }, seed(PLACES, { place: { at: 'konbini', got: PLACES } })), bad = [];
     for (const id of ['snack', 'light', 'cold']) { await p.evaluate(id => { document.querySelectorAll('.cov').forEach(e => e.remove()); kbnShelf(id); }, id); await p.waitForTimeout(120);
       for (const taken of [0, 1]) { if (taken) await p.evaluate(() => document.querySelectorAll('.kbcell[data-testid]').forEach(e => { const k = e.dataset.testid.slice(9); if (!e.disabled) kbnAdd(k, 1) })); await p.waitForTimeout(taken ? 900 : 0);
         bad.push(...await p.evaluate(([id, taken]) => [...document.querySelectorAll('.kbcell[data-testid]')].flatMap(c => { const g = document.createRange(), t = c.querySelector('.kbth'); g.selectNodeContents(t); const r = g.getBoundingClientRect(), hit = e => { const q = e.getBoundingClientRect(); return Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2 };
@@ -326,7 +326,9 @@ test('คอนบินิบนโทรศัพท์: ชื่อของ
         const rows = await p.evaluate(() => [...document.querySelectorAll('.kbrow')].map(r => new Set([...r.querySelectorAll('.kbtagw')].map(e => Math.round(e.getBoundingClientRect().top))).size)); if (rows.some(n => n !== 1)) bad.push(id + ' ป้ายราคาไม่เสมอกัน ' + rows) }
       if (width === 390) await snap(p, 'shelf-' + id) }
     assert.strictEqual(bad.length, 0, width + 'px ' + bad.join(' | ')); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
-});
+};
+test('คอนบินิบนโทรศัพท์: ชื่อของบนชั้นไม่ทับภาพและป้าย "เหลือ" ทุกชั้น · ป้ายราคาในแถวเดียวกันอยู่ระดับเดียวกัน (กว้าง 320 360 390)', (b, base) => shelfNames(b, base, [320, 360, 390]));
+test('คอนบินิบนโทรศัพท์: ชื่อของบนชั้นไม่ทับภาพและป้าย "เหลือ" ทุกชั้น · ป้ายราคาในแถวเดียวกันอยู่ระดับเดียวกัน (กว้าง 430 834)', (b, base) => shelfNames(b, base, [430, 834]));
 
 test('ตัวหนังสือรองอ่านชัด ≥ 4.5 ทั้งสองธีม: คำอธิบายสีรอง ชื่อและตัวย่อผู้พูดทุกคน วันในการ์ดสะสมตรา ตั๋วไปเที่ยว ปุ่มเรียนต่อ หน้าตั้งค่าครั้งแรก หน้าขาย', async (b, base) => {
   const bad = [], see = async (p, nm, sels) => { for (const s of sels) { assert(await p.locator('#app ' + s).first().count(), nm + ' ไม่พบ ' + s); const c = await contrast(p, s); if (c < 4.5) bad.push(`${nm} ${s} ${c}`) } };
