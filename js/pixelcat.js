@@ -1273,7 +1273,7 @@ function toyArrive(){const k=cat.then,F=FLOOR,fly=part(2,4),kick=part(0,2);cat.t
    ()=>{WAND.pull=0;WAND.amp=1;setMode('turnIn',260)})}
  const T=TOY.tower,top=T.b-T.top,xt=T.cx-24,pk=top-5;cat.dir=-1; // มองวัดระยะ → ย่อตัวสะสมแรง → ถีบ → ลอยเป็นเส้นโค้งเลยขอบ 5 px (ท่ากระโดดขึ้นที่สูง: ลอยเอื้อม แล้วขาหน้าแตะขอบ) → ลงแล้วย่อรับแรง → นั่ง
  play([{d:1200,k:'curious'},{d:700,k:'crouchL'},{d:100,k:'leapUpL',f:0},{d:airT(F,top,pk)*1000,k:'leapUpL',fu:part(1,5),x1:xt,y1:top,pk},{d:300,k:'crouchL',f:0,go:()=>{cat.on='tower'}}],
-  ()=>{cat.x=T.cx-27;cat.dir=1;setMode('sit',rr(4000,8000))})}
+  ()=>{cat.x=T.cx-25;cat.dir=1;setMode('sit',rr(4000,8000))})}
 // บนคอนโด: นอนที่สูง (เที่ยง/กลางคืนบ่อย) เลียขน นั่งมองต่อ หรือกระโดดลง
 function topDecide(){if(SX().toys)return SX().toys.idle();const n=dayPart()==='noon'||dayPart()==='night',r=Math.random();if(r<(n?.45:.25))return setMode('curl',rr(20000,32000));if(r<(n?.6:.45))return groom();
  if(r<(n?.75:.7))return setMode('sit',rr(4000,8000));toyDown(()=>setMode('sit',rr(2500,5000)))}

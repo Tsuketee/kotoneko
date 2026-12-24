@@ -210,3 +210,17 @@ test('แชท: ทุกเรื่องคุยจบได้ในแอ
     if (who[id][1]) { await p.getByTestId('ota-end').click(); await p.getByTestId('ota-photo').waitFor(); assert.strictEqual(await p.evaluate(() => D[OTA.lib.i].l + '-' + D[OTA.lib.i].p), who[id][1], id) } assert.deepStrictEqual(p.errors, [], id); await p.context().close() };
   for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(run));
 });
+
+test('แชท: ภาพหน้าแมวในแชทเห็นหัวครบทั้งใบ (หู แก้ม คาง) ไม่มีเศษหางติดมา ทุกลายขน · ใส่หมวกและแว่นก็เห็นหน้าครบ', async (b, base) => {
+  const p = await open(b, base, PORT);
+  const r = await p.evaluate(() => { const T = PixelCat._t, P = T.POSES.sit(0), bad = []; let n = 0;
+    const top = (x, y) => { let q = null, z = -1e9; for (const w of P.parts) if (w.sdf(x + .5, y + .5) < 0 && w.z >= z) { q = w; z = w.z; } return q; }, near = (x, y) => P.parts.reduce((a, w) => { const e = w.sdf(x + .5, y + .5); return e < a[1] ? [w, e] : a; }, [null, 9])[0];
+    const hex = (d, i) => d[i + 3] ? '#' + [0, 1, 2].map(j => d[i + j].toString(16).padStart(2, '0')).join('') : null;
+    for (const [coat, acc] of [...Object.keys(T.COATS).map(c => [c, 'none']), ['cream', 'straw'], ['cream', 'knit'], ['cream', 'megane'], ['black', 'kitsune']]) { M.pet.coat = coat; M.pet.acc = acc; const c = document.createElement('canvas'); otaFace(c, 'pet'); const N = c.width, d = c.getContext('2d').getImageData(0, 0, N, N).data, g = PixelCat.frame('sit', 0, 'light', coat, acc); let best = null;
+      for (let oy = 0; oy <= 48 - N; oy++) for (let ox = 0; ox <= 48 - N; ox++) { let hit = 0; for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) if (hex(d, (y * N + x) * 4) === (g[y + oy][x + ox] || null)) hit++; if (!best || hit > best.hit) best = { hit, ox, oy }; }
+      const { ox, oy } = best, at = `${coat} ${acc}`; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const u = x - ox, v = y - oy, inn = u >= 0 && v >= 0 && u < N && v < N, q = top(x, y);
+        if (q && (q.name === 'head' || /^ear/.test(q.name || ''))) { n++; if (!inn) bad.push(`${at} หัวถูกตัด ${x},${y}`); else if (hex(d, (v * N + u) * 4) !== g[y][x]) bad.push(`${at} หัวไม่ตรง ${x},${y}`); }
+        if (inn && hex(d, (v * N + u) * 4) && y > 19 && (near(x, y) || {}).name === 'tail') bad.push(`${at} เศษหาง ${x},${y}`); } }
+    return { bad, n }; });
+  assert(r.n > 5000, 'ต้องตรวจทุกจุดของหัว ' + r.n); assert.deepStrictEqual(r.bad.slice(0, 10), [], `ภาพหน้าแมวผิด ${r.bad.length} จุด`); assert.deepStrictEqual(p.errors, []);
+});

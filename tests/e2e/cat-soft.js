@@ -186,11 +186,10 @@ test('แมวรุ่นนุ่ม: แตะโดนหัวจริง
 test('แมวรุ่นนุ่ม: ปิดอนิเมชันในระบบ ท่าที่ตอบผู้ใช้ค้างที่ภาพที่สื่อท่านั้น (เอียงคอ หลับตา ยกเท้า) · ลูบหัวและรำคาญแล้วกลับมานั่งทุกครั้ง ไม่ค้างกลางลูกเล่น', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, end = {};
-    T.at(0, 'room', { stage: 3 }); E.setPlaying(false);
+    E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); T.at(0, 'room', { stage: 3 }); E.setPlaying(false);
     const see = m => { Object.assign(c, { mode: 'sit', t: 0, dur: 1e9, tol: 0, cool: 0, lv: 0 }); E.setMode(m, 1e9); return pic(E.catPose()); };
     const pic = ([k, f]) => { const P = E.POSES[k](f), eye = s => { const y = P.decals.filter(d => d[3] === s).map(d => d[1]); return [Math.min(...y), Math.max(...y)]; }, [a, z] = eye('e-1'), [u, v] = eye('e1'); return { k, tilt: u - a, open: Math.max(z - a, v - u) + 1, arm: P.parts.some(q => q.name === 'arm') }; };
-    const out = { sit: see('sit'), notice: see('notice'), sblink: see('sblink'), wake: see('wake') }; PixelCat._t.setRand(3); Object.assign(c, { mode: 'sit' }); PixelCat.greet(0);
-    c.pose = E.speciesOf(0).beg; out.beg = see('pose');
+    const out = { sit: see('sit'), notice: see('notice'), sblink: see('sblink'), wake: see('wake') }; c.pose = E.speciesOf(0).beg; out.beg = see('pose');
     for (let seed = 1; seed <= 40; seed++) for (const [m, lv] of [['pet', 0], ['annoy', 2]]) { E.setRand(seed); Object.assign(c, { mode: 'sit', t: 0, dur: 1e9 }); E.setMode(m, 1000); c.lv = lv; for (let i = 0; i < 60; i++) E.step(50); const id = m + '→' + c.mode; end[id] = (end[id] || 0) + 1; }
     E.setPlaying(true); T.done(); return { out, end }; });
   assert.deepStrictEqual([r.out.sit.k, r.out.sit.tilt, r.out.sit.open], ['sit', 0, 4], 'ท่านั่งตาเปิด หัวตรง ' + JSON.stringify(r.out));
@@ -200,12 +199,22 @@ test('แมวรุ่นนุ่ม: ปิดอนิเมชันใน
 
 test('แมวรุ่นนุ่ม: เปลี่ยนเป็นสัตว์ชนิดอื่นตอนแมวกำลังทำลูกเล่น งีบ ขดหลับ หรืออยู่ในกล่อง ฉากวาดต่อได้ไม่ error', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
-  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let n = 0; const cv = document.createElement('canvas'); document.body.append(cv);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let n = 0; const cv = document.createElement('canvas'); document.body.append(cv); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5);
     for (const sp of [2, 1]) for (const [m, o] of [...['scratch', 'shake', 'sneeze', 'flop', 'tap', 'rear', 'stand2', 'rubR', 'belly'].map(k => ['pose', { pose: k }]), ['nap', { np: 'gomen' }], ['nap', { np: 'loaf' }], ['curl', { cp: 'ball', cb: 0 }], ['box', { bz: true }], ['bask', {}]]) for (const wait of [2, 60]) {
       T.at(0); Object.assign(c, { mode: 'sit', dur: 1e9 }); E.setMode(m, 1e9); Object.assign(c, o); for (let i = 0; i < wait; i++) { E.step(50); E.catPose(); }
       try { PixelCat.mount(cv, { sp }); for (let i = 0; i < 40; i++) { E.step(50); const [k, f] = E.catPose(); E.frame(k, f, 'light'); } n++; } catch (e) { bad.push(`${m} ${o.pose || o.np || o.cp || ''} → ${E.speciesOf(sp).name}: ${e.message}`); } }
     cv.remove(); T.done(); return { bad: [...new Set(bad)], n }; });
   assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 56); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวรุ่นนุ่ม: ขึ้นคอนโดแล้วนั่ง เลียขน ขดหลับ ลุกตื่น ตัวไม่ถูกขอบฉากตัดทุกเฟรม', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, seen = new Set(), cut = {}; E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); T.at(0); E.setBox(false); PixelCat.toys(['tower']); Object.assign(c, { mode: 'sit', dur: 1e9, x: 70 }); E.toyGo('tower');
+    for (let i = 0; i < 2000 && !(c.on === 'tower' && c.mode === 'sit'); i++) E.step(20); const x = c.x, on = c.on;
+    const look = ms => { for (let i = 0; i < ms / 40; i++) { E.step(40); const [k, f] = E.catPose(), id = k + ':' + f; if (seen.has(id)) continue; seen.add(id); const g = E.frame(k, f, 'light', 'cream', 'none', null, 0); let a = 99; for (const r of g) { const i = r.findIndex(v => v && v[0] === '#'); if (i >= 0 && i < a) a = i; } if (Math.round(c.x) + a < 0) cut[k] = Math.min(cut[k] || 0, Math.round(c.x) + a); } };
+    look(3000); E.setMode('groom', 4000); c.gk = 'groom'; look(4000); E.setMode('groom', 4000); c.gk = 'groomLeg'; look(4000); E.setMode('curl', 5000); Object.assign(c, { cp: 'ball', cb: 1500 }); look(16000); PixelCat.toys([]); T.done(); return { x, on, poses: [...new Set([...seen].map(s => s.split(':')[0]))].sort(), cut }; });
+  assert.strictEqual(r.on, 'tower'); for (const k of ['sit', 'groom', 'groomLeg', 'lieC', 'curl', 'ball', 'upC']) assert(r.poses.includes(k), `ต้องเห็นท่า ${k} บนคอนโด: ${r.poses}`);
+  assert.deepStrictEqual(r.cut, {}, `ท่าที่ถูกขอบซ้ายของฉากตัด (จุด) แมวอยู่ที่ x ${r.x}`); assert.deepStrictEqual(p.errors, []);
 });
 
 test('แมวรุ่นนุ่ม: ภาพที่จำไว้ไม่โตเกินกำหนดหลังเล่นไปหลายชั่วโมง และวาดเฟรมใหม่เฉลี่ยไม่เกิน 40 ms', async (b, base) => {

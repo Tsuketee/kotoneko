@@ -14,7 +14,7 @@ const OTA_FACE = {
 };
 function otaFace(c, id) {
   const F = OTA_FACE[id], g = c.getContext('2d'), R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h) };
-  if (id === 'pet') { c.width = c.height = 30; const v = document.createElement('canvas'); v.width = v.height = 48; PixelCat.portrait(v, { coat: M.pet.coat, acc: M.pet.acc }); g.drawImage(v, -7, -2); return }
+  if (id === 'pet') { c.width = c.height = 32; const v = document.createElement('canvas'); v.width = v.height = 48; PixelCat.portrait(v, { coat: M.pet.coat, acc: M.pet.acc }); g.drawImage(v, -8, -4); g.clearRect(30, 16, 2, 16); return } // หัวทั้งใบกับไหล่ · ปลายหางข้างแก้มขวาไม่ติดมา
   c.width = c.height = 24; const [h, h2, h3] = F.hair, [s, s2] = F.skin, [t, t2] = F.top, eye = '#3b2e27', frame = '#5a6a72';
   // ไหล่ คอ
   R(4, 20, 16, 4, t); R(3, 21, 18, 3, t); R(3, 23, 18, 1, t2); R(10, 18, 4, 3, s2);
