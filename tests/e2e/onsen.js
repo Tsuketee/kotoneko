@@ -162,18 +162,18 @@ test('ออนเซ็น: แตะบ่อแช่เท้า แมว�
   assert.strictEqual(await p.getByTestId('onsen').count(), 0, 'ไม่มีหน้าต่าง');
   const note = await p.getByTestId('ons-foot-note').innerText();
   assert(note.includes('ฟรี') && note.includes('ไม่ช่วยทำความสะอาด'), note);
-  // กึ่งกลางหัว = ช่วงพิกเซลก้อนแรกจากซ้ายของ 14 แถวบนในภาพท่าหันหน้าเข้าบ่อ (turnL) ที่ตำแหน่งแมว · ก้อนที่แยกออกไปทางขวาคือปลายหาง ไม่นับ
+  // กึ่งกลางหัว = กลางชิ้นหัว (head) ในภาพท่าหันหน้าเข้าบ่อเต็มที่ (tqL) ที่ตำแหน่งแมว หลังเฟรมหันตัวเล่นจบ (cat.tr ว่าง) · หัวต้องอยู่ซ้ายของกลางตัว = หันเข้าบ่อจริง
   const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, F = T.SPOTS.onsen.foot, seq = [], bub = () => document.querySelector('.scb');
     const go = { then: c.then, target: c.target, x0: c.x };
     let at = null, said = '';
-    for (let i = 0; i < 600 && !at; i++) { T.step(50); const k = T.catPose()[0]; if (seq[seq.length - 1] !== k) seq.push(k); if (k === 'turnL' && c.mode === 'play') { const g = T.frame('turnL', 0, 'light', 'orange', 'none'), top = g.findIndex(r => r.some(v => v)), xs = g.slice(top, top + 14).flatMap(r => { const a = r.findIndex(v => v); if (a < 0) return []; let z = a; while (r[z + 1]) z++; return [a, z]; });
-      at = { x: c.x, dir: c.dir, hx: c.x + (Math.min(...xs) + Math.max(...xs)) / 2 }; said = bub() && bub().classList.contains('on') ? bub().textContent : ''; } }
+    for (let i = 0; i < 600 && !at; i++) { T.step(50); const k = T.catPose()[0]; if (seq[seq.length - 1] !== k) seq.push(k); if (k === 'tqL' && c.mode === 'play' && !c.tr) { const mid = n => { const q = T.POSES.tqL(0).parts.find(w => w.name === n), xs = []; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) xs.push(x); return (Math.min(...xs) + Math.max(...xs)) / 2; };
+      at = { x: c.x, dir: c.dir, hx: c.x + mid('head'), bx: c.x + mid('body') }; said = bub() && bub().classList.contains('on') ? bub().textContent : ''; } }
     return { go, at, said, seq, F, FOOT_X: T.FOOT_X };
   });
   assert.strictEqual(r.go.then, 'foot', 'แตะแล้วออกเดินไปบ่อ ' + JSON.stringify(r.go));
   assert.strictEqual(r.go.target, r.FOOT_X);
   assert(r.seq.includes('walkR'), 'เดินไป: ' + r.seq.join(' '));
-  assert(r.at, 'ถึงแล้วหันหน้าเข้าบ่อ (turnL): ' + r.seq.join(' '));
+  assert(r.at, 'ถึงแล้วหันหน้าเข้าบ่อ (tqL): ' + r.seq.join(' ')); assert(r.at.hx < r.at.bx - 3, `หัวต้องหันไปทางบ่อ (หัว x=${r.at.hx} ตัว x=${r.at.bx})`);
   assert.strictEqual(r.at.x, r.FOOT_X); assert.strictEqual(r.at.dir, -1);
   const [fx, , fw] = r.F;
   assert(r.at.hx >= fx && r.at.hx < fx + fw, `หัวแมวอยู่เหนือบ่อ (หัว x=${r.at.hx} บ่อ ${fx}–${fx + fw})`);

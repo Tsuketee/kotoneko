@@ -12,7 +12,7 @@ test('แมวพิกเซล: กล่องกระดาษในห้
     const img = (pl, on, tm = 'light', fg) => { T.setBox(on); PixelCat.mount(cv, { place: pl, coat: 'cream' }); return (fg ? T.sceneFg(tm) : T.sceneBg(tm)).toDataURL() };
     out.room = ['light', 'dark'].map(tm => img('room', true, tm) !== img('room', false, tm) && img('room', true, tm, 1) !== img('room', false, tm, 1));
     out.garden = img('garden', true) === img('garden', false);
-    // วันที่มีกล่อง (ห้อง): ตัดสินใจครั้งแรกๆ มักไปดมกล่องใหม่ · ดมแล้วมุดกล่อง → โผล่หัว (เลื่อนลง BOX.dy) → ออกมานั่ง
+    // วันที่มีกล่อง (ห้อง): ตัดสินใจครั้งแรกๆ มักไปดมกล่องใหม่ · ดมแล้วมุดกล่อง → เกาะขอบโผล่หัว (ท่า peek เลื่อนลง 1 จุด) → ออกมานั่ง
     Math.random = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
     T.setJit(false); T.setNow(at('2026-11-22T12:00:00')); T.setBox(true); T.setBoxSeen(false); M.place = { at: 'room', got: [] }; PixelCat.mount(cv, { place: 'room', coat: 'cream' }); T.setPart('day');
     const seq = []; let inBox = null; Object.assign(cat, { mode: 'sit', t: 0, dur: 1, x: 110, then: null, str: 0, bs: 0 });
@@ -25,10 +25,13 @@ test('แมวพิกเซล: กล่องกระดาษในห้
     // ขี้อายมุดกล่องบ่อยกว่าพลังล้น (กล่องไม่ใหม่แล้ว)
     const cnt = tr => { T.setTrait(tr); T.setBoxSeen(true); let n = 0; for (let i = 0; i < 3000; i++) { Object.assign(cat, { mode: 'sit', t: 0, dur: 0, x: 100, then: null, str: 0 }); T.decide(); if (cat.then === 'box') n++ } return n };
     out.shy = cnt(2); out.energy = cnt(0);
+    // ตาทุกเฟรมของท่าโผล่จากกล่อง (ลืมตาและหลับ) อยู่เหนือขอบกล่อง: นับจุดของตาบนฉากที่กล่องด้านหน้าทับ [เฟรม, จุดที่ถูกบัง, จุดของตา]
+    T.setBox(true); PixelCat.mount(cv, { place: 'room', coat: 'cream' }); const fg = T.sceneFg('light').getContext('2d').getImageData(0, 0, 160, 90).data; out.eyes = []; out.eyeN = 0;
+    for (const k of ['peek', 'peekZ']) T.DUR[k].forEach((_, f) => { const E = T.POSES[k](f).decals.filter(d => /^e-?1$/.test(d[3])); out.eyeN += E.length; const hid = E.filter(([x, y]) => fg[((T.CY + inBox.dy + y) * 160 + BOX.cx + x) * 4 + 3]).length; if (hid || !E.length) out.eyes.push([k + f, hid, E.length]); });
     Math.random = R0; T.setPart(null); T.setTrait(M.pet.trait); T.setBox(null); T.setBoxSeen(false); render(); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null, cool: 0, dy: 0 }); return out });
   assert(r.days[0] > r.days[1] * .25 && r.days[0] < r.days[1] * .55 && r.same, 'กล่องบางวัน ' + JSON.stringify(r.days));
   assert.deepStrictEqual(r.room, [true, true], 'ห้องมีกล่อง'); assert(r.garden, 'สวนไม่มีกล่อง');
-  assert(r.firstSniff, 'ดมกล่องใหม่ก่อนมุด ' + r.j); assert(r.inBox && r.inBox.x === 48 && r.inBox.dy === 6, 'นั่งกลางกล่อง โผล่หัว ' + JSON.stringify(r.inBox)); assert(r.chain, 'มุด → อยู่ในกล่อง → ออกมานั่ง');
+  assert(r.firstSniff, 'ดมกล่องใหม่ก่อนมุด ' + r.j); assert(r.inBox && r.inBox.x === 48 && r.inBox.dy === 1, 'นั่งกลางกล่อง เกาะขอบโผล่หัว ' + JSON.stringify(r.inBox)); assert(r.eyeN > 100, 'ต้องวัดตาทุกเฟรม ' + r.eyeN); assert.deepStrictEqual(r.eyes, [['peek19', 4, 16]], 'กล่องบังตาได้เฉพาะเฟรมที่ก้มหลบหลังขอบ และบังแค่แถวล่างสุดของตา'); assert(r.chain, 'มุด → อยู่ในกล่อง → ออกมานั่ง');
   assert(r.tapStay, 'แตะในกล่องแล้วไม่ออก (ลืมตา)'); assert(r.leave === 'boxhide' && r.leaveBox, 'หนีไปหลบในกล่อง');
   assert(r.shy > r.energy * 2.5, 'ขี้อายมุดกล่องบ่อยกว่า ' + [r.shy, r.energy]);
   // ภาพจริงบนผืนผ้าใบ: อยู่ในกล่องแล้วไม่เห็นขา/หางใต้กล่อง (แถว 87–89 เหมือนตอนแมวอยู่ที่อื่น) แต่เห็นหัวเหนือขอบกล่อง
@@ -60,12 +63,12 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
     // ลูกบอล: หมอบซุ่ม → ถีบ → ลอย (เท่าที่ฟิสิกส์บอก ไม่ค้าง) → ตะปบ ลูกบอลกลิ้งออกไปแล้วหยุดเอง
     PixelCat.toys(['ball']); T.BALL.x = 90; T.BALL.v = 0; Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 20, dir: 1, then: null, on: null, ey: 0 });
     T.toyGo('ball'); let bx0 = null; const LB = sim(30000, () => { if (cat.mode === 'play' && /^pin/.test(T.catPose()[0]) && bx0 == null) bx0 = T.BALL.x; return cat.mode === 'sit' && T.BALL.v === 0 && bx0 != null });
-    const AB = LB.filter(e => /^pounce/.test(e.k) && e.f === 1);
+    const AB = LB.filter(e => /^pounce/.test(e.k) && e.f >= 2); // ท่ากระโจน: เฟรม 0–1 ถีบตัว เฟรม 2–5 ลอย
     out.ball = { seq: [...new Set(LB.filter(e => e.m === 'play').map(e => e.k.replace(/[RL]$/, '')))].join(' '), air: dur(AB), want: T.airT(85, 85, 80), peak: Math.max(...AB.map(e => e.ey)), atHit: bx0, end: T.BALL.x, v: T.BALL.v, ey: cat.ey };
     // ไม้ตกแมว: กระโจนขึ้นไปตะปบขนนก ขนนกถูกดึงลงแล้วแกว่ง
     PixelCat.toys(['wand']); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 30, dir: 1, then: null, on: null, ey: 0 }); let pulled = 0;
     T.toyGo('wand'); const LW = sim(30000, () => { if (T.WAND.pull > .5) pulled = 1; return cat.mode === 'sit' && pulled });
-    const AW = LW.filter(e => /^pounce/.test(e.k) && e.f === 1); out.wand = { air: dur(AW), want: T.airT(85, 85, 76), pulled, amp: T.WAND.amp };
+    const AW = LW.filter(e => /^pounce/.test(e.k) && e.f >= 2); out.wand = { air: dur(AW), want: T.airT(85, 85, 76), pulled, amp: T.WAND.amp };
     // คอนโด: มองวัดระยะ → ย่อตัว → ถีบ → ลอยเป็นเส้นโค้ง (ท่ากระโดดขึ้นที่สูง) → ลงชั้นบนแล้วนั่ง
     PixelCat.toys(['tower']); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 70, dir: 1, then: null, on: null, ey: 0 });
     T.toyGo('tower'); const LT = sim(30000, () => cat.on === 'tower' && cat.mode === 'sit'); const TO = T.TOY.tower, top = TO.b - TO.top;
@@ -74,28 +77,28 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
     // อยู่บนคอนโดแล้วแตะหัวได้
     const h = T.headAt(); out.tapZone = T.zoneAt(h.x, h.y + 5);
     // จะไปที่อื่น (เช่น เดินมาหา) ต้องกระโดดลงก่อน ไม่เดินกลางอากาศ
-    T.goTo(120, 'sit'); const LD = sim(30000, () => cat.mode === 'walk' || (cat.mode === 'sit' && !cat.on)); const AD = LD.filter(e => e.m === 'play' && /^pounce/.test(e.k) && e.f === 1);
+    T.goTo(120, 'sit'); const LD = sim(30000, () => cat.mode === 'walk' || (cat.mode === 'sit' && !cat.on)); const AD = LD.filter(e => e.m === 'play' && /^pounce/.test(e.k) && e.f >= 2);
     out.down = { walkAir: LD.some(e => (e.m === 'walk' || e.m === 'run') && e.ey > 0), air: dur(AD), want: T.airT(top, 85, top - 3), ey: cat.ey, on: cat.on };
-    // ท่าใหม่: ตัวเอียงขึ้น 3 เฟรม ทั้งสองทิศ · มุมแกนหลักของพิกเซลทั้งตัว (องศา บวก = หัวสูงกว่าก้นเมื่อหันไปทางนั้น) เทียบกับท่ากระโจนเดิม
+    // ท่ากระโดดขึ้นที่สูง 6 เฟรม ทั้งสองทิศ: ช่วงลอย (เฟรม 1–5) ตัวเอียงขึ้นกว่าท่ากระโจนช่วงเดียวกัน (เฟรม 2–5) ทุกเฟรม · มุมแกนหลักของพิกเซลทั้งตัว (องศา บวก = หัวสูงกว่าก้นเมื่อหันไปทางนั้น)
     const ang = (k, f, d) => { const g = T.frame(k, f, 'light', 'cream', 'none'), P = []; g.forEach((row, y) => row.forEach((v, x) => { if (v) P.push([x, y]) })); const mx = P.reduce((a, q) => a + q[0], 0) / P.length, my = P.reduce((a, q) => a + q[1], 0) / P.length;
       let sxx = 0, syy = 0, sxy = 0; P.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my) }); return -d * .5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI };
-    out.pose = { keys: ['leapUpR', 'leapUpL'].every(k => T.KEYS.includes(k)), n: T.DUR.leapUpR.length, tilt: [1, 2].map(f => Math.round(ang('leapUpR', f, 1) - ang('pounceR', 1, 1))), tiltL: Math.round(ang('leapUpL', 1, -1) - ang('pounceL', 1, -1)) };
+    out.pose = { keys: ['leapUpR', 'leapUpL'].every(k => T.KEYS.includes(k)), n: T.DUR.leapUpR.length, tilt: [['R', 1], ['L', -1]].flatMap(([D, d]) => [1, 2, 3, 4, 5].map(f => Math.round(ang('leapUp' + D, f, d) - ang('pounce' + D, 2 + Math.floor((f - 1) * .8), d)))) };
     PixelCat.toys([]); T.setPart(null); T.setBox(null); T.setNow(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null, on: null, ey: 0 }); return out });
   const near = (a, b, tol, m) => assert(Math.abs(a - b) <= tol, m + ' ' + a + ' vs ' + b);
   assert.deepStrictEqual(r.bgTower, [true, true], 'คอนโดในฉากหลังทั้งสองโหมด'); assert(r.bgBall, 'ลูกบอล/ไม้ตกแมวไม่อยู่ในภาพฉากหลัง');
   assert(!r.none.ball && !r.none.wand && !r.none.tower, 'ไม่มีของเล่นไม่เล่น ' + JSON.stringify(r.none));
   assert(r.all.ball > 60 && r.all.wand > 60 && r.all.tower > 60, 'มีของเล่นแล้วเลือกเล่นเองบางครั้ง ' + JSON.stringify(r.all));
-  assert(/^crouch pounce pin/.test(r.ball.seq), 'ลำดับเล่นลูกบอล ' + r.ball.seq);
+  assert(/^crIn crouch pounce pin/.test(r.ball.seq), 'ลำดับเล่นลูกบอล: ย่อตัว หมอบซุ่ม กระโจน ตะปบ · ' + r.ball.seq);
   near(r.ball.air, r.ball.want, .03, 'ลูกบอล: เวลาลอยตามฟิสิกส์ (ไม่ค้างกลางอากาศ)'); assert(r.ball.want < .25, 'กระโจนสั้น ' + r.ball.want); near(r.ball.peak, 5, 1, 'ลูกบอล: ลอยสูงสุด');
   assert(r.ball.atHit === 90 && r.ball.end > 105 && r.ball.v === 0 && r.ball.ey === 0, 'ลูกบอลกลิ้งหลังโดนตะปบแล้วหยุดเอง ' + JSON.stringify(r.ball));
   near(r.wand.air, r.wand.want, .03, 'ไม้ตกแมว: เวลาลอย'); assert(r.wand.pulled && r.wand.amp > 0, 'ตะปบขนนกลงแล้วแกว่ง ' + JSON.stringify(r.wand));
   near(r.tower.air, r.tower.want, .04, 'คอนโด: เวลาลอยตามความสูงที่ขึ้น'); assert(r.tower.want > .3 && r.tower.want < .45, 'ราว 0.37 วิ ' + r.tower.want);
   assert(r.tower.rise && r.tower.fall && r.tower.start <= 4 && r.tower.peak >= r.tower.lift + 4, 'ลอยขึ้นเลยขอบแล้วลงเป็นเส้นโค้งเดียว ' + JSON.stringify(r.tower));
-  assert(/1/.test(r.tower.frames) && /2/.test(r.tower.frames), 'ใช้ท่าลอยเอื้อม (เฟรม 1) และขาหน้าแตะขอบ (เฟรม 2) ' + r.tower.frames);
+  assert.strictEqual(r.tower.frames, '12345', 'ช่วงลอยเล่นครบ: เอื้อม (เฟรม 1–2) ขาหน้าแตะขอบ เก็บขาหลัง');
   assert(r.tower.on === 'tower' && r.tower.land === r.tower.lift && Math.abs(r.tower.body - r.tower.cx) <= 5, 'นั่งบนชั้นบน ' + JSON.stringify(r.tower));
   assert.strictEqual(r.tapZone, 'head', 'แตะหัวแมวบนคอนโดได้');
   assert(!r.down.walkAir && r.down.ey === 0 && !r.down.on, 'กระโดดลงก่อนเดิน ' + JSON.stringify(r.down)); near(r.down.air, r.down.want, .04, 'กระโดดลง: เวลาลอย');
-  assert(r.pose.keys && r.pose.n === 3 && r.pose.tilt[0] >= 15 && r.pose.tilt[1] > 0 && r.pose.tiltL >= 15, 'ท่ากระโดดขึ้นที่สูง: ตัวเอียงขึ้น ' + JSON.stringify(r.pose));
+  assert(r.pose.keys && r.pose.n === 6 && r.pose.tilt.length === 10 && r.pose.tilt.every(a => a >= 15), 'ท่ากระโดดขึ้นที่สูง: ตัวเอียงขึ้น ' + JSON.stringify(r.pose));
   // ภาพจริงบนผืนผ้าใบ: แมวบนคอนโดอยู่สูงจากพื้น (เห็นตัวแมวแถว y 5–40 ตรงคอนโด)
   const px = await p.evaluate(async () => { const T = PixelCat._t, { cat } = T, TO = T.TOY.tower; T.setBox(false); T.setTod('day'); render(); PixelCat.toys(['tower']); const c2 = document.getElementById('petcv');
     const grab = async st => { Object.assign(cat, st); await new Promise(r => setTimeout(r, 250)); return [...c2.getContext('2d').getImageData(0, 0, 160, 90).data] };
@@ -128,12 +131,11 @@ test('แมวพิกเซล: ของแต่งบ้าน · วา�
     out.rugAt = px(['rug'], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4) !== px([], Math.round((D.rug.x0 + D.rug.x1) / 2), D.rug.y0 + 4);
     const cnt = list => { PixelCat.decor(list); const n = {}; for (let i = 0; i < 3000; i++) { Object.assign(cat, { mode: 'sit', t: 0, dur: 0, x: 60, then: null, str: 0, on: null, ey: 0 }); T.decide(); n[cat.then] = (n[cat.then] || 0) + 1 } return n };
     out.none = cnt(['rug', 'plant', 'poster']); out.dar = cnt(['daruma']);
-    // ท่าใหม่ batR/batL: เฟรม 0 ยกเท้าหน้าพ้นพื้น · เฟรม 1 เหยียดเท้าไปข้างหน้าไกลกว่าท่าหมอบ (วัดที่แถวเท้า y ≥ 36 เพราะจุดหน้าสุดของทั้งตัวคือหัว)
-    const pix = (k, f) => { const g = T.frame(k, f, 'light', 'cream', 'none'), P = []; g.forEach((row, y) => row.forEach((v, x) => { if (v) P.push([x, y]) })); return P };
-    const low = P => P.filter(q => q[1] >= 36), front = P => Math.max(...low(P).map(q => q[0])), bottom = P => Math.max(...P.map(q => q[1])), onGround = (P, x0) => { const yb = bottom(P); return P.filter(([x, y]) => y >= yb - 1 && x >= x0).length };
+    // ท่ายกเท้าแตะ batR/batL 8 เฟรม: เฟรม 0–2 ยกเท้าหน้าพ้นพื้น · เฟรม 3–5 เหยียดเท้าไปข้างหน้าไกลกว่าเท้าหน้าของท่าหมอบ · เฟรม 6–7 เก็บเท้า (วัดจากชิ้นขาคู่หน้า เพราะจุดหน้าสุดของทั้งตัวคือหัว)
+    const box = (q, d) => { let far = -1; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) far = Math.max(far, d > 0 ? x : 47 - x); return { far, py: q.py }; };
+    const paw = (k, f) => { const L = T.POSES[k](f).parts.filter(q => q.name === 'leg').map(q => box(q, /R$/.test(k) ? 1 : -1)); return { far: Math.max(...L.map(q => q.far)), up: Math.min(...L.map(q => q.py)) }; }; // ปลายเท้าที่ไกลสุด · กลางอุ้งเท้าที่ยกสูงสุด
     out.pose = { keys: ['batR', 'batL'].every(k => T.KEYS.includes(k)) };
-    if (out.pose.keys) { const c0 = pix('crouchR', 0), b0 = pix('batR', 0), b1 = pix('batR', 1), l1 = pix('batL', 1);
-      Object.assign(out.pose, { n: T.DUR.batR.length, reach: front(b1) - front(c0), lifted: onGround(b0, 34) < onGround(c0, 34), mirror: Math.min(...low(l1).map(q => q[0])) < Math.min(...low(pix('crouchL', 0)).map(q => q[0])) }) }
+    if (out.pose.keys) Object.assign(out.pose, { n: T.DUR.batR.length, ...Object.fromEntries(['R', 'L'].map(D => { const c0 = paw('crouch' + D, 0), P = T.DUR.batR.map((_, f) => paw('bat' + D, f)); return [D, { lift: Math.round(c0.up - P[2].up), reach: [3, 4, 5].map(f => P[f].far - c0.far), tip: P[3].far }]; })) });
     const sim = (ms, until) => { const L = []; for (let t = 0; t < ms; t += 10) { step(10); const [k, f] = T.catPose(); L.push({ t, m: cat.mode, k, f, x: cat.x, a: T.DARU.a }); if (until && until()) break } return L };
     // แตะดารุมะ: เดินไปหมอบเล็ง → ยกเท้า → แตะ (ดารุมะเริ่มโยกตอนเฟรมแตะ) → มองตาม → ดารุมะนิ่ง
     PixelCat.decor(['daruma']); T.DARU.a = 0; T.DARU.v = 0; Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 20, dir: 1, then: null, on: null, ey: 0 });
@@ -144,7 +146,7 @@ test('แมวพิกเซล: ของแต่งบ้าน · วา�
     if (hit >= 0) { const A = L.slice(hit), peak = Math.max(...A.map(e => Math.abs(e.a))), Z = [];
       for (let i = 1; i < A.length; i++) if (Math.sign(A[i].a) !== Math.sign(A[i - 1].a) && A[i - 1].a !== 0) Z.push(A[i].t);
       const settle = A.findIndex((e, i) => A.slice(i).every(q => Math.abs(q.a) < .01));
-      Object.assign(out, { peak, per: Z.length > 2 ? (Z[2] - Z[0]) / 1000 : 0, settle: settle < 0 ? 99 : (A[settle].t - A[0].t) / 1000, paw: cat.x + 47, dx: T.DEC.daruma.x }) }
+      Object.assign(out, { peak, per: Z.length > 2 ? (Z[2] - Z[0]) / 1000 : 0, settle: settle < 0 ? 99 : (A[settle].t - A[0].t) / 1000, paw: L[hit].x + out.pose.R.tip, dx: T.DEC.daruma.x }) }
     out.end = { mode: cat.mode, a: T.DARU.a };
     // ลูกบอลกลิ้งไปชนดารุมะ: เด้งกลับก่อนถึงตัวดารุมะ และดารุมะโยก
     PixelCat.toys(['ball']); PixelCat.decor(['daruma']); T.DARU.a = 0; T.DARU.v = 0; T.BALL.x = 110; T.BALL.v = 34; let maxX = 0, maxA = 0;
@@ -154,8 +156,8 @@ test('แมวพิกเซล: ของแต่งบ้าน · วา�
   assert(r.api, 'มี PixelCat.decor() และ PixelCat._t.decor()');
   assert.deepStrictEqual(r.bg, [true, true, true], 'พรม ต้นไม้ โปสเตอร์ อยู่ในภาพฉากหลังทั้งสองโหมด'); assert(r.bgDaruma, 'ดารุมะขยับได้ ไม่อยู่ในภาพฉากหลัง'); assert(r.rugAt, 'พรมอยู่ตรงตำแหน่ง DEC.rug');
   assert(!r.none.daruma, 'ไม่มีดารุมะไม่ไปแตะ ' + JSON.stringify(r.none)); assert(r.dar.daruma > 40, 'มีดารุมะแล้วไปแตะเองบางครั้ง ' + JSON.stringify(r.dar));
-  assert(r.pose.keys && r.pose.n === 2 && r.pose.reach >= 3 && r.pose.lifted && r.pose.mirror, 'ท่ายกเท้าแตะ: ยกเท้าพ้นพื้นแล้วเหยียดไปข้างหน้า ' + JSON.stringify(r.pose));
-  assert(/^crouch bat/.test(r.seq), 'ลำดับ: หมอบเล็งแล้วยกเท้าแตะ ' + r.seq); assert.strictEqual(r.hitPose, 'batR1', 'ดารุมะเริ่มโยกตอนเฟรมเท้าแตะ');
+  assert(r.pose.keys && r.pose.n === 8 && ['R', 'L'].every(D => r.pose[D].lift >= 6 && r.pose[D].reach.every(n => n >= 3)), 'ท่ายกเท้าแตะ: ยกเท้าพ้นพื้นแล้วเหยียดไปข้างหน้า ทั้งสองทิศ ' + JSON.stringify(r.pose));
+  assert(/^crIn crouch bat/.test(r.seq), 'ลำดับ: หมอบเล็งแล้วยกเท้าแตะ ' + r.seq); assert.strictEqual(r.hitPose, 'batR3', 'ดารุมะเริ่มโยกตอนเฟรมแรกที่เหยียดเท้าแตะ');
   assert(Math.abs(r.paw - r.dx) <= 8, 'เท้าแตะถึงตัวดารุมะ ' + JSON.stringify(r));
   assert(r.peak > .2 && r.peak < .5, 'เอียงสุดราว 11–29 องศา ' + r.peak);
   assert(Math.abs(r.per - .55) <= .06, 'แกว่งรอบละ 0.55 วิ ' + r.per); assert(r.settle > 1.2 && r.settle < 2.8, 'นิ่งเองในราว 2 วิ ' + r.settle);
@@ -192,16 +194,15 @@ test('แมวพิกเซล: นาฬิกาชีวิตประจ
 
 // corrections-log "ตัวละครที่วาดใหม่ต้องใช้ทรงเดียวกับแมวพิกเซล … สัดส่วนสมจริง" ครบ 3 ครั้ง (B1 2026-12-04 · เจ้าของ: "หางมันดูเหมือนขาด"): ภาพแมวกว้าง/สูง 48 px
 // รูปทรงของท่าเหมือนกันทุกลายขน (ลายต่างแค่สี) ท่าทั่วไปจึงตรวจด้วยลายครีม · ท่าถูกยกตรวจทุกลาย
-// ท่าเดิมที่ตั้งใจชนขอบภาพ (วิ่ง หมอบ ขด …) อยู่ในรายชื่อพร้อมขอบที่ชน (L ซ้าย R ขวา T บน B ล่าง) · ท่าใหม่ห้ามชนขอบเลย · ท่าเดิมห้ามชนขอบเพิ่ม · ท่าถูกยก (hang ทุกมุมแกว่ง) และลงพื้น (land) ห้ามชนขอบ
+// ท่าที่เส้นขอบของหางหรือก้นแตะขอบภาพพอดี (วิ่ง หมอบ ขด … อนุมัติพร้อมแมวรุ่นนุ่ม 2026-12-24) อยู่ในรายชื่อพร้อมขอบที่แตะ (L ซ้าย R ขวา T บน B ล่าง) · เนื้อตัวห้ามแตะขอบทุกท่า (ข้อ แมวรุ่นนุ่ม: ทุกท่าทุกเฟรมไม่ถูกขอบภาพตัด) · ท่าใหม่ห้ามชนขอบเลย · ท่าเดิมห้ามชนขอบเพิ่ม · ท่าถูกยก (hang ทุกมุมแกว่ง) และลงพื้น (land) ห้ามชนขอบ
 test('แมวพิกเซล: ท่าใหม่ไม่ล้นกรอบ 48 px (หาง/เท้าถูกตัด) · ท่าเดิมไม่ชนขอบเพิ่ม · ท่าถูกยกและลงพื้นไม่ชนขอบทุกลายขน', async (b, base) => {
   const p = await fresh(b, base);
-  const EDGE = { think: 'R', sad: 'R', curl: 'BR', doze: 'B', shy: 'B', belly: 'LR', runR: 'LR', runL: 'LR', annoyed: 'R', hindR: 'LR', hindL: 'LR', sniffR: 'R', sniffL: 'L', birdwatch: 'R',
-    crouchR: 'LR', crouchL: 'LR', pounceR: 'LR', pounceL: 'LR', pinR: 'LR', pinL: 'LR', batR: 'LR', batL: 'LR', leapUpR: 'LT', leapUpL: 'RT', lash: 'R' };
+  const EDGE = { curl: 'R', loaf: 'R', gomen: 'R', flop: 'L', runR: 'L', runL: 'R', brkR: 'L', brkL: 'R', crInR: 'L', crInL: 'R', crouchR: 'L', crouchL: 'R', pounceR: 'L', pounceL: 'R', batR: 'L', batL: 'R', leapUpR: 'L', leapUpL: 'R' };
   const bad = await p.evaluate(EDGE => {
     const T = PixelCat._t, R = Math.PI / 180, out = [];
-    const edges = (k, fs, cos = Object.keys(T.COATS)) => { const e = new Set(); for (const co of cos) for (const tm of ['light', 'dark']) for (const f of fs) { let g; try { g = T.frame(k, f, tm, co, 'none') } catch { continue } if (!g) continue;
+    const edges = (k, fs, cos = Object.keys(T.COATS), tms = ['light', 'dark']) => { const e = new Set(); for (const co of cos) for (const tm of tms) for (const f of fs) { let g; try { g = T.frame(k, f, tm, co, 'none') } catch { continue } if (!g) continue;
       g.forEach((row, y) => row.forEach((v, x) => { if (!v) return; if (x === 0) e.add('L'); if (x === 47) e.add('R'); if (y === 0) e.add('T'); if (y === 47) e.add('B') })) } return e; };
-    for (const k of T.KEYS) { const ok = EDGE[k] || '', extra = [...edges(k, [0, 1, 2, 3, 4, 5, 6, 7], ['cream'])].filter(c => !ok.includes(c)); if (extra.length) out.push(k + ' ชนขอบ ' + extra.join('')); }
+    for (const k of T.KEYS) { const ok = EDGE[k] || '', got = new Set([...edges(k, T.DUR[k].map((_, f) => f), ['cream'], ['light']), ...edges(k, [0, 1, 2, 3, 4, 5, 6, 7], ['cream'], ['dark'])]), extra = [...got].filter(c => !ok.includes(c)); if (extra.length) out.push(k + ' ชนขอบ ' + extra.join('')); for (const c of ok) if (!got.has(c)) out.push(k + ' ไม่แตะขอบ ' + c + ' แล้ว ลบออกจากรายชื่อ'); }
     for (const d of [-18, -9, 0, 9, 18]) for (const f of [0, 1]) for (const fold of [0, 1]) { const e = edges(T.hangKey(d * R, f, fold), [0]); if (e.size) out.push(`hang ${d}° f${f} fold${fold} ชนขอบ ${[...e].join('')}`); }
     const l = edges('land', [0, 1]); if (l.size) out.push('land ชนขอบ ' + [...l].join(''));
     return out;

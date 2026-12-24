@@ -8,10 +8,10 @@ const durs = p => p.evaluate(() => Object.fromEntries(Object.entries(PixelCat._t
 const range = n => [...Array(n).keys()], ends = n => [...new Set([0, n >> 1])], CATS = ['orange', 'silver', 'white', 'black', 'tuxedo', 'siamese', 'calico', 'korat'];
 
 // ---------- ภาพที่เจ้าของอนุมัติ ----------
-// ลายนิ้วมือทุกท่าทุกเฟรมสองโหมดของลายครีม · SOFT_COAT = ลายอื่น (สว่างทุกเฟรม มืดเฟรมแรกกับกลาง) · SOFT_ACC = ของตกแต่ง 26 ชิ้นทุกท่า (เฟรมแรกกับกลาง) · SOFT_HOLD = ท่าอุ้มกับลงพื้น · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
+// ลายนิ้วมือทุกท่าทุกเฟรมสองโหมดของลายครีม · SOFT_COAT = ลายอื่น (สว่างทุกเฟรม มืดเฟรมแรกกับกลาง) · SOFT_ACC = ของตกแต่ง 26 ชิ้นทุกท่า (เฟรมแรกกับกลาง) · megane เลนส์อยู่ตรงตาทุกท่า ท่าเศร้าดันขึ้นหน้าผาก (คำตัดสิน 2026-12-07) · SOFT_HOLD = ท่าอุ้มกับลงพื้น · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
 const SOFT = { sit: '6d18e937ec', think: '3b192ddb96', read: '04c1608a64', happy: '7cd7b13a0d', sad: '0a9d6c32af', eat: '8e1f75dfbe', shy: 'b17f901886', curious: '1369b70e15', pet: '165f84adb0', annoyed: '7c2f508e31', lash: 'fb56ed6003', slowBlink: '46cde2ce1e', yawn: 'f9a6b3f3f6', knead: '39c5458c92', birdwatch: '3f190c9396', startle: '303399d4fa', groom: 'ee12c67244', groomLeg: '470b1b1263', doze: '3bedd4aff7', scratch: '94508e18e7', shake: '171b3fb433', sneeze: 'bd40602533', stand2: 'aecf220725', tap: 'd1cf068372', rear: '8444ef0625', peek: '82f289d9cc', peekZ: '1b1143070d', wrap: 'b9d7cc2fe4', ut: 'cbe9257dea', st2In: '5d615437e1', rrIn: '1869c6f121', grIn: '41ff51a93e', glIn: 'ef88457168', scIn: '7875080a7f', shIn: 'e190d1fa19', etIn: '284f0ff6cf', etOut: '4d78edf16f', rdIn: 'e33f41ff8b', nod: '28f6ab8352', curl: '0721ab747b', ball: 'a737de3be4', loaf: '4579f7f21b', bask: '113f2611b0', belly: 'f07c164f06', flop: '3b41fb0c66', gomen: '6c58e23d05', lieC: '51a3b4c004', lieB: '209eb51356', upC: 'abf1edf1f0', upB: 'f01f000613', lieL: '44edf5e13c', upL: '84b3277f09', lieG: 'cbf7ec9c9e', upG: 'c8cc118f4a', lieK: 'f292233cc3', upK: 'c93c443e55', standR: '40310c9ae0', standL: '8cce83fae8', walkR: '7659a71eec', walkL: '554acd80c4', walkUpR: '276d0cf4f1', walkUpL: '8d0936c61d', runR: 'ebc1333b86', runL: '510a1c3d9a', stretchR: 'efdadf27e0', stretchL: '62fcb968a0', hindR: '7b8b43a002', hindL: 'e1bb9315e8', sniffR: 'd13cbabc4c', sniffL: '3ee92ec7d3', crouchR: 'e34a344cad', crouchL: '1166598605', pounceR: '12bef47dbe', pounceL: '2ab9b44594', pinR: 'd29817c02b', pinL: '2a5681cbc7', batR: 'b724cbfbd3', batL: '654a3829a4', leapUpR: '3f59e581c7', leapUpL: '6287664983', turnR: '27ef004083', turnL: '13e2a84e97', settleR: 'e56ac15740', settleL: 'ebef456c0f', rubR: 'd864b8d6a6', rubL: '26c6cc81ad', snInR: '15ec8b9fe0', snInL: '98d8e80f0c', crInR: 'c9c1a8f5ec', crInL: 'e3c9df5836', brkR: 'c85d59d6c3', brkL: 'df4c5d1b03', tqR: '2dca94465b', tqL: 'b655d5772f' };
 const SOFT_COAT = { orange: '37971e3969', silver: '483a8b83f7', white: 'bb78b2be7a', black: 'f2a391b64d', tuxedo: 'c1dcfebbc9', siamese: 'e73a9cc50f', calico: 'a928bd1822', korat: 'a03ef2d0c1' };
-const SOFT_ACC = { bow: 'b55c1f30', straw: '12ea5653', knit: '1367c228', sakura: '22cb8ea6', momiji: '0cdeaf55', kitsune: 'bfdcd5ef', hachimaki: '1eb62dea', megane: '7e13aff7', hanakan: 'c24f3a7d', scarf: 'bde6b778', 'oma-gaku': 'f0246abb', 'oma-ken': 'ecbbb2d3', 'oma-kotsu': 'e4ef09b8', 'oma-en': '2654da4e', suzu: '07482b77', yodare: '3259aff0', bowtie: '04d7c148', muffler: '73ead3b6', tenugui: '82c29d3f', tag: '346f8b5b', hanten: 'd3f075de', yukata: 'dbb08b55', rain: 'ed31de9f', happi: 'acc6ab37', randoseru: 'df45e11e', mant: 'feaa79c0' };
+const SOFT_ACC = { bow: 'b55c1f30', straw: '12ea5653', knit: '1367c228', sakura: '22cb8ea6', momiji: '0cdeaf55', kitsune: 'bfdcd5ef', hachimaki: '1eb62dea', megane: '5e7c3d52', hanakan: 'c24f3a7d', scarf: 'bde6b778', 'oma-gaku': 'f0246abb', 'oma-ken': 'ecbbb2d3', 'oma-kotsu': 'e4ef09b8', 'oma-en': '2654da4e', suzu: '07482b77', yodare: '3259aff0', bowtie: '04d7c148', muffler: '73ead3b6', tenugui: '82c29d3f', tag: '346f8b5b', hanten: 'd3f075de', yukata: 'dbb08b55', rain: 'ed31de9f', happi: 'acc6ab37', randoseru: 'df45e11e', mant: 'feaa79c0' };
 const SOFT_HOLD = { cream: '48836174bc', orange: 'c9239edc58', silver: '37616d788c', white: '9ceaf92e7b', black: 'b428290004', tuxedo: '8229f41d3f', siamese: 'aeea782d05', calico: 'a07046d98a', korat: 'd2d6408254' };
 const PARTS = { 'ท่านั่งและลูกเล่น': k => !/[RL]$/.test(k) && !/^(curl|ball|loaf|gomen|bask|belly|flop|lie|up)/.test(k), 'ท่านอน ล้มตัว ลุก': k => /^(curl|ball|loaf|gomen|bask|belly|flop|lie|up)/.test(k), 'ท่าหันข้าง': k => /[RL]$/.test(k) && !/^(lie|up)/.test(k) };
 for (const [who, is] of Object.entries(PARTS)) test(`แมวรุ่นนุ่ม: ภาพ${who}ทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อท่าที่เปลี่ยน)`, async (b, base) => {
@@ -181,6 +181,31 @@ test('แมวรุ่นนุ่ม: แตะโดนหัวจริง
       const tip = []; for (let y = 0; y < 47; y++) for (let x = 0; x < 48; x++) if (tl.sdf(x, y) < -1 && h.sdf(x, y) > 4) tip.push([x, y]); if (tip.length && z(...tip[0]) !== 'tail') bad.push(`${k} แตะหาง ${tip[0]} ได้ ${z(...tip[0])}`);
       const [bx, by] = T.mid(P.find(v => v.name === 'body')), want = k === 'belly' || k === 'bask' ? 'belly' : 'body'; if (h.sdf(bx, by) > 3 && tl.sdf(bx, by) > 3 && z(bx, by) !== want) bad.push(`${k} แตะตัว ${bx},${by} ได้ ${z(bx, by)}`); } T.done(); return { bad, n }; })(); });
   assert.strictEqual(r.n, 10, JSON.stringify(r)); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวรุ่นนุ่ม: ปิดอนิเมชันในระบบ ท่าที่ตอบผู้ใช้ค้างที่ภาพที่สื่อท่านั้น (เอียงคอ หลับตา ยกเท้า) · ลูบหัวและรำคาญแล้วกลับมานั่งทุกครั้ง ไม่ค้างกลางลูกเล่น', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, end = {};
+    T.at(0, 'room', { stage: 3 }); E.setPlaying(false);
+    const see = m => { Object.assign(c, { mode: 'sit', t: 0, dur: 1e9, tol: 0, cool: 0, lv: 0 }); E.setMode(m, 1e9); return pic(E.catPose()); };
+    const pic = ([k, f]) => { const P = E.POSES[k](f), eye = s => { const y = P.decals.filter(d => d[3] === s).map(d => d[1]); return [Math.min(...y), Math.max(...y)]; }, [a, z] = eye('e-1'), [u, v] = eye('e1'); return { k, tilt: u - a, open: Math.max(z - a, v - u) + 1, arm: P.parts.some(q => q.name === 'arm') }; };
+    const out = { sit: see('sit'), notice: see('notice'), sblink: see('sblink'), wake: see('wake') }; PixelCat._t.setRand(3); Object.assign(c, { mode: 'sit' }); PixelCat.greet(0);
+    c.pose = E.speciesOf(0).beg; out.beg = see('pose');
+    for (let seed = 1; seed <= 40; seed++) for (const [m, lv] of [['pet', 0], ['annoy', 2]]) { E.setRand(seed); Object.assign(c, { mode: 'sit', t: 0, dur: 1e9 }); E.setMode(m, 1000); c.lv = lv; for (let i = 0; i < 60; i++) E.step(50); const id = m + '→' + c.mode; end[id] = (end[id] || 0) + 1; }
+    E.setPlaying(true); T.done(); return { out, end }; });
+  assert.deepStrictEqual([r.out.sit.k, r.out.sit.tilt, r.out.sit.open], ['sit', 0, 4], 'ท่านั่งตาเปิด หัวตรง ' + JSON.stringify(r.out));
+  assert(r.out.notice.tilt >= 2, 'แตะตัว = เอียงคอ ' + JSON.stringify(r.out.notice)); assert(r.out.sblink.open <= 2, 'กะพริบตาช้า = หลับตา ' + JSON.stringify(r.out.sblink)); assert(r.out.wake.open <= 2, 'งัวเงีย = ตาปิด ' + JSON.stringify(r.out.wake)); assert(r.out.beg.arm, 'ขออาหาร = ยกเท้าสะกิด ' + JSON.stringify(r.out.beg));
+  assert.deepStrictEqual(r.end, { 'pet→sit': 40, 'annoy→sit': 40 }, 'ลูบหัวหรือรำคาญแล้วต้องกลับมานั่ง'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวรุ่นนุ่ม: เปลี่ยนเป็นสัตว์ชนิดอื่นตอนแมวกำลังทำลูกเล่น งีบ ขดหลับ หรืออยู่ในกล่อง ฉากวาดต่อได้ไม่ error', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let n = 0; const cv = document.createElement('canvas'); document.body.append(cv);
+    for (const sp of [2, 1]) for (const [m, o] of [...['scratch', 'shake', 'sneeze', 'flop', 'tap', 'rear', 'stand2', 'rubR', 'belly'].map(k => ['pose', { pose: k }]), ['nap', { np: 'gomen' }], ['nap', { np: 'loaf' }], ['curl', { cp: 'ball', cb: 0 }], ['box', { bz: true }], ['bask', {}]]) for (const wait of [2, 60]) {
+      T.at(0); Object.assign(c, { mode: 'sit', dur: 1e9 }); E.setMode(m, 1e9); Object.assign(c, o); for (let i = 0; i < wait; i++) { E.step(50); E.catPose(); }
+      try { PixelCat.mount(cv, { sp }); for (let i = 0; i < 40; i++) { E.step(50); const [k, f] = E.catPose(); E.frame(k, f, 'light'); } n++; } catch (e) { bad.push(`${m} ${o.pose || o.np || o.cp || ''} → ${E.speciesOf(sp).name}: ${e.message}`); } }
+    cv.remove(); T.done(); return { bad: [...new Set(bad)], n }; });
+  assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 56); assert.deepStrictEqual(p.errors, []);
 });
 
 test('แมวรุ่นนุ่ม: ภาพที่จำไว้ไม่โตเกินกำหนดหลังเล่นไปหลายชั่วโมง และวาดเฟรมใหม่เฉลี่ยไม่เกิน 40 ms', async (b, base) => {
