@@ -1,32 +1,11 @@
 // e2e: ช่องลงทะเบียนชนิดสัตว์ของเอนจินพิกเซล (js/pixelcat.js) และชิบะ (js/pixeldog.js) · รันผ่าน node tests/e2e.js "ชนิดสัตว์:" หรือ "ชิบะ:"
-const { assert, test, fresh, snap, SEED } = require('./harness');
-
-// ฉากทดสอบ: ผืนผ้าใบกับกล่องคำพูดแยกจากหน้าแรก (window.RIGT) · at(sp, ที่) = ใส่สัตว์ชนิดนั้น · sim(นาที) = เดินตัวควบคุมทีละ 50 ms เก็บสถานะ ท่า และเสียงที่ขึ้น
-const RIG = () => {
-  const E = PixelCat._t, box = document.createElement('div'), cv = document.createElement('canvas'), bub = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;z-index:99'; cv.style.cssText = 'width:480px;height:270px'; box.append(cv, bub); document.body.append(box);
-  window.RIGT = {
-    at(sp, place = 'room', o = {}) {
-      E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
-      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0 };
-      Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
-    },
-    sim(min) {
-      const modes = new Set(), poses = new Set(), said = new Set(), t0 = E.cat; let out = 0;
-      for (let i = 0; i < min * 1200; i++) { E.step(50); const [k, f] = E.catPose(); if (!poses.has(k + f)) { E.frame(k, f, 'light'); poses.add(k + f); } modes.add(t0.mode); if (bub.textContent) said.add(bub.textContent); bub.classList.remove('on'); if (t0.x < E.XMIN || t0.x > E.XMAX) out++; }
-      return { modes: [...modes], poses: [...new Set([...poses].map(p => p.replace(/\d+$/, '')))], said: [...said], out };
-    },
-    text: () => bub.textContent,
-    done() { E.setRand(null); PixelCat.unmount(); box.remove(); } };
-};
-const rig = async p => p.evaluate(RIG);
+const { assert, test, fresh, snap, SEED, rig } = require('./harness');
 
 test('ชนิดสัตว์: ลงทะเบียนไม่ครบทุกท่าที่ตัวควบคุมเรียกได้ = error บอกชื่อท่าที่ขาด (ไม่ใช้ภาพแมวแทนเงียบๆ)', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(() => {
     const E = PixelCat._t, tryIt = def => { try { PixelCat.species(9, def); return 'ลงทะเบียนได้'; } catch (e) { return e.message; } };
-    const pose = f => E.lib.sitCat({ dy: 0, face: () => {}, tail: null, f }), all = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
+    const pose = () => E.speciesOf(0).poses.sit(0), all = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
     const base = { name: 'หุ่น', dur, coats: { a: { name: 'ก', fur: 'white' } }, coat: 'a', gait: E.speciesOf(0).gait, voice: t => t, off: { lift: 1 } };
     const { yawn, sit, ...some } = all; void yawn; void sit;
     const noDur = { ...dur }; delete noDur.eat;
@@ -42,7 +21,7 @@ test('ชนิดสัตว์: ลงทะเบียนไม่ครบ
 
 // หุ่น: ชนิดทดสอบเลข 9 ใช้ท่านั่งแมวสีดำทุกท่า ปิดพฤติกรรมที่ปิดได้ทั้งหมด · เสียงใส่วงเล็บครอบไว้ให้ดูออก
 const PUPPET = () => {
-  const E = PixelCat._t, pose = () => E.lib.sitCat({ face: () => {}, tail: null }), poses = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
+  const E = PixelCat._t, pose = () => E.speciesOf(0).poses.sit(0), poses = Object.fromEntries(E.KEYS.map(k => [k, pose])), dur = Object.fromEntries(E.KEYS.map(k => [k, [100]]));
   PixelCat.species(9, () => ({ name: 'หุ่น', poses, dur, coats: { a: { name: 'ก', fur: 'black' } }, coat: 'a', gait: E.speciesOf(0).gait, voice: t => '〔' + t + '〕', off: { hunt: 1, ball: 1, wand: 1, tower: 1, daruma: 1, lift: 1, knead: 1 } }));
 };
 test('ชนิดสัตว์: ใส่ชนิดอื่นแล้วกลับมาเป็นแมว แมววาดและทำท่าเรียงเหมือนหน้าที่ไม่เคยสลับทุกค่า', async (b, base) => {
@@ -575,6 +554,30 @@ test('กระต่าย: แขนและหูที่ดึงลงม
   assert.strictEqual(r.arms, 2, 'ท่าล้างหน้าต้องมีแขนสองข้าง'); assert.deepStrictEqual(r.bad, [], 'หน้าทะลุแขนหรือหู: ' + r.bad.slice(0, 6).join(' · '));
   for (const i of [0, 1]) { const L = r.wash.map(w => w[i]); assert(L.filter(n => n === 0).length >= 2, `ตาข้าง ${i ? 'ขวา' : 'ซ้าย'}ต้องถูกปิดมิดอย่างน้อย 2 เฟรม: ${L}`); assert(L.some(n => n === 4), 'ต้องมีเฟรมที่เห็นตาเต็ม: ' + L); assert(L.every(n => n === 0 || n === 4), 'ต้องไม่เหลือเศษตาโผล่ข้างอุ้งเท้า: ' + L); }
   assert(r.wash.every(w => w[0] || w[1]), 'ปิดตาทีละข้างสลับกัน: ' + JSON.stringify(r.wash));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// จุดของหน้า (ตา จมูก แก้ม) ทุกชนิดต้องอยู่บนหัว ไม่ไปโผล่บนชิ้นที่อยู่หน้าหัว (แขน อุ้งเท้า ข้าวปั้น หนังสือ ตะกร้า) · ปากของแมวใช้สีเส้นขอบ (line) นับด้วย
+// จำนวนพิกเซลต่อเฟรมในภาพที่เจ้าของอนุมัติแล้ว: เพิ่มหรือลดต้องส่งภาพให้เจ้าของดูก่อนแก้ค่า · แมวไม่มีจุดของหน้าโผล่บนชิ้นหน้าหัวเลยทุกท่า · ชิบะ shy = อุ้งเท้าแตะขอบล่างของตาและจมูก · กระต่าย shy = แก้มแดงลามถึงหู · gnaw = แก้มแตะปลายกิ่ง
+const FACE_OVER = { 'ชิบะ shy': [5, 6], 'กระต่าย shy': [16, 16], 'กระต่าย gnaw': [4, 3, 4, 3, 4, 3, 4, 3] };
+test('ชนิดสัตว์: ตา จมูก แก้มไม่ทะลุแขน อุ้งเท้า หรือของที่อยู่หน้าหัว ทุกท่าทุกเฟรม รวมท่าอุ้มและท่าลงพื้น (แมว ชิบะ กระต่าย)', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, T = window.RIGT, FACE = ['iris', E.lib.EYE, E.lib.NOSE, E.lib.BLUSH, '#3b2b25', '#5d4334', '#d86a6e'], over = {}, seen = {}, none = {};
+    for (const [sp, who, hold] of [[0, 'แมว', ''], [2, 'ชิบะ', ''], [1, 'กระต่าย', ''], [1, 'กระต่าย', 'basket'], [1, 'กระต่าย', 'furo']]) {
+      T.at(sp, 'room', { hold }); const X = E.speciesOf(sp), S = X.poses || E.POSES, D = X.dur || E.DUR;
+      const look = (id, f, P) => { const Z = P.parts.slice().sort((a, c) => c.z - a.z), at = P.decals.filter(d => FACE.includes(d[2]) || (sp === 0 && d[2] === 'line')).map(([x, y]) => Z.find(q => q.sdf(Math.round(x) + .5, Math.round(y) + .5) < 0)).filter(Boolean); if (!at.length) { (none[who] ||= new Set()).add(id); return; }
+        const n = new Map(); for (const q of at) n.set(q, (n.get(q) || 0) + 1); const head = [...n].sort((a, c) => c[1] - a[1])[0][0]; seen[who] = (seen[who] || 0) + 1; (over[who + ' ' + id] ||= [])[f] = at.filter(q => q.z > head.z).length; };
+      if (!hold) for (const k of Object.keys(S).filter(k => D[k] && !/L$/.test(k))) D[k].forEach((_, f) => look(k, f, S[k](f)));
+      for (const deg of [-18, 0, 18]) for (const fold of [0, .5, 1]) for (const fall of [0, 1]) for (const mood of [1, 2, 3]) for (const kick of mood === 1 ? [0, 1, 2] : [0]) { const k = E.hangKey(deg * Math.PI / 180, fall, fold, mood, kick); look(k, 0, S[k](0)); }
+      for (const f of [0, 1]) look('land' + (hold && '_' + hold), f, S['land' + (hold && '_' + hold)](f));
+      T.done();
+    }
+    return { over: Object.fromEntries(Object.entries(over).filter(([, v]) => v.some(Boolean))), seen, none: Object.fromEntries(Object.entries(none).map(([k, v]) => [k, [...v].sort()])) };
+  });
+  assert.deepStrictEqual(r.none, { แมว: ['gomen', 'lieG', 'rear', 'rrIn', 'upG'], ชิบะ: ['rear'], กระต่าย: ['lash', 'rearIn'] }, 'ท่าที่ไม่เห็นหน้าต้องเป็นท่าหันหลัง หรือท่าคว่ำหน้านอนเท่านั้น ' + JSON.stringify(r.none));
+  for (const who of ['แมว', 'ชิบะ', 'กระต่าย']) assert(r.seen[who] > 200, `ตรวจ${who}ครบทุกท่า ${r.seen[who]}`);
+  assert.deepStrictEqual(r.over, FACE_OVER, 'ตา/จมูก/แก้มโผล่บนชิ้นที่อยู่หน้าหัว (พิกเซลต่อเฟรม): ' + JSON.stringify(r.over));
   assert.deepStrictEqual(p.errors, []);
 });
 

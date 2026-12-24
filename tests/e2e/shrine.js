@@ -345,9 +345,9 @@ test('ศาลเจ้า: คัตซีนเซียมซี ชุด�
   const out = await p.evaluate(() => {
     const T = PixelCat._t, K = shcPal(), res = {};
     const alpha = cv => cv.getContext('2d').getImageData(0, 0, 48, 48).data;
-    for (const [pose, mode] of [['sit', 'dance'], ['happy', 'box'], ['happy', 'hands']]) {
-      const [bc, bg] = shcCv(48, 48); T.draw(bg, T.frame(pose, 0, 'light', 'calico', 'none'));
-      const A = alpha(bc), M = alpha(shcMikoSprite(K, pose, 0, mode).v), inBase = (x, y) => x >= 0 && y >= 0 && x < 48 && y < 48 && A[(y * 48 + x) * 4 + 3] > 40;
+    for (const [pose, mode, f] of [['sit', 'dance'], ['happy', 'box'], ['happy', 'hands']].flatMap(([a, m]) => SHC_BREATH[a].map(f => [a, m, f]))) {
+      const [bc, bg] = shcCv(48, 48); T.draw(bg, T.frame(pose, f, 'light', 'calico', 'none'));
+      const A = alpha(bc), M = alpha(shcMikoSprite(K, pose, f, mode).v), inBase = (x, y) => x >= 0 && y >= 0 && x < 48 && y < 48 && A[(y * 48 + x) * 4 + 3] > 40;
       const allowed = (x, y) => (x >= 40 && y >= 33 && y <= 42) || (mode === 'dance' && x >= 30 && x <= 43 && y >= 16 && y <= 37);
       let n = 0;
       for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
@@ -355,10 +355,30 @@ test('ศาลเจ้า: คัตซีนเซียมซี ชุด�
         let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (inBase(x + dx, y + dy)) { near = true; break; }
         if (!near) n++;
       }
-      res[pose + '/' + mode] = n;
+      res[pose + f + '/' + mode] = n;
     }
     return res;
   });
+  assert.strictEqual(Object.keys(out).length, 6, 'ครบ 3 ชุด ชุดละ 2 เฟรม');
   for (const [k, n] of Object.entries(out)) assert(n <= 6, `ชุดมิโกะยื่นนอกทรงแมว ${n} จุด (${k}): ` + JSON.stringify(out));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ศาลเจ้า: คัตซีนเซียมซี ชุดมิโกะและกล่องเซียมซีไม่บังหน้าแมว ตา จมูก ปากเห็นครบทุกจุดทุกเฟรมที่ใช้ในคัตซีน', async (b, base) => {
+  const p = await open(b, base);
+  const r = await p.evaluate(() => {
+    const T = PixelCat._t, res = { rare: false, no: 2, coat: 'tuxedo', name: 'ขาวดำ' }, tm = shcPal().dk ? 'dark' : 'light', used = new Set(), bad = new Set(), draw = window.shcMiko, sprite = window.shcMikoSprite; let at = null, n = 0;
+    window.shcMikoSprite = (K, pose, f, mode) => { used.add([pose, f, mode].join()); at.face = T.POSES[pose](f).decals.filter(d => /^(e-?1|n|m)$/.test(d[3])).map(d => [Math.round(d[0]), Math.round(d[1])]); at.base = T.frame(pose, f, tm, 'calico', 'none'); at.id = [pose, f, mode].join(' '); return sprite(K, pose, f, mode); };
+    window.shcMiko = (c, K, x, y, k, o) => { at = { ox: Math.round(x - 24 * k), oy: Math.round(y - 45 * k), k }; draw(c, K, x, y, k, o); };
+    const hex = (d, i) => '#' + [0, 1, 2].map(j => d[i + j].toString(16).padStart(2, '0')).join('');
+    try { for (let t = 0; t < 7; t += .05) { at = null; const d = shrCutFrame('kuji', t, res).getContext('2d').getImageData(0, 0, SHC_W, SHC_H).data, s = shcShot(t); if (!at || s === 4 || SHC_CUT.some(q => Math.abs(q - t) < .07)) continue;
+      for (const [x, y] of at.face) { n++; if (hex(d, ((at.oy + y * at.k) * SHC_W + at.ox + x * at.k) * 4) !== at.base[y][x]) bad.add(`ช็อต ${s} ${at.id} จุด ${x},${y}`); } }
+      for (const u of used) { const [pose, f, mode] = u.split(','), d = sprite(shcPal(), pose, +f, mode).v.getContext('2d').getImageData(0, 0, 48, 48).data, base = T.frame(pose, +f, tm, 'calico', 'none'); for (const q of T.POSES[pose](+f).decals) if (/^(e-?1|n|m)$/.test(q[3]) && hex(d, (Math.round(q[1]) * 48 + Math.round(q[0])) * 4) !== base[Math.round(q[1])][Math.round(q[0])]) bad.add(`ชุด ${u} จุด ${q[0]},${q[1]}`); }
+    } finally { window.shcMiko = draw; window.shcMikoSprite = sprite; }
+    return { bad: [...bad], used: [...used].sort(), n };
+  });
+  assert(r.n > 500, 'ต้องตรวจหน้าแมวหลายเฟรม ' + r.n); assert.deepStrictEqual([...new Set(r.used.map(u => u.replace(/,\d+,/, ' ')))], ['happy box', 'happy hands', 'sit dance'], 'ท่าที่ใช้ ' + r.used);
+  assert(['happy box', 'happy hands', 'sit dance'].every(m => r.used.filter(u => u.replace(/,\d+,/, ' ') === m).length === 2), 'แต่ละท่าสลับ 2 เฟรมให้ดูหายใจ ' + r.used);
+  assert.deepStrictEqual(r.bad.slice(0, 12), [], `ชุดหรือกล่องบังหน้าแมว ${r.bad.length} จุด`);
   assert.deepStrictEqual(p.errors, []);
 });

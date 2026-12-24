@@ -1,6 +1,6 @@
 // e2e: กดค้างที่ตัวเพื่อหยิบย้ายแมว (เจ้าของเลือกแบบ ก ลากเอง + รอบสองท่าห้อยจากหนังคอ · ใช้ได้ 2026-12-04)
 // หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · คำตัดสินและค่าใน docs/PET_PIXEL.md หัวข้อ "กดค้างที่ตัวเพื่อหยิบย้ายแมว"
-const { assert, test, SEED, snap, newPage } = require('./harness');
+const { assert, test, SEED, snap, newPage, poseCat } = require('./harness');
 
 async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
   const p = await newPage(b, { reduce, clock: new Date('2026-11-29T10:00:00').getTime() });
@@ -12,7 +12,7 @@ async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const seat = (p, x, o = {}) => p.evaluate(([x, o]) => Object.assign(PixelCat._t.cat, { mode: 'sit', x, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null }, o), [x, o]);
+const seat = (p, x, o) => poseCat(p, { x, ...o });
 const canvasAt = async p => { const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160; return (x, y) => [box.x + x * sc, box.y + y * sc]; };
 
 test('หยิบย้ายแมว: กดค้างที่ตัว 0.5 วิ ยกแมวขึ้นติดนิ้ว ลากไปวาง ปล่อยแล้วตกลงพื้นนั่งที่ใหม่ แผงเอมะกลับมาแตะได้ · ปล่อยนิ้วบนของในฉากไม่เปิดของนั้น', async (b, base) => {
@@ -289,7 +289,7 @@ test('หยิบย้ายแมว: กรอบแตะแมวนับ
 test('หยิบย้ายแมว: นิ้วกดค้างแล้วลาก หน้าจอไม่เลื่อน แมวติดนิ้วจนปล่อย (โทรศัพท์และ iPad) · ปัดที่ฉากนอกตัวแมวยังเลื่อนหน้าได้', async (b, base) => {
   for (const vp of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
-    p.on('pageerror', e => p.errors.push(e.message));
+    p.on('pageerror', e => p.errors.push(e.message)); await p.clock.setFixedTime(new Date('2026-12-24T23:00:00')); // หลังสี่ทุ่มแมวเริ่มจากท่าหลับบนเบาะ
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, bond: 200, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
     await p.goto(base); await p.locator('#petcv').waitFor(); await p.evaluate(() => { PixelCat._t.setBox(false); document.getElementById('app').style.paddingBottom = '900px'; scrollTo(0, 0); }); // เติมที่ว่างใต้หน้าให้หน้าเลื่อนได้ แล้วตรวจว่ายกแมวไม่เลื่อนหน้า แต่ปัดที่อื่นยังเลื่อน
     await seat(p, 60);

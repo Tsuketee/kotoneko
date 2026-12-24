@@ -155,5 +155,33 @@ async function home(p) { await p.evaluate(() => { tab = 'home'; render() }); ret
 async function quest(p) { if (await p.getByTestId('quest-dlg').count()) return p.getByTestId('quest-dlg'); await p.evaluate(() => { if (tab !== 'home') goTab('home'); }); await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor(); return p.getByTestId('quest-dlg'); }
 async function learnHub(p) { await p.evaluate(() => goTab('learn')); return p.locator('#app').innerText() } // การ์ดระดับอยู่ในหน้ารวมของแท็บเรียน (v73)
 
+// ฉากทดสอบ: ผืนผ้าใบกับกล่องคำพูดแยกจากหน้าแรก (window.RIGT) · at(sp, ที่) = ใส่สัตว์ชนิดนั้น · sim(นาที) = เดินตัวควบคุมทีละ 50 ms เก็บสถานะ ท่า และเสียงที่ขึ้น
+const RIG = () => {
+  const E = PixelCat._t, box = document.createElement('div'), cv = document.createElement('canvas'), bub = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;z-index:99'; cv.style.cssText = 'width:480px;height:270px'; box.append(cv, bub); document.body.append(box);
+  window.RIGT = {
+    at(sp, place = 'room', o = {}) {
+      E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
+      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
+      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null };
+      Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
+    },
+    sim(min) {
+      const modes = new Set(), poses = new Set(), said = new Set(), t0 = E.cat; let out = 0;
+      for (let i = 0; i < min * 1200; i++) { E.step(50); const [k, f] = E.catPose(); const id = k + ':' + f; if (!poses.has(id)) { E.frame(k, f, 'light'); poses.add(id); } modes.add(t0.mode); if (bub.textContent) said.add(bub.textContent); bub.classList.remove('on'); if (t0.x < E.XMIN || t0.x > E.XMAX) out++; }
+      return { modes: [...modes], poses: [...new Set([...poses].map(p => p.split(':')[0]))], said: [...said], out };
+    },
+    text: () => bub.textContent,
+    hush() { bub.textContent = ''; bub.classList.remove('on'); }, // ฟองว่าง พูดคำใหม่ได้ทันที
+    // กลางของชิ้นในภาพจริง (ท่าหันซ้ายกลับด้านแล้ว) จากกรอบเนื้อใน · head(ท่า, เฟรม) = กลางหัว
+    mid(q) { let a = 99, z = -1, t = 99, b = -1; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < -2) { a = Math.min(a, x); z = Math.max(z, x); t = Math.min(t, y); b = Math.max(b, y); } return [(a + z + 1) / 2, (t + b + 1) / 2]; },
+    head(k, f) { const m = this.heads ||= {}; return m[k + ' ' + f] ||= this.mid(E.POSES[k](f).parts.find(q => q.name === 'head' || q.name === 'headSide')); },
+    done() { E.setRand(null); PixelCat.unmount(); box.remove(); } };
+};
+const rig = async p => p.evaluate(RIG);
+
+// จัดท่าแมวบนหน้าแรกทันที ไม่ว่าก่อนหน้าทำท่าไหนหรือหลับอยู่ (หลังสี่ทุ่มแอปเริ่มจากแมวหลับ) · o = ค่าที่ต่างจากท่านั่ง เช่น { x: 60, mode: 'curl' } · tr tk = เฟรมระหว่างทางของท่าก่อนหน้า
+const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
+
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, rig, poseCat, server, tests, setRec };
