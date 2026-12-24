@@ -488,9 +488,29 @@ test('ลองใหม่เมื่อค้าง: ล้มทุกรอ
   const r = retry(5, 2, 'exit 7'); assert.strictEqual(r.status, 1); assert.strictEqual(r.runs, 2); assert.match(r.stderr, /รอบ 2\/2.*exit 7/); assert(!/::error/.test(r.stdout));
   assert.match(retry(5, 1, 'exit 7', { GITHUB_ACTIONS: 'true' }).stdout, /^::error title=[^\n]*1 รอบ[^\n]*::sh -c/m);
 });
-test('ลองใหม่เมื่อค้าง: ขั้นลงฟอนต์ใน CI ใช้ tools/retry.sh และค้างทุกรอบก็ยังเหลือเวลาให้ npm run check อย่างน้อย 15 นาที', () => {
-  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8'), job = +y.match(/name: npm run check\n[\s\S]*?timeout-minutes: (\d+)/)[1], m = y.match(/run: sudo bash tools\/retry\.sh (\d+) (\d+) [^\n]*fonts-noto-cjk/);
-  assert(m, 'ขั้นลงฟอนต์ไม่ได้ใช้ tools/retry.sh'); assert(+m[2] >= 2, 'ต้องลองอย่างน้อย 2 รอบ'); assert(job * 60 - (+m[1] + 10) * m[2] >= 15 * 60, `ฟอนต์กินได้ถึง ${(+m[1] + 10) * m[2]} วินาที จาก ${job} นาที`);
+test('ลองใหม่เมื่อค้าง: โปรเซสลูกของรอบก่อนยังปิดไม่เสร็จและถือล็อกอยู่ → รอให้จบก่อนเริ่มรอบใหม่ · ดื้อไม่ยอมปิด → บังคับปิด (CI บน main 2026-12-24 รอบสองติดล็อกของ dpkg)', () => {
+  const hold = after => `exec 9> "${rtDir}/lock"; flock -n 9 || { echo ติดล็อก >&2; exit 2; }; [ $n -gt 1 ] && exit 0; bash -c 'trap "${after}" TERM; for i in $(seq 300); do sleep 0.1; done' & wait`;
+  for (const after of ['sleep 2; exit', '']) { const r = retry(1, 2, hold(after)); assert.strictEqual(r.status, 0, r.stderr); assert.strictEqual(r.runs, 2); assert(!/^ติดล็อก$/m.test(r.stderr), r.stderr); assert(r.sec < 16, `ใช้ ${r.sec} วินาที`) }
+});
+test('ลองใหม่เมื่อค้าง: คำสั่งรู้ว่าเป็นรอบที่เท่าไหร่จากตัวแปร TRY', () => {
+  const r = retry(5, 3, 'echo "รอบ=$TRY"; [ $TRY = 3 ]'); assert.strictEqual(r.status, 0); assert.deepStrictEqual(r.stdout.match(/รอบ=\d/g), ['รอบ=1', 'รอบ=2', 'รอบ=3']);
+});
+test('แพ็กเกจใน CI: เก็บ .deb ในโฟลเดอร์ที่แคช · รอบแรกใช้เซิร์ฟเวอร์เดิม รอบสองเลิกใช้ azure ที่ช้า · มีเซิร์ฟเวอร์เดียวไม่ลบทิ้ง', () => {
+  const bin = path.join(rtDir, 'bin'), nm = path.join(rtDir, 'node_modules/.bin'), mir = path.join(rtDir, 'mirrors'), debs = path.join(rtDir, 'debs'), out = path.join(rtDir, 'calls');
+  for (const d of [bin, nm]) fs.mkdirSync(d, { recursive: true });
+  for (const f of [path.join(bin, 'dpkg'), path.join(bin, 'apt-get'), path.join(nm, 'playwright')]) fs.writeFileSync(f, `#!/bin/sh\necho "$(basename $0) $* · $(cat "$APT_CONFIG")" >> "${out}"\n`, { mode: 0o755 });
+  const AZ = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n', UB = 'http://archive.ubuntu.com/ubuntu/\tpriority:2\n';
+  const run = (TRY, m) => { fs.writeFileSync(mir, m); fs.writeFileSync(out, ''); const r = spawnSync('bash', [path.join(ROOT, 'tools/ci-packages.sh')], { cwd: rtDir, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH, TRY, KN_APT: debs, KN_MIRRORS: mir } }); assert.strictEqual(r.status, 0, r.stderr); return fs.readFileSync(mir, 'utf8') };
+  assert.strictEqual(run('1', AZ + UB), AZ + UB); const calls = fs.readFileSync(out, 'utf8').trim().split('\n');
+  assert.deepStrictEqual(calls.map(l => l.split(' · ')[0]), ['dpkg --configure -a', 'playwright install-deps chromium', 'apt-get install -y --no-install-recommends fonts-noto-cjk']); for (const l of calls) assert(l.includes(`Dir::Cache::archives "${debs}/"`), l);
+  assert.strictEqual(run('2', AZ + UB), UB); assert.strictEqual(run('3', UB), UB); assert.strictEqual(run('2', AZ), AZ);
+});
+test('ลองใหม่เมื่อค้าง: ทุกขั้นใน CI ที่ลง Chromium หรือแพ็กเกจของเครื่องใช้ tools/retry.sh · .deb แคชข้ามรอบ · ค้างทุกรอบทุกขั้นก็ยังเหลือเวลาให้ npm run check อย่างน้อย 15 นาที', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8'), job = +y.match(/name: npm run check\n[\s\S]*?timeout-minutes: (\d+)/)[1];
+  const runs = y.split('\n').filter(l => /^\s+(- )?run: .*(playwright|apt-get|ci-packages)/.test(l)), max = runs.map(l => { const m = l.match(/tools\/retry\.sh (\d+) (\d+) /); assert(m, 'ไม่ได้ใช้ tools/retry.sh: ' + l.trim()); assert(+m[2] >= 2, 'ต้องลองอย่างน้อย 2 รอบ: ' + l.trim()); return (+m[1] + 20) * m[2] });
+  assert.strictEqual(runs.length, 2, runs.join('\n')); assert.match(runs[0], /run: sudo .*tools\/retry\.sh \d+ \d+ bash tools\/ci-packages\.sh/); assert.match(runs[1], /playwright install chromium/);
+  const cache = y.indexOf('uses: actions/cache@'); assert(cache > 0 && cache < y.indexOf(runs[0]), 'ต้องดึงแคชก่อนลงแพ็กเกจ'); assert.match(y.slice(cache), /^[^\n]*\n\s+with:\n\s+path: \/tmp\/kn-apt\/\*\.deb\n\s+key: .*hashFiles\('package-lock\.json', 'tools\/ci-packages\.sh'\)/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/ci-packages.sh'), 'utf8'), /KN_APT:-\/tmp\/kn-apt\}/);
+  const sum = max.reduce((a, b) => a + b, 0); assert(job * 60 - sum >= 15 * 60, `ขั้นติดตั้งกินได้ถึง ${sum} วินาที จาก ${job} นาที`);
 });
 fs.rmSync(rtDir, { recursive: true, force: true });
 
