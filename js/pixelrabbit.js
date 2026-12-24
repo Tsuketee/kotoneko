@@ -82,18 +82,19 @@ PixelCat.species(1, lib => {
   // dy = กระโดดลอย · legs: book ถือหนังสือ · arms [ซ้ายจอ, ขวาจอ] = จุดที่อุ้งเท้าหน้ายกไปถึง (ยกจากไหล่) · pull [ซ้าย, ขวา] = หูที่ถูกดึงลงมาข้างแก้ม [กลาง, ปลาย] · fx
   function sitBun(o = {}) {
     const hy = o.hy || 0, by = o.dy || 0, H = headF(24 + (o.hx || 0), 25 + by + hy, o), foot = s => C([24 + s * 7, 41.9 + by], [24 + s * 11, 41.9 + by], 2.1, 2), feet = (x, y) => Math.min(foot(-1)(x, y), foot(1)(x, y)), chest = o.arms && o.arms[0] ? E(24, 36.6 + by, 5.4, 5) : E(24, 38 + by, 6.4, 7.6), a = [];
-    const fl = (cx, z) => part(z, 6, S(1.1, E(cx, 38.6 + by, 2.4, 3.6), E(cx, 41.4 + by, 2.7, 2.4)), 'rbLeg', { at: (x, y) => ['leg', x - cx, y - 41 - by], ground: false, skipUp: true, shade: false, cast: false, contour: (x, y) => y > 38 + by ? cream() : false }); a.push(...H.a);
+    const fl = (cx, z) => part(z, 6, S(1.1, E(cx, 38.6 + by, 2.4, 3.6), E(cx, 41.4 + by, 2.7, 2.4)), 'rbLeg', { at: (x, y) => ['leg', x - cx, y - 41 - by], ground: false, skipUp: true, shade: false, cast: false, contour: (x, y) => y > 38 + by ? cream() : false });
     const up = Math.max(0, -by), parts = [skin(floor(S(1.6, S(3, E(24, 36.4 + by, 12, 8), E(24, 32 + by, 9, 6)), foot(-1), foot(1)), 43.9 + by), two((x, y) => feet(x, y) < .2 && y > 39.6 + by ? V : chest(x, y) < 0 && 'rbChest'), (x, y) => ['sit', x - 24, y - 36.4 - by]), H.part];
     if (o.legs === 'book') parts.push(part(2.6, 3, (x, y) => lib.sdBox(x, y, 24, 39, 9.4, 3.8), (x, y) => y > 41 ? 'rbPage' : 'rbBook', { ground: false, contour: RAMP.rbBook[4] }), ...[-1, 1].map(s => part(2.7 + s * .01, 2, E(24 + s * 8.6, 39, 2.8, 2.6), 'rbPaw', { ground: false, contour: cream })));
     else { const A = o.arms || []; [[21.6, 1.5], [26.4, 1.55]].forEach(([cx, z], i) => { if (!A[i]) parts.push(fl(cx, z)); }); A.forEach((p, i) => { if (p) parts.push(arm(i ? 1 : -1, p, o.armZ || 2.5)); }); }
-    (o.pull || []).forEach((p, i) => { if (p) parts.push(pulled(H.hx + (i ? 1 : -1) * 7, H.hy - 5.4, ...p)); }); if (o.leaf) parts.push(...greens(...o.leaf)); if (o.fx) o.fx(a, by);
+    (o.pull || []).forEach((p, i) => { if (p) parts.push(pulled(H.hx + (i ? 1 : -1) * 7, H.hy - 5.4, ...p)); });
+    a.push(...H.a.filter(([x, y]) => !parts.some(q => (q.name === 'arm' || q.name === 'earDown') && q.sdf(x + .5, y + .5) < 0))); if (o.leaf) parts.push(...greens(...o.leaf)); if (o.fx) o.fx(a, by);
     return { parts, decals: a, shadow: [24, 44.4, 16 - up, 2.4 - up * .15], ground: up ? 0 : 44 };
   }
   // แขนหน้ายกจากไหล่ งอศอก ปลายเป็นอุ้งเท้ากลมสีครีม
   const arm = (s, [px, py], z) => { const sh = [24 + s * 6.4, 38.4], el = [(sh[0] + px) / 2 + s * 1.6, Math.max(py + 2, (sh[1] + py) / 2 + 1)], pw = E(px, py, 2.8, 2.7);
-    return part(z + s * .02, 2.8, S(1.2, C(sh, el, 2.6, 2.4), C(el, [px, py + .4], 2.3, 2.1), pw), (x, y) => pw(x, y) < .6 ? 'rbPaw' : 'rbArm', { ground: false, cast: false, shade: false, contour: (x, y) => pw(x, y) < .8 ? cream() : y > 37 ? false : line() }); };
+    return part(z + s * .02, 2.8, S(1.2, C(sh, el, 2.6, 2.4), C(el, [px, py + .4], 2.3, 2.1), pw), (x, y) => pw(x, y) < .6 ? 'rbPaw' : 'rbArm', { name: 'arm', ground: false, cast: false, shade: false, contour: (x, y) => pw(x, y) < .8 ? cream() : y > 37 ? false : line() }); };
   // หูที่ถูกดึงลงมาข้างหน้า: เห็นด้านในสีชมพู
-  const pulled = (x0, y0, m, t) => part(2.4, 2.8, (x, y) => Math.min(C([x0, y0], m, 2.2, 2.9)(x, y), C(m, t, 2.9, 2.1)(x, y)), (x, y) => Math.min(C([x0, y0 + 2], m, .9, 1.4)(x, y), C(m, t, 1.4, .8)(x, y)) < 0 ? 'rbInner' : 'rbEar', { ground: false, contour: line });
+  const pulled = (x0, y0, m, t) => part(2.4, 2.8, (x, y) => Math.min(C([x0, y0], m, 2.2, 2.9)(x, y), C(m, t, 2.9, 2.1)(x, y)), (x, y) => Math.min(C([x0, y0 + 2], m, .9, 1.4)(x, y), C(m, t, 1.4, .8)(x, y)) < 0 ? 'rbInner' : 'rbEar', { name: 'earDown', ground: false, contour: line });
   // ใบผักยื่นจากปากเฉียงลง: ก้านสั้น ใบรีมีเส้นกลางใบ · eaten = ระยะที่กินไปแล้ว (px) ใบเลื่อนเข้าปาก ส่วนที่เลยปากหายไป
   const greens = (x, y, eaten) => { const c = .8, n = .6, uv = (X, Y) => [(X - x) * c + (Y - y) * n + eaten, -(X - x) * n + (Y - y) * c];
     return eaten > 14 ? [] : [part(2.62, 2.4, (X, Y) => { const [u, v] = uv(X, Y); return Math.max(Math.min(sdCap(u, v, 0, 0, 5, 0, 1, 1), smin(sdEll(u, v, 8.4, 0, 4.6, 3.7), sdEll(u, v, 12, 0, 3.6, 2.6), 1.6)), eaten - u); }, (X, Y) => { const [u, v] = uv(X, Y); return Math.abs(v) < .55 && u < 13 ? 'rbRib' : 'rbLeaf'; }, { ground: false, contour: RAMP.rbLeaf[4] })]; };
@@ -172,8 +173,8 @@ PixelCat.species(1, lib => {
   const wig8 = [0, 1, 0, 1, 0, 0, 0, 0];
   const arcs = (a, o) => { put(a, 6, 19 + o, [[1, 0], [0, 1], [0, 2], [1, 3]], FX); put(a, 40, 20 - o, [[0, 0], [1, 1], [1, 2], [0, 3]], FX); }, quest = (a, x, y) => put(a, x, y, [[1, 0], [2, 0], [0, 1], [3, 1], [3, 2], [2, 3], [2, 5]], GOLD);
   const mix = (p, q, u) => p.map((v, i) => v + (q[i] - v) * u);
-  // ล้างหน้า: สองอุ้งเท้าถูจากดั้งลงมาถึงคาง สลับสูงต่ำ · เช็ดหู: ดึงหูขวาจอลงมาข้างแก้ม รูดจากโคนถึงปลาย
-  const WASH = [[27, 30], [29, 27], [32, 29], [34, 32], [31, 34], [28, 31]], EARW = [0, .35, .7, 1, .7, .35, 0, .5];
+  // ล้างหน้า: อุ้งเท้าถูปิดตาแล้วรูดลงมาถึงคาง สลับซ้ายขวา (แขนบังตามิด เจ้าของสั่ง 2026-12-24) · เช็ดหู: ดึงหูขวาจอลงมาข้างแก้ม รูดจากโคนถึงปลาย
+  const WASH = [[30, 27.6], [30, 29.2], [28.4, 32.6], [29.4, 34.8], [32.4, 33.6], [33.2, 31.6]], EARW = [0, .35, .7, 1, .7, .35, 0, .5];
   const poses = {
     sit: f => sitBun({ face: { wig: wig8[f] } }),
     think: f => sitBun({ th: .1, ears: [-.35, .06], bend: [-.9, 0], face: { look: [1, -1], mouth: 'dot', wig: f === 1 }, fx: a => { for (let i = 0; i < [1, 2, 3, 3][f]; i++) put(a, [39, 42, 44][i], [15, 10, 5][i], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], i === 2 && f === 3 ? GOLD : FX); } }),
@@ -186,13 +187,13 @@ PixelCat.species(1, lib => {
     doze: f => sitBun({ hy: [0, 0, 1, 1, 2, 2, -1, 0][f], ears: [.12, .2, .32, .42, .55, .55, .06, .1].map(v => [-v, v])[f], face: { eye: ['sleepy', 'sleepy', 'sleepy', 'line', 'line', 'line', 'open', 'sleepy'][f], mouth: 'dot' }, fx: a => { if (f > 2 && f < 6) zz(a, 42, 11 - f, false); } }),
     // กิน: แทะใบผักจากปลายก้าน ใบหดเข้าปากทีละนิด แก้มขยับ
     eat: f => sitBun({ hy: f % 2 ? 0 : 1, arms: [[20.6, 37], [27, 37.4]], leaf: [25, 31.4 + (f % 2 ? 0 : 1), [0, 2, 4, 6, 8, 10, 12, 15][f]], ears: [-.14, .14 + (f % 2) * .05], face: { eye: f > 5 ? 'happy' : 'open', mouth: f % 2 ? 'flat' : 'dot', wig: f % 2 === 1 } }),
-    // เขิน: ดึงหูสองข้างลงมาแนบแก้ม มองหลบ
-    shy: f => sitBun({ hy: 1, ears: [-.2, .2], noEars: true, pull: [[[12.6, 26], [13.6 + (f % 2) * .4, 33.4]], [[35.4, 26], [34.4 - (f % 2) * .4, 33.4]]], arms: [[16, 35], [32, 35]], face: { eye: 'down', look: [1, 0], mouth: 'dot', extra: (a, X, Y) => { for (const x of [X - 9, X + 6]) put(a, x, Y + 4, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], BLUSH); } } }),
+    // เขิน: ดึงหูสองข้างลงมาแนบแก้ม มองหลบ แก้มแดงลามถึงหู
+    shy: f => sitBun({ hy: 1, ears: [-.2, .2], noEars: true, pull: [[[12.6, 26], [13.6 + (f % 2) * .4, 33.4]], [[35.4, 26], [34.4 - (f % 2) * .4, 33.4]]], arms: [[16, 35], [32, 35]], face: { eye: 'down', look: [1, 0], mouth: 'dot' }, fx: a => { for (const [x, y] of [[13, 29], [32, 29], [15, 30], [30, 30]]) put(a, x, y, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], BLUSH); } }),
     curious: f => sitBun({ th: [.14, .2, .2, .14][f], ears: [-.3, .02], bend: [f === 1 || f === 2 ? -1.1 : -.7, 0], face: { mouth: 'dot', wig: f === 1 || f === 3 }, fx: a => quest(a, 41, f === 1 || f === 2 ? 2 : 3) }),
     birdwatch: f => standBun({ ears: [-.1, .1 + (f % 2) * .1], face: { look: [1, -1], mouth: f % 2 ? 'open' : 'w', wig: f % 2 === 1 } }),
     // ขออาหาร: ยืนสองขา อุ้งเท้าประกบกัน จมูกฟุดฟิด
     beg: f => standBun({ hy: [0, -1, -1, 0][f], paws: [2.5, [34, 33, 33, 34][f]], face: { mouth: f === 1 || f === 2 ? 'open' : 'w', wig: f % 2 === 1 }, fx: a => { if (f === 1 || f === 2) sparkle(a, 41, 20 - f); } }),
-    groom: f => f > 5 ? sitBun({ face: { eye: 'happy', wig: f === 7 } }) : sitBun({ hy: 1, arms: [[48 - WASH[f][0] - (WASH[f][0] > 31 ? 0 : 1), WASH[(f + 3) % 6][1]], [WASH[(f + 3) % 6][0] + 1, WASH[f][1]]], ears: [-.3 - (f % 2) * .06, .3 + (f % 2) * .06], face: { eye: 'line', mouth: 'dot' }, fx: a => put(a, 0, 0, f % 2 ? [[6, 26], [5, 29], [42, 26], [43, 29]] : [[5, 24], [6, 31], [43, 24], [42, 31]], FX) }),
+    groom: f => f > 5 ? sitBun({ face: { eye: 'happy', wig: f === 7 } }) : sitBun({ hy: 1, arms: [[48 - WASH[(f + 3) % 6][0], WASH[(f + 3) % 6][1]], WASH[f]], ears: [-.3 - (f % 2) * .06, .3 + (f % 2) * .06], face: { eye: 'line', mouth: 'dot' }, fx: a => put(a, 0, 0, f % 2 ? [[6, 26], [5, 29], [42, 26], [43, 29]] : [[5, 24], [6, 31], [43, 24], [42, 31]], FX) }),
     groomLeg: f => f > 7 ? sitBun({ face: { eye: f === 8 ? 'happy' : 'open', wig: true } }) : (u => sitBun({ hy: 1, th: .1, ears: [-.24, .1], noEars: [0, 1], pull: [null, [[36.6, 26.4], [33.6, 34.4]]], arms: [null, mix([36.6, 29.4], [33.8, 35.4], u)], face: { eye: 'line', mouth: u > .5 ? 'open' : 'dot' } }))(EARW[f]),
     pet: f => sitBun({ hy: f === 1 || f === 2 ? 2 : 1, th: [0, .1, .1, 0][f], ears: [-.72, .72], bend: [-.35, .35], face: { eye: 'happy', mouth: 'w', wig: f % 2 === 1 }, fx: a => arcs(a, f % 2) }),
     annoyed: f => sitBun({ hx: f > 1 ? -1 : 0, ears: [-.5, .5], face: { eye: 'half', look: [-1, 0], mouth: 'flat' } }),

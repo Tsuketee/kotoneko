@@ -99,7 +99,10 @@ test('ชนิดสัตว์: หัวหันข้างมีสีเ
           const nose = G.filter(q => front - Math.max(...q.map(v => v[0])) <= 2), eye = G.filter(q => !nose.includes(q));
           if (nose.length !== 1 || nose.some(q => Math.max(...box(q)) > 3)) bad.push(`${id} จมูกต้องมีกลุ่มเดียวไม่เกิน 3×3: ${nose.map(q => box(q).join('×')).join(' ') || 'ไม่มี'}`);
           if (eye.length !== 1 || eye.some(q => Math.max(...box(q)) > 5)) bad.push(`${id} นอกจากจมูกต้องมีแค่ตา: ${eye.map(q => box(q).join('×')).join(' ') || 'ไม่มีตา'}`); return; }
-        c.front++; G.sort((a, d) => mean(a, 0) - mean(d, 0)); const L = G[0], R = G[G.length - 1]; if (G.length < 2 || mean(R, 0) - mean(L, 0) < 8) return bad.push(id + ' หาตาสองข้างไม่เจอ');
+        c.front++; G.sort((a, d) => mean(a, 0) - mean(d, 0)); const L = G[0], R = G[G.length - 1]; if (G.length < 2 || mean(R, 0) - mean(L, 0) < 8) {
+          // เห็นตาข้างเดียวได้เฉพาะเมื่อแขนหรือหูที่ดึงลงมาบังตาอีกข้างจริง: จุดสมมาตรของตาที่เห็นข้ามกลางหัวต้องอยู่ใต้ชิ้นนั้น
+          const row = y => { const xs = [...Array(96).keys()].map(i => i / 2).filter(x => hd.sdf(x, y) < 0); return (xs[0] + xs[xs.length - 1]) / 2; }, off = q => Math.abs(mean(q, 0) + .5 - row(mean(q, 1) + .5)), one = G.slice().sort((a, d) => off(d) - off(a))[0], y = one && mean(one, 1) + .5, x = one && 2 * row(y) - mean(one, 0) - .5;
+          if (!one || off(one) < 4 || !parts.some(q => /^(arm|earDown)$/.test(q.name) && q.z > hd.z && q.sdf(x, y) < 0)) bad.push(id + ' หาตาสองข้างไม่เจอ'); return; }
         const eyes = Math.atan2(mean(R, 1) - mean(L, 1), mean(R, 0) - mean(L, 0)), key = [[8, 20], [24, 14], [30, 30], [16, 36], [20, 26], [36, 24]].map(([x, y]) => hd.sdf(x, y).toFixed(3)).join(), tilt = seen.has(key) ? seen.get(key) : axis(hd); seen.set(key, tilt);
         if (Math.abs(tilt - eyes) > .15) bad.push(`${id} ลายเอียง ${tilt.toFixed(2)} แต่แนวตาเอียง ${eyes.toFixed(2)}`); if (Math.abs(tilt) > .3) bad.push(`${id} ลายเอียง ${tilt.toFixed(2)} แต่ตาเป็นพิกเซลตั้งตรง`); }); }
     return { n, bad: bad.slice(0, 40), total: bad.length };
@@ -489,8 +492,8 @@ test('ชิบะ: แอปยังไม่เปิดให้ผู้ใ
 
 // ---------- กระต่าย (js/pixelrabbit.js · M.pet.sp = 1) ----------
 // ลายนิ้วมือภาพที่เจ้าของอนุมัติ (5ก 2026-12-23 · 5ข 2026-12-24 จาก commit 70d8653): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN
-const BUN = { sit: 'e71be95958', curl: '6d1b19118a', happy: '0dcda86a81', standR: '58ce91549a', walkR: '6ead420c49', walkUpR: '380fdde82a', runR: '921ceff1e2', turnR: '0622ca7095', think: 'f875f17b24', read: 'dc358aac53', sad: 'cd8115a328', bask: 'd69e72c893', doze: '4bbc2115d7', eat: 'eea4e21c59', shy: '9a0f04729b', curious: '996d9869e9', birdwatch: 'd93a50bf8c', beg: '04524ae114', groom: '225a3d1432', groomLeg: '953522a5b4', pet: '3970db0cc2', annoyed: '4316ee79f3', lash: 'd30fdb6180', slowBlink: 'e021f198b6', yawn: 'e29a4fe7ac', startle: '7635368e86', belly: '6dcd6c4e28', sniffR: 'e08acb5872', stretchR: '00a0fc1f79', hindR: '3bba53d36d' };
-const WAIT_BUN = [];
+const BUN = { sit: 'e71be95958', curl: '6d1b19118a', happy: '0dcda86a81', standR: '58ce91549a', walkR: '6ead420c49', walkUpR: '380fdde82a', runR: '921ceff1e2', turnR: '0622ca7095', think: 'f875f17b24', read: 'dc358aac53', sad: 'cd8115a328', bask: 'd69e72c893', doze: '4bbc2115d7', eat: 'eea4e21c59', shy: '9a0f04729b', curious: '996d9869e9', birdwatch: 'd93a50bf8c', beg: '04524ae114', pet: '3970db0cc2', annoyed: '4316ee79f3', lash: 'd30fdb6180', slowBlink: 'e021f198b6', yawn: 'e29a4fe7ac', startle: '7635368e86', belly: '6dcd6c4e28', sniffR: 'e08acb5872', stretchR: '00a0fc1f79', hindR: '3bba53d36d' };
+const WAIT_BUN = ['groom', 'groomLeg'];
 // ลายขนอื่นนอกจากกระต่ายป่า ครบทุกท่ารวมกันต่อลาย · ลายที่เจ้าของยังไม่ได้ดูครบทุกท่าใส่ชื่อใน WAIT_BUN_COAT
 const BUN_COAT = {}, WAIT_BUN_COAT = ['shiro', 'chin', 'orange', 'dutch', 'broken', 'hima', 'otter'];
 test('กระต่าย: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อท่าที่เปลี่ยน)', async (b, base) => {
@@ -528,6 +531,23 @@ test('กระต่าย: ลายขน 8 ลาย ทุกท่าร�
   const [near] = r.diff.sort((a, c) => a[0] - c[0]); assert(near[0] >= 25, 'ลายต้องต่างกันจริง คู่ที่ใกล้กันที่สุด: ' + near.join(' '));
   const want = { shiro: ['ขาว', 'ขาว', 'ขาว', 'ขาว'], dutch: ['ขาว', 'เข้ม', 'เข้ม', 'ขาว'], broken: ['ขาว', 'กลาง', 'กลาง', 'ขาว'], hima: ['ขาว', 'ขาว', 'เข้ม', 'เข้ม'], otter: ['เข้ม', 'เข้ม', 'เข้ม', 'เข้ม'] };
   for (const c in want) assert.deepStrictEqual(['forehead', 'cheek', 'ear', 'foot'].map(n => r.tone[c][n]), want[c], `ลาย ${c}: หน้าผาก ข้างตา หู เท้า ต้องเป็น ${want[c].join(' ')}`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เจ้าของสั่ง 2026-12-24: "ให้แขนมันบังตาเลยดีกว่า เพราะตอนนี้ตามันทะลุแขนออกมา"
+test('กระต่าย: แขนและหูที่ดึงลงมาบังหน้าจริง ตาไม่ทะลุแขนทุกท่า · ล้างหน้าอุ้งเท้าปิดตามิดสลับซ้ายขวา ไม่เหลือเศษตาโผล่ข้างเท้า', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(1), EYE = '#3b2b25', BLUSH = E.lib.BLUSH, FACE = [EYE, '#5d4334', '#d86a6e', BLUSH], bad = [], wash = [], inside = (q, x, y) => q.sdf(x + .5, y + .5) < 0;
+    for (const k of Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k))) X.dur[k].forEach((_, f) => { const P = X.poses[k](f), hd = P.parts.find(q => /^head/.test(q.name)); if (!hd) return; const veil = P.parts.filter(q => /^(arm|earDown)$/.test(q.name));
+      // ท่าเขินแก้มแดงลามถึงหูโดยตั้งใจ (เจ้าของอนุมัติ 2026-12-24)
+      for (const [x, y, c] of P.decals) if (FACE.includes(c) && !(k === 'shy' && c === BLUSH) && veil.some(q => inside(q, x, y))) bad.push(`${k} ${f} ที่ ${x},${y}`); });
+    for (let f = 0; f < 6; f++) { const g = E.frame('groom', f, 'light', X.coat, 'none', null, 1), n = (a, b) => { let c = 0; for (let y = 22; y < 34; y++) for (let x = a; x < b; x++) if (g[y][x] === EYE) c++; return c; }; wash.push([n(12, 22), n(26, 36)]); }
+    return { bad, wash, arms: X.poses.groom(0).parts.filter(q => q.name === 'arm').length };
+  });
+  assert.strictEqual(r.arms, 2, 'ท่าล้างหน้าต้องมีแขนสองข้าง'); assert.deepStrictEqual(r.bad, [], 'หน้าทะลุแขนหรือหู: ' + r.bad.slice(0, 6).join(' · '));
+  for (const i of [0, 1]) { const L = r.wash.map(w => w[i]); assert(L.filter(n => n === 0).length >= 2, `ตาข้าง ${i ? 'ขวา' : 'ซ้าย'}ต้องถูกปิดมิดอย่างน้อย 2 เฟรม: ${L}`); assert(L.some(n => n === 4), 'ต้องมีเฟรมที่เห็นตาเต็ม: ' + L); assert(L.every(n => n === 0 || n === 4), 'ต้องไม่เหลือเศษตาโผล่ข้างอุ้งเท้า: ' + L); }
+  assert(r.wash.every(w => w[0] || w[1]), 'ปิดตาทีละข้างสลับกัน: ' + JSON.stringify(r.wash));
   assert.deepStrictEqual(p.errors, []);
 });
 
