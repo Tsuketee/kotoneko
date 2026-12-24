@@ -309,9 +309,9 @@ test('แมวพิกเซล: น้ำหนักตามสถานท
 test('แมวพิกเซล: ท่ามองนก สะดุ้ง อาบแดด (v97) วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม', async (b, base) => {
   const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { birdwatch: 0, startle: 0, bask: 0 }), []); assert.deepStrictEqual(p.errors, []);
 });
-test('แมวพิกเซล: ท่าซุ่ม กระโจน ตะครุบ (v97) วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม · หันซ้ายไม่ใช่ภาพเดียวกับหันขวา', async (b, base) => {
-  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { crouchR: 0, crouchL: 0, pounceR: 0, pounceL: 0, pinR: 0, pinL: 0 }), []);
-  assert.deepStrictEqual(await p.evaluate(() => ['crouch', 'pounce', 'pin'].filter(k => JSON.stringify(PixelCat._t.frame(k + 'R', 0, 'light', 'cream', 'none')) === JSON.stringify(PixelCat._t.frame(k + 'L', 0, 'light', 'cream', 'none')))), [], 'หันซ้ายเหมือนหันขวา'); assert.deepStrictEqual(p.errors, []);
+for (const [who, ks] of [['ซุ่ม', ['crouch']], ['กระโจน ตะครุบ', ['pounce', 'pin']]]) test(`แมวพิกเซล: ท่า${who} (v97) วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม · หันซ้ายไม่ใช่ภาพเดียวกับหันขวา`, async (b, base) => {
+  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, Object.fromEntries(ks.flatMap(k => [[k + 'R', 0], [k + 'L', 0]]))), []);
+  assert.deepStrictEqual(await p.evaluate(ks => ks.filter(k => JSON.stringify(PixelCat._t.frame(k + 'R', 0, 'light', 'cream', 'none')) === JSON.stringify(PixelCat._t.frame(k + 'L', 0, 'light', 'cream', 'none'))), ks), [], 'หันซ้ายเหมือนหันขวา'); assert.deepStrictEqual(p.errors, []);
 });
 test('แมวพิกเซล: ท่าที่ใช้ของในฉาก · มองนก สะดุ้งรถไฟ ซุ่มผีเสื้อ นอนอาบแดด', async (b, base) => {
   const p = await fresh(b, base);
