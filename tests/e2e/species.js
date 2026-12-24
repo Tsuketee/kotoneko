@@ -488,9 +488,9 @@ test('ชิบะ: แอปยังไม่เปิดให้ผู้ใ
 });
 
 // ---------- กระต่าย (js/pixelrabbit.js · M.pet.sp = 1) ----------
-// ลายนิ้วมือภาพที่เจ้าของอนุมัติ 2026-12-23: ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN
-const BUN = { sit: 'e71be95958', curl: '6d1b19118a', happy: '0dcda86a81', standR: '58ce91549a', walkR: '6ead420c49', walkUpR: '380fdde82a', runR: '921ceff1e2', turnR: '0622ca7095' };
-const WAIT_BUN = ['think', 'read', 'sad', 'bask', 'doze', 'eat', 'shy', 'curious', 'birdwatch', 'beg', 'groom', 'groomLeg', 'pet', 'annoyed', 'lash', 'slowBlink', 'yawn', 'startle', 'belly', 'sniffR', 'stretchR', 'hindR'];
+// ลายนิ้วมือภาพที่เจ้าของอนุมัติ (5ก 2026-12-23 · 5ข 2026-12-24 จาก commit 70d8653): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN
+const BUN = { sit: 'e71be95958', curl: '6d1b19118a', happy: '0dcda86a81', standR: '58ce91549a', walkR: '6ead420c49', walkUpR: '380fdde82a', runR: '921ceff1e2', turnR: '0622ca7095', think: 'f875f17b24', read: 'dc358aac53', sad: 'cd8115a328', bask: 'd69e72c893', doze: '4bbc2115d7', eat: 'eea4e21c59', shy: '9a0f04729b', curious: '996d9869e9', birdwatch: 'd93a50bf8c', beg: '04524ae114', groom: '225a3d1432', groomLeg: '953522a5b4', pet: '3970db0cc2', annoyed: '4316ee79f3', lash: 'd30fdb6180', slowBlink: 'e021f198b6', yawn: 'e29a4fe7ac', startle: '7635368e86', belly: '6dcd6c4e28', sniffR: 'e08acb5872', stretchR: '00a0fc1f79', hindR: '3bba53d36d' };
+const WAIT_BUN = [];
 test('กระต่าย: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อท่าที่เปลี่ยน)', async (b, base) => {
   const p = await fresh(b, base), now = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(1); return Object.fromEntries(Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k)).map(k => [k, ['light', 'dark'].map(tm => X.dur[k].map((_, f) => PixelCat.frame(k, f, tm, X.coat, 'none', 1).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@')])); }, WAIT_BUN);
   for (const k in now) now[k] = require('crypto').createHash('sha256').update(now[k]).digest('hex').slice(0, 10);
