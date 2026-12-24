@@ -24,7 +24,7 @@ jobs:
   check:
     name: npm run check
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,10 +36,15 @@ jobs:
           BASE: ${{ github.base_ref || 'main' }}
         run: git fetch --no-tags --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
       - run: npm ci
+      - name: แคช .deb ของแพ็กเกจเครื่อง
+        uses: actions/cache@v4
+        with:
+          path: /tmp/kn-apt/*.deb
+          key: apt-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tools/ci-packages.sh') }}
+      - name: ไลบรารีของ Chromium และฟอนต์ญี่ปุ่นแบบเดียวกับเครื่องพัฒนา (Noto CJK) · ภาพหน้าจอของหน้าแนะนำแอปเทียบด้วย tools/about-shots.js --check
+        run: sudo env "PATH=$PATH" bash tools/retry.sh 180 3 bash tools/ci-packages.sh && fc-match "serif:lang=ja"
       - name: ติดตั้ง Chromium ของ Playwright
-        run: npx playwright install --with-deps chromium
-      - name: ฟอนต์ญี่ปุ่นแบบเดียวกับเครื่องพัฒนา (Noto CJK) · ภาพหน้าจอของหน้าแนะนำแอปเทียบด้วย tools/about-shots.js --check
-        run: sudo bash tools/retry.sh 120 3 sh -c 'dpkg --configure -a && apt-get install -y --no-install-recommends fonts-noto-cjk' && fc-match "serif:lang=ja"
+        run: bash tools/retry.sh 120 2 npx playwright install chromium
       - run: npm run check
         env:
           CHECK_BASE: origin/${{ github.base_ref || 'main' }}
