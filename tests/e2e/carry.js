@@ -289,7 +289,7 @@ test('หยิบย้ายแมว: กรอบแตะแมวนับ
 test('หยิบย้ายแมว: นิ้วกดค้างแล้วลาก หน้าจอไม่เลื่อน แมวติดนิ้วจนปล่อย (โทรศัพท์และ iPad) · ปัดที่ฉากนอกตัวแมวยังเลื่อนหน้าได้', async (b, base) => {
   for (const vp of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(); p.errors = [];
-    p.on('pageerror', e => p.errors.push(e.message));
+    p.on('pageerror', e => p.errors.push(e.message)); await p.clock.setFixedTime(new Date('2026-12-24T23:00:00')); // หลังสี่ทุ่มแมวเริ่มจากท่าหลับบนเบาะ
     await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, bond: 200, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1'); }, SEED);
     await p.goto(base); await p.locator('#petcv').waitFor(); await p.evaluate(() => { PixelCat._t.setBox(false); document.getElementById('app').style.paddingBottom = '900px'; scrollTo(0, 0); }); // เติมที่ว่างใต้หน้าให้หน้าเลื่อนได้ แล้วตรวจว่ายกแมวไม่เลื่อนหน้า แต่ปัดที่อื่นยังเลื่อน
     await seat(p, 60);
