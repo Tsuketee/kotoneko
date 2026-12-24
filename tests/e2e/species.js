@@ -853,8 +853,8 @@ test('ชนิดสัตว์: ท่าอุ้มแบบพิเศษ
   assert.strictEqual(r.cat[0], r.cat[1]); assert.strictEqual(r.dog[0], r.dog[1]); assert.strictEqual(new Set(r.bun.slice(0, 3)).size, 3); assert.strictEqual(r.bun[3], r.bun[0]); assert.strictEqual(r.bun[4], r.bun[0], 'กลับมาใช้ท่าปกติได้'); assert.deepStrictEqual(Object.keys(r.names), ['basket', 'furo']); assert.deepStrictEqual(p.errors, []);
 });
 
-// ลายนิ้วมือท่าอุ้มที่เจ้าของอนุมัติ ต่อแบบ · แบบที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_HOLD
-const BUN_HOLD = {}, WAIT_BUN_HOLD = ['ball', 'basket', 'furo'];
+// ลายนิ้วมือท่าอุ้มที่เจ้าของอนุมัติ 2026-12-24 (จาก commit 7a698d1 ที่เจ้าของดู) ต่อแบบ · แบบที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_HOLD
+const BUN_HOLD = { ball: '70163d71b1', basket: '7d67624d49', furo: 'a0ee6881cf' }, WAIT_BUN_HOLD = [];
 for (const [hold, who] of HOLDS) test(`กระต่าย: ภาพท่าอุ้ม${who}และลงพื้นตรงกับที่เจ้าของอนุมัติทุกพิกเซล ครบ 8 ลาย`, async (b, base) => {
   const id = hold || 'ball', p = await fresh(b, base); await rig(p);
   const pics = await p.evaluate(hold => { const E = PixelCat._t, T = window.RIGT; T.at(1, 'room', { hold }); const X = E.speciesOf(1), land = 'land' + (hold ? '_' + hold : ''), pic = (k, f, tm, c) => PixelCat.frame(k, f, tm, c, 'none', 1).map(r => r.map(v => v || '-').join()).join('/');
