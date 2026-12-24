@@ -55,6 +55,45 @@ description: ทำต้นแบบ 2–3 แบบที่ต่างกั
 - **ส่งภาพเทียบเข้าแชทด้วย `SendUserFile`** ไม่ใช่แค่ลิงก์ (เจ้าของ 2026-12-16: "ขอดูตัวอย่างแต่ละแบบหน่อย นึกภาพไม่ออก") · ทำบอร์ดแบบละแถว ซูมตรงจุดที่เปลี่ยน มีชื่อแบบและป้ายบอกสิ่งที่เปลี่ยน · ประกอบบอร์ดด้วย HTML แล้วถ่ายด้วย Playwright หรือ PIL กับฟอนต์ไทย `/usr/share/fonts/opentype/tlwg/Loma-Bold.otf` (ฟอนต์ค่าเริ่มต้นของ PIL ไม่มีไทย ข้อความจะเป็นกล่อง · ลูกศร → ก็เป็นกล่อง ใช้คำแทน · 2026-12-17) · ตัวอย่าง scratchpad `sale/board/board.html`
 - หน้าเทียบ (Artifact): สรุปแต่ละแบบ + ข้อดี/ข้อเสีย · แถวละสถานการณ์ ภาพ 3 แบบวางคู่กัน · ท้ายหน้า "เลือกผสมได้ทีละสถานการณ์" และ "ยังไม่แน่ใจ อยากให้ช่วยตัดสิน"
 
+### หน้าลองเล่นทั้งแอป (เจ้าของแตะเองบน iPad)
+ใช้เมื่อสิ่งที่ต้องเลือกคือความรู้สึกตอนใช้ (แชท ลาก ปัด หลายขั้นต่อกัน) หรือเจ้าของขอ "ลองดูแบบ ก กับ ข" (แชท おたより 2026-12-23: https://claude.ai/artifact/3a1ko95RS9oEDq5qVLmgKW) · แค่เทียบหน้าตาใช้ภาพขั้น 3 พอ
+1. `spec.js` ชุดเดียวกับขั้น 3 (`seed` `store` `variants`) · ใส่ `store: { kn_bgm_ask: '1' }` ไม่ให้หน้าต่างถามเสียงบัง · `seed` ตั้งให้เจอของใหม่ทันที (ปลดล็อกแล้ว ทักมาครบทุกเรื่อง) ไม่ต้องรอข้ามวัน · ลองของจริงบน branch: ใส่แบบที่ไม่มีไฟล์ต้นแบบ `real: []`
+2. บันทึกโค้ดนี้เป็น `<scratchpad>/play.js` แล้วรัน `node <scratchpad>/play.js . <scratchpad>/spec.js <scratchpad>/play` · รวม `js/` เป็นไฟล์เดียว ปิดบัญชีและซิงก์ (ไม่แตะข้อมูลจริง) เก็บข้อมูลในหน่วยความจำ เปิดใหม่ = เริ่มใหม่ แต่ละแบบไม่ปนกัน
+
+```js
+const fs = require('fs'), path = require('path'), http = require('http'), [R, SPEC, OUT] = process.argv.slice(2).map(p => path.resolve(p));
+const spec = require(SPEC), V = Object.keys(spec.variants), rd = f => fs.readFileSync(path.join(R, f), 'utf8'), json = o => JSON.stringify(o).replace(/</g, '\\u003c');
+const wr = (f, s) => { f = path.join(OUT, f); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s) };
+const html = rd('index.html'), files = [...html.matchAll(/<script src="(js\/[^"]+)"><\/script>\n/g)].map(m => m[1]);
+wr('js/app.js', files.map(f => `// ===== ${f} =====\n${f.endsWith('cloud-config.js') ? "const CLOUD = { url: '', key: '' };" : rd(f)}\n`).join(''));
+wr('css/style.css', rd('css/style.css')); for (const d of ['fonts', 'img', 'icons']) fs.cpSync(path.join(R, d), path.join(OUT, d), { recursive: true });
+const mem = `<script>{ const mk = o => { const m = new Map(Object.entries(o)); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(String(k), String(v)) }, removeItem: k => { m.delete(k) }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size } } };
+for (const [k, o] of [['localStorage', ${json({ kn_meta: JSON.stringify(spec.seed), ...spec.store })}], ['sessionStorage', {}]]) Object.defineProperty(window, k, { configurable: true, value: mk(o) }) }</script>\n`;
+const base = html.replace(/<meta (?:property="og:|name="(?:twitter|apple|description))[^>]*>\n/g, '').replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>\n/g, '').replace(/<script>\nif \('serviceWorker'[\s\S]*?<\/script>\n/, '');
+for (const v of V) {
+  const own = spec.variants[v].map(f => { wr(`proto/${path.basename(f)}`, fs.readFileSync(path.resolve(path.dirname(SPEC), f))); return `<script src="proto/${path.basename(f)}"></script>\n` }).join('');
+  wr(v + '.html', files.reduce((h, f, i) => h.replace(`<script src="${f}"></script>\n`, () => i ? '' : `${mem}<script src="js/app.js"></script>\n${own}${own && '<script>render()</script>\n'}`), base));
+}
+wr('index.html', `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${spec.title || 'ต้นแบบ Kotoneko'}</title><style>
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#fff8ef;color:#3b2e27;font:16px system-ui,sans-serif}nav{display:flex;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;overflow-x:auto}button{flex:none;min-height:44px;padding:0 15px;border:1px solid #e6d3bb;border-radius:12px;background:#fff;color:inherit;font:inherit}button[aria-pressed=true]{background:#b45428;color:#fff}#re{margin-left:auto}iframe{flex:1;width:100%;border:0}
+</style></head><body><nav>${V.map(v => `<button type="button" data-v="${v}">${(spec.labels || {})[v] || v}</button>`).join('')}<button type="button" id="re">เริ่มใหม่</button></nav><iframe id="fr" title="แอปต้นแบบ"></iframe><script>
+const fr = document.getElementById('fr'); let v = '${V[0]}'; const show = () => { fr.src = v + '.html'; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)) };
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v = b.dataset.v || v; show() } }); show()</script></body></html>`);
+const MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }, bad = [];
+const srv = http.createServer((q, r) => { const f = path.join(OUT, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': MT[path.extname(f)] || 'text/plain' }); r.end(d) }) });
+srv.listen(0, async () => {
+  const b = await require(path.join(R, 'node_modules/playwright')).chromium.launch();
+  await Promise.all(V.flatMap(v => [[820, 1180], [1180, 820], [390, 844]].map(async ([width, height]) => {
+    const p = await b.newPage({ viewport: { width, height }, hasTouch: true }), at = `${v} ${width}x${height}: `; p.on('pageerror', e => bad.push(at + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(at + m.text()) });
+    p.on('request', q => { if (!/^(http:\/\/localhost|data:|blob:)/.test(q.url())) bad.push(at + 'ต่อออกนอกหน้า ' + q.url()) });
+    await p.goto(`http://localhost:${srv.address().port}/`); await p.locator(`[data-v="${v}"]`).tap(); await p.frameLocator('#fr').locator('#app .hhome').waitFor(); await p.waitForTimeout(800); await p.screenshot({ path: path.join(path.dirname(OUT), `play-${v}-${width}.png`) });
+  }))); await b.close(); srv.close(); console.log(bad.length ? 'ไม่ผ่าน\n' + bad.join('\n') : `ผ่าน ${V.length} แบบ × 3 จอ · ภาพ play-<แบบ>-<กว้าง>.png`); process.exit(bad.length ? 1 : 0);
+});
+```
+3. เปิดดูภาพ `play-*.png` ทุกภาพ แล้วลองเดินของใหม่ตั้งแต่ต้นจนจบในหน้านี้ด้วย Playwright (`p.frameLocator('#fr')` แตะด้วย `tap()`) ทั้ง iPad แนวตั้ง แนวนอน และโทรศัพท์
+4. สร้างหน้า: อ่าน `guide` หัวข้อ `pages` แล้วใช้ `publish_files` ส่งทุกไฟล์ใน `play/` (`as` = path ในโฟลเดอร์) · รอบต่อไปใช้ `slug` เดิม + `base_version` ให้ลิงก์ของเจ้าของไม่เปลี่ยน · หลังทำของจริงเสร็จ เพิ่มแท็บ `real` ไว้หน้าสุดของหน้าเดิม
+5. บอกเจ้าของทุกครั้ง: เปิดลิงก์ใน Safari บน iPad · กด "เริ่มใหม่" ได้ ข้อมูลในแอปจริงไม่เปลี่ยน · แถบแท็บด้านบนกินที่ราว 56 จุด จอในหน้านี้จึงเตี้ยกว่าแอปจริง · หน้านี้เห็นได้เฉพาะเจ้าของจนกว่าจะกดแชร์เอง
+
 ## 5. หลังเจ้าของเลือก
 - **เจ้าของพูดถึง "อันนี้ / แบบนี้" โดยไม่แนบภาพ** และในบทสนทนามีมากกว่าหนึ่งแบบที่อาจหมายถึง: ส่งภาพแบบที่เข้าใจด้วย `SendUserFile` แล้วถามยืนยันก่อนเขียน test (2026-12-16 "ฉากหลังอันนี้" AI เข้าใจเป็นลายจุด v257 แต่เจ้าของหมายถึงห้องรอบสอง · ต้องหยุดงานแล้วส่งภาพมาเอง)
 - **เจ้าของยังไม่แน่ใจ แต่บอกคุณภาพที่อยากได้** (เช่น 2026-12-01 "อยากได้แบบสวยดูสะอาดตา น่ารับประทาน ให้อารมณ์ตลาดตอนเช้า"): AI แนะนำโครงหนึ่งแบบพร้อมเหตุผล แล้วทำรอบสองเป็นไฟล์ `r2.js` ที่โหลดทับแบบเดิม (นิยามฟังก์ชันหน้าจอทับ ไม่แก้ไฟล์รอบแรก) · ถ่ายด้วย spec ที่มี `variants: { r1: [...], r2: [..., 'r2.js'] }` ให้ได้ภาพก่อน/หลังในสถานการณ์เดียวกัน (มีฉากหลายช่วงเวลาและโหมดมืดด้วย) · ใส่เป็นหัวข้อบนสุดของหน้าเทียบเดิม (republish URL เดิม) · เก็บ branch `-r2` เพิ่ม
