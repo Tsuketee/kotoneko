@@ -867,6 +867,28 @@ test('กระต่าย: กระบะทรายและหน้าต
   assert.deepStrictEqual(now, BUN_SAND, 'ภาพของที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน BUN_SAND: ' + JSON.stringify(now)); assert.deepStrictEqual(p.errors, []);
 });
 
+// ลายนิ้วมือรูปอาหารกระต่ายที่เจ้าของอนุมัติ (ตารางใน js/foodart.js และสีที่ใช้) · รูปที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_FOOD ('*' = ทุกรูป)
+const BUN_FOOD = {}, WAIT_BUN_FOOD = ['*'];
+test('กระต่าย: เมนู 26 ชนิดเปลี่ยนครบทุกชนิด รหัส ราคา และผลเท่าเมนูแมว · ตลาดเช้าและของว่างคอนบินิเป็นผักสด ที่อื่นเป็นเมนูญี่ปุ่นจากผัก · ไม่มีเนื้อ ปลา ไข่ นม ข้าว ขนมปัง · ชื่อญี่ปุ่นเป็นคะนะ · รูปครบ 32×32 · เมนูแมว เมนูหมา และแอปยังเหมือนเดิม', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const D = FOOD.map(f => foodFor(f, 1)), bad = [], art = d => d.art || d.k;
+    D.forEach((d, i) => { const f = FOOD[i]; for (const k of ['k', 'e', 'b', 'h', 'me', 'map', 'src', 'c', 'fresh', 'warm', 'from']) if (d[k] !== f[k]) bad.push(d.k + ' ' + k + ' ไม่เท่าเมนูแมว'); if (d.n === f.n) bad.push(d.k + ' ยังเป็นของแมว'); for (const k of ['jp', 'mjp']) { if (!f[k] !== !d[k]) bad.push(d.k + ' ' + k + ' ขาดหรือเกิน'); if (f[k] && d[k] === f[k] && d.k !== 'fudon') bad.push(d.k + ' ชื่อญี่ปุ่นยังเป็นของแมว'); if (d[k] && !/^[ぁ-ゖァ-ヺー]+$/.test(d[k])) bad.push(d.k + ' ชื่อญี่ปุ่นต้องเป็นคะนะ'); }
+      const a = FOODART[art(d)]; if (!a || art(d) === art(f)) return bad.push(d.k + ' ไม่มีรูปของกระต่าย'); if (a.length !== 32 || a.some(q => [...q].length !== 32 || q.length !== 32)) bad.push(d.k + ' รูปไม่ใช่ 32×32'); a.join('').split('').forEach(ch => { if (ch !== '.' && !FPAL[ch]) bad.push(d.k + ' ไม่มีสี ' + ch); }); if (a.join('').replace(/[.B]/g, '').length < 200) bad.push(d.k + ' รูปเล็กเกินไป'); });
+    const draw = (k, sp) => { const c = document.createElement('canvas'); c.width = c.height = 32; c.dataset.food = k; if (sp) c.dataset.sp = sp; foodDraw(c); return Array.from(c.getContext('2d').getImageData(0, 0, 32, 32).data).join(); };
+    return { bad, names: D.map(d => d.n), at: Object.fromEntries(D.map(d => [d.k, d.n])), pics: new Set(D.map(d => draw(d.k, 1))).size, same: FOOD.filter(f => draw(f.k, 1) === draw(f.k)).map(f => f.k), cat: FOOD.every(f => JSON.stringify(foodFor(f, 0)) === JSON.stringify(f)), dog: foodFor(FOOD.find(f => f.k === 'udon'), 2).n, dup: Object.keys(FPAL).length === new Set(Object.values(FPAL).map(c => c.toLowerCase())).size,
+      art: Object.fromEntries([...new Set(Object.values(FOOD_SP[1]).map(v => v.art))].map(k => [k, FOODART[k].map(q => [...q].map(ch => FPAL[ch] || '-').join()).join('/')])) };
+  });
+  assert.deepStrictEqual(r.bad, []); assert.strictEqual(new Set(r.names).size, 26, 'ชื่อในเมนูกระต่ายต้องไม่ซ้ำ');
+  assert.deepStrictEqual(r.names.filter(n => /แมว|หมา|ไก่|แกะ|ปลา(?!แช่|$)|แซลมอน|ทูน่า|นม(?!กระต่าย)|หัวหอม|ต้นหอม|ขนมปัง|ช็อก|อะโวคาโด|มันฝรั่ง/.test(n.replace('ขนม', ''))), [], 'เมนูกระต่ายต้องไม่มีของที่กระต่ายกินไม่ได้');
+  // แนว ค ที่เจ้าของเลือก: ที่ไหนขายผักสด ที่ไหนขายเมนูญี่ปุ่นจากผัก
+  assert.deepStrictEqual(['katsuo', 'fish', 'konigiri', 'kegg', 'sand'].map(k => r.at[k]), ['ใบแครอท', 'แครอททั้งหัว', 'กะหล่ำปลี', 'พริกหวาน', 'ถั่วลันเตาหวาน']); assert.deepStrictEqual(['tamago', 'onigiri', 'udon', 'sushi', 'dango', 'fudon', 'ffish', 'bento', 'pudding', 'ice'].map(k => r.at[k]), ['แครอทม้วน', 'ข้าวปั้นหญ้าแห้ง', 'อุด้งเส้นซูกินี', 'ซูชิผักมื้อพิเศษ', 'ดังโงะผัก 3 สี', 'อุด้งซูกินีแช่แข็ง', 'แครอทรูปปลาแช่แข็ง', 'ข้าวกล่องผัก', 'พุดดิ้งฟักทอง', 'ไอติมเมลอน']);
+  assert.strictEqual(r.pics, 25, 'รูปไม่ซ้ำกันยกเว้นอุด้งร้อนกับอุด้งแช่แข็ง'); assert.deepStrictEqual(r.same, []); assert.strictEqual(r.cat, true, 'เมนูแมวต้องไม่เปลี่ยน'); assert.strictEqual(r.dog, 'อุด้งไม่ใส่ต้นหอม', 'เมนูหมาต้องไม่เปลี่ยน');
+  const now = Object.fromEntries(Object.entries(r.art).map(([k, v]) => [k, require('crypto').createHash('sha256').update(v).digest('hex').slice(0, 10)])); assert.strictEqual(Object.keys(now).length, 25); if (!WAIT_BUN_FOOD.includes('*')) assert.deepStrictEqual(now, BUN_FOOD, 'รูปอาหารที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน BUN_FOOD: ' + JSON.stringify(now));
+  await p.evaluate(() => { M.pet.sp = 1; M.pet.food = { milk: 1, udon: 1 }; saveM(); render(); feedOpen(); }); const t = await p.getByTestId('feed-dialog').innerText(); assert(t.includes('นมอุ่นๆ') && t.includes('อุด้งร้อน') && !t.includes('ซูกินี'), 'แอปต้องยังแสดงเมนูเดิมจนกว่าเจ้าของสั่งระยะ 3');
+  assert.deepStrictEqual(p.errors, []);
+});
+
 // ---------- ท่าอุ้มกระต่าย (เจ้าของ 2026-12-24 "เอาทุกท่าเลยแต่ base เอาแบบ ค ไปก่อน แล้ว ก ข ค่อยใช้โคบังสุ่มเอา") ----------
 // '' = ขดกลม (ค ค่าปกติ) · basket = ตะกร้าหวาย (ก) · furo = ห่อผ้าฟุโรชิกิ (ข) · เลือกด้วย PixelCat.mount(cv, { sp: 1, hold })
 const HOLDS = [['', 'ขดกลม'], ['basket', 'ตะกร้าหวาย'], ['furo', 'ห่อผ้าฟุโรชิกิ']];
