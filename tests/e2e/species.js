@@ -228,14 +228,33 @@ for (const [sp, who, coat, back] of [[2, 'ชิบะ', 'aka', 'rear'], [1, '�
 
 // ลายนิ้วมือเครื่องประดับที่เจ้าของอนุมัติ 2026-12-23 (ป้ายชื่อของหมา = รูปกระดูก): สีแดง โหมดสว่าง ทุกท่า เฟรมแรกกับเฟรมกลาง ต่อชิ้น
 const SHIBA_ACC = { 'scarf': 'd1a5b862', 'bow': 'fd32bbfb', 'oma-gaku': 'e9263ad6', 'oma-ken': 'ba5c915e', 'oma-kotsu': 'b909b4d7', 'oma-en': 'c703eb33', 'straw': '7222b2fd', 'knit': 'c1f4ceab', 'sakura': 'a6ae1f19', 'momiji': 'b24e9a06', 'kitsune': '6cbb631c', 'hachimaki': '81957a38', 'megane': 'a100094d', 'hanakan': 'ced31f75', 'suzu': '9038bb8d', 'yodare': '49f25990', 'bowtie': '7113516c', 'muffler': '07fa9503', 'tenugui': 'b66d61d4', 'tag': '1ca4d401', 'hanten': '315c875a', 'yukata': '48d71680', 'rain': '17c12e9a', 'happi': 'e3e2f971', 'randoseru': '546d32f2', 'mant': 'bc60f32c' };
-test('ชิบะ: เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน)', async (b, base) => {
+// กระต่าย: ลายกระต่ายป่า วิธีคำนวณเดียวกัน · ชิ้นที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN_ACC
+const BUN_ACC = {}, WAIT_BUN_ACC = Object.keys(SHIBA_ACC);
+for (const [sp, who, coat, FP, name, skipPose, skipItem] of [[2, 'ชิบะ', 'aka', SHIBA_ACC, 'SHIBA_ACC', WAIT, []], [1, 'กระต่าย', 'nousagi', BUN_ACC, 'BUN_ACC', [], WAIT_BUN_ACC]]) test(who + ': เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน)', async (b, base) => {
   const p = await fresh(b, base);
-  const pics = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(2), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k)).sort(), out = {};
-    for (const it of KBI.filter(i => i.t === 'acc')) out[it.k] = keys.map(k => [0, X.dur[k].length >> 1].map(f => PixelCat.frame(k, f, 'light', 'aka', it.k, 2).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@');
-    return out; }, WAIT);
+  const pics = await p.evaluate(([sp, coat, skipPose, skipItem]) => { const X = PixelCat._t.speciesOf(sp), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !skipPose.includes(k)).sort(), out = {};
+    for (const it of KBI.filter(i => i.t === 'acc' && !skipItem.includes(i.k))) out[it.k] = keys.map(k => [0, X.dur[k].length >> 1].map(f => PixelCat.frame(k, f, 'light', coat, it.k, sp).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@');
+    return out; }, [sp, coat, skipPose, skipItem]);
   const now = Object.fromEntries(Object.entries(pics).map(([k, s]) => [k, require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 8)]));
-  const bad = [...new Set([...Object.keys(SHIBA_ACC), ...Object.keys(now)])].filter(k => SHIBA_ACC[k] !== now[k]);
-  assert.deepStrictEqual(bad, [], 'ภาพที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SHIBA_ACC: ' + bad.map(k => `'${k}': '${now[k]}'`).join(', '));
+  const bad = [...new Set([...Object.keys(FP), ...Object.keys(now)])].filter(k => FP[k] !== now[k]);
+  assert.deepStrictEqual(bad, [], `ภาพที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน ${name}: ` + bad.map(k => `'${k}': '${now[k]}'`).join(', '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('กระต่าย: ใส่ของบนหัวแล้วหูยาวยังโผล่ทุกท่า · โบว์อยู่หูซ้ายของกระต่ายเสมอ (หันขวา = หูไกล หันซ้าย = หูใกล้)', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(1), R = E.lib.RAMP, bad = [], low = {}, bun = (k, f, a) => E.frame(k, f, 'light', X.coat, a, null, 1);
+    for (const k of Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k))) for (const f of [0, X.dur[k].length >> 1]) { const g0 = bun(k, f, 'none'), hd = X.poses[k](f).parts.filter(q => /^(head|headSide|headBack|earFar|earDown)$/.test(q.name)).sort((a, c) => c.z - a.z), ears = [];
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const q = hd.find(q => q.sdf(x + .5, y + .5) < 0); if (q && g0[y][x] && [R.rbEar, R.rbInner].includes(R[q.mat(x + .5, y + .5)]) && ['rbEar', 'rbInner'].includes(q.mat(x + .5, y + .5))) ears.push([x, y]); }
+      if (ears.length < 30) bad.push(`${k} ${f} หาหูไม่เจอ ${ears.length}`);
+      for (const it of KBI.filter(i => i.t === 'acc' && i.s === 'head')) { const g = bun(k, f, it.k), seen = ears.filter(([x, y]) => g[y][x] === g0[y][x]).length / ears.length; low[it.k] = Math.min(low[it.k] ?? 1, seen); if (seen < .5) bad.push(`${it.k} ${k} ${f} เห็นหู ${Math.round(seen * 100)}%`); } }
+    // โบว์: กลางของพิกเซลที่เปลี่ยน เทียบกับกลางหัวในทิศที่หันหน้า (บวก = ด้านหน้า)
+    const bow = k => { const g0 = bun(k, 0, 'none'), g = bun(k, 0, 'bow'), xs = []; g.forEach((row, y) => row.forEach((v, x) => { if (v !== g0[y][x]) xs.push(x); })); return xs.reduce((a, c) => a + c, 0) / xs.length; };
+    return { bad: bad.slice(0, 8), total: bad.length, low, front: bow('sit') - 23.5, right: bow('standR'), left: 47 - bow('standL') };
+  });
+  assert.deepStrictEqual(r.bad, [], `ผิด ${r.total}: ${r.bad.slice(0, 5).join(' · ')} · เห็นหูน้อยสุดต่อชิ้น ${JSON.stringify(r.low)}`);
+  assert(r.front > 4, 'ท่าหน้าตรงโบว์ต้องอยู่ขวาจอ (หูซ้ายของกระต่าย): ' + r.front); assert(r.right - r.left > 2, `หันขวาโบว์ต้องอยู่หูไกล (ด้านหน้า) หันซ้ายอยู่หูใกล้: ${r.right.toFixed(1)} ${r.left.toFixed(1)}`);
   assert.deepStrictEqual(p.errors, []);
 });
 
