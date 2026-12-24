@@ -593,6 +593,17 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
 
+// ---------- tools/item-art.js: ตัวช่วยวาดของพิกเซล 32×32 (C3 2026-12-24) ----------
+test('item-art: วาดแครอทด้วยเครื่องมือได้พิกเซลเดียวกับรูป rcarrot ใน js/foodart.js ที่เจ้าของอนุมัติ · สีที่ไม่มีในชุดสีได้ตัวอักษรใหม่ไม่ชนตัวเดิม · ตัวอักษรหมด = error บอกจำนวนสี', () => {
+  const { El, Ca, Un, L, paint, toArt } = require('../tools/item-art.js'), box = {};
+  require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'js/foodart.js'), 'utf8').replace(/const (FPAL|FOODART)/g, 'var $1'), box);
+  const CA = ['#ffb873', '#ee9447', '#cc7230'], LF = ['#b5dc8c', '#8cc56f', '#5e9a48'], x = 21.6, y = 12.4, s = .95, d = 1.6;
+  const leaf = [L(Un(Ca(x, y, x + d - 3 * s, y - 7 * s, .8), El(x + d - 3.6 * s, y - 7.4 * s, 2 * s, 1.7 * s)), LF), L(Un(Ca(x, y, x + d + 3 * s, y - 7 * s, .8), El(x + d + 3.6 * s, y - 7 * s, 2 * s, 1.7 * s)), LF), L(Un(Ca(x, y, x + d, y - 8.6 * s, .8), El(x + d, y - 9 * s, 2 * s, 2 * s)), LF, { e: '#3f7434' })];
+  const root = L(Ca(19.6, 13.6, 6.2, 26.4, 5, 1.4), CA, { t: (u, v, c) => (u * 2 + v * 3) % 11 === 0 ? '#cc7230' : c }), pic = paint([...leaf, root], { sh: [14, 20], dots: [[17, 12, '#ffd9ae'], [16, 13, '#ffd9ae'], [15, 14, '#ffd9ae']] });
+  const same = toArt(pic, box.FPAL); assert.deepStrictEqual(same.rows, [...box.FOODART.rcarrot]); assert.deepStrictEqual(same.add, {}, 'สีเดิมต้องไม่เพิ่มซ้ำ');
+  const fresh = toArt(paint([L(El(16, 16, 8, 8), ['#010203', '#040506', '#070809'])]), box.FPAL), added = Object.values(fresh.add); assert.deepStrictEqual(added.slice().sort(), ['#010203', '#040506', '#070809']); for (const ch of Object.keys(fresh.add)) { assert(!(ch in box.FPAL) && ch.length === 1 && ch !== '.', ch); assert(fresh.rows.some(r => r.includes(ch))); } assert(fresh.rows.length === 32 && fresh.rows.every(r => [...r].length === 32));
+  const many = Array.from({ length: 32 }, (_, v) => Array.from({ length: 32 }, (_, u) => '#' + (v * 32 + u + 0x100000).toString(16))); assert.throws(() => toArt(many, box.FPAL), /ตัวอักษรไม่พอ.*สี/);
+});
 // ---------- tools/mutate.js: ใส่ของผิดทีละแบบแล้วดูว่า test จับได้ไหม (C9 2026-12-23) ----------
 {
   const md = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-mutate-')), app = path.join(md, 'app'); fs.mkdirSync(path.join(app, 'tests'), { recursive: true }); fs.mkdirSync(path.join(app, 'node_modules'));
