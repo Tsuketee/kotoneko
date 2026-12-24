@@ -78,6 +78,7 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   // ร่าง 3 (สนิทมาก) ไม่สุ่มเขิน ผลจึงแน่นอน · ตั้งเป็นกลางวันให้สีหัวใจไม่ถูกย้อม
   await p.evaluate(() => { M.pet.bond = 200; PixelCat._t.setTod('day'); render() });
   const reset = (o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, t: 0, dur: 1e9, pose: null, tol: 0, cool: 0, lv: 0, then: null, pend: null }, o), o);
+  await reset({ mode: 'curl', tr: null, tk: null }); await p.waitForTimeout(80); // เริ่มจากแมวหลับ แบบเปิดแอปหลังสี่ทุ่ม
   await reset(); await p.waitForTimeout(80);
   const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160, tap = (x, y) => p.mouse.click(box.x + (52 + x) * sc, box.y + (41 + y) * sc);
   const st = () => p.evaluate(() => { const c = PixelCat._t.cat; return { m: c.mode, then: c.then, lv: c.lv, tol: c.tol, cool: c.cool, fx: PixelCat._t.fxs().map(e => e.type), say: document.querySelector('.scn.px .scb').textContent } });
