@@ -8,6 +8,8 @@
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
 //   - จะ git push branch ที่ PR merge แล้ว (ไม่มี PR เปิดอยู่) หรือแก้ PR ที่ merge แล้วด้วย gh api -X PATCH .../pulls/N (ถาม GitHub ผ่าน gh · gh ใช้ไม่ได้ = ไม่ตัดสิน)
 //     corrections-log "PR ที่ merge แล้ว ให้เริ่ม branch ใหม่" · 2026-12-14: PR #60 merge ระหว่างทำงาน แล้วแก้คำอธิบาย PR ที่ merge แล้วผิด
+//   - จะ git push branch ที่ยังไม่รวม origin/main ล่าสุด (ถาม origin ด้วย git ls-remote · ถามไม่ได้ = ไม่ตัดสิน)
+//     2026-12-24: push 4ff0a9f โดยไม่รวม main ที่เพิ่ม test เข้ามา CI ล้มที่ขั้น test-count
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
@@ -87,7 +89,19 @@ function pushOf(words, cwd) {
   const pos = words.slice(i + 1).filter(a => !a.startsWith('-'));
   let branch = (pos[1] || '').replace(/^\+/, '').split(':').pop().replace(/^refs\/heads\//, '');
   if (!branch || branch === 'HEAD') { const r = spawnSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: dir, encoding: 'utf8' }); branch = r.status === 0 ? r.stdout.trim() : ''; }
-  return branch ? { dir, branch } : null;
+  return branch ? { dir, branch, src: (pos[1] || '').replace(/^\+/, '').split(':')[0] || 'HEAD', drop: words.includes('--delete') || words.includes('-d') || /^:/.test(pos[1] || ''), tags: words.includes('--tags') || /^refs\/tags\//.test(pos[1] || '') || !!pos[1] && !pos[1].includes(':') && git(dir, 'rev-parse', '-q', '--verify', 'refs/tags/' + pos[1]) !== null } : null;
+}
+// ผลของคำสั่ง git เป็นข้อความ · คำสั่งล้มหรือเกิน 15 วินาที คืน null
+const git = (dir, ...a) => { const r = spawnSync('git', a, { cwd: dir, encoding: 'utf8', timeout: 15000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }); return r.status === 0 ? r.stdout.trim() : null; };
+// คำสั่งช่วงนี้รวม main เข้า branch (git merge|rebase origin/main หรือ FETCH_HEAD · git pull … origin main)
+const mergesMain = words => words[0] === 'git' && (/^(merge|rebase)$/.test(words[1]) && words.some(w => /^(origin\/main|FETCH_HEAD)$/.test(w)) || words[1] === 'pull' && words.includes('main'));
+// branch ที่จะ push ยังไม่มี commit ล่าสุดของ main บน origin คืนเหตุผล · ถาม origin ไม่ได้หรือไม่มี main คืน ''
+function behindMain(p) {
+  if (p.branch === 'main' || p.drop || p.tags) return '';
+  const tip = (git(p.dir, 'ls-remote', 'origin', 'refs/heads/main') || '').split(/\s/)[0]; if (!tip) return '';
+  if (git(p.dir, 'cat-file', '-e', tip + '^{commit}') === null && git(p.dir, 'fetch', '-q', 'origin', 'main') === null) return '';
+  const n = git(p.dir, 'rev-list', '--count', p.src + '..' + tip); if (!n || n === '0') return '';
+  return `branch ${p.branch} ยังไม่รวม origin/main ล่าสุด (ขาด ${n} commit) CI เทียบ VERSION และจำนวน test กับ main จึงล้มได้แม้เครื่องนี้ผ่าน · รวมก่อน: git fetch origin main && git merge --no-edit origin/main แล้วรัน npm run check ใหม่ · push ทั้งอย่างนี้ต้องให้เจ้าของอนุญาต`;
 }
 const ghRepo = dir => { const r = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: dir, encoding: 'utf8' }); const m = r.status === 0 && r.stdout.trim().match(/github\.com[/:]([^/]+)\/([^/\s]+?)(\.git)?$/); return m ? { owner: m[1], name: m[2] } : null; };
 const ghJSON = endpoint => { const r = spawnSync('gh', ['api', endpoint], { encoding: 'utf8', timeout: 15000 }); if (r.status !== 0) return null; try { return JSON.parse(r.stdout); } catch { return null; } };
@@ -118,7 +132,9 @@ if (input.tool_name === 'Bash') {
   const cwd = input.cwd || ROOT;
   const cmd = String(ti.command || ''), turn0 = readJSON(ROOT, TURN);
   if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt, askAnswers(input.transcript_path))) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
+  let merged = false;
   for (const words of segments(String(ti.command || ''))) {
+    merged = merged || mergesMain(words);
     const cdir = commitDir(words, cwd);
     if (cdir && !/ยังล้ม/.test(cmd) && repoTop(cdir) === fs.realpathSync(ROOT)) {
       const st = readJSON(ROOT, STAMP);
@@ -127,6 +143,8 @@ if (input.tool_name === 'Bash') {
     }
     const p = pushOf(words, cwd), pm = p ? mergedPush(p) : mergedEdit(words);
     if (pm) ask(pm);
+    const late = p && !merged ? behindMain(p) : '';
+    if (late) ask(late);
     const why = overwrites(words, cwd);
     if (why) ask(`คำสั่ง \`${words.join(' ')}\` ทับไฟล์ในเครื่อง: ${why} · งานที่ยังไม่ commit อาจหาย · ถ้าจะพักงานไว้ให้ commit แทน · ต้องให้เจ้าของอนุญาต`);
   }

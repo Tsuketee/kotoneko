@@ -347,6 +347,26 @@ test('PR merge แล้ว: git push branch ที่ PR merge แล้วแ�
   for (const c of ['git fetch origin', 'gh api repos/o/r/pulls/60', 'echo git push']) assert.strictEqual(run(c, merged), null, c);
   fs.rmSync(bin, { recursive: true, force: true });
 });
+// ---------- ก่อน git push ที่ branch ยังไม่รวม origin/main ล่าสุด (approval-gate.js · PreToolUse Bash) · 2026-12-24: push 4ff0a9f โดยไม่รวม main ที่เพิ่ม test เข้ามา CI ล้มที่ขั้น test-count ----------
+test('ก่อน git push: branch ยังไม่รวม origin/main ล่าสุด (รวม commit ที่เครื่องนี้ยังไม่ได้ fetch) → เตือน บอกจำนวน commit และวิธีรวม · รวมแล้ว / ไม่มี main บน origin / ติดต่อ origin ไม่ได้ / push main / ลบ branch / push tag / คำสั่งรวม main ก่อนในบรรทัดเดียวกัน → ไม่ถาม', () => {
+  const far = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-far-')), here = path.join(far, 'here'), mate = path.join(far, 'mate'), bare = path.join(far, 'origin.git');
+  const g = (d, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, stdio: 'pipe', encoding: 'utf8' });
+  const save = (d, f, text) => { fs.writeFileSync(path.join(d, f), text); g(d, 'add', '.'); g(d, 'commit', '-qm', f); };
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]); g(far, 'clone', '-q', bare, mate); g(mate, 'checkout', '-qB', 'main'); save(mate, 'a.js', '1\n'); g(mate, 'push', '-q', 'origin', 'main');
+  g(far, 'clone', '-q', bare, here); g(here, 'checkout', '-qb', 'claude/งาน'); save(here, 'b.js', '1\n');
+  const PUSH = ['git push -u origin claude/งาน', 'git push', 'git push origin HEAD:claude/งาน', 'npm run lint && git push -u origin claude/งาน'];
+  for (const c of PUSH) assert.strictEqual(bash(c, here), null, 'รวม main แล้ว: ' + c);
+  save(mate, 'c.js', '1\n'); save(mate, 'd.js', '1\n'); g(mate, 'push', '-q', 'origin', 'main');
+  for (const c of PUSH) { const why = askedWhy(bash(c, here)); assert(why, 'main มี commit ใหม่: ' + c); assert.match(why, /origin\/main/, c); assert.match(why, /2 commit/, c); assert.match(why, /git merge/, c); }
+  assert(askedWhy(bash(`git -C "${here}" push origin claude/งาน`, gClean)), '-C');
+  for (const c of ['git push origin main', 'git push origin --delete claude/เก่า', 'git push origin :claude/เก่า', 'git push --tags', 'git push origin v1.0', 'git fetch origin main && git merge --no-edit origin/main && git push', 'git fetch origin main && git merge --no-edit FETCH_HEAD && git push -u origin claude/งาน', 'git pull --no-rebase origin main && git push', 'git log --oneline', 'echo git push']) { if (c.endsWith('v1.0')) g(here, 'tag', 'v1.0'); assert.strictEqual(bash(c, here), null, c); }
+  assert(askedWhy(bash('git fetch origin main && git push', here)), 'fetch อย่างเดียวยังไม่ได้รวม');
+  g(here, 'fetch', '-q', 'origin', 'main'); g(here, 'merge', '-q', '--no-edit', 'origin/main'); for (const c of PUSH) assert.strictEqual(bash(c, here), null, 'รวมแล้ว: ' + c);
+  g(here, 'branch', 'claude/ค้าง', 'HEAD~2'); assert(askedWhy(bash('git push origin claude/ค้าง', here)), 'ดูที่ branch ที่จะ push ไม่ใช่ branch ที่เปิดอยู่');
+  g(here, 'remote', 'set-url', 'origin', path.join(far, 'ไม่มี.git')); assert.strictEqual(bash('git push', here), null, 'ติดต่อ origin ไม่ได้ ไม่ตัดสิน');
+  const solo = repo(); execFileSync('git', ['remote', 'add', 'origin', path.join(far, 'empty.git')], { cwd: solo }); execFileSync('git', ['init', '-q', '--bare', path.join(far, 'empty.git')]); assert.strictEqual(bash('git push', solo), null, 'origin ไม่มี main');
+  fs.rmSync(far, { recursive: true, force: true });
+});
 // ---------- tools/same-output.js (พิสูจน์ว่างาน refactor ไม่เปลี่ยนสิ่งที่ผู้ใช้เห็น · skill verify-app) ----------
 test('same-output: cmp บอกค่าที่ต่าง (ค่าเดี่ยวและ computed style) · moved จับบรรทัดที่หาย/เกิน · code ไม่นับ comment แต่จับโค้ดเปลี่ยน', () => {
   const { cmpOut, movedLines, codeOnly } = require('../tools/same-output.js');
