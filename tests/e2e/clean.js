@@ -16,7 +16,7 @@ test('แตะสองทีไม่ซูมทุกหน้า: ทุก
   const free = () => p.evaluate(() => { const eff = e => { const s = getComputedStyle(e), t = s.touchAction; let up = e.parentElement ? eff(e.parentElement) : 'auto'; if (/auto|scroll|hidden/.test(s.overflowX + s.overflowY)) up = 'auto'; return t === 'auto' ? up : up === 'none' ? 'none' : t; };
     return [...new Set([...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && /auto|pinch/.test(eff(e))).map(e => e.tagName + '.' + (e.getAttribute('class') || '')))].slice(0, 5) });
   const steps = [['หน้าแรก', () => goTab('home')], ['สมุดเควส', () => qbOpen()], ['ให้อาหาร', () => { qbShut(); feedOpen() }], ['เรียน', () => { shClose(); goTab('learn') }], ['การ์ด', () => openDs('k')], ['ควิซ', () => { mode = 'quiz'; go() }],
-    ['บทสนทนา', () => openDs('d')], ['ไวยากรณ์', () => { openDs('g'); gOpen(0) }], ['ความคืบหน้า', () => goTab('stats')], ['เป้าหมาย', () => setGoal()], ['ผิดบ่อย', () => { document.querySelector('.cov').remove(); goTab('mis') }],
+    ['บทสนทนา', () => { tab = 'learn'; nv('d') }], ['คลังบทสนทนา', () => openDs('d')], ['อ่านในคลัง', () => otbTopic(5)], ['ไวยากรณ์', () => { otaShut(OTA.o); openDs('g'); gOpen(0) }], ['ความคืบหน้า', () => goTab('stats')], ['เป้าหมาย', () => setGoal()], ['ผิดบ่อย', () => { document.querySelector('.cov').remove(); goTab('mis') }],
     ['ร้านค้า', () => goTab('shop')], ['ถุงโชคดี', () => shBagAsk()], ['โปรไฟล์', () => { shClose(); goTab('me') }], ['คลังสะสม', () => goMe('card')], ['แต่งตัว', () => dressOpen()], ['แผนที่', () => { shClose(); goTab('home'); placeAsk() }]];
   for (const [n, f] of steps) { await p.evaluate(f); await p.waitForTimeout(60); assert.deepStrictEqual(await free(), [], n + ': ยังมีชิ้นที่แตะสองทีแล้วซูมได้') }
   await p.evaluate(() => { document.querySelectorAll('.cov').forEach(x => x.remove()); openDs('k'); mode = 'write'; go() });
@@ -78,7 +78,7 @@ test('ผิดบ่อย: ฝึกคานะเจอคะตะคะน
 
 test('บทสนทนา: อ่านบทที่ 1 ของ N5 แล้ว บทที่ 1 ของ N4 ยังนับเป็นภารกิจได้ในวันเดียวกัน', async (b, base) => {
   const p = await open(b, base, { width: 820, height: 1180 });
-  const r = await p.evaluate(() => { openDs('d'); pdd(0); pdd(0); const a = M.pet.d.dlg; LV = 'n4'; render(); const btn = document.querySelector('#app').innerText.includes('อ่านจบแล้ว'); pdd(0); const c = M.pet.d.dlg; LV = 'n5'; return [a, btn, c] });
+  const r = await p.evaluate(() => { tab = 'learn'; nv('d'); pdd(0); pdd(0); const a = M.pet.d.dlg; LV = 'n4'; render(); const btn = document.querySelector('#app').innerText.includes('อ่านจบแล้ว'); pdd(0); const c = M.pet.d.dlg; LV = 'n5'; return [a, btn, c] });
   assert.deepStrictEqual(r, [1, true, 2]); assert.deepStrictEqual(p.errors, []);
 });
 
@@ -130,7 +130,7 @@ test('ป้ายลดราคาห้อยในร้านสะดว�
 });
 
 test('บทสนทนาบนโทรศัพท์: ปุ่ม ふりがな Romaji คำแปล อยู่บรรทัดเดียว ไม่ตัดคำ ไม่ล้นจอ', async (b, base) => {
-  for (const width of [390, 375]) { const p = await open(b, base, { width, height: 740 }); await p.evaluate(() => { D[0].turns[0][1] += ' Ohayou gozaimasu.'; openDs('d') }); // แพ็กที่มีโรมะจิ = ครบสามปุ่ม
+  for (const width of [390, 375]) { const p = await open(b, base, { width, height: 740 }); await p.evaluate(() => { D[0].turns[0][1] += ' Ohayou gozaimasu.'; tab = 'learn'; nv('d') }); // แพ็กที่มีโรมะจิ = ครบสามปุ่ม
     const r = await p.evaluate(() => [...document.querySelectorAll('.row .seg button')].map(e => ({ h: e.offsetHeight, cut: e.scrollWidth > e.clientWidth, right: e.getBoundingClientRect().right }))), w = await p.evaluate(() => document.querySelector('.row select').offsetWidth);
     assert(r.length === 3 && r.every(x => x.h <= 46 && !x.cut && x.right <= width) && w >= 90, JSON.stringify([w, r])); assert.deepStrictEqual(p.errors, []); await p.context().close(); }
 });
