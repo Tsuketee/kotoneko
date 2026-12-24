@@ -1,7 +1,7 @@
 // ชุดทดสอบอัตโนมัติ: node tests/e2e.js [คำในชื่อข้อ]  (ต้องติดตั้ง playwright ก่อน: npm install)
 // ไม่ต้อง build แอป สคริปต์นี้เปิด http server เล็กๆ เองแล้วรันทดสอบด้วย Chromium · ข้อทดสอบแยกตามหมวดอยู่ใน tests/e2e/*.js (ส่วนกลางใน tests/e2e/harness.js)
 const { chromium } = require('playwright');
-const { recorder, summary, ROOT } = require('./artifacts');
+const { recorder, summary, slowNote, ROOT } = require('./artifacts');
 const { runShards, mine, jobs } = require('./shard');
 const { server, tests, setRec } = require('./e2e/harness');
 for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide', 'rotate', 'chat']) require('./e2e/' + f);
@@ -9,7 +9,7 @@ for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 
 // ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติจำนวนคอร์ − 1 ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
 const shard = process.env.SHARD, only = process.argv[2];
 if (!shard && !only && jobs() > 1) runShards(__filename, jobs(), tests.length, require('path').join(ROOT, 'e2e')).then(r => {
-  summary('e2e', r.rows); console.log('หลักฐาน: test-results/e2e/summary.md');
+  summary('e2e', r.rows); console.log('หลักฐาน: test-results/e2e/summary.md'); const w = slowNote(r.rows); if (w) console.log(w);
   console.log(r.ok ? `\nผ่านทั้งหมด ${r.rows.length} ข้อ` : `\nไม่ผ่าน ${r.bad}/${tests.length}`); process.exit(r.ok ? 0 : 1);
 });
 else (async () => {
@@ -28,7 +28,7 @@ else (async () => {
   }
   rec.finish();
   await browser.close(); server.close();
-  if (!shard) console.log('หลักฐาน: test-results/e2e/summary.md');
+  if (!shard) { console.log('หลักฐาน: test-results/e2e/summary.md'); const w = slowNote(rec.rows); if (w) console.log(w); }
   if (!shard) console.log(fail ? `\nไม่ผ่าน ${fail}/${run.length}` : `\nผ่านทั้งหมด ${run.length} ข้อ`);
   process.exit(fail ? 1 : 0);
 })();
