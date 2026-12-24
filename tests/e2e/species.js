@@ -867,8 +867,8 @@ test('กระต่าย: กระบะทรายและหน้าต
   assert.deepStrictEqual(now, BUN_SAND, 'ภาพของที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน BUN_SAND: ' + JSON.stringify(now)); assert.deepStrictEqual(p.errors, []);
 });
 
-// ลายนิ้วมือรูปอาหารกระต่ายที่เจ้าของอนุมัติ (ตารางใน js/foodart.js และสีที่ใช้) · รูปที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_FOOD ('*' = ทุกรูป)
-const BUN_FOOD = {}, WAIT_BUN_FOOD = ['*'];
+// ลายนิ้วมือรูปอาหารกระต่ายที่เจ้าของอนุมัติ 2026-12-24 จาก commit f0492a1 ที่เจ้าของดู (ตารางใน js/foodart.js และสีที่ใช้) · รูปที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_FOOD ('*' = ทุกรูป)
+const BUN_FOOD = { rcmaki: 'd14a0819dc', roni: '7a6c2c8242', rzudon: 'bb94de6e63', rvsushi: '2bb545d3c6', rtea: '1fa5f85811', rvdango: 'a3fc451425', rtops: 'a057003f5d', rcarrot: 'be9be324e1', rapple: 'c9c14e57af', rtreat: 'a868a31807', rdry: '42ee01adfd', rcabbage: 'e62915fa5b', rpaprika: '9abd1ad813', rsalad: 'aa4a814dc7', rpeas: 'a6556aa312', rcfish: 'ddbce4924e', rvbento: '3c650f1687', rmint: '12c47ab16e', rvpudding: '35a35c06ce', rfice: 'f64cc3f250', rtimothy: 'de8178b768', rherb: '63c52e1b03', rbasil: '620a82d986', rmeadow: '957f944015', rberry: 'f5326b7dbb' }, WAIT_BUN_FOOD = [];
 test('กระต่าย: เมนู 26 ชนิดเปลี่ยนครบทุกชนิด รหัส ราคา และผลเท่าเมนูแมว · ตลาดเช้าและของว่างคอนบินิเป็นผักสด ที่อื่นเป็นเมนูญี่ปุ่นจากผัก · ไม่มีเนื้อ ปลา ไข่ นม ข้าว ขนมปัง · ชื่อญี่ปุ่นเป็นคะนะ · รูปครบ 32×32 · เมนูแมว เมนูหมา และแอปยังเหมือนเดิม', async (b, base) => {
   const p = await fresh(b, base);
   const r = await p.evaluate(() => {
