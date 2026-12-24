@@ -20,17 +20,19 @@ const talk = async (p, who, wrong) => { await p.getByTestId('ota-p-' + who).clic
 // ข้อมูลที่คุยจบแล้วทุกเรื่องก่อนหน้า ids
 const doneT = p => p.evaluate(() => Object.fromEntries(CHATS.map(c => [c.id, { k: c.s.filter(x => x.ask).map(x => [x.ask.findIndex(o => o.ok)]), s: 99, f: 1 }])));
 
-test('แชท: ข้อมูลบทแชท · ตัวเลือกที่เหมาะมีข้อเดียว ที่ไม่เหมาะมีคำตอบกลับและคำอธิบาย · คันจิมีคำอ่าน · บรรทัดที่ไม่ทำเครื่องหมายร่างอยู่ในบทสนทนาเดิม · รายการรอตรวจครบใน docs/chat-review.md', async () => {
+test('แชท: ข้อมูลบทแชท · ตัวเลือกที่เหมาะมีข้อเดียว ที่ไม่เหมาะมีคำตอบกลับและคำอธิบาย · คันจิมีคำอ่าน · บรรทัดที่ไม่ทำเครื่องหมายร่างอยู่ในบทสนทนาเดิมหรือมีผลตรวจแล้ว · รายการรอตรวจครบใน docs/chat-review.md', async () => {
   const ctx = vm.createContext({ window: {} }), run = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx); run('js/data/content.js'); run('js/data/places.js'); run('js/data/chats.js'); const { C, D, P } = vm.runInContext('({ C: CHATS, D, P: PLACES })', ctx);
-  const plain = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), say = D.flatMap(d => d.turns.map(t => plain(t[1]))), review = fs.readFileSync(path.join(ROOT, 'docs/chat-review.md'), 'utf8'), ids = new Set(); let drafts = 0;
+  const plain = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), say = D.flatMap(d => d.turns.map(t => plain(t[1]))), review = fs.readFileSync(path.join(ROOT, 'docs/chat-review.md'), 'utf8'), ids = new Set(); let listed = 0;
+  const rows = (review.match(/^\| (?:ゆい|けん|たくや|さくら|ジョン|ミナ|แมว|ผู้เรียน) \|.*$/gm) || []).map(l => { const c = l.split('|').map(x => x.trim()); return { j: c[2], done: c[7] } });
   const line = (m, at) => { assert(m.j && m.t, at + ' ต้องมีประโยคและคำแปล'); assert(!/\p{Script=Han}/u.test(m.j.replace(/\{[^|}]+\|[ぁ-ゖー]+\}/gu, '')), at + ' คันจิไม่มีคำอ่าน: ' + m.j);
-    if (m.n) { drafts++; assert(review.includes(`| ${plain(m.j)} |`), at + ' ประโยคร่างไม่อยู่ใน docs/chat-review.md: ' + plain(m.j)) } else assert(say.some(s => s.includes(plain(m.j))), at + ' ไม่ได้มาจากบทสนทนาเดิม ต้องทำเครื่องหมาย n: 1: ' + plain(m.j)) };
+    const j = plain(m.j); if (!m.n && say.some(s => s.includes(j))) return; listed++;
+    if (m.n) assert(rows.some(r => r.j === j), at + ' ประโยคร่างไม่อยู่ใน docs/chat-review.md: ' + j); else assert(rows.some(r => r.j === j && r.done), at + ' ไม่ได้มาจากบทสนทนาเดิม ต้องทำเครื่องหมาย n: 1 หรือมีผลตรวจใน docs/chat-review.md: ' + j) };
   for (const c of C) {
     assert(!ids.has(c.id), 'รหัสซ้ำ ' + c.id); ids.add(c.id); assert(c.s.some(x => x.ask) && c.s[0].j && c.h, c.id + ' ขึ้นต้นด้วยข้อความ มีตัวเลือกและคำใบ้');
     if (c.end.d) { assert(D.some(d => d.l + '-' + d.p === c.end.d), c.id + ' ไม่มีบท ' + c.end.d); assert(P.some(p => p.id === c.end.pl), c.id + ' ไม่มีที่ ' + c.end.pl) } else assert(c.end.feed, c.id + ' ไม่มีปุ่มตอนจบ');
     c.s.forEach((x, i) => { const at = c.id + ' ขั้น ' + (i + 1); if (x.ask) { assert.strictEqual(x.ask.filter(o => o.ok).length, 1, at + ' ตัวเลือกที่เหมาะต้องมีข้อเดียว'); x.ask.forEach(o => { if (!o.food) line(o, at); if (!o.ok) { line(o.re, at); assert(o.tip, at + ' ไม่มีคำอธิบาย') } }) } else if (!x.pic) line(x, at) });
   }
-  assert.strictEqual((review.match(/^\| (?:ゆい|けん|たくや|さくら|ジョン|ミナ|แมว|ผู้เรียน) \|/gm) || []).length, drafts, 'จำนวนแถวรอตรวจ');
+  assert.strictEqual(rows.length, listed, 'จำนวนแถวใน docs/chat-review.md');
 });
 
 test('แชท: ทักมาวันละ 1 เรื่อง · วันแรกเลขแดง 1 และข้อความล่าสุดเด้งข้างไอคอน · เปิดซ้ำวันเดิมไม่เพิ่ม · หายไป 5 วันค้างไม่เกิน 3 · นาฬิกาย้อนไม่เพิ่ม · ครบทุกเรื่องแล้วไม่มีเลขแดงใหม่', async (b, base) => {

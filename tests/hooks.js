@@ -424,6 +424,24 @@ test('ไอคอน: apple-touch-icon-vN.png เปลี่ยนหน้า
 });
 fs.rmSync(vt, { recursive: true, force: true });
 
+// ---------- tests/check-review.js: ประโยคญี่ปุ่นที่ AI ร่าง (n: 1) ต้องมีผู้รู้ตรวจครบก่อน merge ----------
+const rvDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-rv-')), rvFile = path.join(rvDir, 'chats.js');
+const rv = (lines, env = {}) => { fs.writeFileSync(rvFile, `const CHATS = [{ id: 'yui1', p: 'yui', s: [${lines}], end: { feed: 1 } }];\n`); return spawnSync('node', [path.join(ROOT, 'tests/check-review.js'), rvFile], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } }) };
+const J = "j: '{今日|きょう}、ひま？', t: 'วันนี้ว่างไหม'", J2 = "j: 'うん、ひま。', t: 'อื้อ ว่าง'";
+test('ประโยครอตรวจ: ไม่มีบรรทัดร่าง → ผ่าน', () => {
+  const r = rv(`{ ${J} }, { ask: [{ ${J2}, ok: 1 }] }`); assert.strictEqual(r.status, 0, r.stderr); assert.match(r.stdout, /ตรวจครบ/);
+});
+test('ประโยครอตรวจ: ร่างเหลือแม้บรรทัดเดียว (ข้อความ · ตัวเลือก · คำตอบกลับ) → ไม่ผ่าน บอกเรื่อง ประโยค และวิธีแก้ · บน GitHub ขึ้นเป็น annotation', () => {
+  for (const l of [`{ ${J}, n: 1 }`, `{ ${J} }, { ask: [{ ${J2}, n: 1 }] }`, `{ ${J} }, { ask: [{ ${J}, re: { ${J2}, n: 1 } }] }`]) { const r = rv(l); assert.strictEqual(r.status, 1, l); assert.match(r.stderr, /1 ประโยค/); assert.match(r.stderr, /yui1/); assert.match(r.stderr, /chat-review\.md/); assert(!/::error/.test(r.stdout + r.stderr)) }
+  const r = rv(`{ ${J}, n: 1 }, { ${J2}, n: 1 }`, { GITHUB_ACTIONS: 'true' }); assert.strictEqual(r.status, 1); assert.match(r.stderr, /今日、ひま？[\s\S]*うん、ひま。/); assert.match(r.stdout, /^::error title=[^\n]*2 ประโยค/m);
+});
+test('ประโยครอตรวจ: PR รัน check-review และ job ที่ GitHub บังคับก่อน merge (เพิ่มเลข VERSION แล้ว) ไม่ผ่านตามไปด้วย', () => {
+  const jobs = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8').split(/^jobs:\n/m)[1].split(/^ {2}(?=\w+:\n)/m).filter(Boolean).map(b => [b.slice(0, b.indexOf(':')), b]));
+  assert.match(jobs.review, /if: github\.event_name == 'pull_request'/); assert.match(jobs.review, /run: node tests\/check-review\.js\n/);
+  assert.match(jobs.version, /name: เพิ่มเลข VERSION แล้ว\n/); assert.match(jobs.version, /needs: review\n/); assert.match(jobs.version, /if: \$\{\{ !cancelled\(\) && github\.event_name == 'pull_request' \}\}/); assert.match(jobs.version, /needs\.review\.result/);
+});
+fs.rmSync(rvDir, { recursive: true, force: true });
+
 // ---------- tests/check-feature-map.js: ตัวเลขเกม (อาหาร โคบัง ราคา) ใน FEATURE_MAP.md ต้องตรงกับ KB KBI FOOD FMAX KBN_BAG ในโค้ด ----------
 const fmDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-fm-'));
 const FM = fs.readFileSync(path.join(ROOT, 'FEATURE_MAP.md'), 'utf8');

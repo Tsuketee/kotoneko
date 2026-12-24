@@ -2,6 +2,8 @@
 # - check: npm run check = type (tsc strict) → lint (ESLint) → schema (tests/data-schema.js) → data (npm run validate:data ข้อมูลคันจิ คำศัพท์ บทสนทนา ตาม schema) → determinism (tests/check-determinism.js) → featuremap (tests/check-feature-map.js) → version (tests/check-version.js) → test-count (tests/check-test-count.js) ทั้งสองขั้นเทียบกับ main หรือ branch ปลายทางของ PR → unit (tests/payment.mjs) → hooks (tests/hooks.js) → e2e (tests/e2e.js) → flows (tests/flows.js)
 #          ผิดกฎข้อไหน ขั้นนั้นไม่ผ่าน และ job นี้แดง · ภาพหน้าจอและ console log อัปโหลดเป็น artifact "test-results"
 # - version (เฉพาะ PR): VERSION ใน sw.js ต้องมากกว่าของ branch ปลายทาง (tests/check-version.js)
+#          เป็น job ที่ ruleset ของ main บังคับก่อน merge จึงไม่ผ่านตาม job review ด้วย
+# - review (เฉพาะ PR): ประโยคญี่ปุ่นที่ AI ร่างต้องมีผู้รู้ตรวจครบ (tests/check-review.js)
 # รันเองในเครื่องได้: npm run check · node tests/check-version.js origin/main
 name: ตรวจโค้ด
 
@@ -50,9 +52,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  review:
+    name: ประโยคญี่ปุ่นตรวจครบแล้ว
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: หาประโยคที่ยังไม่มีผู้ตรวจ
+        run: node tests/check-review.js
+
   version:
     name: เพิ่มเลข VERSION แล้ว
-    if: github.event_name == 'pull_request'
+    needs: review
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -68,3 +84,7 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: node tests/check-version.js "origin/$BASE"
+      - name: ประโยคญี่ปุ่นตรวจครบแล้ว (ผลของ job review)
+        env:
+          REVIEW: ${{ needs.review.result }}
+        run: test "$REVIEW" = success || { echo "::error title=ยังขึ้นเว็บไม่ได้::VERSION ถูกแล้ว แต่ยังมีประโยคญี่ปุ่นที่ไม่มีผู้ตรวจ ดู job ประโยคญี่ปุ่นตรวจครบแล้ว"; exit 1; }
