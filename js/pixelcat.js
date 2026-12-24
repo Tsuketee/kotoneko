@@ -836,8 +836,8 @@ let DECOR=new Set(),LAMP=true;const lampOn=()=>PLACE==='room'&&LAMP;const DEC={r
 // airT = วินาทีจากเส้นเท้า y0 ขึ้นถึงจุดสูงสุด peak แล้วลงที่ y1 · arcY = เส้นเท้าตอนเวลา u (0–1) เป็นพาราโบลาเดียว
 const PXM=.008,airT=(y0,y1,peak)=>Math.sqrt(2*(y0-peak)*PXM/9.8)+Math.sqrt(2*(y1-peak)*PXM/9.8),
  arcY=(y0,y1,peak,u)=>{const a=Math.sqrt(y0-peak),b=Math.sqrt(y1-peak),ua=a/(a+b);return u<=ua?peak+(y0-peak)*((ua-u)/ua)**2:peak+(y1-peak)*((u-ua)/(1-ua))**2};
-// CTL = ของในตัวควบคุมที่ช่อง toys ใช้ได้ · wall = ขอบขวาที่ของกลิ้งไปถึง (ดารุมะกั้น)
-const CTL=()=>({cat,play,goTo,setMode,say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,place:()=>PLACE,wearing:()=>S.acc,playing:()=>playing,frame,draw,dustPts,dustAt,redraw:()=>{sLast=''},wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
+// CTL = ของในตัวควบคุมที่ช่อง toys ใช้ได้ · wall = ขอบขวาที่ของกลิ้งไปถึง (ดารุมะกั้น) · now = เวลาของฉาก (ms)
+const CTL=()=>({cat,play,goTo,setMode,say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,place:()=>PLACE,wearing:()=>S.acc,playing:()=>playing,frame,draw,dustPts,dustAt,redraw:()=>{sLast=''},wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,now:()=>NOW??Date.now(),FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
 function toyStep(dt){if(BALL.v){const s=dt/1000,v=BALL.v,nv=Math.sign(v)*Math.max(0,Math.abs(v)-BALL_A*s),dx=(v+nv)/2*s;BALL.x+=dx;BALL.roll+=Math.abs(dx)/2;BALL.v=nv; // กลิ้งช้าลงเรื่อยๆ ชนขอบห้องแล้วเด้งกลับครึ่งหนึ่ง
   const R=decorOn('daruma')?DEC.daruma.x-9:136;if(BALL.x<8||BALL.x>R){if(BALL.x>R&&decorOn('daruma'))DARU.v+=BALL.v*.06;BALL.x=clamp(BALL.x,8,R);BALL.v=-BALL.v*.5}}
  if(DARU.a||DARU.v){for(let r=dt;r>0;r-=5){const h=Math.min(5,r)/1000;DARU.v+=(-DARU_W*DARU_W*DARU.a-2*DARU_Z*DARU_W*DARU.v)*h;DARU.a+=DARU.v*h} // หมุนกลับตั้งตรงแบบสปริงมีแรงหน่วง
