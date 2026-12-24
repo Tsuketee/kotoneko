@@ -1,9 +1,9 @@
 // แชท おたより: เพื่อนในบทสนทนาทักมาวันละ 1 เรื่อง ผู้เรียนเลือกคำตอบให้เหมาะกับคนที่คุยด้วย · แมวเดินมานั่งข้างมือถือ ช่วยใบ้และอธิบาย
 // เจ้าของเลือกแบบ ข 2026-12-23 (docs/PET_PIXEL.md) · บท js/data/chats.js · ภาพ js/chatart.js · test e2e.js "แชท:"
-// M.chat = { d: วันที่ส่งล่าสุด, q: [[รหัสเรื่อง, วันที่ทักมา], …], t: { รหัส: { k: ตัวเลือกที่กดในแต่ละข้อ, s: จำนวนข้อความที่เห็นแล้ว, f: นับภารกิจแล้ว } }, tr: คำแปล 0/1, fu: ฟุริงะนะ 0/1 (ไม่มี = เปิด) }
+// M.chat = { d: วันที่ส่งล่าสุด, q: [[รหัสเรื่อง, วันที่ทักมา], …], t: { รหัส: { k: ตัวเลือกที่กดในแต่ละข้อ, s: จำนวนข้อความที่เห็นแล้ว, f: นับภารกิจแล้ว } }, tr: คำแปล 0/1, fu: ฟุริงะนะ 0/1 (ไม่มี = เปิด), rd: บทในคลังที่อ่านแล้ว (js/chatlib.js) }
 const OTA_P = { yui: { n: 'ゆい', r: 'เพื่อนสนิท · คุยกันเอง' }, ken: { n: 'けん', r: 'คนรู้จัก · คุยสุภาพ' }, takuya: { n: 'たくや', r: 'เพื่อนสนิท · คุยกันเอง' }, sakura: { n: 'さくら', r: 'เพิ่งรู้จักกัน · คุยสุภาพ' }, jon: { n: 'ジョン', r: 'เพื่อนใหม่ · คุยกันเอง' }, mina: { n: 'ミナ', r: 'เพื่อนคนไทย · คุยสุภาพ' }, pet: { r: 'แมวของคุณ · ฝึกคำศัพท์' } };
 const OTA_KEEP = 3; // ค้างได้ไม่เกิน 3 เรื่อง
-let OTA = null, otaPv = { k: '', t: 0 }, otaMeet = null; // OTA = หน้าต่างที่เปิดอยู่ { o, who, show, tok, ty, iv } · otaPv = ข้อความที่เด้งข้างไอคอน · otaMeet = บทที่เปิดจากแชท
+let OTA = null, otaPv = { k: '', t: 0 }; // OTA = หน้าต่างที่เปิดอยู่ { o, who, show, tok, ty, iv, lib: หน้าคลังบทสนทนา, did: นับภารกิจแล้วระหว่างเปิด } · otaPv = ข้อความที่เด้งข้างไอคอน
 const otaRM = () => matchMedia('(prefers-reduced-motion: reduce)').matches, otaCat = () => (M.pet.sp || 0) === 0 && !!window.PixelCat;
 const otaWait = ms => new Promise(r => setTimeout(r, otaRM() ? Math.min(ms, 90) : ms));
 const otaPl = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), otaName = id => id === 'pet' ? M.pet.name : OTA_P[id].n;
@@ -59,12 +59,12 @@ const otaDay = d => { const [y, m, n] = d.split('-').map(Number); return d === d
 const otaFood = k => foodImg(FOOD.find(f => f.k === k), 'ota-food');
 function otaListHtml() {
   const seen = new Set(), P = otaMine().reverse().filter(({ c }) => !seen.has(c.p) && seen.add(c.p)).sort((a, b) => (otaUn(b.c.p) > 0) - (otaUn(a.c.p) > 0));
-  return `<div class="ota-l"><div class="ota-lh">ข้อความ <span>ยังไม่อ่าน ${otaUn()}</span></div>${P.map(({ c, d }) => { const n = otaUn(c.p), done = otaMine(c.p).filter(x => otaDone(x.c)).length; return `<button type="button" class="ota-it" data-testid="ota-p-${c.p}" onclick="otaGo('${c.p}')">${otaAv(c.p)}<span class="ota-ib"><b lang="ja">${esc(otaName(c.p))}</b><span lang="ja">${esc(otaLast(c.p))}</span></span><span class="ota-ir"><small>${otaDay(d)}</small>${n ? `<i class="ota-un" aria-label="ยังไม่อ่าน ${n}">${n}</i>` : done ? otaHeart(done) : ''}</span></button>` }).join('')}<p class="ota-more">${otaNext() ? 'พรุ่งนี้จะมีคนทักมาอีก' : 'คุยครบทุกเรื่องแล้ว แตะชื่อเพื่อย้อนอ่านได้'}</p></div>`;
+  return `<div class="ota-l">${otbOn() ? otbStrip() : ''}<div class="ota-lh">ข้อความ <span>ยังไม่อ่าน ${otaUn()}</span></div>${P.map(({ c, d }) => { const n = otaUn(c.p), done = otaMine(c.p).filter(x => otaDone(x.c)).length; return `<button type="button" class="ota-it" data-testid="ota-p-${c.p}" onclick="otaGo('${c.p}')">${otaAv(c.p)}<span class="ota-ib"><b lang="ja">${esc(otaName(c.p))}</b><span lang="ja">${esc(otaLast(c.p))}</span></span><span class="ota-ir"><small>${otaDay(d)}</small>${n ? `<i class="ota-un" aria-label="ยังไม่อ่าน ${n}">${n}</i>` : done ? otaHeart(done) : ''}</span></button>` }).join('')}<p class="ota-more">${otaNext() ? 'พรุ่งนี้จะมีคนทักมาอีก' : 'คุยครบทุกเรื่องแล้ว แตะชื่อเพื่อย้อนอ่านได้'}</p></div>`;
 }
 const otaMsg = (m, i, pop) => m.day ? `<div class="ota-day">${otaDay(m.day)}</div>` : m.note ? `<div class="ota-note" data-testid="ota-note">${OTA_PAW}<span>${m.note}</span></div>`
   : `<div class="ota-m${m.me ? ' ota-me' : ''}${pop ? ' ota-pop' : ''}">${m.me ? '' : otaAv(OTA.who, 1)}${m.j ? `<button type="button" class="ota-b" onclick="otaTap(${i})" aria-label="${esc(otaPl(m.j))}${otaOn('tr') ? ' ' + esc(m.t) : ''} · แตะฟังเสียง">${otaJp(m, ' ' + icx('vol', 13))}</button>` : `<span class="ota-b ota-bp">${m.pic ? `<canvas class="ota-pic" data-otapic="${m.pic}" role="img" aria-label="${m.t}"></canvas>` : otaFood(m.food)}</span>`}</div>`;
 function otaTray({ c, r }) {
-  if (r.end) { const e = r.end; return `<div class="ota-ans"><div class="ota-at">${c.p === 'pet' ? 'คุยจบแล้ว' : 'คุยจบแล้ว นับเป็นภารกิจอ่านบทสนทนา'}</div><button type="button" class="ota-go" data-testid="ota-end" onclick="otaEnd()">${e.feed ? 'ให้อาหาร ' + esc(M.pet.name) : LV !== 'n5' ? 'กลับไปรายชื่อ' : e.l ? e.l + ' →' : `ไปเจอ <span lang="ja">${otaName(c.p)}</span> ที่${placeOf(e.pl).n} →`}</button></div>` }
+  if (r.end) { const e = r.end; return `<div class="ota-ans"><div class="ota-at">${c.p === 'pet' ? 'คุยจบแล้ว' : 'คุยจบแล้ว นับเป็นภารกิจอ่านบทสนทนา'}</div><button type="button" class="ota-go" data-testid="ota-end" onclick="otaEnd()">${e.feed ? 'ให้อาหาร ' + esc(M.pet.name) : !otbOn() ? 'กลับไปรายชื่อ' : e.l ? e.l + ' →' : `ไปเจอ <span lang="ja">${otaName(c.p)}</span> ที่${placeOf(e.pl).n} →`}</button></div>` }
   const food = r.ask[0].food; return `<div class="ota-ans"><div class="ota-at">${food ? 'ส่งรูปให้' : 'ตอบ'} <span lang="ja">${esc(otaName(c.p))}</span></div><div class="ota-os${food ? ' ota-of' : ''}">${r.ask.map((o, k) => `<button type="button" class="ota-o" data-testid="ota-o-${k}" ${r.bad.includes(k) ? 'disabled' : ''} onclick="otaPick(${k})">${o.food ? otaFood(o.food) : otaJp(o)}</button>`).join('')}</div></div>`;
 }
 function otaChatHtml(pop) {
@@ -74,8 +74,10 @@ function otaChatHtml(pop) {
 }
 // วาดใหม่ทั้งจอมือถือ · โฟกัสอยู่ที่ปุ่มเดิมถ้ายังมี ไม่งั้นอยู่ที่หน้าต่าง (Esc และ Tab ยังทำงาน)
 function otaPaint(pop) {
-  const O = OTA, v = O.o.querySelector('.ota-v'), a = document.activeElement, k = O.o.contains(a) && a.dataset.testid;
-  v.innerHTML = O.who ? otaChatHtml(pop) : otaListHtml(); O.o.querySelector('.ota-sws').hidden = !O.who; otaDraw(v); const l = v.querySelector('.ota-log'); if (l) l.scrollTop = l.scrollHeight;
+  const O = OTA, B = O.lib, v = O.o.querySelector('.ota-v'), a = document.activeElement, k = O.o.contains(a) && a.dataset.testid;
+  // คลัง: วาดหน้าเดิมซ้ำอยู่ที่เดิม · กลับมาอัลบั้มอยู่ที่ที่เลื่อนไว้ (O.gy) · แชท: ข้อความล่าสุดเสมอ
+  const at = B ? 'b' + (B.i ?? '') : '', e = v.querySelector('.ota-log,.ota-gd'), same = e && B && O.at === at, end = same && e.scrollHeight - e.clientHeight - e.scrollTop < 8, y = same ? e.scrollTop : at === 'b' ? O.gy || 0 : 0; if (e && O.at === 'b') O.gy = e.scrollTop; O.at = at;
+  v.innerHTML = B ? B.i != null ? otbRead(B) : otbAlbum() : O.who ? otaChatHtml(pop) : otaListHtml(); O.o.querySelector('.ota-sws').hidden = B ? B.i == null : !O.who; otaDraw(v); const l = v.querySelector('.ota-log,.ota-gd'); if (l) l.scrollTop = !B || end ? l.scrollHeight : y;
   if (!O.o.contains(document.activeElement)) (k && k !== 'ota-dlg' && v.querySelector(`[data-testid="${k}"]:not(:disabled)`) || O.o).focus({ preventScroll: true }); otaIcon();
 }
 
@@ -88,10 +90,10 @@ function otaOpen(who) {
 // นาฬิกามุมซ้ายบนของมือถือ (เวลาจริงของเครื่อง) และแมวนั่งข้างมือถือ
 function otaTick() { const e = OTA.o.querySelector('.ota-tm'), t = hhmm(Date.now()); if (e.textContent !== t) e.textContent = t; otaStay() }
 function otaShut(o) {
-  if (OTA) clearInterval(OTA.iv); OTA = null; o.remove(); document.body.classList.remove('ota-on'); for (const k of ['--ota-bw', '--ota-top']) document.body.style.removeProperty(k); sfx('close');
-  if (otaSettle() && tab === 'home') render(); else otaIcon(); const b = document.querySelector('.ota-ic'); if (b) b.focus({ preventScroll: true });
+  const did = OTA && OTA.did; if (OTA) clearInterval(OTA.iv); OTA = null; o.remove(); document.body.classList.remove('ota-on'); for (const k of ['--ota-bw', '--ota-top']) document.body.style.removeProperty(k); sfx('close');
+  if (otaSettle() || did || tab === 'learn') render(); else otaIcon(); const b = document.querySelector('.ota-ic'); if (b) b.focus({ preventScroll: true });
 }
-function otaGo(who) { const O = OTA; O.who = who; O.tok++; O.ty = false; if (!who) return otaPaint(); const V = otaView(who); O.show = V.L.length; otaSeen(); otaPaint(); if (!V.r.end) otaSay(V.c.h, 6000) }
+function otaGo(who) { const O = OTA; O.who = who; O.lib = null; O.tok++; O.ty = false; if (!who) return otaPaint(); const V = otaView(who); O.show = V.L.length; otaSeen(); otaPaint(); if (!V.r.end) otaSay(V.c.h, 6000) }
 function otaSeen() { otaView(OTA.who).L.slice(0, OTA.show).forEach(m => { if (m.at && m.at[1] >= otaT(m.at[0]).s) otaW(m.at[0]).s = m.at[1] + 1 }); saveM() }
 // สลับคำแปล/ฟุริงะนะ · ความสูงข้อความเปลี่ยน: อยู่ล่างสุดยังอยู่ล่างสุด อ่านย้อนอยู่ข้อความบนสุดที่เห็นอยู่ที่เดิม
 function otaTog(k) {
@@ -114,11 +116,9 @@ async function otaPlay() {
   }
 }
 function otaEnd() {
-  const e = otaView(OTA.who).r.end; if (!e.feed && LV !== 'n5') return otaGo(null); otaShut(OTA.o); if (e.feed) return pfeed();
-  otaMeet = e; openDs('d'); dgo(D.findIndex(d => d.l + '-' + d.p === e.d));
+  const from = OTA.who, e = otaView(from).r.end; if (e.feed) { otaShut(OTA.o); return pfeed() } if (!otbOn()) return otaGo(null);
+  otbGo({ i: D.findIndex(d => d.l + '-' + d.p === e.d), pl: e.pl, from });
 }
-// ภาพสถานที่บนหน้าบทสนทนาที่เปิดจากแชท (js/dialogue.js renderDlg)
-const otaScene = g => otaMeet && LV === 'n5' && g.l + '-' + g.p === otaMeet.d ? `<canvas class="ota-scene" data-testid="ota-scene" data-otapic="${otaMeet.pl}" role="img" aria-label="${placeOf(otaMeet.pl).n}"></canvas>` : '';
 
 // ---------- แมวข้างมือถือ ----------
 // ตำแหน่ง x ของแมวในฉาก (0–160) ที่อยู่กลางที่ว่างข้างมือถือ · โทรศัพท์ = กลางฉากส่วนที่ไม่มีปุ่ม

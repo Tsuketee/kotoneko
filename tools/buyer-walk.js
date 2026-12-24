@@ -37,7 +37,7 @@ const clear = () => document.querySelectorAll('.cov').forEach(e => e.remove());
 const spot = at => { document.querySelectorAll('.cov').forEach(e => e.remove()); M.place.at = at; goTab('home'); spotGo(Object.keys(SPOT_UI[at].lab)[0]) };
 const PAGES = [['home', () => goTab('home')], ['quest', () => qbOpen()], ['map', () => placeAsk()], ['feed', () => pfeed()], ['stats', () => goTab('stats')], ['shop', () => goTab('shop')], ['shop-cart', () => { nsView = 'cart'; render() }], ['shop-track', () => { nsView = 'track'; render() }],
   ['me', () => goTab('me')], ['card', () => goProf()], ['backup', () => goMe('backup')], ['sound', () => goMe('sound')], ['credits', () => goMe('credits')], ['goal', () => { goMe('menu'); setGoal() }], ['level', () => { goTab('learn'); openLv() }],
-  ['card-k', () => openDs('k')], ['quiz', () => { openDs('k'); mode = 'quiz'; go() }], ['quiz-wrong', () => document.querySelectorAll('[data-testid=quiz-choice]')[ch.findIndex(c => !c.ok)].click()], ['write', () => { openDs('k'); mode = 'write'; go() }], ['kana', () => openDs('a')], ['vocab', () => openDs('v')], ['dialogue', () => openDs('d')], ['grammar', () => openDs('g')],
+  ['card-k', () => openDs('k')], ['quiz', () => { openDs('k'); mode = 'quiz'; go() }], ['quiz-wrong', () => document.querySelectorAll('[data-testid=quiz-choice]')[ch.findIndex(c => !c.ok)].click()], ['write', () => { openDs('k'); mode = 'write'; go() }], ['kana', () => openDs('a')], ['vocab', () => openDs('v')], ['album', () => openDs('d')], ['album-read', () => { openDs('d'); otbTopic(5) }], ['grammar', () => openDs('g')],
   ['konbini', spot, 'konbini'], ['shrine', spot, 'shrine'], ['onsen', spot, 'onsen'], ['station', spot, 'station'], ['market', spot, 'market']];
 
 async function walk(b, base, vn, th) {

@@ -66,7 +66,7 @@ test('ทุกชุดข้อมูล (คานะ/คันจิ/คำ�
 
 test('บทสนทนา: ไล่ทุกบทได้ สลับฟุริงะนะได้ และกด "อ่านจบ" บันทึกภารกิจ', async (b, base) => {
   const p = await fresh(b, base);
-  await p.evaluate(() => openDs('d'));
+  await p.evaluate(() => { tab = 'learn'; nv('d') });
   const n = await p.evaluate(() => D.length);
   for (let i = 0; i < n; i++) { await p.evaluate(i => dgo(i), i); assert(await p.locator('.dr').count() >= 3, 'บทที่ ' + i); }
   await p.evaluate(() => dgo(0));
@@ -79,7 +79,7 @@ test('บทสนทนา: ไล่ทุกบทได้ สลับฟ�
 });
 test('บทสนทนา: สีวงกลมผู้พูดคงที่ต่อตัวละคร (เจ้าของเลือก 2026-12-08: คงสีเดิม แก้แค่ けん เป็นสีเขียว) · ในบทเดียวกันไม่มีสีซ้ำ รวมผู้พูดที่ไม่มีในตาราง (แพ็ก N4/N3)', async (b, base) => {
   const p = await fresh(b, base);
-  await p.evaluate(() => openDs('d'));
+  await p.evaluate(() => { tab = 'learn'; nv('d') });
   const cast = () => p.locator('.dcast span').evaluateAll(es => es.map(e => [e.innerText.slice(1).trim(), e.querySelector('.av').getAttribute('style').replace('background:', '')]));
   const seen = {};
   for (let i = 0, n = await p.evaluate(() => D.length); i < n; i++) {
@@ -104,7 +104,7 @@ test('บทสนทนา: คำแปลรายบรรทัด ผู�
   const parsed = await p.evaluate(() => parseD('@1|ทดสอบ (สุภาพ)\nけん|{今日|きょう}はいい{天気|てんき}ですね。|วันนี้อากาศดีนะครับ\nさくら|{今日|きょう}は。\nさくら|はい。|<b>ค่ะ</b>')[0].turns);
   assert.deepStrictEqual(parsed, [['けん', '{今日|きょう}はいい{天気|てんき}ですね。', 'วันนี้อากาศดีนะครับ'], ['さくら', '{今日|きょう}は。'], ['さくら', 'はい。', '<b>ค่ะ</b>']]);
   // ข้อมูลจริงทุกบทมีคำแปลแล้ว (npm run validate:data ตรวจ) → มีปุ่มทุกบท
-  await p.evaluate(() => openDs('d'));
+  await p.evaluate(() => { tab = 'learn'; nv('d') });
   for (let i = 0, n = await p.evaluate(() => D.length); i < n; i++) { await p.evaluate(i => dgo(i), i); assert.strictEqual(await p.getByTestId('dlg-translate').count(), 1, 'บทที่ ' + (i + 1)); }
   // บทที่ไม่มีคำแปล (ลบออกในหน้านี้เท่านั้น): ไม่มีปุ่ม
   await p.evaluate(() => { D[0].turns.forEach(t => { t.length = 2 }); dgo(0); });
@@ -255,7 +255,7 @@ test('ธีม A และไอคอนเส้น: ตัวแปรสี
   for (const t of ['learn', 'mis', 'stats', 'shop', 'me']) { await p.evaluate(t => goTab(t), t); await scan(t); }
   await p.evaluate(() => { tab = 'learn'; nv('n5'); }); await scan('path');
   await p.evaluate(() => openDs('g')); await scan('grammar'); await p.evaluate(() => { gOpen(0); gstart(); gpick(0); }); await scan('quiz'); await p.evaluate(() => { gqi = gq.length; gfinish(); render(); }); await scan('result');
-  await p.evaluate(() => { openDs('d'); dgo(0); }); await scan('dialogue');
+  await p.evaluate(() => { tab = 'learn'; nv('d'); dgo(0); }); await scan('dialogue');
   assert.deepStrictEqual(bad, [], 'อิโมจิหลงเหลือ');
   assert.deepStrictEqual(p.errors, []);
 });
