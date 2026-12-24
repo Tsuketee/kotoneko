@@ -743,12 +743,12 @@ function draw(ctx,g){ctx.clearRect(0,0,W,H);for(let y=0;y<H;y++)for(let x=0;x<W;
 // ---------- แกนของแอป: ไม่มีปุ่มหรือหน้าเดโม ----------
 // ตัวช่วยวาดที่ไฟล์ของแต่ละชนิดใช้ (PixelCat.species) และร่างท่าในหน้าพรีวิว (_t.lib)
 const LIB={sitCat,sdBox,sdEll,sdCap,sdTri,smin,ear,earPts,headMat,tail,flipPose,P,put,bean,eyeClosed,eyeSleepy,eyeHappy,mouth,openMouth,chevL,chevR,blush,zz,heart,sparkle,bowPart,accWear,omaP,omaK,AH,RAMP,EYE,IRIS,NOSE,BLUSH,FX,HEART,GOLD,RED,TEAR,TONGUE,DUST:()=>DUST,fr,get ACC(){return ACC},get IDLE(){return IDLE},get CO(){return CO}};
-const S={theme:'light',coat:'cream',acc:'none',stage:1,sp:0}; // stage = ร่างตามความสนิท 1–3 (จาก js/pet.js)
+const S={theme:'light',coat:'cream',acc:'none',stage:1,sp:0,hold:''}; // stage = ร่างตามความสนิท 1–3 (จาก js/pet.js)
 const cache={};
 // ---------- ชนิดสัตว์ (docs/split/pets.md หัวข้อโครงระยะ 2) ----------
 // ฉาก ตัวควบคุม และการแตะใช้ร่วมกันทุกชนิด · แต่ละชนิดลงทะเบียนภาพและค่าประจำชนิดด้วย PixelCat.species(เลข M.pet.sp, lib => ({...}))
 //   name ชื่อ · poses {ท่า: เฟรม → รูปทรง} (ใส่ท่า …R อย่างเดียวได้ ท่า …L กลับด้านให้) · dur {ท่า: [ms ต่อเฟรม]} · coats ลายขน · coat ลายเริ่มต้น · gait ระยะก้าว (hop = กระโดดแทนก้าว ดู hopStep) · draft = ยังวาดไม่ครบทุกท่า: ลงทะเบียนได้ แต่เรียกท่าที่ขาดแล้ว error
-//   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น) หมุนรอบ HANG_X HANG_Y · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
+//   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น, แบบ) หมุนรอบ HANG_X HANG_Y · holds ท่าอุ้มแบบพิเศษ { รหัส: ชื่อ } เลือกด้วย mount({ hold }) ต้องมีท่า land_<รหัส> · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
 //   toys = ตัวตั้งของเล่นของชนิดนี้เอง toys(CTL) → { go arrive idle down reset step(dt) key(A) inside(ท่า) pose(ท่า) acc(ของที่ใส่) clip(c) unclip(c,sk) back(c,sk,A) front(c,sk,A) } และที่ออนเซ็น bath(อยู่ในถังเลยไหม) wash(ผืนผ้าใบ, ค่า) · มีช่องนี้ = ห้องไม่วาดของเล่นแมว และไม่ต้องมีท่าเล่นของแมว (คีย์ของที่ซื้อใช้ชุดเดียวกัน: ball wand tower)
 // BEHAV = ท่าที่ใช้เฉพาะพฤติกรรมนั้น ปิดพฤติกรรมแล้วไม่ต้องมีท่า · ท่าอื่นทุกท่าใน KEYS ต้องมีครบ
 const JUMP=['crouchR','crouchL','pounceR','pounceL','pinR','pinL'],BEHAV={hunt:JUMP,ball:JUMP,wand:['crouchR','pounceR','pinR'],tower:['crouchL','crouchR','pounceR','leapUpR','leapUpL'],daruma:['crouchR','batR','batL'],knead:['knead'],lift:['hang','land']},NOTUSED=['loaf'],OWNTOY=['ball','wand','tower'];
@@ -1288,7 +1288,7 @@ function leave(){say([['ぷいっ',1300]]);cat.lv=0;cat.pend=null;
 // X0 Y0 = จุดจับเทียบมุมซ้ายบนของภาพแมวนั่ง (หัวท่าห้อยทับหัวท่านั่งพอดี) · SEAT = ลงพื้นแล้วภาพแมวนั่งอยู่ที่ จุดจับ − SEAT (ลำตัวอยู่ใต้จุดจับ)
 const LIFT=500,STAY=20000,WAKE=280,KICK={T:1500,ON:600,F:100},LIFTC='#f0a830',HANG={X:HANG_X,Y:HANG_Y,FEET:27,FOLD:8,SEAT:24,X0:29.5,Y0:25.5,G:1225,L:20,Z:.3,MAX:18};
 let CARRY=null,CDRAW=null,noClick=false;
-function hangKey(th,f=0,fold=0,mood=0,kick=0){const d=clamp(Math.round(th*180/Math.PI),-HANG.MAX,HANG.MAX),q=Math.round(fold*6)/6,k='hang'+f+'_'+d+'_'+q.toFixed(2)+(mood||kick?'_'+mood+'_'+kick:'');const P=SX().poses;if(!P[k])P[k]=()=>P.hang(f,d*Math.PI/180,q,mood,kick);return k}
+function hangKey(th,f=0,fold=0,mood=0,kick=0){const d=clamp(Math.round(th*180/Math.PI),-HANG.MAX,HANG.MAX),q=Math.round(fold*6)/6,k='hang'+f+'_'+d+'_'+q.toFixed(2)+(mood||kick?'_'+mood+'_'+kick:'')+(S.hold&&'_'+S.hold),h=S.hold;const P=SX().poses;if(!P[k])P[k]=()=>P.hang(f,d*Math.PI/180,q,mood,kick,h);return k}
 function swing(C,ax,dt){const w=Math.sqrt(HANG.G/HANG.L);for(let t=0;t<dt;t+=2){const h=Math.min(2,dt-t)/1000;C.v+=(-(HANG.G/HANG.L)*Math.sin(C.th)-ax/HANG.L*Math.cos(C.th)-2*HANG.Z*w*C.v)*h;C.th+=C.v*h}C.th=clamp(C.th,-.6,.6)}
 const seatX=gx=>clamp(Math.round(gx-HANG.SEAT),XMIN,XMAX);
 const liftable=()=>!SX().off.lift&&!cat.on&&!cat.dy&&!CARRY&&!['boxin','box','boxout'].includes(cat.mode);
@@ -1315,7 +1315,7 @@ function carryEnd(){const C=CARRY;CARRY=null;sLast='';cat.x=C.lx;cat.ey=0;cat.on
  if(S.stage===2){cat.tol+=1;groom();return say([['…ぺろぺろ',1500]])}
  act('happy',1600);say([['ゴロゴロ♪',1500]])}
 function carryAbort(){if(!CARRY)return;cat.x=CARRY.ph==='wake'?Math.round(cat.x):seatX(CARRY.gx);cat.ey=0;CARRY=null;setMode('sit',rr(2500,5000))} // ออกจากหน้าระหว่างถือแมว: วางลงตรงนั้น
-function carryDraw(){if(CDRAW)return CDRAW;const C=CARRY;if(!C)return null;if(C.ph==='land')return{k:'land',f:C.f,x:C.lx,y:CY};if(C.ph==='wake')return{k:'startle',f:C.f,x:Math.round(cat.x),y:CY};
+function carryDraw(){if(CDRAW)return CDRAW;const C=CARRY;if(!C)return null;if(C.ph==='land')return{k:'land'+(S.hold&&'_'+S.hold),f:C.f,x:C.lx,y:CY};if(C.ph==='wake')return{k:'startle',f:C.f,x:Math.round(cat.x),y:CY};
  const h=Math.max(0,FLOOR-(C.gy+HANG.FEET-HANG.FOLD*C.fold));return{k:C.k,f:0,x:C.gx-HANG.X,y:C.gy-HANG.Y,sh:{cx:C.gx,w:Math.max(5,11-h*.09),a:Math.max(.3,1-h*.014)}}} // เงา: ยิ่งสูงยิ่งเล็กและจาง
 // ---------- กะพริบตาช้า (รายงานพฤติกรรมข้อ 5) ----------
 // แมวกะพริบตาช้าตอบเมื่อคนกะพริบตาช้าใส่ และเดินเข้าหาคนแปลกหน้าที่ทำแบบนี้มากขึ้น (Humphrey et al. 2020 หลักฐานแข็ง)
@@ -1398,7 +1398,7 @@ function stop(){endHold(false);carryAbort();clearTimeout(sayT);clearTimeout(hide
 function fit(){if(!cv||!cv.parentElement||cv.closest('.scn'))return; // อยู่ในฉากสถานที่: CSS ขยายเต็มการ์ดเอง
  const w=cv.parentElement.clientWidth||SW*2,s=w>=SW*2?Math.min(5,Math.floor(w/SW)):w/SW;cv.style.width=SW*s+'px';cv.style.height=SH*s+'px'}
 // ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน)
-function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp)toyReset();S.sp=sp}S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
+function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp)toyReset();S.sp=sp}S.hold=(SX().holds||{})[o.hold]?o.hold:'';S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=null;bw=0;cur=null;
  if(bub&&'ResizeObserver'in window){ro=new ResizeObserver(()=>{bw=0});ro.observe(bub);ro.observe(cv)} // ขนาดกล่อง/ฉากเปลี่ยน (ฟอนต์โหลดเสร็จ หมุนจอ) วัดใหม่
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่ กดค้างที่ตัวแล้วลากเพื่อยกย้าย');
  // นิ้ว เมาส์ Apple Pencil ใช้ pointer event เดียวกัน · โซนอื่นตอบทันทีตอนแตะลง · หัวรอดูว่าแตะ (ลูบหัวตอนยกนิ้ว) หรือกดค้าง (กะพริบตาช้า) มีวงแหวนชมพูค่อยๆ เต็มให้รู้ว่ากำลังกดค้าง
