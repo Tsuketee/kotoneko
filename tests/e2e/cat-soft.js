@@ -1,5 +1,5 @@
 // e2e: แมวรุ่นนุ่ม (เจ้าของอนุมัติ 2026-12-24 หลังดูต้นแบบ 5 รอบ · หน้าเทียบ https://claude.ai/artifact/842Ns6AXTCsfPshom9BLTa) · รันผ่าน node tests/e2e.js "แมวรุ่นนุ่ม:"
-const { assert, test, fresh, snap, rig } = require('./harness');
+const { assert, test, fresh, newPage, snap, rig } = require('./harness');
 const sha = (s, n = 10) => require('crypto').createHash('sha256').update(s).digest('hex').slice(0, n);
 const diff = (a, c) => [...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).map(k => `${k} ${c[k]}`);
 // ภาพรวมเป็นข้อความต่อรายการ: jobs = [[ชื่อรายการ, [[ท่า, เฟรม, โหมด, ลาย, ของตกแต่ง], …]], …] → { ชื่อ: ลายนิ้วมือ }
@@ -205,6 +205,21 @@ test('แมวรุ่นนุ่ม: เปลี่ยนเป็นสั
       try { PixelCat.mount(cv, { sp }); for (let i = 0; i < 40; i++) { E.step(50); const [k, f] = E.catPose(); E.frame(k, f, 'light'); } n++; } catch (e) { bad.push(`${m} ${o.pose || o.np || o.cp || ''} → ${E.speciesOf(sp).name}: ${e.message}`); } }
     cv.remove(); T.done(); return { bad: [...new Set(bad)], n }; });
   assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 56); assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวรุ่นนุ่ม: ฟองคำพูดนิ่งตอนแมวหายใจ ดีใจ คิด อ่าน สะกิด ถูกลูบ (ไม่แกว่งตามประกาย หาง หรือการหายใจ) · อยู่เหนือหัว ชี้กลางหัว · แมวย้ายที่แล้วฟองตามไป', async (b, base) => {
+  const p = await newPage(b, { clock: new Date('2026-04-22T12:00:00').getTime() }); await p.goto(base); await rig(p); const out = {};
+  await p.evaluate(() => { const E = PixelCat._t; E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); window.RIGT.at(0); const bub = [...document.querySelectorAll('canvas + div')].pop(); bub.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap'; window.BUBT = { bub, seen: new Set(), at: () => (/translate\((-?[\d.]+)px, ?(-?[\d.]+)px/.exec(E.bubblePos() || '') || []).slice(1).map(Number) };
+    new MutationObserver(() => window.BUBT.seen.add(String(window.BUBT.at()))).observe(bub, { attributes: true, attributeFilter: ['style'] }); });
+  const put = (o, say) => p.evaluate(([o, say]) => { Object.assign(PixelCat._t.cat, { t: 0, dur: 1e9, then: null, pend: null }, o); if (say) PixelCat.say([[say, 6e5]]); }, [o, say]);
+  for (const k of ['sit', 'happy', 'think', 'read', 'tap', 'curious', 'pet', 'annoyed']) { await put({ mode: ['sit', 'pet'].includes(k) ? k : 'pose', pose: k, x: 56 }, 'ニャー！ ニャー！'); const cyc = await p.evaluate(k => PixelCat._t.DUR[k].reduce((a, v) => a + v, 0), k);
+    await p.clock.runFor(cyc + 900); await p.evaluate(() => { window.BUBT.seen.clear(); window.BUBT.seen.add(String(window.BUBT.at())); }); await p.clock.runFor(cyc + 200);
+    out[k] = await p.evaluate(k => { const E = PixelCat._t, { bub, seen, at } = window.BUBT, [bx, by] = at(); let top = 48; E.DUR[k].forEach((_, f) => { const P = E.POSES[k](f).parts, h = P.find(q => q.name === 'head').at[0]; for (let y = 0; y < top; y++) for (let x = h - 12; x < h + 12; x++) if (P.some(q => q.sdf(x + .5, y + .5) < 0)) { top = y; break; } });
+      return { n: seen.size, gap: Math.round((E.CY + top) * 3 - (by + bub.offsetHeight)), point: Math.round(bx + parseFloat(bub.style.getPropertyValue('--tl')) - (56 + window.RIGT.head(k, 0)[0]) * 3) }; }, k); }
+  assert.deepStrictEqual(Object.entries(out).filter(([, v]) => v.n > 1).map(([k, v]) => `${k} ${v.n} ตำแหน่ง`), [], 'ฟองขยับระหว่างที่แมวทำท่าอยู่กับที่ ' + JSON.stringify(out));
+  for (const [k, v] of Object.entries(out)) assert(v.gap >= 0 && v.gap < 30 && Math.abs(v.point) <= 9, `ฟองต้องอยู่เหนือหัวและชี้กลางหัว ${k}: ` + JSON.stringify(v));
+  await put({ mode: 'sit', x: 30 }); await p.clock.runFor(1500); const a = await p.evaluate(() => window.BUBT.at()); await put({ x: 90 }); await p.clock.runFor(1500); const z = await p.evaluate(() => { const v = window.BUBT.at(); window.RIGT.done(); return v; });
+  assert(Math.abs(z[0] - a[0] - 180) <= 6 && Math.abs(z[1] - a[1]) <= 3, `แมวย้ายที่แล้วฟองต้องตามไป ${a} → ${z}`); assert.deepStrictEqual(p.errors, []);
 });
 
 test('แมวรุ่นนุ่ม: ขึ้นคอนโดแล้วนั่ง เลียขน ขดหลับ ลุกตื่น ตัวไม่ถูกขอบฉากตัดทุกเฟรม', async (b, base) => {
