@@ -215,15 +215,17 @@ test('ฉากเต็มจอ: กดค้างที่ตัวแมว
   }
 });
 
-test('แตะสองทีเร็วๆ ที่ปุ่มเปิดหน้าต่าง (ป้ายไฟ สมุดเควส ให้อาหาร ตั๋ว): หน้าต่างยังเปิดอยู่ · หลังจากนั้นแตะพื้นหลังปิดได้ตามเดิม', async (b, base) => {
-  for (const [vp, sel] of [[IPAD, '.sal-led'], [IPAD, '.qbk-btn'], [IPAD, '.hfd'], [IPAD, '.scgo'], [PHONE, '.sal-led']]) for (const gap of [60, 200, 350]) {
+const tapTwice = async (b, base, list) => {
+  for (const [vp, sel] of list) for (const gap of [60, 200, 350]) {
     const p = await open(b, base, vp, seed(), '2026-12-23T11:30:00'), nm = [vp.width, sel, gap].join(' '), e = p.locator('#app ' + sel).first(), r = await e.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     await p.evaluate(([x, y, gap]) => { const tap = () => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y })); tap(); setTimeout(tap, gap) }, [x, y, gap]); await p.waitForTimeout(gap + 150);
     assert.strictEqual(await p.locator('.cov').count(), 1, nm + ' หน้าต่างต้องยังเปิด'); await p.waitForTimeout(300);
     if (gap === 200) { await p.evaluate(() => document.querySelector('.cov').click()); await p.waitForTimeout(100); assert.strictEqual(await p.locator('.cov').count(), 0, nm + ' แตะพื้นหลังปิดได้') }
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
-});
+};
+test('แตะสองทีเร็วๆ ที่ปุ่มเปิดหน้าต่าง (ป้ายไฟ iPad/โทรศัพท์ สมุดเควส): หน้าต่างยังเปิดอยู่ · หลังจากนั้นแตะพื้นหลังปิดได้ตามเดิม', (b, base) => tapTwice(b, base, [[IPAD, '.sal-led'], [PHONE, '.sal-led'], [IPAD, '.qbk-btn']]));
+test('แตะสองทีเร็วๆ ที่ปุ่มเปิดหน้าต่าง (ให้อาหาร ตั๋ว): หน้าต่างยังเปิดอยู่ · หลังจากนั้นแตะพื้นหลังปิดได้ตามเดิม', (b, base) => tapTwice(b, base, [[IPAD, '.hfd'], [IPAD, '.scgo']]));
 
 // ความชัดต่ำสุดของตัวหนังสือเทียบกับพิกเซลจริงด้านหลัง (ซ่อนตัวหนังสือแล้วถ่ายภาพ)
 const contrast = async (p, sel, root = '#app ') => {
@@ -232,9 +234,10 @@ const contrast = async (p, sel, root = '#app ') => {
   return p.evaluate(async ([png, col, op]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
     const L = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]) }; let m = 99; for (let i = 0; i < D.length; i += 4) { const bg = [D[i], D[i + 1], D[i + 2]], b = L(bg), t = L(col.map((v, j) => v * op + bg[j] * (1 - op))); m = Math.min(m, (Math.max(b, t) + .05) / (Math.min(b, t) + .05)) } return +m.toFixed(2) }, [png, e.col, e.op]);
 };
-test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางวัน/เย็น/กลางคืน ธีมสว่าง/มืด · แนวตั้งและโทรศัพท์ด้วย', async (b, base) => {
+const DAY3 = ['2026-12-23T11:30:00', '2026-12-23T18:00:00', '2026-12-23T22:30:00'], ALL9 = ['room', ...PLACES];
+const homeText = async (b, base, list) => {
   const bad = [];
-  for (const [vp, ids] of [[IPAD, ['room', ...PLACES]], [{ width: 834, height: 1194 }, ['room']], [PHONE, ['room']]]) for (const t of ['2026-12-23T11:30:00', '2026-12-23T18:00:00', '2026-12-23T22:30:00']) {
+  for (const [vp, ids, t] of list) {
     const p = await open(b, base, vp, seed(PLACES, { pet: { tip: {} } }), t);
     for (const th of ['light', 'dark']) { await p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply() }, th);
       for (const id of ids) { await p.evaluate(id => { M.place.at = id; saveM(); render() }, id); await p.waitForTimeout(80);
@@ -243,7 +246,9 @@ test('ตัวหนังสือบนหน้าแรกอ่านช�
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
   assert.strictEqual(bad.length, 0, 'ตัวหนังสือจาง ' + bad.length + ' จุด: ' + bad.join(' | '));
-});
+};
+test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางวัน/เย็น ธีมสว่าง/มืด (iPad แนวนอน)', (b, base) => homeText(b, base, DAY3.slice(0, 2).map(t => [IPAD, ALL9, t])));
+test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉากกลางคืน ธีมสว่าง/มืด · แนวตั้งและโทรศัพท์ กลางวัน/เย็น/กลางคืน', (b, base) => homeText(b, base, [[IPAD, ALL9, DAY3[2]], ...[{ width: 834, height: 1194 }, PHONE].flatMap(vp => DAY3.map(t => [vp, ['room'], t]))]));
 
 // ---------- ตรวจความพร้อมก่อนขายรอบสอง (เจ้าของอนุมัติ 2026-12-23 "แก้ทุกจุดที่ควรแก้ก่อนเปิดขายเลย" · P1–P6 ใน docs/HANDOFF.md) ----------
 test('ก่อนขาย: ตั้งค่าครั้งแรกบน iPhone ทุกขั้นเห็นคำถามล่าสุดและตัวเลือกครบโดยไม่ต้องเลื่อนเอง · จบแล้วหน้าแรกอยู่บนสุด', async (b, base) => {
