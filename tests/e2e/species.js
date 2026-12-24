@@ -1,26 +1,5 @@
 // e2e: ช่องลงทะเบียนชนิดสัตว์ของเอนจินพิกเซล (js/pixelcat.js) และชิบะ (js/pixeldog.js) · รันผ่าน node tests/e2e.js "ชนิดสัตว์:" หรือ "ชิบะ:"
-const { assert, test, fresh, snap, SEED } = require('./harness');
-
-// ฉากทดสอบ: ผืนผ้าใบกับกล่องคำพูดแยกจากหน้าแรก (window.RIGT) · at(sp, ที่) = ใส่สัตว์ชนิดนั้น · sim(นาที) = เดินตัวควบคุมทีละ 50 ms เก็บสถานะ ท่า และเสียงที่ขึ้น
-const RIG = () => {
-  const E = PixelCat._t, box = document.createElement('div'), cv = document.createElement('canvas'), bub = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;z-index:99'; cv.style.cssText = 'width:480px;height:270px'; box.append(cv, bub); document.body.append(box);
-  window.RIGT = {
-    at(sp, place = 'room', o = {}) {
-      E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
-      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0 };
-      Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
-    },
-    sim(min) {
-      const modes = new Set(), poses = new Set(), said = new Set(), t0 = E.cat; let out = 0;
-      for (let i = 0; i < min * 1200; i++) { E.step(50); const [k, f] = E.catPose(); if (!poses.has(k + f)) { E.frame(k, f, 'light'); poses.add(k + f); } modes.add(t0.mode); if (bub.textContent) said.add(bub.textContent); bub.classList.remove('on'); if (t0.x < E.XMIN || t0.x > E.XMAX) out++; }
-      return { modes: [...modes], poses: [...new Set([...poses].map(p => p.replace(/\d+$/, '')))], said: [...said], out };
-    },
-    text: () => bub.textContent,
-    done() { E.setRand(null); PixelCat.unmount(); box.remove(); } };
-};
-const rig = async p => p.evaluate(RIG);
+const { assert, test, fresh, snap, SEED, rig } = require('./harness');
 
 test('ชนิดสัตว์: ลงทะเบียนไม่ครบทุกท่าที่ตัวควบคุมเรียกได้ = error บอกชื่อท่าที่ขาด (ไม่ใช้ภาพแมวแทนเงียบๆ)', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
