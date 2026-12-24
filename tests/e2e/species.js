@@ -491,10 +491,43 @@ test('ชิบะ: แอปยังไม่เปิดให้ผู้ใ
 // ลายนิ้วมือภาพที่เจ้าของอนุมัติ (5ก 2026-12-23 · 5ข 2026-12-24 จาก commit 70d8653): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN
 const BUN = { sit: 'e71be95958', curl: '6d1b19118a', happy: '0dcda86a81', standR: '58ce91549a', walkR: '6ead420c49', walkUpR: '380fdde82a', runR: '921ceff1e2', turnR: '0622ca7095', think: 'f875f17b24', read: 'dc358aac53', sad: 'cd8115a328', bask: 'd69e72c893', doze: '4bbc2115d7', eat: 'eea4e21c59', shy: '9a0f04729b', curious: '996d9869e9', birdwatch: 'd93a50bf8c', beg: '04524ae114', groom: '225a3d1432', groomLeg: '953522a5b4', pet: '3970db0cc2', annoyed: '4316ee79f3', lash: 'd30fdb6180', slowBlink: 'e021f198b6', yawn: 'e29a4fe7ac', startle: '7635368e86', belly: '6dcd6c4e28', sniffR: 'e08acb5872', stretchR: '00a0fc1f79', hindR: '3bba53d36d' };
 const WAIT_BUN = [];
+// ลายขนอื่นนอกจากกระต่ายป่า ครบทุกท่ารวมกันต่อลาย · ลายที่เจ้าของยังไม่ได้ดูครบทุกท่าใส่ชื่อใน WAIT_BUN_COAT
+const BUN_COAT = {}, WAIT_BUN_COAT = ['shiro', 'chin', 'orange', 'dutch', 'broken', 'hima', 'otter'];
 test('กระต่าย: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อท่าที่เปลี่ยน)', async (b, base) => {
   const p = await fresh(b, base), now = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(1); return Object.fromEntries(Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k) && !WAIT.includes(k)).map(k => [k, ['light', 'dark'].map(tm => X.dur[k].map((_, f) => PixelCat.frame(k, f, tm, X.coat, 'none', 1).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@')])); }, WAIT_BUN);
   for (const k in now) now[k] = require('crypto').createHash('sha256').update(now[k]).digest('hex').slice(0, 10);
   const bad = [...new Set([...Object.keys(BUN), ...Object.keys(now)])].filter(k => BUN[k] !== now[k]).map(k => `${k}: '${now[k]}'`); assert.deepStrictEqual(bad, [], 'ภาพกระต่ายที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน BUN: ' + bad.join(', '));
+  const coats = await p.evaluate(WAIT => { const X = PixelCat._t.speciesOf(1), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k)); return Object.fromEntries(Object.keys(X.coats).filter(c => c !== X.coat && !WAIT.includes(c)).map(c => [c, keys.map(k => ['light', 'dark'].map(tm => X.dur[k].map((_, f) => PixelCat.frame(k, f, tm, c, 'none', 1).map(r => r.map(v => v || '-').join()).join('/')).join('#')).join('@')).join('|')])); }, WAIT_BUN_COAT);
+  for (const k in coats) coats[k] = require('crypto').createHash('sha256').update(coats[k]).digest('hex').slice(0, 10);
+  const off = [...new Set([...Object.keys(BUN_COAT), ...Object.keys(coats)])].filter(k => BUN_COAT[k] !== coats[k]).map(k => `${k}: '${coats[k]}'`); assert.deepStrictEqual(off, [], 'ลายขนกระต่ายที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน BUN_COAT: ' + off.join(', '));
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('กระต่าย: ลายขน 8 ลาย ทุกท่ารูปร่างเท่าลายกระต่ายป่า สีต่างกันจริง เห็นตาชัดทุกลาย · แถบและแต้มอยู่ถูกที่ ไม่มีจุดสีหลุดเดี่ยว', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => {
+    const E = PixelCat._t, X = E.speciesOf(1), keys = Object.keys(X.poses).filter(k => X.dur[k] && !/L$/.test(k)), bad = [], solid = g => g.map(q => q.map(v => v && !/rgba/.test(v) ? 1 : 0).join('')).join('/'), bun = (k, f, tm, c) => E.frame(k, f, tm, c, 'none', null, 1);
+    const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+    const cr = (a, c) => { const [x, y] = [lin(a), lin(c)].sort((m, n) => n - m); return (x + .05) / (y + .05); }, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]], hex = v => v && v[0] === '#';
+    // โหมดมืดต่างแค่เส้นขอบ ตรวจเฟรมแรกของทุกท่า · ตาจม = พิกเซลตาที่ไม่มีขนสว่างพอติดอยู่เลย เกินหนึ่งในห้า (ตอนล้างหน้าอุ้งเท้าถูผ่านหางตาได้)
+    // จุดสีหลุด = พิกเซลที่สีต่างจากเพื่อนบ้านทั้งแปดชัด ทั้งที่อยู่กลางชิ้นเดียวกัน (ไม่ใช่ขอบที่ชิ้นอื่นบัง) และลายกระต่ายป่าตรงนั้นไม่เด่น · จุดที่ติดตา = ส่วนของแต้มรอบตา
+    const gap = (g, x, y) => hex(g[y][x]) ? Math.min(...N8.map(([i, j]) => hex(g[y + j][x + i]) ? cr(g[y][x], g[y + j][x + i]) : 1)) : 1;
+    const TOP = {}, top = (k, f) => TOP[k + f] ||= (parts => Array.from({ length: 48 }, (_, y) => Array.from({ length: 48 }, (_, x) => parts.findIndex(q => q.sdf(x + .5, y + .5) < 0))))(X.poses[k](f).parts.slice().sort((a, c) => c.z - a.z));
+    for (const c of Object.keys(X.coats)) for (const k of keys) for (const tm of ['light', 'dark']) X.dur[k].slice(0, tm === 'dark' ? 1 : 99).forEach((_, f) => { const g = bun(k, f, tm, c), g0 = bun(k, f, tm, X.coat), id = [c, k, f, tm].join(' '), EYE = X.coats[c].eye || '#3b2b25', T = top(k, f);
+      if (solid(g) !== solid(g0)) bad.push(id + ' รูปร่างไม่เท่ากระต่ายป่า');
+      let eye = 0, dim = 0; for (let y = 1; y < 47; y++) for (let x = 1; x < 47; x++) { if (g[y][x] === EYE) { eye++; const near = N4.map(([i, j]) => g[y + j][x + i]).filter(v => hex(v) && v !== EYE); if (near.length && !near.some(v => cr(v, EYE) >= 3)) dim++; } if (gap(g, x, y) > 1.7 && gap(g0, x, y) < 1.25 && N8.every(([i, j]) => T[y + j][x + i] === T[y][x] && g[y + j][x + i] !== EYE)) bad.push(`${id} จุดสีหลุดที่ ${x},${y}`); }
+      if (!eye && k !== 'lash') bad.push(id + ' ไม่เห็นตา'); if (dim > eye * .2) bad.push(`${id} ตาจมในขน ${dim}/${eye}`); });
+    // ต่างกันจริง = ระยะสีเฉลี่ยทีละพิกเซลของท่านั่ง (รูปร่างเท่ากันทุกลาย) เฉลี่ยทั้งตัวใช้ไม่ได้เพราะลายที่มีแต้มเฉลี่ยออกมาใกล้กัน
+    const rgb = v => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)), C = Object.keys(X.coats), M = C.map(c => bun('sit', 0, 'light', c).flat().filter(hex).map(rgb)), diff = []; M.forEach((a, i) => M.forEach((c, j) => { if (j > i) diff.push([Math.round(a.reduce((s, v, q) => s + Math.hypot(...v.map((w, z) => w - c[q][z])), 0) / a.length), C[i], C[j]]); }));
+    // จุดตรวจบนท่านั่ง: กลางหน้าผาก · ข้างตา · ขอบนอกหู · ปลายเท้าหลัง · อก
+    const at = { forehead: [24, 19], cheek: [15, 24], ear: [16, 8], foot: [13, 42], chest: [24, 35] }, light = v => lin(v) > .6, dark = v => lin(v) < .25, tone = c => { const g = bun('sit', 0, 'light', c); return Object.fromEntries(Object.entries(at).map(([n, [x, y]]) => [n, light(g[y][x]) ? 'ขาว' : dark(g[y][x]) ? 'เข้ม' : 'กลาง'])); };
+    return { coats: Object.keys(X.coats), names: Object.values(X.coats).map(c => c.name), bad: bad.slice(0, 8), total: bad.length, diff, tone: Object.fromEntries(Object.keys(X.coats).map(c => [c, tone(c)])) };
+  });
+  assert.deepStrictEqual(r.coats, ['nousagi', 'shiro', 'chin', 'orange', 'dutch', 'broken', 'hima', 'otter']); assert.strictEqual(new Set(r.names).size, 8, 'ชื่อลายต้องไม่ซ้ำ');
+  assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total} จุด: ${r.bad.slice(0, 4).join(' · ')}`);
+  const [near] = r.diff.sort((a, c) => a[0] - c[0]); assert(near[0] >= 25, 'ลายต้องต่างกันจริง คู่ที่ใกล้กันที่สุด: ' + near.join(' '));
+  const want = { shiro: ['ขาว', 'ขาว', 'ขาว', 'ขาว'], dutch: ['ขาว', 'เข้ม', 'เข้ม', 'ขาว'], broken: ['ขาว', 'กลาง', 'กลาง', 'ขาว'], hima: ['ขาว', 'ขาว', 'เข้ม', 'เข้ม'], otter: ['เข้ม', 'เข้ม', 'เข้ม', 'เข้ม'] };
+  for (const c in want) assert.deepStrictEqual(['forehead', 'cheek', 'ear', 'foot'].map(n => r.tone[c][n]), want[c], `ลาย ${c}: หน้าผาก ข้างตา หู เท้า ต้องเป็น ${want[c].join(' ')}`);
   assert.deepStrictEqual(p.errors, []);
 });
 
