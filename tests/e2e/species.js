@@ -856,8 +856,8 @@ test('กระต่าย: หน้าต่างโกยทราย ล�
   assert.deepStrictEqual(p.errors, []); await ctx.close();
 });
 
-// ลายนิ้วมือกระบะทรายที่เจ้าของอนุมัติ: sand ว่าง · soak กลบแล้ว · wash หน้าต่างโกยทรายตอนเริ่มและตอนจบ · แบบที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_SAND
-const BUN_SAND = {}, WAIT_BUN_SAND = ['sand', 'soak', 'wash'];
+// ลายนิ้วมือกระบะทรายที่เจ้าของอนุมัติ 2026-12-24 (จาก commit 7a30c46 ที่เจ้าของดู): sand ว่าง · soak กลบแล้ว · wash หน้าต่างโกยทรายตอนเริ่มและตอนจบ · แบบที่เจ้าของยังไม่ได้ดูของจริงอยู่ใน WAIT_BUN_SAND
+const BUN_SAND = { 'sand-light': '697206408b', 'sand-dark': 'bb76e6cf58', 'soak-light': 'd6de26464e', 'soak-dark': '00f5ac5ef0', 'wash-start': 'ce89a42911', 'wash-full': '1d3bd302e8', 'wash-end': 'cae03bdb92' }, WAIT_BUN_SAND = [];
 test('กระต่าย: กระบะทรายและหน้าต่างโกยทราย (ตัวของ ไม่รวมฉาก) ตรงกับที่เจ้าของอนุมัติทุกพิกเซล กลางวันและกลางคืน', async (b, base) => {
   const p = await fresh(b, base); await bunRig(p);
   const pics = await p.evaluate(() => { const { E, T, K } = window.BTOY, out = {}, shot = f => { const v = document.createElement('canvas'); v.width = 160; v.height = 90; f(v.getContext('2d')); return Array.from(v.getContext('2d').getImageData(0, 0, 160, 90).data).join(); };
