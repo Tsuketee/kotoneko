@@ -694,6 +694,18 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
   });
 }
 
+// ข้อที่ใช้เวลาใกล้เพดาน 30 วินาทีต้องขึ้นเตือนก่อนจะเริ่มล้มสลับกันบนเครื่องช้า (B9 2026-12-24)
+{
+  const { slowNote, SLOW } = require('./artifacts.js');
+  test('e2e เตือนข้อช้า: เกิน 20 วินาที → บอกชื่อและเวลา เรียงช้าสุดก่อน · ไม่มีข้อช้า → ไม่มีข้อความ', () => {
+    assert.strictEqual(SLOW, 20); assert.strictEqual(slowNote([{ name: 'เร็ว', sec: 19.9 }]), ''); const t = slowNote([{ name: 'เร็ว', sec: 3 }, { name: 'ช้า ก', sec: 21.4 }, { name: 'ช้า ข', sec: 28 }]); assert.match(t, /2 ข้อ/); assert.match(t, /28\.0 วินาที[^\n]*ช้า ข[\s\S]*21\.4 วินาที[^\n]*ช้า ก/); assert(!/เร็ว/.test(t));
+  });
+  test('e2e เตือนข้อช้า: ใส่ข้อที่ช้าโดยตั้งใจ (เกณฑ์ 0 วินาที) → ชุดจริงขึ้นเตือนทั้งรันเดี่ยวและแบ่งกลุ่ม ผลยังผ่าน · summary.md มีเวลาทุกข้อ', () => {
+    const run = lim => spawnSync(process.execPath, ['tests/e2e.js', 'แชท: ข้อมูลบทแชท'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, E2E_SLOW: lim } }), a = run('0'), c = run('20'); assert.strictEqual(a.status, 0, a.stdout); assert.match(a.stdout, /ใกล้เพดานเวลา/); assert.match(a.stdout, /วินาที · แชท: ข้อมูลบทแชท/); assert(!/ใกล้เพดานเวลา/.test(c.stdout), c.stdout);
+    assert.match(fs.readFileSync(path.join(ROOT, 'test-results/e2e/summary.md'), 'utf8'), /\| วินาที \|[\s\S]*แชท: ข้อมูลบทแชท[^\n]*\| \d+\.\d \|/); assert.strictEqual((fs.readFileSync(path.join(ROOT, 'tests/e2e.js'), 'utf8').match(/slowNote\(/g) || []).length, 2, 'ทั้งรันเดี่ยวและแบ่งกลุ่ม');
+  });
+}
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
