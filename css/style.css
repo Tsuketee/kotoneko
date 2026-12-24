@@ -148,7 +148,7 @@ main[data-tab="stats"]{height:var(--vh);box-sizing:border-box;display:flex;flex-
 .lg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:14px}
 .lg i{width:14px;height:14px;border-radius:4px;display:inline-block;margin-left:6px}
 
-.pz{min-height:0;margin:14px 0}.pet{display:inline-block;animation:bn 1.8s ease-in-out infinite}@keyframes bn{50%{transform:translateY(-8px)}}
+.pet{display:inline-block;animation:bn 1.8s ease-in-out infinite}@keyframes bn{50%{transform:translateY(-8px)}}
 .pzb{background:var(--bg);border:1px solid var(--bd);border-radius:16px;padding:10px 14px;margin:8px 0;max-width:85%;font-size:15px;line-height:1.5;text-align:left}.pzb.me{margin-left:auto;background:var(--ac);color:var(--onac);border-color:var(--ac)}
 
 .pzm{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--bd);border-radius:16px;margin-bottom:10px;cursor:pointer}
@@ -550,7 +550,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-ind
 .onsstage{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:8px auto;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 70%,var(--onstage2),var(--onstage))}
 .onscat{display:block;width:100%;height:100%;image-rendering:pixelated}.onsbrush .onscat{cursor:grab;touch-action:none}
 .onsmeter{margin:6px 0}.onssteps{margin:6px 0;padding-left:22px;font-size:14px;color:var(--mut)}.onsnote{text-align:center}.onsmsg{text-align:center}
-.onswrap{position:absolute;left:15%;right:23%;bottom:9%;height:27%;border:3px solid var(--onfrk);border-radius:30px 30px 14px 14px;background:repeating-linear-gradient(180deg,var(--ontowel) 0 14px,var(--ontowel2) 14px 18px);transform:rotate(-4deg)}
+.onswrap{position:absolute;left:15%;right:23%;bottom:5%;height:25%;border:3px solid var(--onfrk);border-radius:30px 30px 14px 14px;background:repeating-linear-gradient(180deg,var(--ontowel) 0 14px,var(--ontowel2) 14px 18px);transform:rotate(-4deg)}
 .onsfridge{width:min(220px,70vw);margin:8px auto;background:var(--onfr);border:3px solid var(--onfrk);border-radius:10px;padding:8px}.onsfsign{background:var(--onred);color:#fff;text-align:center;border-radius:6px;font-weight:700;margin-bottom:6px}
 .onsglass{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:linear-gradient(135deg,var(--onglass),var(--onglass2));border:2px solid var(--onfrk);border-radius:6px;padding:10px}.onsglass i{height:40px;background:var(--onmilk);border-radius:8px 8px 4px 4px;border-top:7px solid var(--onred)}
 .onsgrill{position:relative;width:min(240px,72vw);height:140px;margin:8px auto;background:var(--ongrill);border-radius:12px;overflow:hidden}.onscoal{position:absolute;left:10px;right:10px;bottom:10px;height:30px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--oncoal) 0 10px,var(--oncoal2) 10px 16px,var(--ongrill) 16px 22px)}

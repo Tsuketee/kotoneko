@@ -67,6 +67,16 @@ test('ข้อมูล: ไฟล์ที่ index.html โหลดและ
   assert(!fs.existsSync(path.join(ROOT, 'js/app.js')), 'js/app.js ถูกแยกแล้ว ไม่ควรมีอีก');
 });
 
+test('ไอคอน: หน้าแมวในไอคอนเห็นครบ ตา จมูก ปาก ไม่โดนการ์ด 言 หรืออุ้งเท้าบัง · ไม่มีหางโผล่', async (b, base) => {
+  const p = await fresh(b, base); await p.goto(base + 'tools/icon.html');
+  const r = await p.evaluate(async () => { const img = new Image(); img.src = window.EXPORT()['icon-512.png']; await img.decode(); const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 64, 64);
+    const d = x.getImageData(0, 0, 64, 64).data, at = (u, v) => u < 0 || v < 0 || u > 63 || v > 63 ? '' : '#' + [0, 1, 2].map(i => d[(v * 64 + u) * 4 + i].toString(16).padStart(2, '0')).join(''), E = PixelCat._t, P = E.POSES.sit(0), g = E.frame('sit', 0, 'light', 'cream', 'none'), px = s => P.decals.filter(q => s.includes(q[3])).map(q => [Math.round(q[0]), Math.round(q[1])]), eyes = px(['e-1', 'e1']), face = px(['e-1', 'e1', 'n', 'm']), tail = P.parts.find(q => q.name === 'tail'); let best = null;
+    for (let dy = -12; dy <= 12; dy++) for (let dx = -8; dx <= 20; dx++) if (eyes.every(([u, v]) => at(u + dx, v + dy) === g[v][u])) best = [dx, dy]; if (!best) return { best };
+    const [dx, dy] = best, hid = face.filter(([u, v]) => at(u + dx, v + dy) !== g[v][u]).length; let tails = 0; for (let v = 0; v < 48; v++) for (let u = 38; u < 48; u++) if (g[v][u] && g[v][u][0] === '#' && tail.sdf(u + .5, v + .5) < 0 && at(u + dx, v + dy) === g[v][u]) tails++;
+    return { best, hid, n: face.length, tails }; });
+  assert(r.best, 'หาตาแมวในไอคอนไม่เจอ'); assert(r.n > 15 && r.hid === 0, `หน้าแมวถูกบัง ${r.hid}/${r.n} จุด`); assert.strictEqual(r.tails, 0, 'หางแมวโผล่ข้างการ์ด (จุด)'); assert.deepStrictEqual(p.errors, []);
+});
+
 test('ไอคอน: apple-touch-icon มีไฟล์เดียว ชื่อเดียวกันใน index.html sw.js และ tools/icon.html · ไอคอนใน manifest มีไฟล์จริงและ sw.js แคช', async () => {
   const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const files = fs.readdirSync(path.join(ROOT, 'icons')).filter(f => /^apple-touch-icon/.test(f));

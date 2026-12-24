@@ -113,6 +113,9 @@ test('ออนเซ็น: มุมสัตว์เลี้ยง (แบ�
   await p.getByTestId('ons-towel').click();
   await p.getByTestId('ons-done').waitFor();
   await snap(p, 'pet-done');
+  // ผ้าอุ่นห่อใต้คาง: ขอบบนสุดของผ้า (รวมที่เอียง) อยู่ต่ำกว่าปากแมว
+  const wrap = await p.evaluate(() => { const c = document.querySelector('.onscat').getBoundingClientRect(), w = document.querySelector('.onswrap').getBoundingClientRect(), mouth = Math.max(...PixelCat._t.POSES.sit(0).decals.filter(d => d[3] === 'm').map(d => d[1])) + 1; return { top: (w.top - c.top) / c.height * 48, mouth, bottom: (w.bottom - c.top) / c.height * 48 }; });
+  assert(wrap.top > wrap.mouth && wrap.bottom < 48, 'ผ้าอุ่นบังปากแมว (แถวพิกเซล) ' + JSON.stringify(wrap));
   const m = await kmeta(p);
   assert.strictEqual(m.pet.bond, 15, 'สนิท +5'); const t1 = await p.evaluate(() => Date.now()); assert(m.pet.cl <= t1 && t1 - m.pet.cl < 60000, 'เวลาทำความสะอาดล่าสุด = ตอนกดผ้าอุ่น'); assert.strictEqual(m.onsP, undefined, 'ไม่ค้างสถานะจ่ายแล้ว');
   assert(m.kbl.some(r => /^onsen:/.test(r[0]) && r[1] === -20), 'สมุดโคบังมีรายการออนเซ็น');
