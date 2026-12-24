@@ -454,6 +454,26 @@ test('ประโยครอตรวจ: PR รัน check-review และ 
 });
 fs.rmSync(rvDir, { recursive: true, force: true });
 
+// ---------- tools/retry.sh: คำสั่งที่ค้างใน CI ต้องถูกตัดแล้วลองใหม่ ไม่กินเวลาทั้ง job ----------
+const rtDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-rt-')), rtLog = path.join(rtDir, 'log');
+const retry = (sec, max, sh, env = {}) => {
+  fs.writeFileSync(rtLog, ''); const t = Date.now(), r = spawnSync('bash', [path.join(ROOT, 'tools/retry.sh'), sec, max, 'sh', '-c', `echo x >> "${rtLog}"; n=$(grep -c x "${rtLog}"); ${sh}`].map(String), { encoding: 'utf8', timeout: 25000, env: { ...process.env, GITHUB_ACTIONS: '', ...env } });
+  return { ...r, sec: (Date.now() - t) / 1000, runs: fs.readFileSync(rtLog, 'utf8').split('x').length - 1 };
+};
+test('ลองใหม่เมื่อค้าง: รอบแรกค้าง → ตัดตามเวลาแล้วรอบสองผ่าน · ผ่านรอบแรกไม่รันซ้ำ', () => {
+  const r = retry(1, 3, '[ $n -gt 1 ] || sleep 60'); assert.strictEqual(r.status, 0, r.stderr); assert.strictEqual(r.runs, 2); assert(r.sec < 10, `ใช้ ${r.sec} วินาที`); assert.match(r.stderr, /รอบ 1\/3.*ค้างเกิน 1 วินาที/);
+  const ok = retry(5, 3, 'exit 0'); assert.strictEqual(ok.status, 0); assert.strictEqual(ok.runs, 1); assert.strictEqual(ok.stderr, '');
+});
+test('ลองใหม่เมื่อค้าง: ล้มทุกรอบ → ไม่ผ่าน ลองครบตามจำนวน บอก exit code และคำสั่ง · บน GitHub ขึ้นเป็น annotation', () => {
+  const r = retry(5, 2, 'exit 7'); assert.strictEqual(r.status, 1); assert.strictEqual(r.runs, 2); assert.match(r.stderr, /รอบ 2\/2.*exit 7/); assert(!/::error/.test(r.stdout));
+  assert.match(retry(5, 1, 'exit 7', { GITHUB_ACTIONS: 'true' }).stdout, /^::error title=[^\n]*1 รอบ[^\n]*::sh -c/m);
+});
+test('ลองใหม่เมื่อค้าง: ขั้นลงฟอนต์ใน CI ใช้ tools/retry.sh และค้างทุกรอบก็ยังเหลือเวลาให้ npm run check อย่างน้อย 15 นาที', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8'), job = +y.match(/name: npm run check\n[\s\S]*?timeout-minutes: (\d+)/)[1], m = y.match(/run: sudo bash tools\/retry\.sh (\d+) (\d+) [^\n]*fonts-noto-cjk/);
+  assert(m, 'ขั้นลงฟอนต์ไม่ได้ใช้ tools/retry.sh'); assert(+m[2] >= 2, 'ต้องลองอย่างน้อย 2 รอบ'); assert(job * 60 - (+m[1] + 10) * m[2] >= 15 * 60, `ฟอนต์กินได้ถึง ${(+m[1] + 10) * m[2]} วินาที จาก ${job} นาที`);
+});
+fs.rmSync(rtDir, { recursive: true, force: true });
+
 // ---------- tests/check-feature-map.js: ตัวเลขเกม (อาหาร โคบัง ราคา) ใน FEATURE_MAP.md ต้องตรงกับ KB KBI FOOD FMAX KBN_BAG ในโค้ด ----------
 const fmDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-fm-'));
 const FM = fs.readFileSync(path.join(ROOT, 'FEATURE_MAP.md'), 'utf8');

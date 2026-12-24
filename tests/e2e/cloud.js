@@ -162,7 +162,7 @@ test('เอกสารกฎหมาย: หน้าแนะนำแอป
 });
 
 // หน้าขายแบบ ค (เจ้าของเลือก 2026-12-13 · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b) · ตัวเลขแพ็กจาก counts ของแพ็ก N4 202611130053 และ N3 202611130232
-test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี → N4 → N3 ราคาตรงกับ docs/PAYMENT.md พร้อมตัวเลขแพ็ก · ภาพหน้าจอ 5 ภาพถ่ายจากแอปปัจจุบัน (tools/about-shots.js --check)', async (b, base) => {
+test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี → N4 → N3 ราคาตรงกับ docs/PAYMENT.md พร้อมตัวเลขแพ็ก · มีภาพหน้าจอ 5 ภาพ', async (b, base) => {
   const pay = fs.readFileSync(path.join(ROOT, 'docs/PAYMENT.md'), 'utf8').match(/\*\*N4 ฿(\d+) · N3 ฿(\d+)\*\*/);
   assert(pay, 'docs/PAYMENT.md ต้องมีราคา **N4 ฿… · N3 ฿…**');
   const p = await fresh(b, base);
@@ -182,12 +182,15 @@ test('หน้าแนะนำแอป: เส้นทาง N5 ฟรี �
     assert(sw.includes(`'img/${n}.jpg'`), 'sw.js ต้องแคช img/' + n + '.jpg');
   }
   assert(!sw.includes('img/stats.jpg') && !fs.existsSync(path.join(ROOT, 'img/stats.jpg')), 'ลบภาพหน้าตาเก่า img/stats.jpg แล้ว');
-  const { execFileSync } = require('child_process');
-  let out;
-  try { out = execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', 'home', 'kanji', 'write', 'tokyo', 'shop'], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
-  assert.strictEqual((out.match(/✓/g) || []).length, 5, out);
   assert.deepStrictEqual(p.errors, []);
 });
+const aboutShots = (...names) => {
+  let out;
+  try { out = require('child_process').execFileSync('node', [path.join(ROOT, 'tools/about-shots.js'), '--check', ...names], { encoding: 'utf8', timeout: 25000 }); } catch (e) { assert.fail('ภาพหน้าจอไม่ตรงกับแอปปัจจุบัน:\n' + ((e.stdout || '') + (e.stderr || '') || e.message)); }
+  assert.strictEqual((out.match(/✓/g) || []).length, names.length, out);
+};
+test('หน้าแนะนำแอป: ภาพหน้าจอถ่ายจากแอปปัจจุบัน (tools/about-shots.js --check) · หน้าแรก คันจิ ฝึกเขียน', async () => aboutShots('home', 'kanji', 'write'));
+test('หน้าแนะนำแอป: ภาพหน้าจอถ่ายจากแอปปัจจุบัน (tools/about-shots.js --check) · โตเกียว ร้านค้า', async () => aboutShots('tokyo', 'shop'));
 
 // ภาพแชร์ลิงก์ (เจ้าของเลือก 2026-12-13: แบบ ก ส้มอิฐ + แมวตัวใหญ่ + พื้นไม้ + รอยเท้าแมว · หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b)
 test('แชร์ลิงก์: index.html และ about.html มี og: twitter: ภาพ img/og.jpg 1200×630 ที่ URL เต็มของเว็บ · ภาพตรงกับต้นฉบับ tools/og.html', async (b, base) => {
