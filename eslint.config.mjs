@@ -11,7 +11,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import classPrefix from './tools/eslint-class-prefix.js';
 // class ของโมดูลต้องมีคำนำหน้าของตัวเอง (tools/eslint-class-prefix.js) · โมดูลใหม่ที่สร้าง HTML ให้เพิ่มที่นี่
-const CLASS_PREFIX = { 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'], 'js/shrcut.js': ['shr'], 'js/station.js': ['sta'], 'js/trip.js': ['tko'], 'js/onsen.js': ['ons'], 'js/market.js': ['mkt'], 'js/konbini.js': ['kb'] };
+const CLASS_PREFIX = { 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'], 'js/shrcut.js': ['shr'], 'js/station.js': ['sta'], 'js/trip.js': ['tko'], 'js/onsen.js': ['ons'], 'js/market.js': ['mkt'], 'js/konbini.js': ['kb'], 'js/chat.js': ['ota'], 'js/chatart.js': ['ota'] };
 
 const STORAGE_LAYER = ['js/level.js'];
 const API_LAYER = ['js/cloud.js'];
@@ -27,6 +27,10 @@ const NO_NAME_REGEX = f => f === 'js/core.js' ? [] : [{ selector: "Literal[regex
 const NO_RAND_IMPL = f => f === 'js/rand.js' ? [] : [
   { selector: 'Literal[value=16807]', message: 'ใช้ seedRng() ใน js/rand.js แทนการเขียนตัวสุ่ม 16807 ใหม่' },
   { selector: "BinaryExpression[operator='>>>'] > BinaryExpression[operator='+'] > BinaryExpression[operator='*'][right.value=31]", message: 'ใช้ strHash() ใน js/rand.js แทนการเขียนแฮช x*31 ใหม่' }];
+// แนวจอ/ขนาดจอ: ค่าที่เก็บไว้จาก matchMedia ช้ากว่าขนาดจอจริงตอนหมุน iPad (e2e.js "หมุนจอ") · test: node tests/hooks.js "lint แนวจอ"
+const SCR_Q = '[arguments.0.value=/orientation|width|height|aspect-ratio/]', SCR_MSG = 'ห้ามเก็บแนวจอหรือขนาดจอจาก matchMedia ไว้ใช้ภายหลัง ใช้ scrTall() scrWide() และ scrOn() ใน js/core.js แทน';
+const NO_STALE_SCREEN = ['[callee.name="matchMedia"]', '[callee.property.name="matchMedia"]'].flatMap(c => [`VariableDeclarator > CallExpression.init${c}${SCR_Q}`, `AssignmentExpression > CallExpression.right${c}${SCR_Q}`,
+  `Program > VariableDeclaration > VariableDeclarator > MemberExpression.init[property.name="matches"] > CallExpression${c}${SCR_Q}`]).map(selector => ({ selector, message: SCR_MSG }));
 const NO_WINDOW_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(property => ({ object: 'window', property, message: NO_STORAGE[0].message }));
 
 // ไฟล์ของแอปตามลำดับใน index.html และชื่อระดับบนสุดที่แต่ละไฟล์ประกาศ (const/function = readonly · let/var = writable)
@@ -64,7 +68,7 @@ export default tseslint.config(
         ...(STORAGE_LAYER.includes(f) ? [] : NO_STORAGE),
         ...(API_LAYER.includes(f) ? [] : NO_NET)])],
       'no-restricted-properties': ['error', ...(STORAGE_LAYER.includes(f) ? [] : NO_WINDOW_STORAGE), ...NO_RANDOM(f)],
-      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f), ...NO_RAND_IMPL(f)],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f), ...NO_RAND_IMPL(f), ...NO_STALE_SCREEN],
     },
   })),
   // ไฟล์ใน js/ ที่ยังไม่อยู่ใน index.html (เช่นไฟล์ใหม่) ใช้กฎเดียวกับแอป เห็นชื่อ global ของทุกไฟล์ และห้ามแตะที่เก็บข้อมูล/เน็ตเหมือนไฟล์ทั่วไป
