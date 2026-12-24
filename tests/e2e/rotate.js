@@ -63,3 +63,13 @@ test('หมุนจอ หน้าแรก: วัดครั้งเด�
 test('หน้าเรียนตารางวันนี้: หน้าต่างแนวตั้งเตี้ย (แบ่งจอ iPad) การ์ดบนทางเดินไม่ซ้อนกัน', async (b, base) => {
   for (const [width, height] of [[744, 900], [768, 1024], [820, 860]]) { const p = await open(b, base, { width, height }, 'learn'), g = await layout(p); if (height === 900) await snap(p, 'short'); assert.deepStrictEqual(overlap(g.box['.lptrail .pc']), [], width + '×' + height); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
+
+// B10 2026-12-24: กรอบต้นแบบที่ถูกซ่อนทำให้ฉากกว้าง 0 แล้วโค้ดวาดฉากวนไม่จบ
+test('หมุนจอ หน้าแรกถูกซ่อน (กว้าง 0) แล้วจัดผังใหม่: ขนาดผืนรอบฉากไม่เป็นอนันต์ ไม่ค้าง · กลับมาเห็นแล้วผังเท่าเดิม (iPad แนวนอน/ตั้ง)', async (b, base) => {
+  for (const viewport of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }]) {
+    const p = await newPage(b, { viewport, reduce: true }); await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, SEED); await p.goto(base); await p.locator('#app .hhome').waitFor(); await p.waitForTimeout(300);
+    const r = await p.evaluate(async () => { const box = () => [...document.querySelectorAll('#petcv,.scwide canvas,.scext,.hcta')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join() }), a = box(), E = PixelCat.ext, bad = []; PixelCat.ext = (...x) => { if (x.slice(1).some(v => v != null && !Number.isFinite(v))) return bad.push(x.slice(1).join()); return E(...x) };
+      const app = document.getElementById('app'), wait = () => new Promise(r => setTimeout(r, 250)); app.style.display = 'none'; hFit(); await wait(); app.style.display = ''; await wait(); hFit(); await wait(); PixelCat.ext = E; return { a, b: box(), bad } });
+    assert.deepStrictEqual(r.bad, [], viewport.width + ' ขนาดผืนไม่เป็นตัวเลข'); assert.deepStrictEqual(r.b, r.a, viewport.width + ' ผังหลังกลับมาเห็น'); assert(r.a.length >= 3); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
+});

@@ -227,20 +227,28 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('แมวพิกเซล: ตื่นแล้วหาว/ยืดตัว · นวดก่อนนอนบนเบาะ · น้ำหนักตามสถานที่และช่วงปรับตัวในที่ใหม่', async (b, base) => {
+// ท่าใหม่ (v83) วาดได้ทุกลายขน × เครื่องประดับ ทั้งสองโหมด และผ้าพันคอ/โบว์ต้องเห็นทุกเฟรม (ตกลงกันว่าเครื่องประดับต้องใส่ได้ทุกท่า)
+// n = { ท่า: จำนวนเฟรม } · 0 = ทุกเฟรมตาม DUR
+const drawnAll = (p, n) => p.evaluate(n => { const { frame, COATS } = PixelCat._t, out = [];
+  for (const k in n) for (const co of Object.keys(COATS)) for (const tm of ['light', 'dark']) for (let f = 0; f < (n[k] || PixelCat._t.DUR[k].length); f++) { const g0 = JSON.stringify(frame(k, f, tm, co, 'none'));
+    if (!JSON.parse(g0).some(r => r.some(Boolean))) out.push('ว่าง ' + [k, co, tm, f]);
+    for (const acc of ['scarf', 'bow']) if (JSON.stringify(frame(k, f, tm, co, acc)) === g0) out.push('ไม่เห็น' + acc + ' ' + [k, co, tm, f]) }
+  return out }, n);
+test('แมวพิกเซล: ท่าหาว นวด สัปหงก วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม', async (b, base) => {
+  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { yawn: 4, knead: 4, doze: 8 }), []); assert.deepStrictEqual(p.errors, []);
+});
+test('แมวพิกเซล: ท่ายืดตัวสองข้าง วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม · เริ่มและจบที่ท่ายืนหันข้าง', async (b, base) => {
+  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { stretchR: 6, stretchL: 6 }), []);
+  // ภาพต้องเท่ากันเป๊ะ ไม่กระตุกตอนสลับท่า และลายไม่สลับข้างเมื่อหันซ้าย (เคยพลาดในร่างแรก: สามสีหันซ้ายกลายเป็นแต้มดำ)
+  assert.deepStrictEqual(await p.evaluate(() => { const { frame } = PixelCat._t, out = []; for (const co of ['calico', 'cream', 'tuxedo']) for (const d of ['R', 'L']) if (JSON.stringify(frame('stretch' + d, 0, 'light', co, 'bow')) !== JSON.stringify(frame('stand' + d, 2, 'light', co, 'bow'))) out.push('ยืดตัวเฟรมแรกไม่ตรงท่ายืน ' + co + d); return out }), []);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวพิกเซล: ตื่นแล้วหาว/ยืดตัว · นวดก่อนนอนบนเบาะ', async (b, base) => {
   const p = await fresh(b, base);
   await p.waitForTimeout(200);
-  // ท่าใหม่ (v83) วาดได้ทุกลายขน × เครื่องประดับ ทั้งสองโหมด และผ้าพันคอ/โบว์ต้องเห็นทุกเฟรม (ตกลงกันว่าเครื่องประดับต้องใส่ได้ทุกท่า)
-  const bad = await p.evaluate(() => { const { frame, COATS } = PixelCat._t, out = [], n = { yawn: 4, stretchR: 6, stretchL: 6, knead: 4, doze: 8 };
-    for (const k in n) for (const co of Object.keys(COATS)) for (const tm of ['light', 'dark']) for (let f = 0; f < n[k]; f++) { const g0 = JSON.stringify(frame(k, f, tm, co, 'none'));
-      if (!JSON.parse(g0).some(r => r.some(Boolean))) out.push('ว่าง ' + [k, co, tm, f]);
-      for (const acc of ['scarf', 'bow']) if (JSON.stringify(frame(k, f, tm, co, acc)) === g0) out.push('ไม่เห็น' + acc + ' ' + [k, co, tm, f]) }
-    // ยืดตัวเริ่มและจบที่ท่ายืนหันข้าง (ภาพต้องเท่ากันเป๊ะ ไม่กระตุกตอนสลับท่า) และลายไม่สลับข้างเมื่อหันซ้าย (เคยพลาดในร่างแรก: สามสีหันซ้ายกลายเป็นแต้มดำ)
-    for (const co of ['calico', 'cream', 'tuxedo']) for (const d of ['R', 'L']) if (JSON.stringify(frame('stretch' + d, 0, 'light', co, 'bow')) !== JSON.stringify(frame('stand' + d, 2, 'light', co, 'bow'))) out.push('ยืดตัวเฟรมแรกไม่ตรงท่ายืน ' + co + d);
-    return out });
-  assert.deepStrictEqual(bad, []);
   // ตื่นนอน 200 รอบ: หาวราวครึ่งหนึ่ง ยืดตัวราว 60% ยืดตัวต้องหันข้างก่อน (turnOut) และจบด้วยเดิน/วิ่ง/หันกลับมานั่ง ไม่ออกนอกขอบ
-  const wk = await p.evaluate(() => { PixelCat._t.setRand(1); const { step, cat, setPart, XMIN, XMAX } = PixelCat._t; setPart('day'); const r = { yawn: 0, stretch: 0, out: 0, badIn: [], badOut: [] };
+  const wk = await p.evaluate(() => { PixelCat._t.setRand(1); const { step, cat, setPart, XMIN, XMAX, setJit, setNow } = PixelCat._t; setJit(false); setNow(0); setPart('day'); const r = { yawn: 0, stretch: 0, out: 0, badIn: [], badOut: [] };
     for (let i = 0; i < 200; i++) { Object.assign(cat, { mode: 'wake', t: 0, dur: 10, x: 30 + (i % 5) * 20, then: null, after: null, pend: null, str: 0, wk: 0, tol: 0, cool: 0, lv: 0 }); const seen = [];
       for (let k = 0; k < 400; k++) { step(50); if (seen[seen.length - 1] !== cat.mode) seen.push(cat.mode); if (cat.x < XMIN || cat.x > XMAX) r.out++ }
       if (seen.includes('yawn')) r.yawn++; const j = seen.indexOf('stretch'); if (j >= 0) { r.stretch++; if (seen[j - 1] !== 'turnOut') r.badIn.push(seen.join(' ')); if (!['walk', 'run', 'turnIn', 'hind'].includes(seen[j + 1])) r.badOut.push(seen.join(' ')) } }
@@ -260,6 +268,12 @@ test('แมวพิกเซล: ตื่นแล้วหาว/ยืด�
   // ง่วงเคลิ้ม = นั่งสัปหงก (v86 แทนท่าหมอบ): ช่วงหมอบก่อนนอน งีบ และตอนตื่น วาดด้วยท่า doze
   const dz = []; for (const m of ['loaf', 'nap', 'wake']) { await p.evaluate(m => Object.assign(PixelCat._t.cat, { mode: m, t: 0, dur: 1e9, after: null }), m); await p.waitForTimeout(80); dz.push(await p.evaluate(() => PixelCat._t.cat.k)) }
   await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9 })); assert.deepStrictEqual(dz, ['doze', 'doze', 'doze'], 'ง่วง/งีบ/ตื่นต้องใช้ท่านั่งสัปหงก');
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวพิกเซล: น้ำหนักตามสถานที่และช่วงปรับตัวในที่ใหม่', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.waitForTimeout(200);
   // ช่วงปรับตัว: วันแรกระวังตัวเต็มที่ ลดลงวันละหนึ่งในสาม วันที่ 4 ปกติ · อยู่บนจอนานขึ้นก็ผ่อนคลาย · ห้อง/สวนไม่มีช่วงปรับตัว
   const wy = await p.evaluate(() => { const { setFam, wary } = PixelCat._t, r = []; M.place = { at: 'cafe', got: PLACES.map(q => q.id), fam: {} }; render();
     for (const [n, ms] of [[1, 0], [2, 0], [4, 0], [1, 6e5]]) { setFam(n, ms); r.push(+wary().toFixed(2)) } M.place = { at: 'garden', got: PLACES.map(q => q.id), fam: {} }; render(); setFam(1); r.push(wary()); return r });
@@ -285,17 +299,16 @@ test('แมวพิกเซล: ตื่นแล้วหาว/ยืด�
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('แมวพิกเซล: ท่ามองนก สะดุ้ง อาบแดด (v97) วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม', async (b, base) => {
+  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { birdwatch: 0, startle: 0, bask: 0 }), []); assert.deepStrictEqual(p.errors, []);
+});
+test('แมวพิกเซล: ท่าซุ่ม กระโจน ตะครุบ (v97) วาดได้ทุกลายขนทั้งสองโหมด เห็นผ้าพันคอและโบว์ทุกเฟรม · หันซ้ายไม่ใช่ภาพเดียวกับหันขวา', async (b, base) => {
+  const p = await fresh(b, base); assert.deepStrictEqual(await drawnAll(p, { crouchR: 0, crouchL: 0, pounceR: 0, pounceL: 0, pinR: 0, pinL: 0 }), []);
+  assert.deepStrictEqual(await p.evaluate(() => ['crouch', 'pounce', 'pin'].filter(k => JSON.stringify(PixelCat._t.frame(k + 'R', 0, 'light', 'cream', 'none')) === JSON.stringify(PixelCat._t.frame(k + 'L', 0, 'light', 'cream', 'none')))), [], 'หันซ้ายเหมือนหันขวา'); assert.deepStrictEqual(p.errors, []);
+});
 test('แมวพิกเซล: ท่าที่ใช้ของในฉาก · มองนก สะดุ้งรถไฟ ซุ่มผีเสื้อ นอนอาบแดด', async (b, base) => {
   const p = await fresh(b, base);
   await p.waitForTimeout(200);
-  // ท่าใหม่ (v97) วาดได้ทุกลายขน × โหมด เห็นผ้าพันคอ/โบว์ทุกเฟรม · หันซ้ายไม่ใช่ภาพเดียวกับหันขวา
-  const bad = await p.evaluate(() => { const { frame, COATS, DUR } = PixelCat._t, out = [];
-    for (const k of ['birdwatch', 'startle', 'bask', 'crouchR', 'crouchL', 'pounceR', 'pounceL', 'pinR', 'pinL']) for (const co of Object.keys(COATS)) for (const tm of ['light', 'dark']) DUR[k].forEach((_, f) => {
-      const g0 = JSON.stringify(frame(k, f, tm, co, 'none')); if (!JSON.parse(g0).some(r => r.some(Boolean))) out.push('ว่าง ' + [k, co, tm, f]);
-      for (const acc of ['scarf', 'bow']) if (JSON.stringify(frame(k, f, tm, co, acc)) === g0) out.push('ไม่เห็น' + acc + ' ' + [k, co, tm, f]) });
-    for (const k of ['crouch', 'pounce', 'pin']) if (JSON.stringify(frame(k + 'R', 0, 'light', 'cream', 'none')) === JSON.stringify(frame(k + 'L', 0, 'light', 'cream', 'none'))) out.push('หันซ้ายเหมือนหันขวา ' + k);
-    return out });
-  assert.deepStrictEqual(bad, []);
   // ตัวช่วย: ตรึงนาฬิกาของฉาก ตั้งสถานที่ แมวนั่งว่างที่ x แล้วเดินเวลาทีละ 50 ms เก็บลำดับโหมด · Math.random คงที่ให้ผลแน่นอน
   // v109: นาฬิกาฉากในข้อนี้อยู่ปี 1970 (เดือนมกราคม = หน้าหนาว ไม่มีผีเสื้อ) จึงตรึงฤดูเป็นหน้าร้อนทั้งข้อ (ทุกอย่างในฉากมีครบ) · ข้อ "ฉากตามฤดู" ตรวจผลของฤดูแยก
   await p.evaluate(() => { PixelCat._t.setSeason('summer'); PixelCat._t.setJit(false); });
