@@ -10,7 +10,7 @@ PixelCat.species(2, lib => {
     dgGoma: ['#b8937a', '#a07b64', '#876551', '#6f5141', '#573e32'], dgTick: ['#cfa586', '#b98c6d', '#9e745a', '#835e49', '#684938'], dgRed: ['#f3bd8c', '#e6a472', '#d28d59', '#b87446', '#965d38'],
     dgShiro: ['#fff8ea', '#faecd4', '#f1dcbd', '#e0c49e', '#c09c74'], dgPlumeS: ['#fffefa', '#fffaf0', '#fbf0de', '#eddcc2', '#cdb491'] });
   const F = 'dgFur', W = 'dgWhite', DK = '#3b2b25', MO = '#6b4636', RD = '#d9625c', SOCK = 40;
-  // ลายขน: ทุกท่าวาดด้วยขนแดง F กับลายขาว W แล้วแปลงเป็นสีของลายตอนลงสี (paint) · fur ขนหลัก · tan สีคั่นระหว่างขนหลักกับลายขาว กว้าง band px (jag = ขอบเป็นปลายขนยาวสั้นไม่เท่ากัน · bridge = สีหลักลากลงสันจมูก) · tick ปลายขนเข้ม · plume ขนอ่อนใต้หาง · line/hole/fold เส้นคั่นและรอยขดหาง
+  // ลายขน: ทุกท่าวาดด้วยขนแดง F กับลายขาว W แล้วแปลงเป็นสีของลายตอนลงสี (paint) · fur ขนหลัก · tan สีคั่นระหว่างขนหลักกับลายขาว กว้าง band px (jag = ขอบเป็นปลายขนยาวสั้นไม่เท่ากัน · bridge = สีหลักลากลงสันจมูก · บนหัวกว้างเพิ่ม wide ให้ตาอยู่บนสีแทน ไม่จมในขนเข้ม) · tick ปลายขนเข้ม · plume ขนอ่อนใต้หาง · line/hole/fold เส้นคั่นและรอยขดหาง
   const COATS = {
     aka: { name: 'ชิบะแดง' },
     kuro: { name: 'ชิบะดำแทน', fur: 'dgKuro', tan: 'dgTan', band: 3.8, bridge: true, plume: 'dgPlumeK', hole: '#1d1617', fold: '#7d706d', line: ['#5f5451', '#857873'] },
@@ -21,15 +21,15 @@ PixelCat.species(2, lib => {
   // ปลายขนเข้มของลายงา: ช่องละ 5×4 px มีขีดเฉียงยาว 2 px หนึ่งขีด ตำแหน่งในช่องเยื้องกัน จึงกระจายเท่ากันแต่ไม่เป็นแถว · นับจากจุดยึดของชิ้น at ลายจึงขยับไปกับตัว
   const tip = (u, v) => { const cx = Math.floor(u / 5), cy = Math.floor(v / 4), h = Math.imul(cx * 374761393 + cy * 668265263, 1274126177) >>> 13, i = u - cx * 5 - h % 4, k = v - cy * 4 - (h >> 4) % 3; return (i === 0 && k === 0) || (i === 1 && k === 1); };
   const rim = (m, x, y, b) => RING.some(([i, j]) => m(x + i * b, y + j * b) === W || m(x + i * b / 2, y + j * b / 2) === W);
-  const paint = (m, at = [0, 0], bridge = null) => (x, y) => { const r = m(x, y), c = lib.CO; if (r === 'dgPlume') return c.plume || r; if (r !== F || !c.fur) return r;
-    if (c.tan && !(c.bridge && bridge && bridge(x, y)) && rim(m, x, y, c.band - (c.jag ? c.jag[(Math.floor(x - at[0]) + 2 * Math.floor(y - at[1]) + 180) % 9] : 0))) return c.tan;
+  const paint = (m, at = [0, 0], bridge = null, wide = 0) => (x, y) => { const r = m(x, y), c = lib.CO; if (r === 'dgPlume') return c.plume || r; if (r !== F || !c.fur) return r;
+    if (c.tan && !(c.bridge && bridge && bridge(x, y)) && rim(m, x, y, c.band + wide - (c.jag ? c.jag[(Math.floor(x - at[0]) + 2 * Math.floor(y - at[1]) + 180) % 9] : 0))) return c.tan;
     if (c.tick && tip(Math.floor(x - at[0]), Math.floor(y - at[1]))) return c.tick;
     return c.fur; };
 
   // ---------- รูปทรง ----------
   const E = (cx, cy, rx, ry) => (x, y) => sdEll(x, y, cx, cy, rx, ry), C = (ax, ay, bx, by, r, q = r) => (x, y) => sdCap(x, y, ax, ay, bx, by, r, q);
   const S = (k, ...f) => (x, y) => f.slice(1).reduce((d, g) => smin(d, g(x, y), k), f[0](x, y)), floor = (f, y0 = 43.9) => (x, y) => Math.max(f(x, y), y - y0);
-  const part = (z, R, sdf, mat, o = {}) => { const m = paint(typeof mat === 'function' ? mat : () => mat, o.at, o.bridge), q = o.contour;
+  const part = (z, R, sdf, mat, o = {}) => { const m = paint(typeof mat === 'function' ? mat : () => mat, o.at, o.bridge, o.wide), q = o.contour;
     // เส้นคั่นสีขนหลักที่ตกบนขนสีแทนหรือลายขาว เปลี่ยนเป็นสีแทนเข้ม
     const contour = typeof q === 'function' && lib.CO.tan ? (x, y) => { const c = q(x, y); return (c === line(3) || c === line(4)) && [W, lib.CO.tan].includes(m(x, y)) ? RAMP[lib.CO.tan][3] : c; } : q;
     return { z, R, sdf, mat: m, ...o, ...('contour' in o ? { contour } : {}) }; }, two = f => (x, y) => f(x, y) ? W : F;
@@ -49,16 +49,16 @@ PixelCat.species(2, lib => {
   };
   const flick = () => lib.IDLE === 'flick' ? 1 : 0;
 
-  // ---------- หน้า (X = กลางหัว Y = แถวตา) ----------
+  // ---------- หน้า (X = กลางหัว Y = แถวบนของตา) · โครงหน้าเดียวกับกระต่าย: ตาไม่มีจุดขาว หัวกลม ลายขาวอยู่ใต้ตา จมูกสามเหลี่ยมแบบหมา (เจ้าของเลือก 2026-12-23) ----------
   const eye = {
-    open: (a, x, y, hi) => { for (let j = 0; j < 4; j++) a.push([x, y + j, DK], [x + 1, y + j, DK]); if (hi) a.push([x, y, '#ffffff']); },
+    open: (a, x, y) => { for (let j = 0; j < 4; j++) a.push([x, y + j, DK], [x + 1, y + j, DK]); },
     down: (a, x, y) => { for (let j = 1; j < 4; j++) a.push([x, y + j, DK], [x + 1, y + j, DK]); },
     shut: (a, x, y) => put(a, x - 1, y + 1, [[0, 0], [1, 1], [2, 1], [3, 0]], DK), line: (a, x, y) => put(a, x - 1, y + 2, [[0, 0], [1, 0], [2, 0], [3, 0]], DK),
-    happy: (a, x, y) => { put(a, x - 1, y + 2, [[0, 1], [1, 0], [2, 0], [3, 1]], DK); put(a, x - 1, y + 2, [[1, 1], [2, 1]], RAMP[W][1]); }, sleepy: (a, x, y) => put(a, x - 1, y + 1, [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]], DK),
+    happy: (a, x, y) => put(a, x - 1, y + 2, [[0, 1], [1, 0], [2, 0], [3, 1]], DK), sleepy: (a, x, y) => put(a, x - 1, y + 1, [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]], DK),
     half: (a, x, y) => put(a, x - 1, y, [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1], [1, 2], [2, 2]], DK),
     round: (a, x, y) => { put(a, x - 1, y, [[1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [3, 2], [1, 3], [2, 3]], DK); put(a, x, y + 1, [[0, 0], [1, 0], [0, 1], [1, 1]], DK); } };
   const chevL = (a, x, y) => put(a, x, y, [[0, 0], [1, 1], [2, 2], [1, 3], [0, 4], [1, 0], [2, 1], [3, 2], [2, 3], [1, 4]], DK), chevR = (a, x, y) => put(a, x, y, [[3, 0], [2, 1], [1, 2], [2, 3], [3, 4], [2, 0], [1, 1], [0, 2], [1, 3], [2, 4]], DK);
-  const nose = (a, x, y) => { put(a, x, y, [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]], DK); a.push([x + 1, y, '#7d675c']); };
+  const nose = (a, x, y) => put(a, x, y, [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]], DK);
   const mouth = {
     w: (a, x, y) => put(a, x, y, [[-1, 2], [0, 3], [1, 2], [2, 2], [3, 3], [4, 2]], MO), flat: (a, x, y) => put(a, x, y, [[0, 3], [1, 3], [2, 3], [3, 3]], MO), sad: (a, x, y) => put(a, x, y, [[0, 4], [1, 3], [2, 3], [3, 4]], MO),
     dot: (a, x, y) => put(a, x, y, [[1, 3], [2, 3]], MO), open: (a, x, y) => { put(a, x, y, [[-1, 2], [4, 2], [0, 3], [3, 3], [1, 4], [2, 4]], MO); put(a, x, y, [[1, 3], [2, 3]], '#ee8585'); },
@@ -68,14 +68,14 @@ PixelCat.species(2, lib => {
   const joy = (a, X, Y) => { chevL(a, X - 8, Y - 1); chevR(a, X + 5, Y - 1); brows(a, X, Y, -7, 6); put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0], [1, 1]], DK); a.push([X - 1, Y + 2, '#7d675c']);
     put(a, X - 2, Y + 4, [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [4, 1], [1, 2], [3, 2], [2, 3]], DK); put(a, X - 2, Y + 4, [[1, 1], [2, 1], [3, 1], [2, 2]], RD); };
   // q(x, y, w, h) = จุดวางของชิ้นขนาด w×h ที่มุมซ้ายบน (x, y) หลังเอียงหัว: หมุนเฉพาะตำแหน่ง รูปตา/จมูก/ปากจึงไม่แตก
-  const face = (a, X, Y, o = {}, rot = null) => { const q = rot || ((x, y) => [x, y]), in1 = rot ? 1 : 0; // เอียงหัว: แก้มเข้าหากลางหน้า 1 px
-    if (o.joy) return joy(a, X, Y), blush(a, X - 12, Y + 4), blush(a, X + 9, Y + 4);
+  const face = (a, X, Y, o = {}, rot = null) => { const q = rot || ((x, y) => [x, y]);
+    if (o.joy) return joy(a, X, Y), blush(a, X - 11, Y + 4), blush(a, X + 8, Y + 4);
     let e = o.eye || 'open'; if (lib.IDLE === 'blink' && (e === 'open' || e === 'down')) e = 'line'; const [ex, ey] = o.look || [0, 0], M = e === 'shut' || e === 'line' ? 0 : ex;
-    if (e === 'chev') { chevL(a, X - 8, Y - 1); chevR(a, X + 5, Y - 1); } else for (const x of [X - 7, X + 5]) eye[e](a, ...q(x + M, Y - 1 + ey, 2, 4), o.hi);
+    if (e === 'chev') { chevL(a, X - 8, Y - 1); chevR(a, X + 5, Y - 1); } else for (const x of [X - 7, X + 5]) eye[e](a, ...q(x + M, Y + ey, 2, 4));
     for (const x of [X - 6, X + 4]) put(a, ...q(x, Y - 5, 2, 2), [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]);
-    const [nx, ny] = q(X - 2, Y + 2, 4, 3); nose(a, nx, ny); mouth[o.mouth || 'w'](a, nx, ny);
+    const [nx, ny] = q(X - 2, Y + 3, 4, 3); nose(a, nx, ny); mouth[o.mouth || 'w'](a, nx, ny);
     const w = o.shy ? [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]] : [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]];
-    put(a, ...q(X - 12 + in1, Y + 4, 3, 2), w, BLUSH); put(a, ...q(X + (o.shy ? 8 : 9) - in1, Y + 4, 3, 2), w, BLUSH);
+    put(a, ...q(X - 11, Y + 4, 3, 2), w, BLUSH); put(a, ...q(X + (o.shy ? 7 : 8), Y + 4, 3, 2), w, BLUSH);
     if (o.extra) o.extra(a, X, Y); };
 
   // หัวหน้าตรง: hx hy พิกเซลเต็ม (หูจึงเหมือนกันทุกท่า) · th = เอียง · earL/earR 0–1 = หูลู่ออกข้าง · คืนชิ้นหัวกับจุดสีของหน้าที่หมุนตามแล้ว
@@ -84,14 +84,14 @@ PixelCat.species(2, lib => {
     const dr = s => Math.min(1.25, (o.ear || 0) + ((s > 0 ? o.earL : o.earR) || 0) + (lib.IDLE === (s > 0 ? 'twitchL' : 'twitchR') ? .4 : 0));
     const tri = (s, A, B) => A.map(([x, y], i) => [hx + s * (x + (B[i][0] - x) * dr(s)), hy + y + (B[i][1] - y) * dr(s)]);
     const O = [[-9, -5.4], [-7.5, -12], [-3, -8.2]], OD = [[-10.6, -3], [-13.6, -6.8], [-7.4, -6.8]], I = [[-7.4, -6.8], [-6.8, -10.2], [-4.7, -8]], ID = [[-10.2, -4.4], [-12.2, -7.6], [-8.4, -6.6]];
-    const oL = tri(1, O, OD), oR = tri(-1, O, OD), iL = tri(1, I, ID), iR = tri(-1, I, ID), sk = S(3, E(hx, hy - .2, 11.4, 9), E(hx, hy + 3.4, 12.7, 6.3));
+    const oL = tri(1, O, OD), oR = tri(-1, O, OD), iL = tri(1, I, ID), iR = tri(-1, I, ID), sk = S(2, E(hx, hy + .1, 11.6, 9.8), E(hx, hy + 2.5, 12.3, 7));
     const sdf = (x, y) => { const [u, v] = R(x, y); return smin(sk(u, v), Math.min(ear(u, v, ...oL, 1.8), ear(u, v, ...oR, 1.8)), 1); };
     const mat = (x, y) => { const [u, v] = R(x, y); if (sdTri(u, v, ...iL) < .3 || sdTri(u, v, ...iR) < .3) return 'dgInner';
-      const d = Math.abs(u - hx); return sdEll(d, v, 0, hy + 5.6, 5.4, 4) < 0 || sdEll(d, v, 9.8, hy + 6, 5.6, 4.2) < 0 || v > hy + 3 ? W : F; };
+      const d = Math.abs(u - hx); return sdEll(d, v, 0, hy + 5.6, 5.2, 3.3) < 0 || sdEll(d, v, 9.6, hy + 8, 6, 3.8) < 0 || v > hy + 6 ? W : F; };
     const a = [], q = (x, y, w, h) => { const X = x + w / 2 - hx, Y = y + h / 2 - hyI; return [Math.round(hx + X * cs - Y * sn - w / 2), Math.round(hyI + X * sn + Y * cs - h / 2)]; };
     face(a, hx, hyI + (o.fy || 0), o.face, th ? q : null);
-    const f = o.face || {}, [lx, ly] = f.look || [0, 0], fy = o.fy || 0, dn = Math.max(0, 20.8 - hyI), eyes = (f.joy || f.eye === 'chev' ? [[-6, 1], [7, 1]] : [[-6 + lx * .5, .6 + ly], [6 + lx * .5, .6 + ly]]).map(([u, v]) => [u, v + fy - dn]); // dn = หัวอยู่สูงใกล้ขอบภาพ (ตกใจ เงยหน้า): ของบนหัวเลื่อนลงให้ไม่โดนตัดยอด
-    return { wear: { T: (x, y) => { const [u, v] = R(x, y); return [u - hx, v - hy - .8 - dn]; }, sc: 1, eyes, bow: [7.2, -7.2, .5] }, hx, hy, part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', at: [hx, hyI], bridge: (x, y) => { const [u, v] = R(x, y); return Math.abs(u - hx) < 3.6 - Math.max(0, v - hy + 2) * .5; }, upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
+    const f = o.face || {}, [lx, ly] = f.look || [0, 0], fy = o.fy || 0, dn = Math.max(0, 20.8 - hyI), eyes = (f.joy || f.eye === 'chev' ? [[-6, 1], [7, 1]] : [[-6 + lx * .5, 1.6 + ly], [6 + lx * .5, 1.6 + ly]]).map(([u, v]) => [u, v + fy - dn]); // dn = หัวอยู่สูงใกล้ขอบภาพ (ตกใจ เงยหน้า): ของบนหัวเลื่อนลงให้ไม่โดนตัดยอด
+    return { wear: { T: (x, y) => { const [u, v] = R(x, y); return [u - hx, v - hy - .8 - dn]; }, sc: 1, eyes, bow: [7.2, -7.2, .5] }, hx, hy, part: part(o.z ?? 2, 8.5, o.cut ? floor(sdf, o.cut) : sdf, mat, { name: 'head', at: [hx, hyI], wide: 1.4, bridge: (x, y) => { const [u, v] = R(x, y); return Math.abs(u - hx) < 3.6 - Math.max(0, v - hy + 2) * .5; }, upright: !th && !(o.ear || o.earL || o.earR) }), a: th ? a.filter(([x, y]) => sdf(x + .5, y + .5) < -.9) : a }; // เอียงหัว: ตัดแก้มที่ล้นทับเส้นขอบหน้า
   }
 
   // ---------- เครื่องประดับ: ชิ้นเดียวกับแมว (accWear ใน js/pixelcat.js) ยึดกับจุดของชิบะ ----------
@@ -136,16 +136,16 @@ PixelCat.species(2, lib => {
 
   // ---------- มุมข้าง (วาดหันขวา · ท่า …L เอนจินกลับด้านให้ ลายชิบะสมมาตร) ----------
   const WD = .625, WL = 4.8, step8 = p0 => { const p = ((p0 % 1) + 1) % 1; if (p < WD) return [WL / 2 - WL * p / WD, 0]; const t = (p - WD + .0625) / (1 - WD); return [-WL / 2 + WL * t, 2 * Math.sin(Math.PI * t)]; };
-  // หัวมุมข้าง: hx hyI = ตำแหน่งท่ายืน 32.6, 22 · e = ตา · eb = หูเอนไปหลัง 0–1
-  function headS(hx, hyI, o = {}) {
-    const hy = hyI - .6, X = Math.round(hx + 3.4), Y = hyI - 1, eb = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchL' ? .4 : 0)), ef = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchR' ? .4 : 0)), a = [];
+  // หัวมุมข้าง: x0 hyI = ตำแหน่งท่ายืน 32.6, 22 (ปัดเป็นพิกเซลเต็ม รูปหัวจึงเหมือนกันทุกเฟรม) · e = ตา · eb = หูเอนไปหลัง 0–1
+  function headS(x0, hyI, o = {}) {
+    const hx = Math.round(x0 - .6) + .6, hy = hyI - .6, X = Math.round(hx + 3.4), Y = hyI, eb = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchL' ? .4 : 0)), ef = Math.min(1, (o.eb || 0) + (lib.IDLE === 'twitchR' ? .4 : 0)), a = [];
     const ne = [[hx - 6, hy - 5], [hx - 3.4 - eb * 4, hy - 11.9 + eb * 2.4], [hx + .8 - eb, hy - 8]], ni = [[hx - 4.4 - eb * .6, hy - 7], [hx - 3.1 - eb * 3.4, hy - 10.4 + eb * 1.8], [hx - .9 - eb, hy - 8]], fe = [[hx + 1.2, hy - 7], [hx + 4.6 - ef * 3, hy - 11.5 + ef * 1.6], [hx + 6.4 - ef, hy - 5.6]];
-    const sk = S(2.4, E(hx + .4, hy - .4, 8.9, 8.6), E(hx + .6, hy + 3, 8.8, 5.8)), hd = part(2, 8.5, (x, y) => smin(smin(sk(x, y), sdEll(x, y, hx + 8.7, hy + 3.6, 3.7, 3.1), 1.6), ear(x, y, ...ne, 1.7), 1),
-      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.2, hy + 4.2, 5.6, 4.1) < 0 || sdEll(x, y, hx + 1, hy + 7.6, 7, 4.4) < 0 ? W : F, { name: 'headSide', at: [Math.round(hx), hyI], contour: (x, y) => y < hy + 2 ? line(3) : x < hx - 1 ? false : RAMP[W][4] });
-    const e = o.e || (lib.IDLE === 'blink' ? 'line' : 'open'); if (e === 'open') eye.open(a, X, Y, true); else if (e === 'happy') eye.happy(a, X, Y); else if (e === 'line') put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0]], DK); else eye.shut(a, X, Y);
-    put(a, X, Y - 4, [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]); put(a, Math.floor(hx + 12.45) - 2, Y + 3, [[0, 0], [1, 0], [0, 1], [1, 1]], DK);
-    blush(a, X - 4, Y + 4);
-    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', at: [Math.round(hx), hyI], dim: 1, ground: false })], a, hx, hy, mouth: [hx + 10.8, hy + 8], wear: { T: (x, y) => [(x - hx - .4) / .88, (y - hy - .6) / .88], sc: .88, side: 1, eyes: [[(X + .6 - hx) / .88, 1.2]], bow: FLIP ? [-5.6 - eb, -6.6, -.5] : [5.8, -9.6, .5, 2.05, .85] }, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
+    const sk = S(2.4, E(hx + .2, hy + .2, 9.6, 9), E(hx + .4, hy + 2.6, 9.4, 6.6)), hd = part(2, 8.5, (x, y) => smin(smin(sk(x, y), sdEll(x, y, hx + 8.7, hy + 3.6, 3.7, 3.1), 1.6), ear(x, y, ...ne, 1.7), 1),
+      (x, y) => sdTri(x, y, ...ni) < .3 ? 'dgInner' : sdEll(x, y, hx + 9.4, hy + 5, 5, 3.4) < 0 || sdEll(x, y, hx + 1.4, hy + 8.4, 7, 3.8) < 0 ? W : F, { name: 'headSide', wide: 1.4, at: [Math.round(hx), hyI], contour: (x, y) => y < hy + 2 ? line(3) : x < hx - 1 ? false : RAMP[W][4] });
+    const e = o.e || (lib.IDLE === 'blink' ? 'line' : 'open'); if (e === 'open') eye.open(a, X, Y); else if (e === 'happy') eye.happy(a, X, Y); else if (e === 'line') put(a, X - 1, Y + 2, [[0, 0], [1, 0], [2, 0]], DK); else eye.shut(a, X, Y);
+    put(a, X, Y - 5, [[0, 0], [1, 0], [0, 1], [1, 1]], RAMP[W][1]); put(a, Math.floor(hx + 12.45) - 2, Y + 2, [[0, 0], [1, 0], [0, 1], [1, 1]], DK);
+    blush(a, X - 4, Y + 3);
+    return { parts: [hd, part(1.8, 2.5, (x, y) => ear(x, y, ...fe, 1.6), F, { name: 'earFar', at: [Math.round(hx), hyI], dim: 1, ground: false })], a, hx, hy, mouth: [hx + 10.8, hy + 8], wear: { T: (x, y) => [(x - hx - .4) / .88, (y - hy - .6) / .88], sc: .88, side: 1, eyes: [[(X + .6 - hx) / .88, 2.34]], bow: FLIP ? [-5.6 - eb, -6.6, -.5] : [5.8, -9.6, .5, 2.05, .85] }, neck: (x0, y0) => C(x0, y0, hx - 2, hy + 3, 6.2, 5.4) };
   }
   // o: G = [หน้าใกล้ หน้าไกล หลังใกล้ หลังไกล] แต่ละขา [เลื่อน, ยก] · tw หาง · by ลอยจากพื้น · e ตัวยืด/หด · head {dx, dy, ...} · chest = อกต่ำลง
   function sideDog(o = {}) {
@@ -188,7 +188,7 @@ PixelCat.species(2, lib => {
 
   // ---------- ขอมือ: นั่งหันข้าง หน้ามองผู้ชม ขาหน้าข้างใกล้ยกจากไหล่ งอศอก ยื่นอุ้งเท้าให้ · u = อุ้งเท้าขยับขึ้นลง ----------
   function pawDog({ u, wag }) {
-    const a = [], px = 41.4, py = 32.6 + u, H = headF(27, 20, { z: 2, face: { hi: true, mouth: 'open' } }), tl = maki(11 + wag, 36.4, 1.5, 1); tl.marks(a); a.push(...H.a); sparkle(a, 43, 18 + u);
+    const a = [], px = 41.4, py = 32.6 + u, H = headF(27, 20, { z: 2, face: { mouth: 'open' } }), tl = maki(11 + wag, 36.4, 1.5, 1); tl.marks(a); a.push(...H.a); sparkle(a, 43, 18 + u);
     const body = S(3, E(19.6, 36.8, 7.6, 7.6), E(26.6, 31, 6.6, 7.4)), foot = E(22.8, 41.7, 3.5, 2.4), stand = S(1.2, C(30, 32, 30, 40.4, 3, 2.6), E(30.2, 41.5, 3, 2.5));
     const give = S(1, C(30.6, 32, 35.6, 34.6, 3, 2.4), C(35.6, 34.6, px - 1, py + .4, 2.4, 2.1), E(px, py, 3.4, 3.1)), chest = E(32, 30, 3.4, 5);
     const white = (x, y) => Math.hypot(x - px, y - py) < 3.7 || (y > SOCK && x > 27) || foot(x, y) < 0 || chest(x, y) < 0;
@@ -199,7 +199,7 @@ PixelCat.species(2, lib => {
 
   // ---------- ถูกอุ้มใต้อก (หันหน้า · เจ้าของเลือกแบบ ก 2026-12-23) ----------
   // th = มุมแกว่งรอบจุดจับ (27, 20) · fold 1 = เพิ่งยก เท้ายังแตะพื้น ตัวยังไม่ยืด (สั้นลง 8 px) · fall = ตกเร็ว ขากางหาพื้น · mood = หน้าตามร่าง 1–3 · kick = พายขาสลับข้าง
-  const HOLDF = [{ ear: 0, face: { hi: true, mouth: 'w' } }, { ear: .45, face: { look: [1, 0], mouth: 'dot' } }, { ear: .15, face: { hi: true, mouth: 'w' } }, { ear: 0, face: { eye: 'happy', mouth: 'open' } }];
+  const HOLDF = [{ ear: 0, face: { mouth: 'w' } }, { ear: .45, face: { look: [1, 0], mouth: 'dot' } }, { ear: .15, face: { mouth: 'w' } }, { ear: 0, face: { eye: 'happy', mouth: 'open' } }];
   function holdDog({ fall, th, fold, mood, kick }) {
     const a = [], c = Math.cos(th), n = -Math.sin(th), at = (x, y) => [27 + (x - 27) * c - (y - 20) * n, 20 + (x - 27) * n + (y - 20) * c], on = f => (x, y) => f(27 + (x - 27) * c + (y - 20) * n, 20 - (x - 27) * n + (y - 20) * c);
     const by = -8 * fold, hipY = 37 + by, M = HOLDF[mood] || HOLDF[0], H = headF(27, 17, { z: 2, ear: M.ear, face: M.face }), torso = S(3, E(27, 29.4 + by * .3, 8.2, 6), E(27, hipY, 9.4, 6.6 + fold));
@@ -228,7 +228,7 @@ PixelCat.species(2, lib => {
   }
   // เดินเข้าหาผู้ชม: หัวก้มลอดประตู (low) แล้วเงยขึ้น ขาหน้าก้าวสลับ
   function frontDog({ f, low, wag }) {
-    const up = [[1.8, 0], [0, 0], [0, 1.8], [0, 0]][f % 4], a = [], H = headF(24, 21 + low, { z: 2, ear: low > 4 ? .25 : 0, face: { hi: true, mouth: 'open' } }), dots = [], tl = maki(38 + wag, 27, -.5, -1); tl.marks(dots); a.push(...H.a);
+    const up = [[1.8, 0], [0, 0], [0, 1.8], [0, 0]][f % 4], a = [], H = headF(24, 21 + low, { z: 2, ear: low > 4 ? .25 : 0, face: { mouth: 'open' } }), dots = [], tl = maki(38 + wag, 27, -.5, -1); tl.marks(dots); a.push(...H.a);
     const bS = floor(S(3, E(24, 31.4, 8.8, 7.6), E(24, 34.4, 8.8, 5.2)), 40), legX = i => 24 + (i ? 4 : -4), leg = i => floor(S(1.2, C(legX(i), 34, legX(i), 40.4 - up[i], 3, 2.6), E(legX(i), 41.5 - up[i], 3.2, 2.5)));
     const all = S(1.4, bS, leg(0), leg(1)), chest = E(24, 32.6, 5, 7.4);
     return { wear: { H: H.wear, N: neckF(H), B: { S: bS, top: 28, bot: 38.2, cx: 24, view: 'front', a: [16.4, 30.6], b: [31.6, 30.6], pack: [24, 30.6, 26, 9] } }, parts: [skin(all, two((x, y) => y > SOCK - up[x > 24 ? 1 : 0] || chest(x, y) < 0), { contour: soft }), H.part, tl.ring], decals: [...dots.filter(([x, y]) => Math.min(H.part.sdf(x + .5, y + .5), all(x + .5, y + .5)) > 1), ...a], shadow: [24, 44.4, 13, 2.2], ground: 44 };
@@ -244,12 +244,12 @@ PixelCat.species(2, lib => {
   const quest = (a, x, y) => put(a, x, y, [[1, 0], [2, 0], [0, 1], [3, 1], [3, 2], [2, 3], [2, 5]], GOLD);
   const poses = {
     sit: f => sitDog({ wag: wag8[f] }),
-    think: f => sitDog({ th: .1, earR: .12, face: { look: [1, -1], hi: true, mouth: 'dot' }, fx: a => { for (let i = 0; i < [1, 2, 3, 3][f]; i++) put(a, [39, 42, 44][i], [12, 8, 4][i], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], i === 2 && f === 3 ? GOLD : FX); } }),
+    think: f => sitDog({ th: .1, earR: .12, face: { look: [1, -1], mouth: 'dot' }, fx: a => { for (let i = 0; i < [1, 2, 3, 3][f]; i++) put(a, [39, 42, 44][i], [12, 8, 4][i], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], i === 2 && f === 3 ? GOLD : FX); } }),
     read: f => sitDog({ legs: 'book', face: { eye: f === 3 ? 'line' : 'down', look: [[0, 1, 1, 0][f], 0], mouth: 'dot' }, fx: a => { put(a, 20, 36, [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], '#e9f6f4'); put(a, 20, 38, [[0, 0], [1, 0], [2, 0]], '#e9f6f4'); } }),
     // ดีใจ: โค้งชวนเล่น หัวเด้ง หางกระดิก
     happy: f => bowDog({ wag: [0, 1, 0, -1][f], hy: [0, -1, 0, -1][f], face: { joy: true }, fx: a => { put(a, 0, 0, f % 2 ? [[2, 11], [1, 14], [1, 17], [18, 7], [19, 9]] : [[4, 12], [3, 14], [3, 16], [17, 8], [18, 10]], FX); sparkle(a, 44, f % 2 ? 7 : 9); } }),
-    sad: f => sitDog({ hy: f === 2 ? 2 : 1, ear: 1.25, face: { eye: 'down', mouth: 'sad', extra: (a, X, Y) => { const t = f % 4; a.push([X - 7, Y + 4 + t, TEAR]); if (t) a.push([X - 7, Y + 3 + t, TEAR]); if (f % 2) a.push([X + 6, Y + 4, TEAR]); } } }),
-    curl: f => lieDog({ br: [0, .5, .9, .5][f], face: { eye: 'shut' }, fx: a => { zz(a, 30 + (f > 1 ? 1 : 0), 14 - (f > 1 ? 1 : 0), false); if (f !== 1) zz(a, 36, 7, true); } }),
+    sad: f => sitDog({ hy: f === 2 ? 2 : 1, ear: 1.25, face: { eye: 'down', mouth: 'sad', extra: (a, X, Y) => { const t = f % 4; a.push([X - 7, Y + 5 + t, TEAR]); if (t) a.push([X - 7, Y + 4 + t, TEAR]); if (f % 2) a.push([X + 6, Y + 5, TEAR]); } } }),
+    curl: f => lieDog({ br: [0, .5, .9, .5][f], face: { eye: 'line' }, fx: a => { zz(a, 30 + (f > 1 ? 1 : 0), 14 - (f > 1 ? 1 : 0), false); if (f !== 1) zz(a, 36, 7, true); } }),
     bask: f => lieDog({ br: [0, .5, .9, .5][f], up: 3, face: { eye: 'line' } }),
     doze: f => sitDog({ hy: [0, 0, 1, 1, 2, 2, -1, 0][f], ear: [0, .05, .1, .15, .2, .2, 0, 0][f], face: { eye: ['sleepy', 'sleepy', 'sleepy', 'shut', 'shut', 'shut', 'open', 'sleepy'][f] }, fx: a => { if (f > 2 && f < 6) zz(a, 39, 9 - f + 3, f === 5); } }),
     // กินจากชาม: ก้มลงชาม เคี้ยว เงยหน้านิดเดียว
@@ -257,8 +257,8 @@ PixelCat.species(2, lib => {
     // เขิน: อุ้งเท้าปิดจมูก
     shy: f => sitDog({ legs: 'cover', hy: 1, ear: .6, lift: f % 2 ? -.4 : 0, face: { eye: 'down', look: [1, 0], mouth: 'none', shy: true } }),
     // สงสัย: เอียงหัว (ท่าประจำของหมาเวลาฟัง)
-    curious: f => sitDog({ th: [.2, .26, .26, .2][f], earL: 0, earR: .1, face: { hi: true, mouth: 'dot' }, fx: a => quest(a, 40, f === 1 || f === 2 ? 2 : 3) }),
-    birdwatch: f => sitDog({ hy: -2, wag: wag4[f], ear: 0, face: { look: [1, -1], hi: true, mouth: f % 2 ? 'open' : 'w' } }),
+    curious: f => sitDog({ th: [.2, .26, .26, .2][f], earL: 0, earR: .1, face: { mouth: 'dot' }, fx: a => quest(a, 40, f === 1 || f === 2 ? 2 : 3) }),
+    birdwatch: f => sitDog({ hy: -2, wag: wag4[f], ear: 0, face: { look: [1, -1], mouth: f % 2 ? 'open' : 'w' } }),
     // เกาหูด้วยขาหลัง
     groom: f => { const n = f % 2, rest = f > 5; return sitDog({ legs: rest ? 'sit' : 'scratch', paw: n ? [36.6, 21.6] : [37.2, 23.8], th: rest ? 0 : .16 + n * .03, hy: rest ? 0 : 1, earR: rest ? 0 : .6 + n * .3, face: { eye: rest ? 'happy' : 'shut' }, fx: a => { if (!rest) put(a, 42, n ? 17 : 19, [[0, 0], [1, -1], [1, 3], [2, 4]], FX); } }); },
     // สะบัดตัวไล่ฝุ่นหลังเกา: หัวเอียงสลับ หูปลิว
@@ -284,7 +284,7 @@ PixelCat.species(2, lib => {
     land: f => sitDog({ hy: [3, 1][f], ear: [.7, .3][f], face: { eye: f ? 'open' : 'line', mouth: 'dot' } }),
     // ---------- เล่นของเล่น ----------
     rear: f => rearDog(f % 4, f > 3 ? 1 : 0), out: f => frontDog({ f, low: [7, 7, 5, 2, 0, 0][f], wag: wag4[f % 4] }),
-    den: f => denDog({ face: { hi: true, look: [[0, 0, 1, 1, 0, 0, -1, -1][f], 0], mouth: 'w' } }), denZ: f => denDog({ hy: 1, br: [0, .4, .8, .4][f], ear: .1, face: { eye: 'shut', mouth: 'dot' }, fx: a => { const z = []; zz(z, 33 + (f > 1 ? 1 : 0), 11 - (f > 1 ? 1 : 0), false); if (f !== 1) zz(z, 37, 4, true); a.push(...z.map(([x, y]) => [x, y, '#fff4e2'])); } }),
+    den: f => denDog({ face: { look: [[0, 0, 1, 1, 0, 0, -1, -1][f], 0], mouth: 'w' } }), denZ: f => denDog({ hy: 1, br: [0, .4, .8, .4][f], ear: .1, face: { eye: 'line', mouth: 'dot' }, fx: a => { const z = []; zz(z, 33 + (f > 1 ? 1 : 0), 11 - (f > 1 ? 1 : 0), false); if (f !== 1) zz(z, 37, 4, true); a.push(...z.map(([x, y]) => [x, y, '#fff4e2'])); } }),
     denHi: f => denDog({ hy: f % 2 ? -1 : 0, ear: .5, face: { eye: 'happy', mouth: 'open' } }), denYawn: f => denDog({ hy: [0, -1, -1, 0][f], ear: [.1, .8, .7, .1][f], face: { eye: f === 1 || f === 2 ? 'shut' : 'sleepy', mouth: ['w', 'yawn', 'yawn', 'w'][f] } }),
     denMad: () => denDog({ ear: .5, face: { eye: 'half', look: [-1, 0], mouth: 'flat' } }), denSlow: f => denDog({ face: { eye: ['sleepy', 'open', 'sleepy', 'shut', 'sleepy', 'open'][f] } }),
     // แช่ถังน้ำอุ่น: คางลอยเหนือขอบถัง อุ้งเท้าเกาะขอบ ตา ⌒ · bathZ = หลับตาพริ้ม
@@ -307,7 +307,7 @@ PixelCat.species(2, lib => {
     // ยืดขาหลังทีละข้าง
     hindR: f => { const [h, l] = [[.4, 0], [.8, 0], [1, 0], [1, 0], [.3, 0], [.6, 1], [1, 1], [.4, 1]][f], G = [[0, 0], [0, 0], [0, 0], [0, 0]]; G[2 + l] = [-6 * h, 1.6 * h]; return sideDog({ G, e: .3, head: { dy: 1, eb: h * .5, e: h > .9 ? 'shut' : null } }); },
     // หันสามส่วนสี่: ตัวมุมข้าง หัวหันมาทางผู้ชม
-    turnR: (f, face = { hi: true, look: [1, 0] }) => { const p = sideDog({ tw: wag8[f] }), H = headF(29, 23, { z: 2, face }), tl = p.parts.length - 1, tailDots = p.decals.slice(0, 13); return { ...p, wear: { H: H.wear, N: { a: [21, 31.8], b: [36.6, 33.4] }, B: { ...p.wear.B, cx: 33, pack: [16.4, 28, 10, 8] } }, parts: [p.parts[0], H.part, ...p.parts.slice(3, tl), p.parts[tl]], decals: [...tailDots, ...H.a] }; } };
+    turnR: (f, face = { look: [1, 0] }) => { const p = sideDog({ tw: wag8[f] }), H = headF(29, 23, { z: 2, face }), tl = p.parts.length - 1, tailDots = p.decals.slice(0, 13); return { ...p, wear: { H: H.wear, N: { a: [21, 31.8], b: [36.6, 33.4] }, B: { ...p.wear.B, cx: 33, pack: [16.4, 28, 10, 8] } }, parts: [p.parts[0], H.part, ...p.parts.slice(3, tl), p.parts[tl]], decals: [...tailDots, ...H.a] }; } };
   poses.turnBR = f => ({ ...poses.turnR(f, { eye: 'happy', mouth: 'none' }), mouth: [30, 30.4] }); // หันตัวโดยยังคาบของอยู่
 
   // ใส่เครื่องประดับทุกท่า · ท่า …L กลับด้านจาก …R ที่นี่ (ไม่ให้เอนจินทำ) เพื่อให้โบว์อยู่หูข้างเดิม
