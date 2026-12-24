@@ -1,5 +1,5 @@
 // e2e: แมวพิกเซล (ตัวสุ่ม แตะแมว ฉาก ตื่น/นอน ของในฉาก ยืดขา) · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, tplRe, test, fresh } = require('./harness');
+const { assert, tplRe, test, fresh, poseCat } = require('./harness');
 
 test('แมวพิกเซล: setRand(seed) ตรึงตัวสุ่ม · เปิดหน้าใหม่แล้วจำลองด้วย seed เดิมได้ท่าเรียงเหมือนเดิมทุกครั้ง (แม้รอนานไม่เท่ากัน) · seed ต่างกันได้ต่างกัน · setRand(null) คืนตัวสุ่มจริง', async (b, base) => {
   const sim = async (seed, wait) => {
@@ -32,7 +32,7 @@ test('แมวพิกเซล: แตะแมวทุกแบบไม่
   await p.waitForTimeout(300);
   const rewards = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('kn_meta')); return { bond: M.pet.bond, energy: M.pet.energy, d: JSON.stringify(M.pet.d), days: JSON.stringify(M.days), unclaimed: punclaimed(), saved: [s.pet.bond, s.pet.energy, JSON.stringify(s.pet.d)] }; });
   const before = await rewards();
-  const reset = (o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, t: 0, dur: 1e9, pose: null, tol: 0, cool: 0, lv: 0, then: null, pend: null }, o), o);
+  const reset = o => poseCat(p, o);
   const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160, tap = (x, y) => p.mouse.click(box.x + (52 + x) * sc, box.y + (41 + y) * sc);
   const modes = new Set();
   const seen = () => p.evaluate(() => PixelCat._t.cat.mode).then(m => modes.add(m));
@@ -77,8 +77,8 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   // แตะแมวแยกโซน (รายงานพฤติกรรมข้อ 4): หัว = ถูกลูบ + หัวใจ + ゴロゴロ · ตัว = หันมอง ニャ？ · หาง = รำคาญ · ตอนหลับ = ตื่น
   // ร่าง 3 (สนิทมาก) ไม่สุ่มเขิน ผลจึงแน่นอน · ตั้งเป็นกลางวันให้สีหัวใจไม่ถูกย้อม
   await p.evaluate(() => { M.pet.bond = 200; PixelCat._t.setTod('day'); render() });
-  const reset = (o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, t: 0, dur: 1e9, pose: null, tol: 0, cool: 0, lv: 0, then: null, pend: null }, o), o);
-  await reset({ mode: 'curl', tr: null, tk: null }); await p.waitForTimeout(80); // เริ่มจากแมวหลับ แบบเปิดแอปหลังสี่ทุ่ม
+  const reset = o => poseCat(p, o);
+  await reset({ mode: 'curl' }); await p.waitForTimeout(80); // เริ่มจากแมวหลับ แบบเปิดแอปหลังสี่ทุ่ม
   await reset(); await p.waitForTimeout(80);
   const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160, tap = (x, y) => p.mouse.click(box.x + (52 + x) * sc, box.y + (41 + y) * sc);
   const st = () => p.evaluate(() => { const c = PixelCat._t.cat; return { m: c.mode, then: c.then, lv: c.lv, tol: c.tol, cool: c.cool, fx: PixelCat._t.fxs().map(e => e.type), say: document.querySelector('.scn.px .scb').textContent } });
@@ -171,7 +171,7 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   Object.entries(pl.sig).forEach(([k, [b, n]]) => assert(b > 1000 && n > 50, 'ฉากว่าง ' + k));
   assert.strictEqual(new Set(Object.values(pl.sig).map(v => v[0])).size, Object.keys(pl.sig).length, 'ทุกฉาก/โหมดต้องต่างกัน');
   // กล่องคำพูดลอยเหนือหัวและเลื่อนตามแมว · นาฬิกาในห้องมีหน้าปัด · ฟอนต์ของแอปโหลดได้
-  await p.evaluate(() => { M.place = { at: 'room', got: [] }; PixelCat._t.seen.at = 0; render(); Object.assign(PixelCat._t.cat, { mode: 'sit', x: 0, t: 0, dur: 1e9, pend: null }) });
+  await p.evaluate(() => { M.place = { at: 'room', got: [] }; PixelCat._t.seen.at = 0; render(); }); await poseCat(p, { x: 0 });
   await p.waitForTimeout(900);
   const bxA = await p.evaluate(() => +/translate\((-?\d+)px/.exec(PixelCat._t.bubblePos())[1]);
   await p.evaluate(() => { PixelCat._t.cat.x = 100 }); await p.waitForTimeout(900);
@@ -181,7 +181,7 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   assert.deepStrictEqual(bub, [true, true, true, 'visible'], 'กล่องคำพูดต้องอยู่ในฉาก');
   // กล่องคำพูดขึ้นตอนพูดแล้วจางหายเอง (เจ้าของขอ 2026-11-19): ประโยคหลักขึ้นตอนวาดหน้า → หายตามเวลา → วาดหน้าซ้ำภายใน 2 นาทีไม่ขึ้นซ้ำ → แตะตัวพูดอีกครั้ง
   const BUB = () => p.evaluate(() => { const e = document.querySelector('.scn.px .scb'), c = getComputedStyle(e); return { on: e.classList.contains('on'), vis: c.visibility, op: +c.opacity, txt: e.textContent } });
-  const calm = () => p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 100, t: 0, dur: 1e9, pend: null, pose: null, tol: 0, cool: 0, lv: 0, then: null }));
+  const calm = () => poseCat(p, { x: 100 });
   await p.evaluate(() => { PixelCat._t.setReadMs(400); PixelCat._t.seen.at = 0; render() }); await calm();
   await p.waitForTimeout(150); let bb = await BUB(); assert(bb.on && bb.vis === 'visible', 'ประโยคหลักต้องขึ้นตอนวาดหน้า ' + JSON.stringify(bb)); const main = bb.txt;
   await p.waitForTimeout(1000); bb = await BUB(); assert(!bb.on && bb.vis === 'hidden' && bb.op === 0, 'กล่องคำพูดต้องจางหายเอง ' + JSON.stringify(bb));

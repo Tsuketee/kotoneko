@@ -1,6 +1,6 @@
 // e2e: กดค้างที่ตัวเพื่อหยิบย้ายแมว (เจ้าของเลือกแบบ ก ลากเอง + รอบสองท่าห้อยจากหนังคอ · ใช้ได้ 2026-12-04)
 // หน้าเทียบ https://claude.ai/artifact/SycxpkH94LvTM5ezXmkw4Q · คำตัดสินและค่าใน docs/PET_PIXEL.md หัวข้อ "กดค้างที่ตัวเพื่อหยิบย้ายแมว"
-const { assert, test, SEED, snap, newPage } = require('./harness');
+const { assert, test, SEED, snap, newPage, poseCat } = require('./harness');
 
 async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
   const p = await newPage(b, { reduce, clock: new Date('2026-11-29T10:00:00').getTime() });
@@ -12,7 +12,7 @@ async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
   await p.evaluate(() => PixelCat._t.setBox(false));
   return p;
 }
-const seat = (p, x, o = {}) => p.evaluate(([x, o]) => Object.assign(PixelCat._t.cat, { mode: 'sit', x, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null }, o), [x, o]);
+const seat = (p, x, o) => poseCat(p, { x, ...o });
 const canvasAt = async p => { const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160; return (x, y) => [box.x + x * sc, box.y + y * sc]; };
 
 test('หยิบย้ายแมว: กดค้างที่ตัว 0.5 วิ ยกแมวขึ้นติดนิ้ว ลากไปวาง ปล่อยแล้วตกลงพื้นนั่งที่ใหม่ แผงเอมะกลับมาแตะได้ · ปล่อยนิ้วบนของในฉากไม่เปิดของนั้น', async (b, base) => {
