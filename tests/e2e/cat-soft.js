@@ -1,5 +1,5 @@
 // e2e: แมวรุ่นนุ่ม (เจ้าของอนุมัติ 2026-12-24 หลังดูต้นแบบ 5 รอบ · หน้าเทียบ https://claude.ai/artifact/842Ns6AXTCsfPshom9BLTa) · รันผ่าน node tests/e2e.js "แมวรุ่นนุ่ม:"
-const { assert, test, fresh, newPage, snap, rig } = require('./harness');
+const { assert, test, fresh, newPage, snap, rig, poseCat } = require('./harness');
 const sha = (s, n = 10) => require('crypto').createHash('sha256').update(s).digest('hex').slice(0, n);
 const diff = (a, c) => [...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).map(k => `${k} ${c[k]}`);
 // ภาพรวมเป็นข้อความต่อรายการ: jobs = [[ชื่อรายการ, [[ท่า, เฟรม, โหมด, ลาย, ของตกแต่ง], …]], …] → { ชื่อ: ลายนิ้วมือ }
@@ -58,6 +58,20 @@ test('แมวรุ่นนุ่ม: ทุกท่าทุกเฟรม
     return { n, bad: bad.slice(0, 12), total: bad.length };
   });
   assert(r.n > 1200, 'ต้องตรวจครบทุกเฟรม ' + r.n); assert.deepStrictEqual(r.bad, [], `ภาพผิด ${r.total} จุด`);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หางแกว่งแตะเส้นแบ่งพิกเซลแค่เฟรมเดียว = ปุ่ม 1–2 จุดโผล่บนขอบตรง เห็นเป็นหางกระตุก
+test('แมวรุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก)', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => { const E = PixelCat._t, bad = []; let n = 0;
+    for (const [k, D] of Object.entries(E.DUR)) D.forEach((_, f) => { const tail = E.POSES[k](f).parts.find(q => q.name === 'tail'); if (!tail) return; n++;
+      const g = E.frame(k, f, 'light', 'cream', 'none', null, 0), on = (x, y) => !!(g[y] && g[y][x]) && g[y][x][0] === '#';
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const [ex, ey] = [Math.abs(dy), Math.abs(dx)], at = (i, d) => on(x + ex * i + dx * d, y + ey * i + dy * d);
+        if (!at(0, 0) || at(0, 1) || at(-1, 0) || tail.sdf(x - dx + .5, y - dy + .5) >= 0) continue; let len = 1; while (len < 3 && at(len, 0) && !at(len, 1)) len++;
+        if (len < 3 && [-2, len, len + 1].every(i => !at(i, 0)) && [-2, -1, len, len + 1].every(i => at(i, -1))) bad.push(`${k} ${f} (${x},${y})`); } });
+    return { n, bad }; });
+  assert(r.n > 700, 'ต้องตรวจทุกเฟรมที่เห็นหาง ' + r.n); assert.deepStrictEqual(r.bad, [], `หางมีปุ่ม ${r.bad.length} เฟรม`);
   assert.deepStrictEqual(p.errors, []);
 });
 
@@ -241,7 +255,8 @@ test('แมวรุ่นนุ่ม: ภาพที่จำไว้ไม
 
 test('แมวรุ่นนุ่ม: หน้าแรกจริง แมวขยับ แตะหัวแล้วดันหัวหามือ ตา > < · โหมดมืดและใส่ของก็ขึ้นครบ', async (b, base) => {
   const p = await fresh(b, base); await p.waitForSelector('#petcv'); const box = await p.locator('#petcv').boundingBox(); assert(box.width > 300, 'ฉากหน้าแรกต้องแสดง');
-  const seen = await p.evaluate(async () => { const E = PixelCat._t, s = new Set(); Object.assign(E.cat, { mode: 'sit', t: 0, dur: 1e6, then: null, pend: null, on: null }); for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 50)); s.add(E.catPose().join(':')); } return s.size; }); assert(seen >= 6, 'ท่านั่งต้องหายใจเป็นหลายเฟรมต่อ 2 วิ: ' + seen);
+  await p.evaluate(() => { PixelCat._t.setJit(false); PixelCat._t.setNow(new Date('2026-11-22T12:00:00').getTime()); }); await poseCat(p); // เวลาที่ไม่มีนกเกาะหน้าต่าง: แมวนั่งรอให้แตะ ไม่เดินไปมองนก
+  const seen = await p.evaluate(async () => { const E = PixelCat._t, s = new Set(); for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 50)); s.add(E.catPose().join(':')); } return s.size; }); assert(seen >= 6, 'ท่านั่งต้องหายใจเป็นหลายเฟรมต่อ 2 วิ: ' + seen);
   const at = await p.evaluate(() => { const E = PixelCat._t, q = E.POSES.sit(0).parts.find(v => v.name === 'head').at; return [(Math.round(E.cat.x) + q[0]) / E.SW, (E.CY + q[1]) / E.SH]; }); await p.mouse.click(box.x + at[0] * box.width, box.y + at[1] * box.height);
   await p.waitForFunction(() => ['pet', 'shy'].includes(PixelCat._t.catPose()[0]), null, { timeout: 3000 }); await snap(p, 'soft-pet');
   await p.evaluate(() => { writeStr('kn_theme', 'dark'); thApply(); M.pet.acc = 'straw,suzu,hanten'; save(); render(); }); await p.waitForTimeout(500); await snap(p, 'soft-dark-acc'); assert.deepStrictEqual(p.errors, []);
