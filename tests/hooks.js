@@ -799,10 +799,10 @@ test('ก่อน git commit: เครื่องที่ยังไม่�
 });
 
 // ไฟล์ทดสอบที่ลืมใส่ในรายการโหลดไม่ถูกรันเลยโดยไม่มีคำเตือน (B7 2026-12-25)
-test('e2e โหลดครบทุกไฟล์: มีไฟล์ใน tests/e2e/ ที่ไม่อยู่ในรายการของ tests/e2e.js → ไม่ผ่าน บอกชื่อไฟล์ · ครบทุกไฟล์ → รันได้', () => {
+test('e2e โหลดครบทุกไฟล์: มีไฟล์ใน tests/e2e/ ที่ไม่อยู่ในรายการของ tests/e2e.js → ไม่ผ่าน บอกชื่อไฟล์ · ครบทุกไฟล์ หรือเป็นไฟล์ตัวช่วยที่ไม่มีข้อทดสอบ → รันได้', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-e2e-')); fs.cpSync(ROOT, d, { recursive: true, filter: f => !['node_modules', '.git', 'test-results'].includes(path.relative(ROOT, f)) }); fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(d, 'node_modules'));
   const run = () => spawnSync('node', ['tests/e2e.js', 'ไม่มีข้อชื่อนี้'], { cwd: d, encoding: 'utf8', timeout: 60000 }), ok = run(); assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
-  fs.writeFileSync(path.join(d, 'tests/e2e/zz-new.js'), "require('./harness').test('ข้อใหม่', async () => {});\n"); const r = run(); assert.strictEqual(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /zz-new\.js/); assert.match(r.stderr, /tests\/e2e\.js/);
+  fs.writeFileSync(path.join(d, 'tests/e2e/zz-new.js'), "const { test } = require('./harness');\ntest('ข้อใหม่', async () => {});\n"); const r = run(); assert.strictEqual(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /zz-new\.js/); assert.match(r.stderr, /tests\/e2e\.js/);
   fs.rmSync(d, { recursive: true, force: true });
 });
 
