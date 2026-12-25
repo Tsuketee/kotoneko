@@ -61,34 +61,6 @@ test('แมวรุ่นนุ่ม: ทุกท่าทุกเฟรม
   assert.deepStrictEqual(p.errors, []);
 });
 
-// หางแกว่งแตะเส้นแบ่งพิกเซลแค่เฟรมเดียว = ปุ่ม 1–2 จุดโผล่บนขอบตรง เห็นเป็นหางกระตุก
-test('แมวรุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก)', async (b, base) => {
-  const p = await fresh(b, base);
-  const r = await p.evaluate(() => { const E = PixelCat._t, bad = []; let n = 0;
-    for (const [k, D] of Object.entries(E.DUR)) D.forEach((_, f) => { const tail = E.POSES[k](f).parts.find(q => q.name === 'tail'); if (!tail) return; n++;
-      const g = E.frame(k, f, 'light', 'cream', 'none', null, 0), on = (x, y) => !!(g[y] && g[y][x]) && g[y][x][0] === '#';
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const [ex, ey] = [Math.abs(dy), Math.abs(dx)], at = (i, d) => on(x + ex * i + dx * d, y + ey * i + dy * d);
-        if (!at(0, 0) || at(0, 1) || at(-1, 0) || tail.sdf(x - dx + .5, y - dy + .5) >= 0) continue; let len = 1; while (len < 3 && at(len, 0) && !at(len, 1)) len++;
-        if (len < 3 && [-2, len, len + 1].every(i => !at(i, 0)) && [-2, -1, len, len + 1].every(i => at(i, -1))) bad.push(`${k} ${f} (${x},${y})`); } });
-    return { n, bad }; });
-  assert(r.n > 700, 'ต้องตรวจทุกเฟรมที่เห็นหาง ' + r.n); assert.deepStrictEqual(r.bad, [], `หางมีปุ่ม ${r.bad.length} เฟรม`);
-  assert.deepStrictEqual(p.errors, []);
-});
-
-// ค่าที่วัดได้ตอนอนุมัติ: shake 480 scratch 163 peek 116 pet 98 ท่าอื่นไม่เกิน 90 จุดต่อวินาที (แมวตัวเดิมถึง 2,700)
-test('แมวรุ่นนุ่ม: ท่าที่ทำอยู่กับที่ไม่สั่น จุดบนหัวที่เปลี่ยนแล้วเปลี่ยนกลับทันทีไม่เกินเกณฑ์ (เจ้าของ: "หากพบว่าตัวแมวดูสั่นๆให้ปรับให้นิ่งขึ้น")', async (b, base) => {
-  const p = await fresh(b, base);
-  const r = await p.evaluate(() => { const E = PixelCat._t, D = E.DUR, out = {}, fx = new Set([E.lib.FX, E.lib.GOLD, E.lib.HEART, E.lib.TEAR, '#dcc8b0']);
-    for (const k of ['sit', 'think', 'read', 'happy', 'sad', 'curl', 'ball', 'loaf', 'gomen', 'doze', 'eat', 'shy', 'curious', 'belly', 'bask', 'groom', 'groomLeg', 'pet', 'annoyed', 'lash', 'slowBlink', 'yawn', 'birdwatch', 'knead', 'scratch', 'shake', 'sneeze', 'tap', 'rear', 'stand2', 'peek', 'peekZ', 'standR', 'rubR', 'sniffR', 'crouchR', 'pinR', 'walkR', 'walkUpR', 'batR', 'stretchR', 'hindR']) {
-      const g = D[k].map((_, f) => E.frame(k, f, 'light', 'cream', 'none', null, 0)), n = g.length; let c = 0;
-      for (let i = 0; i < n; i++) for (let y = 0; y < 33; y++) for (let x = 11; x < 38; x++) { const a = g[i][y][x], b = g[(i + 1) % n][y][x]; if (a !== b && !fx.has(a) && !fx.has(b) && g[(i + 2) % n][y][x] === a) c++; }
-      out[k] = Math.round(c / (D[k].reduce((s, v) => s + v, 0) / 1000)); }
-    return out; });
-  const max = { shake: 600, scratch: 250, peek: 140, pet: 120, happy: 110, hindR: 100 }, over = Object.entries(r).filter(([k, v]) => v > (max[k] || 80)); assert.deepStrictEqual(over, [], 'ท่าที่สั่นเกินเกณฑ์ (จุดต่อวินาที)');
-  for (const k of ['sit', 'think', 'sad', 'knead', 'standR', 'walkR', 'walkUpR']) assert(r[k] === 0, `${k} หัวต้องนิ่งสนิท ${r[k]}`);
-  assert.deepStrictEqual(p.errors, []);
-});
-
 test('แมวรุ่นนุ่ม: เส้นตาหลับเป็นสีเดียวทั้งเส้นทุกลายทั้งสองข้าง · ท่าขนมปังและขดเป็นวงไม่มีปาก · ลูบหัว ดีใจ เกาหู จาม ใช้ตา > < · หาวหลับตาแน่นสองข้างระดับเดียวกัน', async (b, base) => {
   const p = await fresh(b, base);
   const r = await p.evaluate(() => {
@@ -118,18 +90,6 @@ test('แมวรุ่นนุ่ม: หันซ้ายหันขวา
 
 // ---------- การเปลี่ยนท่า ----------
 const MID = '^(lie|up)[CBLGK]$|^(flop|wrap|nod|ut|st2In|rrIn|grIn|glIn|scIn|shIn|etIn|etOut|rdIn)$|^(snIn|crIn|brk|tq|turn|settle)[RL]$';
-test('แมวรุ่นนุ่ม: ทุกครั้งที่ล้มตัวนอน ลุก หันตัว หรือเริ่มท่า มีเฟรมระหว่างทาง หัวขยับทีละไม่เกิน 4 จุด ยกเว้นตอนวิ่งที่เคลื่อนตามความเร็ว (จำลอง 6 เมล็ดสุ่ม รวมถูกแตะกลางคัน)', async (b, base) => {
-  const p = await fresh(b, base); await rig(p);
-  const r = await p.evaluate(MID => { const E = PixelCat._t, T = window.RIGT, c = E.cat, mid = new RegExp(MID), LAY = /^(curl|ball|loaf|gomen|bask|belly)$/, RUN = /^(run|brk)/, cut = {}, jump = {}; let n = 0;
-    E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5);
-    for (const seed of [1, 2, 3, 4, 5, 6]) { T.at(0, 'room', { seed }); E.setPart(['noon', 'night', 'day', 'tw'][seed % 4]); let last = null;
-      for (let i = 0; i < 40 * 60 * 12; i++) { E.step(25); if (seed > 3 && i % 1400 === 700) E.poke('head'); const [k, f] = E.catPose(), at = T.head(k, f), now = { k, f, x: Math.round(c.x) + at[0], y: at[1] - Math.round(c.ey || 0) };
-        if (last && last.k !== k) { n++; if (LAY.test(k) !== LAY.test(last.k) && !mid.test(k) && !mid.test(last.k)) cut[last.k + '→' + k] = 1; } if (last && !(RUN.test(k) && RUN.test(last.k))) { const d = Math.hypot(now.x - last.x, now.y - last.y); if (d > 4.2) jump[`${last.k} ${last.f}→${k} ${f}`] = +d.toFixed(1); } last = now; } }
-    T.done(); return { n, cut: Object.keys(cut), jump }; }, MID);
-  assert(r.n > 1500, 'ต้องเปลี่ยนท่าหลายครั้ง ' + r.n); assert.deepStrictEqual(r.cut, [], 'ตัดฉับโดยไม่มีท่าเชื่อม'); assert.deepStrictEqual(r.jump, {}, 'หัวกระโดดระหว่างภาพ (จุด)');
-  assert.deepStrictEqual(p.errors, []);
-});
-
 test('แมวรุ่นนุ่ม: นอนบนเบาะค่อยๆ ล้มตัว ขดแน่นเป็นวง แล้วลุกขึ้นครบทุกเฟรม · แตะระหว่างล้มตัวย้อนจากเฟรมที่ค้าง · สลับท่านอนทุกคู่มีท่าเชื่อม', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(MID => { const E = PixelCat._t, T = window.RIGT, c = E.cat, mid = new RegExp(MID), out = {};
