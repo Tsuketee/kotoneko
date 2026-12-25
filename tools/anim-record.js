@@ -39,7 +39,11 @@ async function shoot(b, base, s) {
   return r;
 }
 
-const page = (title, shots) => `<title>${title}</title>
+const page = (title, shots) => `<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* layout: หัวเรื่อง → ตัวเลือกชุด/ความเร็ว → จอใหญ่ → ปุ่มเล่น ทีละเฟรม และแถบเวลา */

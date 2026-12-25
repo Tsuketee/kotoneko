@@ -672,6 +672,7 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
     assert(fs.statSync(path.join(out, 'happy.png')).size > 1000, 'แผ่นภาพเฟรม');
     const h = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
     assert(/ดีใจ/.test(h) && /data-v="0\.25"/.test(h) && /id="prev"/.test(h) && /id="next"/.test(h), 'หน้าเล่นมีชื่อชุด ปุ่มช้า ¼ และปุ่มทีละเฟรม');
+    assert(/^<!DOCTYPE html>\s*<html lang="th">\s*<meta charset="utf-8">/.test(h), 'หน้าเล่นต้องบอกรหัสตัวอักษรเอง ไม่งั้นเปิดจากที่ที่ไม่ส่ง charset แล้วภาษาไทยเพี้ยน: ' + h.slice(0, 80));
   });
   test('anim-record: หน้ามี JavaScript error → ไม่ผ่าน และบอกข้อความ error', () => {
     const { r } = rec('err', { start: "setTimeout(() => { throw new Error('ทดสอบพัง') }, 30)", done: 'false', max: 30 });
