@@ -198,7 +198,7 @@ test('แมวพิกเซล: นาฬิกาชีวิตประจ
 // ท่าที่เส้นขอบของหางหรือก้นแตะขอบภาพพอดี (วิ่ง หมอบ ขด … อนุมัติพร้อมแมวรุ่นนุ่ม 2026-12-24) อยู่ในรายชื่อพร้อมขอบที่แตะ (L ซ้าย R ขวา T บน B ล่าง) · เนื้อตัวห้ามแตะขอบทุกท่า (ข้อ แมวรุ่นนุ่ม: ทุกท่าทุกเฟรมไม่ถูกขอบภาพตัด) · ท่าใหม่ห้ามชนขอบเลย · ท่าเดิมห้ามชนขอบเพิ่ม · ท่าถูกยก (hang ทุกมุมแกว่ง) และลงพื้น (land) ห้ามชนขอบ
 test('แมวพิกเซล: ท่าใหม่ไม่ล้นกรอบ 48 px (หาง/เท้าถูกตัด) · ท่าเดิมไม่ชนขอบเพิ่ม · ท่าถูกยกและลงพื้นไม่ชนขอบทุกลายขน', async (b, base) => {
   const p = await fresh(b, base);
-  const EDGE = { curl: 'R', loaf: 'R', gomen: 'R', flop: 'L', runR: 'L', runL: 'R', brkR: 'L', brkL: 'R', crInR: 'L', crInL: 'R', crouchR: 'L', crouchL: 'R', pounceR: 'L', pounceL: 'R', batR: 'L', batL: 'R', leapUpR: 'L', leapUpL: 'R' };
+  const EDGE = { curl: 'R', gomen: 'R', flop: 'L', runR: 'L', runL: 'R', brkR: 'L', brkL: 'R', crInR: 'L', crInL: 'R', crouchR: 'L', crouchL: 'R', pounceR: 'L', pounceL: 'R', batR: 'L', batL: 'R', leapUpR: 'L', leapUpL: 'R' };
   const bad = await p.evaluate(EDGE => {
     const T = PixelCat._t, R = Math.PI / 180, out = [];
     const edges = (k, fs, cos = Object.keys(T.COATS), tms = ['light', 'dark']) => { const e = new Set(); for (const co of cos) for (const tm of tms) for (const f of fs) { let g; try { g = T.frame(k, f, tm, co, 'none') } catch { continue } if (!g) continue;
