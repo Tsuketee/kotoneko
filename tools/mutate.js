@@ -29,7 +29,7 @@ const pool = async (jobs, n = 4) => { const res = []; let i = 0; await Promise.a
   const miss = [];
   (await pool(list.map(m => () => run(m.suite, m.test, m)))).forEach(({ code, out }, i) => {
     if (code === 0) { miss.push(list[i].name); return console.log(`❌ จับไม่ได้ · ${list[i].name}`); }
-    const L = out.split('\n'), at = L.findIndex(l => /✗/.test(l)); console.log(`✅ จับได้ · ${list[i].name}\n   ล้มเพราะ: ${(at < 0 ? out.trim().split('\n').pop() : L.slice(at, at + 3).map(l => l.trim()).join(' ')).slice(0, 400)}`);
+    const L = out.split('\n'), at = L.findIndex(l => /✗/.test(l)); console.log(`✅ จับได้ · ${list[i].name}\n   ล้มเพราะ: ${(at < 0 ? out.trim().split('\n').pop() : L.slice(at, at + 12).map(l => l.trim()).join(' ')).slice(0, 400)}`);
   });
   console.log(miss.length ? `\nจับไม่ได้ ${miss.length}/${list.length}: ${miss.join(' · ')}` : `\nจับได้ครบ ${list.length} แบบ`);
   process.exit(miss.length ? 1 : 0);
