@@ -5,7 +5,7 @@
 // หลักฐาน: test-results/flows/ ภาพทุกขั้น + console log ของแต่ละข้อ + summary.md (tests/artifacts.js)
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const { recorder } = require('./artifacts');
+const { recorder, errLines } = require('./artifacts');
 const ROOT = path.join(__dirname, '..');
 const VP = { width: 820, height: 1180 }; // iPad Air แนวตั้ง
 
@@ -433,7 +433,7 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
     try { await Promise.race([t.fn(browser), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 60 วินาที')), 60000))]); }
     catch (e) { ok = false; err = e; fail++; }
     await rec.end(ok, err);
-    console.log(ok ? '  ✓' : '  ✗', t.id, t.name, ok ? '' : '\n      ' + String(err && (err.message || err)).split('\n').slice(0, 3).join(' | '));
+    console.log(ok ? '  ✓' : '  ✗', t.id, [t.name, ...(ok ? [] : errLines(err))].join('\n      '));
   }
   rec.finish();
   await browser.close(); if (server) server.close();
