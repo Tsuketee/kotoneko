@@ -1,0 +1,63 @@
+// e2e: กติกาภาพและจังหวะที่ใช้กับสัตว์รุ่นนุ่มทุกชนิด (ลงทะเบียน soft ใน PixelCat.species) · ชนิดที่เปลี่ยนเป็นรุ่นนุ่มถูกตรวจเองทันที · เกณฑ์มาจากแมวที่เจ้าของอนุมัติ 2026-12-24 · รันผ่าน node tests/e2e.js "สัตว์รุ่นนุ่ม:"
+const { assert, test, fresh, rig } = require('./harness');
+// เรียก fn(E, X, sp) ในหน้าให้ครบทุกชนิดที่ soft → { ชื่อชนิด: ผล }
+const each = (p, fn, arg) => p.evaluate(([src, arg]) => { const E = PixelCat._t, f = new Function('return ' + src)(), out = {}; for (const sp of [0, 1, 2]) { const X = E.speciesOf(sp); if (X.soft) out[X.name] = f(E, X, sp, arg); } return out; }, [fn.toString(), arg]);
+const all = (r, check) => { assert(r['แมว'], 'แมวต้องถูกตรวจ'); for (const [who, v] of Object.entries(r)) check(who, v); };
+
+test('สัตว์รุ่นนุ่ม: ตาสองข้างอยู่ระดับเดียวกันและห่างจมูกเท่ากันทุกเฟรมที่เห็นสองตา (เจ้าของ: "ขอทำให้ตาอยู่ในระดับเดี๋ยวกัน" · เอียงได้เฉพาะท่าเอียงคอ ไม่เกิน 3 จุด)', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await each(p, (E, X, sp) => { const bad = []; let n = 0;
+    for (const k of Object.keys(X.poses)) (X.dur[k] || []).forEach((_, f) => { E.frame(k, f, 'light', X.coat, 'none', null, sp); const G = { 'e-1': [], e1: [], n: [] }; for (const [x, y, , g] of X.poses[k](f).decals || []) if (G[g]) G[g].push([Math.round(x), Math.round(y)]);
+      if (Object.values(G).some(L => !L.length)) return; n++; const lo = (g, i) => Math.min(...G[g].map(v => v[i])), hi = (g, i) => Math.max(...G[g].map(v => v[i])), nose = (lo('n', 0) + hi('n', 0)) / 2;
+      const dy = Math.max(Math.abs(lo('e-1', 1) - lo('e1', 1)), Math.abs(hi('e-1', 1) - hi('e1', 1))), dx = Math.abs(nose - hi('e-1', 0) - (lo('e1', 0) - nose)); // ห่างต่างกันได้ 2 จุดตอนเหลือบมองข้าง
+      if (dy > (k === 'curious' ? 3 : 0) || dx > 2) bad.push(`${k} ${f} ระดับต่าง ${dy} ระยะต่าง ${dx}`); });
+    return { n, bad }; });
+  all(r, (who, { n, bad }) => { assert(n > 100, `${who}: จุดของตาและจมูกใน decals ต้องติดป้าย e-1 e1 n แบบ headF ของแมว (เจอครบแค่ ${n} เฟรม)`); assert.deepStrictEqual(bad, [], who + ': ตาสองข้างไม่เท่ากัน'); });
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// หางแกว่งแตะเส้นแบ่งพิกเซลแค่เฟรมเดียว = ปุ่ม 1–2 จุดโผล่บนขอบตรง เห็นเป็นหางกระตุก · TAILS = จำนวนเฟรมขั้นต่ำที่ต้องเห็นชิ้นหาง (กระต่ายหางเป็นเนื้อเดียวกับตัว)
+const TAILS = { แมว: 700, ชิบะ: 200 };
+test('สัตว์รุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก)', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await each(p, (E, X, sp) => { const bad = []; let n = 0;
+    for (const [k, D] of Object.entries(X.dur)) D.forEach((_, f) => { const g = E.frame(k, f, 'light', X.coat, 'none', null, sp), tail = X.poses[k](f).parts.find(q => q.name === 'tail'); if (!tail) return; n++; const on = (x, y) => !!(g[y] && g[y][x]) && g[y][x][0] === '#';
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const [ex, ey] = [Math.abs(dy), Math.abs(dx)], at = (i, d) => on(x + ex * i + dx * d, y + ey * i + dy * d);
+        if (!at(0, 0) || at(0, 1) || at(-1, 0) || tail.sdf(x - dx + .5, y - dy + .5) >= 0) continue; let len = 1; while (len < 3 && at(len, 0) && !at(len, 1)) len++;
+        if (len < 3 && [-2, len, len + 1].every(i => !at(i, 0)) && [-2, -1, len, len + 1].every(i => at(i, -1))) bad.push(`${k} ${f} (${x},${y})`); } });
+    return { n, bad }; });
+  all(r, (who, { n, bad }) => { assert(n > (TAILS[who] || 0), `${who}: ชิ้นหางต้องชื่อ tail ทุกท่าที่เห็นหาง (เจอ ${n} เฟรม)`); assert.deepStrictEqual(bad, [], `${who}: หางมีปุ่ม ${bad.length} เฟรม`); });
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// เกณฑ์ปกติ 80 จุดต่อวินาที · ค่าที่วัดได้ตอนอนุมัติแมว: shake 480 scratch 163 peek 116 pet 98 ท่าอื่นไม่เกิน 90 (แมวตัวเดิมถึง 2,700)
+const JIT = { แมว: { shake: 600, scratch: 250, peek: 140, pet: 120, happy: 110, hindR: 100 } }, STILL = { แมว: ['sit', 'think', 'sad', 'knead', 'standR', 'walkR', 'walkUpR'] };
+test('สัตว์รุ่นนุ่ม: ท่าที่ทำอยู่กับที่ไม่สั่น จุดบนหัวที่เปลี่ยนแล้วเปลี่ยนกลับทันทีไม่เกินเกณฑ์ (เจ้าของ: "หากพบว่าตัวแมวดูสั่นๆให้ปรับให้นิ่งขึ้น")', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await each(p, (E, X, sp) => { const v = {}, hop = !!(X.gait.walk || {}).hop, fx = new Set([E.lib.FX, E.lib.GOLD, E.lib.HEART, E.lib.TEAR, '#dcc8b0']);
+    const L = [...'sit think read happy sad curl doze eat shy curious belly bask groom groomLeg pet annoyed lash slowBlink yawn birdwatch standR sniffR stretchR hindR walkR walkUpR'.split(' '), ...(sp ? [] : 'ball loaf gomen knead scratch shake sneeze tap rear stand2 peek peekZ rubR crouchR pinR batR'.split(' '))].filter(k => !hop || !/^(walk|walkUp)R$|^happy$/.test(k)); // กระต่ายกระโดด: เดินและดีใจลอยกลางอากาศ
+    for (const k of L) { const D = X.dur[k], g = D.map((_, f) => E.frame(k, f, 'light', X.coat, 'none', null, sp)), n = g.length; let c = 0;
+      for (let i = 0; i < n; i++) for (let y = 0; y < 33; y++) for (let x = 11; x < 38; x++) { const a = g[i][y][x], b = g[(i + 1) % n][y][x]; if (a !== b && !fx.has(a) && !fx.has(b) && g[(i + 2) % n][y][x] === a) c++; }
+      v[k] = Math.round(c / (D.reduce((s, v) => s + v, 0) / 1000)); }
+    return { v, hop }; });
+  all(r, (who, { v, hop }) => { const max = JIT[who] || {}; assert.deepStrictEqual(Object.entries(v).filter(([k, n]) => n > (max[k] || 80)), [], who + ': ท่าที่สั่นเกินเกณฑ์ (จุดต่อวินาที)');
+    for (const k of STILL[who] || (hop ? [] : ['standR', 'walkR', 'walkUpR'])) assert(v[k] === 0, `${who}: ${k} หัวต้องนิ่งสนิท ${v[k]}`); });
+  assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- การเปลี่ยนท่า ----------
+// แมว: MID = ชื่อท่าที่เป็นเฟรมระหว่างทาง ตรวจหัวทุกภาพ · ชนิดอื่น: เฟรมระหว่างทาง = กำลังเล่นท่าเชื่อม (cat.tr) หรือหันตัว ตรวจหัวตอนเปลี่ยนท่า · ชิ้นหัวต้องชื่อขึ้นต้น head
+const MID = '^(lie|up)[CBLGK]$|^(flop|wrap|nod|ut|st2In|rrIn|grIn|glIn|scIn|shIn|etIn|etOut|rdIn)$|^(snIn|crIn|brk|tq|turn|settle)[RL]$';
+test('สัตว์รุ่นนุ่ม: ทุกครั้งที่ล้มตัวนอน ลุก หันตัว หรือเริ่มท่า มีเฟรมระหว่างทาง หัวขยับทีละไม่เกิน 4 จุด ยกเว้นตอนวิ่งที่เคลื่อนตามความเร็ว (จำลอง 6 เมล็ดสุ่ม รวมถูกแตะกลางคัน)', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await each(p, (E, X, sp, MID) => { const T = window.RIGT, c = E.cat, mid = new RegExp(MID), LAY = /^(curl|ball|loaf|gomen|bask|belly)$/, RUN = (X.gait.walk || {}).hop ? /^(run|brk|walk|walkUp|happy)/ : /^(run|brk)/, cut = {}, jump = {}, at = {}; let n = 0;
+    E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5);
+    const head = (k, f) => { const id = k + ' ' + f; if (!(id in at)) { E.frame(k, f, 'light', X.coat, 'none', null, sp); const q = X.poses[k](f).parts.find(q => /^head/.test(q.name)); at[id] = q ? T.mid(q) : null; } return at[id]; };
+    for (const seed of [1, 2, 3, 4, 5, 6]) { T.at(sp, 'room', { seed }); E.setPart(['noon', 'night', 'day', 'tw'][seed % 4]); let last = null;
+      for (let i = 0; i < 40 * 60 * 12; i++) { E.step(25); if (seed > 3 && i % 1400 === 700) E.poke('head'); const [k, f] = E.catPose(), h = head(k, f), link = sp ? !!c.tr || /^(turn|settle|tq)/.test(k) : mid.test(k), now = { k, f, link, h, x: Math.round(c.x) + (h ? h[0] : 0), y: (h ? h[1] : 0) - Math.round(c.ey || 0) };
+        if (last && last.k !== k) { n++; if (LAY.test(k) !== LAY.test(last.k) && !link && !last.link) cut[last.k + '→' + k] = 1; }
+        if (last && h && last.h && !(RUN.test(k) && RUN.test(last.k)) && (!sp || last.k !== k)) { const d = Math.hypot(now.x - last.x, now.y - last.y); if (d > 4.2) jump[`${last.k} ${last.f}→${k} ${f}`] = +d.toFixed(1); } last = now; } }
+    return { n, heads: Object.values(at).filter(Boolean).length, cut: Object.keys(cut), jump }; }, MID);
+  all(r, (who, { n, heads, cut, jump }) => { assert.deepStrictEqual(cut, [], who + ': ตัดฉับโดยไม่มีท่าเชื่อม'); assert.deepStrictEqual(jump, {}, who + ': หัวกระโดดระหว่างภาพ (จุด)'); assert(n > (who === 'แมว' ? 1500 : 1000), `${who}: ต้องเปลี่ยนท่าหลายครั้ง ${n}`); assert(heads > 100, `${who}: ชิ้นหัวต้องชื่อขึ้นต้น head (เจอ ${heads} เฟรม)`); });
+  assert.deepStrictEqual(p.errors, []);
+});

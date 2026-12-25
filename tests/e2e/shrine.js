@@ -17,7 +17,7 @@ async function open(b, base, { pet = {}, meta = {}, at = 'shrine', got = ['shrin
 }
 const bal = async p => (await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0);
 // แตะของในฉากศาลเจ้า (แบบ ค 2026-11-30): ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบของบนผืนผ้าใบ
-const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 const COATS = ['ส้มลายเสือ', 'เทาลายเสือ', 'ขาวล้วน', 'ดำล้วน', 'ขาวดำ', 'สีสวาด', 'วิเชียรมาศ'];
 
@@ -51,7 +51,7 @@ test('ศาลเจ้า: แตะของในฉากศาลเจ้
     await p.getByTestId('shr-close').click();
   }
   // แมวบังของ = แตะแมว (ไม่เปิดหน้าต่าง) · เหนือหัวแมวยังเป็นของ
-  const hit = await p.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine.ema; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: x + w / 2 - 24, ey: 0, then: null }); return [T.spotAt(x + w / 2, y + h - 3), T.spotAt(x + w / 2, y + 1)]; });
+  const hit = await p.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine.ema; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: x + w / 2 - 24, ey: 0, then: null, tr: null, tk: null }); return [T.spotAt(x + w / 2, y + h - 3), T.spotAt(x + w / 2, y + 1)]; });
   assert.deepStrictEqual(hit, [null, 'ema'], 'แมวบังของ');
   // ฉาก: หลังคาหอไหว้ทองแดงเขียว · ของที่แตะได้วาดอยู่ในกรอบแตะของมัน
   const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('shrine', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');

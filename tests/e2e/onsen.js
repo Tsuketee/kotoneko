@@ -19,7 +19,7 @@ async function open(b, base, { pet = {}, meta = {}, at = 'onsen', got = ['onsen'
 const bal = async p => (await kmeta(p)).kbl.reduce((a, r) => a + r[1], 0);
 const clean = async p => +(await p.getByTestId('pet-clean').getAttribute('aria-valuenow'));
 // แตะของในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ
-const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.onsen[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.onsen[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 // จุดฝุ่นสีเทาบนผืนผ้าใบ (สีฝุ่นไม่มีที่อื่นในฉาก)
 const dustPx = (p, sel) => p.evaluate(sel => { const c = document.querySelector(sel), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, D = PixelCat._t.FUR_DUST.map(h => h.slice(1).match(/../g).map(x => parseInt(x, 16)).join());
