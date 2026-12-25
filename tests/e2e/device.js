@@ -849,18 +849,19 @@ test('กล่องข้อมูลแผนที่: แตะป้าย
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: ['garden', 'cafe'] }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const go = async reduce => { const p = await newPage(b, { viewport: { width: 820, height: 1180 }, reduce }); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('.scgo').click(); await p.waitForTimeout(900); return p };
-  const anim = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getAnimations().map(a => { const k = a.effect.getKeyframes(); return [a.effect.getTiming().duration, Number(k[0].opacity), k[0].transform] }) : null }, sel);
+  // กดปุ่ม (trial ตรวจก่อนว่าเห็น นิ่ง ไม่ถูกบัง) แล้วคืนอนิเมชันของ sel ในคำสั่งเดียว
+  const tap = async (p, btn, sel) => { await p.locator(btn).click({ trial: true }); return p.evaluate(([btn, sel]) => { document.querySelector(btn).click(); const e = document.querySelector(sel); return e ? e.getAnimations().map(a => { const k = a.effect.getKeyframes(); return [a.effect.getTiming().duration, Number(k[0].opacity), k[0].transform] }) : null }, [btn, sel]) };
   const p = await go(false);
-  await p.locator('.tmp[data-p=garden]').click(); const open = await anim(p, '.tmi');
-  await p.locator('.tmi [data-c]').click();
-  const shut = await p.evaluate(() => { const g = document.querySelector('.tmi-gh'); return [document.querySelectorAll('.tmi').length, !!g && g.getAttribute('aria-hidden'), g ? g.getAnimations().map(a => a.effect.getTiming().duration) : null] });
+  const open = await tap(p, '.tmp[data-p=garden]', '.tmi');
+  await p.locator('.tmi [data-c]').click({ trial: true });
+  const shut = await p.evaluate(() => { document.querySelector('.tmi [data-c]').click(); const g = document.querySelector('.tmi-gh'); return [document.querySelectorAll('.tmi').length, !!g && g.getAttribute('aria-hidden'), g ? g.getAnimations().map(a => a.effect.getTiming().duration) : null] });
   await p.waitForTimeout(300); const gone = await p.locator('.tmi-gh').count();
-  await p.locator('.tmp[data-p=garden]').click(); await p.locator('.tmi .go').click(); const trip = await anim(p, '.tmv');
+  await p.locator('.tmp[data-p=garden]').click(); const trip = await tap(p, '.tmi .go', '.tmv');
   assert.deepStrictEqual(open, [[180, 0, 'translateY(18px)']], 'เปิดกล่อง: เลื่อนขึ้นจาง 0.18 วิ ' + JSON.stringify(open));
   assert(shut[0] === 0 && shut[1] === 'true' && shut[2] && shut[2].length === 1 && shut[2][0] <= 200 && gone === 0, 'ปิดกล่อง: กล่องจริงหายทันที ภาพเลื่อนลง ≤ 0.2 วิแล้วหาย ' + JSON.stringify([shut, gone]));
   assert.deepStrictEqual(trip, [[180, 0, 'translateY(18px)']], 'กล่องเดินทางเลื่อนขึ้นเหมือนกัน');
   assert.deepStrictEqual(p.errors, []); await p.context().close();
-  const q = await go(true); await q.locator('.tmp[data-p=garden]').click(); const o2 = await anim(q, '.tmi'); await q.locator('.tmi [data-c]').click();
+  const q = await go(true); const o2 = await tap(q, '.tmp[data-p=garden]', '.tmi'); await q.locator('.tmi [data-c]').click();
   assert.deepStrictEqual([o2, await q.locator('.tmi,.tmi-gh').count()], [[], 0], 'ลดการเคลื่อนไหว: ไม่มีอนิเมชัน ปิดแล้วหายทันที');
   await q.context().close();
 });
