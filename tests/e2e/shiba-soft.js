@@ -21,15 +21,17 @@ const open = async (b, base) => { const p = await fresh(b, base); await rig(p); 
 const TRICKS = { flop: ['belly', 'ゴロン♪'], drill: ['groomLeg', 'ブルブルッ'], tilt: ['tilt', 'ワン？'], show: ['show', 'ワフッ♪'], shiri: ['shiri', ''], achoo: ['achoo', 'くしゅん！ ふぁ…'] };
 
 // ---------- การเปลี่ยนท่า ----------
-test('ชิบะรุ่นนุ่ม: เหตุการณ์ในแอปเริ่มจากท่าไหนก็มีเฟรมระหว่างทาง ไม่ตัดฉับ หัวขยับทีละไม่เกิน 4 จุด (นอนทุกแบบ นั่งหันหลัง คาบกิ่งไม้ → กิน อ่าน คิด ดีใจ เศร้า ขอมือ เกา เขิน เมิน ตื่น)', async (b, base) => {
+test('ชิบะรุ่นนุ่ม: เหตุการณ์ในแอปเริ่มจากท่าไหนก็มีเฟรมระหว่างทาง ไม่ตัดฉับ หัวขยับทีละไม่เกิน 4 จุด (นอนทุกแบบ นั่งหันหลัง คาบกิ่งไม้ → กิน อ่าน คิด ดีใจ เศร้า ขอมือ เกา เขิน เมิน ตื่น) · สัปหงกคอตกแล้วเงยหัวทีละขั้น', async (b, base) => {
   const p = await open(b, base);
   const r = await p.evaluate(() => { const { E, c, at, rest, watch } = window.DOG, w = watch(), none = []; E.setJit(false); E.setNow(new Date('2026-11-22T12:00:00').getTime()); E.setRand(5);
     const FROM = { นั่ง: {}, สัปหงก: { mode: 'nap', np: 'doze' }, หมอบ: { mode: 'nap', np: 'bask' }, เหยียดขา: { mode: 'nap', np: 'sploot' }, โชว์พุง: { mode: 'nap', np: 'belly' }, ขด: { mode: 'curl', cp: 'curl', cb: 0 }, ขดแน่น: { mode: 'curl', cp: 'coil', cb: 0 }, หันหลัง: { mode: 'pose', pose: 'shiri' }, คาบกิ่งไม้: { mode: 'pose', pose: 'show' }, ขุดที่นอน: { mode: 'knead' } };
     const TO = { ...Object.fromEntries(['eat', 'read', 'think', 'happy', 'sad', 'paw', 'startle', 'birdwatch'].map(k => [k, () => { c.pose = k; E.setMode('pose', 900); }])), groom: () => { c.gk = 'groom'; E.setMode('groom', 900); }, shy: () => E.setMode('shy', 900), annoyed: () => E.setMode('annoy', 900), pet: () => E.setMode('pet', 900), curl: () => E.setMode('curl', 900), wake: () => E.setMode('wake', 1400) };
     at(); for (const [from, o] of Object.entries(FROM)) for (const [to, go] of Object.entries(TO)) { rest(); const { mode = 'sit', ...q } = o; E.setMode(mode, 1e9); Object.assign(c, q); w.skip(); for (let i = 0; i < 95; i++) w.step(25); go(); let link = 0; for (let i = 0; i < 90; i++) { w.step(25); if (c.tr) link++; } if (mode === 'nap' && c.np !== 'doze' && !link) none.push(`${from}→${to}`); }
-    window.RIGT.done(); return { n: w.n, cut: Object.keys(w.cut), jump: w.jump, none }; });
+    const lift = {}; for (const [to, go] of Object.entries(TO).filter(([k]) => k !== 'wake')) { rest(); // wake = ลืมตาในท่าเดิมก่อนลุก
+      E.setMode('nap', 1e9); c.np = 'doze'; for (let i = 0; i < 140; i++) { E.step(25); E.catPose(); } const [, deep] = E.catPose(), L = []; go(); for (let i = 0; i < 60; i++) { E.step(10); const [k, f] = E.catPose(); if (k === 'nod' && L[L.length - 1] !== f) L.push(f); } lift[to] = deep + ' ' + L.join(' '); }
+    window.RIGT.done(); return { n: w.n, cut: Object.keys(w.cut), jump: w.jump, none, lift }; });
   assert(r.n > 400, 'ต้องเปลี่ยนท่าหลายครั้ง ' + r.n); assert.deepStrictEqual(r.none, [], 'ลุกจากท่านอนโดยไม่มีเฟรมระหว่างทาง'); assert.deepStrictEqual(r.cut, [], 'ตัดฉับโดยไม่มีท่าเชื่อม'); assert.deepStrictEqual(r.jump, {}, 'หัวกระโดดระหว่างภาพ (จุด)');
-  assert.deepStrictEqual(p.errors, []);
+  assert.deepStrictEqual(Object.entries(r.lift).filter(([, v]) => v !== '12 2 1 0'), [], 'สัปหงกคอตกสุด (เฟรม 12) ต้องเงยหัวผ่าน nod 2 1 0 ก่อน'); assert.deepStrictEqual(p.errors, []);
 });
 
 test('ชิบะรุ่นนุ่ม: อยู่เองในห้องที่มีของเล่นครบและที่ออนเซ็น เปลี่ยนท่าทุกครั้งมีเฟรมระหว่างทาง (จำลอง 4 ช่วงเวลา รวมถูกแตะกลางคัน) · ตอนลอยกลางอากาศไม่มีเฟรมคั่น', async (b, base) => {
@@ -84,13 +86,13 @@ test('ชิบะรุ่นนุ่ม: ลูกเล่น 6 อย่า
 
 test('ชิบะรุ่นนุ่ม: ไม่มีท่าถูหลังกับพื้น (เจ้าของ: "ลูกเล่นที่ไม่เอา: ถูหลังกับพื้น") · โชว์พุงแล้วตัวอยู่กับที่ ขาชี้ฟ้าเห็นฝ่าเท้า ตา > < อ้าปากยิ้ม', async (b, base) => {
   const p = await open(b, base);
-  const r = await p.evaluate(() => { const { E, c, at, rest, X, pose, mask } = window.DOG, x = new Set(), box = new Set(), out = { eyes: 0, pads: 0, top: [], n: X.dur.belly.length }; E.setJit(false); E.setNow(new Date('2026-11-22T12:00:00').getTime()); E.setRand(5);
-    X.dur.belly.forEach((_, f) => { const q = pose('belly', f), skin = q.parts.find(v => v.name === 'skin'), head = q.parts.find(v => v.name === 'head'), m = mask(skin), low = []; for (let y = 36; y < 44; y++) for (let u = 0; u < 48; u++) if (m[y * 48 + u]) low.push(u); box.add(Math.min(...low) + '–' + Math.max(...low));
+  const r = await p.evaluate(() => { const { E, T, c, at, rest, X, pose, mask } = window.DOG, x = new Set(), box = new Set(), headX = new Set(), out = { eyes: 0, pads: 0, top: [], n: X.dur.belly.length }; E.setJit(false); E.setNow(new Date('2026-11-22T12:00:00').getTime()); E.setRand(5);
+    X.dur.belly.forEach((_, f) => { const q = pose('belly', f), skin = q.parts.find(v => v.name === 'skin'), head = q.parts.find(v => v.name === 'head'), m = mask(skin), low = []; for (let y = 36; y < 44; y++) for (let u = 0; u < 48; u++) if (m[y * 48 + u]) low.push(u); box.add(Math.min(...low) + '–' + Math.max(...low)); headX.add(T.mid(head)[0]);
       const e = ['e-1', 'e1'].map(t => q.decals.filter(d => d[3] === t)); if (e.every(L => L.length === 5) && e[0][0][1] === e[1][0][1]) out.eyes++; out.pads = Math.max(out.pads, q.decals.filter(d => d[2] === '#f0a39c').length);
       let top = 48; for (let y = 0; y < 48; y++) for (let u = 26; u < 48; u++) if (m[y * 48 + u] && head.sdf(u + .5, y + .5) > 1) top = Math.min(top, y); out.top.push(top); });
     if (X.tricks) for (const seed of [1, 2, 3, 4]) { at({ seed }); rest(); E.trick('flop'); for (let i = 0; i < 700 && !(c.mode === 'sit' && i > 5); i++) { E.step(20); if (E.catPose()[0] === 'belly') x.add(Math.round(c.x)); } x.add('/'); }
-    window.RIGT.done(); return { ...out, box: box.size, x: [...x], rub: Object.keys(X.poses).filter(k => /wrig|rub/i.test(k)) }; });
-  assert.deepStrictEqual(r.rub, []); assert(r.box === 1, 'ตัวต้องไม่ส่ายไปมากับพื้น ' + r.box); assert.deepStrictEqual(r.x, [52, '/'], 'โชว์พุงต้องอยู่ที่เดิม');
+    window.RIGT.done(); return { ...out, box: box.size, headX: headX.size, x: [...x], rub: Object.keys(X.poses).filter(k => /wrig|rub/i.test(k)) }; });
+  assert.deepStrictEqual(r.rub, []); assert(r.box === 1 && r.headX === 1, `ตัวกับหัวต้องไม่ส่ายไปมากับพื้น ${r.box} ${r.headX}`); assert.deepStrictEqual(r.x, [52, '/'], 'โชว์พุงต้องอยู่ที่เดิม');
   assert.strictEqual(r.eyes, r.n, 'ทุกเฟรมต้องใช้ตา > < ระดับเดียวกัน'); assert(r.pads >= 5, 'ต้องเห็นเม็ดถั่วฝ่าเท้า ' + r.pads); assert(Math.max(...r.top) <= 24, 'เท้าต้องชี้ฟ้าสูงเลยหัว ' + r.top); assert.deepStrictEqual(p.errors, []);
 });
 

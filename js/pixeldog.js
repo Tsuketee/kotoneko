@@ -212,7 +212,7 @@ PixelCat.species(2, lib => {
   // ---------- โค้งชวนเล่น / ยืดตัว ----------
   // k 0–1 = จากยืนลงไปจนอกแตะพื้น · ก้นสูง เว้นช่องใต้ท้อง ปลายแขนวางราบ · side = หัวมุมข้าง (ท่ายืดตัว) ไม่ใส่ = หัวหน้าตรง
   function bowDog(o = {}) {
-    const k = o.k ?? 1, L = (p, q) => lerp(p, q, k), a = [], br = o.br || 0, hindS = x => floor(S(1.4, C(x, L(35.4, 35.4), x, 40.4, L(2.9, 3.3), L(2.6, 2.5)), E(x + .6, 41.5, 3.1, 2.5))), arm = (x0, x1, f) => floor(S(1.4, C(L(x0, 28.6), L(35, 39.4), L(x0, 34) + (f ? 1 : 0), L(40.4, 41), L(2.9, 3.4), L(2.6, 2.8)), E(L(x0 + .5, x1), 41.5, L(3.1, 3.5), L(2.5, 2.7))));
+    const k = o.k ?? 1, L = (p, q) => lerp(p, q, k), a = [], br = o.br || 0, hindS = x => floor(S(1.4, C(x, 35.4, x, 40.4, L(2.9, 3.3), L(2.6, 2.5)), E(x + .6, 41.5, 3.1, 2.5))), arm = (x0, x1, f) => floor(S(1.4, C(L(x0, 28.6), L(35, 39.4), L(x0, 34) + (f ? 1 : 0), L(40.4, 41), L(2.9, 3.4), L(2.6, 2.8)), E(L(x0 + .5, x1), 41.5, L(3.1, 3.5), L(2.5, 2.7))));
     const sw = Math.round(o.sway || 0), bS = floor(S(4, E(L(17, 13.2) + sw, L(32.4, 30), L(8.6, 8.2), L(7, 7.4) + br * .3), E(21, L(33, 31.6) - br * .3, 6.6, L(6.4, 5.4)), E(29.4, L(32, 36.6), L(7, 6.8), L(7.2, 6))), L(41, 42.6)), w = Math.round((o.wag || 0) + flick()), tl = maki(12.8 + w, L(22.8, 19.6) - (Math.abs(w) > 1 ? 1 : 0), 1.5, 1);
     const side = o.side && headS(L(32.6, 32) + (o.hx || 0), L(22, 28) + (o.hy || 0), o.side), armN = arm(30.8, 36.6), all = S(2.4, S(2.2, bS, hindS(L(15.4, 10.6)), armN), tl.root(12, L(31, 27)), ...(side ? [side.neck(L(28, 26), L(31, 34.6))] : [C(L(28, 27), L(31, 35), L(29, 31), L(28, 31), 6, 5.4)]));
     const heads = o.side ? side : (() => { const H = headF(L(29, 31) + (o.hx || 0), L(23, 25) + (o.hy || 0), { ...o, z: 2, fy: k > .6 ? -1 : 0 }); return { ...H, parts: [H.part] }; })();
@@ -323,7 +323,6 @@ PixelCat.species(2, lib => {
     const a = [], H = headF(24, 29 + (hy || 0), { z: 2, ...o }), bS = floor(E(24, 37 - (br || 0), 10.6, 7), 42.6); a.push(...H.a); if (o.fx) o.fx(a);
     return { wear: { H: H.wear, N: { a: [15.8, 38.8], b: [32.2, 38.8], short: 1 }, B: { S: bS, top: 28, bot: 41.6, cx: 24, view: 'front', a: [16, 36], b: [32, 36], pack: [24, 33, 25, 9] } }, crown: [24, 13 + (hy || 0)], parts: [skin(bS, two((x, y) => E(24, 38, 6, 6)(x, y) < 0), { contour: () => line(3) }), H.part, paw(17.4, 2.3), paw(30.6, 2.31)], decals: a, shadow: null, ground: 43 };
   }
-
 
   // ---------- ท่าทั้งหมด: def(ชื่อ, [ms ต่อเฟรม], (t 0–1, เฟรม) → รูปทรง) ----------
   const poses = {}, dur = {}, EV = (n, ms) => Array(n).fill(ms), def = (k, d, fn) => { dur[k] = d; const n = d.length; poses[k] = f => { const i = ((f % n) + n) % n; return fn(i / n, i, n); }; };
@@ -495,7 +494,7 @@ PixelCat.species(2, lib => {
     const base = () => { const [k, f] = C.pose(); return { k, f, d: face(k), p: poses[k === 'ut' ? k : k.replace(/L$/, 'R')](f) }; };
     const place = ([x, y], d) => [Math.round(cat.x) + (d < 0 ? 48 - x : x), C.CY - Math.round(cat.ey || 0) + y];
     // ของที่คาบอยู่ตามจุดคาบของภาพที่กำลังวาด
-    const carry = () => { const h = held(); if (!h) return null; const b = base(); if (b.p.mouth) at = place(b.k === 'ut' ? b.p.mouth : b.p.mouth, b.k === 'ut' ? 1 : b.d); if (h === 'ball') { ball.x = at[0]; ball.h = Math.max(0, GROUND - 3 - at[1]); ball.v = ball.vh = 0; } else { rope.x = at[0]; rope.h = Math.max(0, GROUND - at[1]); rope.vh = 0; } return h; };
+    const carry = () => { const h = held(); if (!h) return null; const b = base(); if (b.p.mouth) at = place(b.p.mouth, b.k === 'ut' ? 1 : b.d); if (h === 'ball') { ball.x = at[0]; ball.h = Math.max(0, GROUND - 3 - at[1]); ball.v = ball.vh = 0; } else { rope.x = at[0]; rope.h = Math.max(0, GROUND - at[1]); rope.vh = 0; } return h; };
     const say = (t, ms) => { if (!C.talking()) C.say([[t, ms]]); };
     // เดินหรือวิ่งในเส้นเวลา: ภาพเปลี่ยนตามระยะทาง เท้าจึงไม่ไถล
     const go = (k, from, to, v, step, n, o = {}) => ({ d: Math.max(60, Math.abs(to - from) / v * 1000), k, x1: to, fu: u => Math.floor(Math.abs(to - from) * u / step) % n, ...o });
