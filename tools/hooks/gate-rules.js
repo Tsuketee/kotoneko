@@ -46,6 +46,28 @@ function liveAt(cmd) {
   }
   return on;
 }
-// หาคำสั่งที่รันจริงซึ่งเริ่มตรงกับ re · คืนข้อความตั้งแต่จุดนั้นถึงจบบรรทัด หรือ null
-const liveMatch = (cmd, re) => { const on = liveAt(cmd); for (const m of cmd.matchAll(new RegExp(re.source, 'g'))) if (on[m.index]) return cmd.slice(m.index).split('\n')[0]; return null; };
-module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, liveMatch, NO_EDIT, DATA_NO, DATA_OK };
+// คำของคำสั่งที่รันจริงทุกคำสั่งที่เริ่มตรงกับ re · จบที่ ; | & ) หรือขึ้นบรรทัดใหม่นอกเครื่องหมายคำพูด (ต่อบรรทัดด้วย \ ได้) · ข้อความในเครื่องหมายคำพูดเป็นคำเดียว
+function liveWords(cmd, re) {
+  const s = cmd.replace(/\\\n/g, '  '), on = liveAt(s), out = [];
+  for (const m of s.matchAll(new RegExp(re.source, 'g'))) {
+    if (!on[m.index]) continue;
+    const words = []; let w = null, q = '';
+    for (let i = m.index; i < s.length; i++) {
+      const c = s[i];
+      if (q) { if (c === q) q = ''; else w += c; continue; }
+      if (/[;|)\n]/.test(c) || (c === '&' && s[i - 1] !== '>')) break;
+      if (c === '"' || c === "'") { q = c; w = w || ''; } else if (/\s/.test(c)) { if (w !== null) words.push(w); w = null; } else w = (w || '') + (c === '\\' ? s[++i] || '' : c);
+    }
+    if (w !== null) words.push(w); out.push(words);
+  }
+  return out;
+}
+// คำสั่งที่เปิด PR จริง: gh api …/pulls ที่ส่ง head หรือไฟล์ --input ด้วย POST (ค่าเริ่มต้นเมื่อส่งข้อมูล) · gh pr create → [{ head, file }] (อ่านไม่ได้ = '')
+const opensPR = cmd => liveWords(cmd, /\bgh\s+(?:api|pr)\b/).flatMap(words => {
+  const a = words.slice(2).flatMap(x => { const m = /^(--[\w-]+)=([^]*)$/.exec(x) || /^(-[XfFH])([^]+)$/.exec(x); return m ? m.slice(1) : [x]; });
+  const after = re => a.filter((x, i) => i && re.test(a[i - 1])), OPT = /^(-[XfFHqtR]|--(method|field|raw-field|input|header|jq|template|preview|hostname|cache))$/;
+  if (words[1] === 'pr') return a[0] === 'create' ? [{ head: after(/^(-H|--head)$/)[0] || '', file: '' }] : [];
+  const method = after(/^(-X|--method)$/)[0] || 'POST', head = after(/^(-[fF]|--(raw-)?field)$/).find(x => x.startsWith('head=')) || '', file = after(/^--input$/)[0] || '';
+  return a.some((x, i) => /\/pulls$/.test(x) && !OPT.test(a[i - 1] || '')) && method.toUpperCase() === 'POST' && (head || file) ? [{ head: head.slice(5), file }] : [];
+});
+module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, opensPR, NO_EDIT, DATA_NO, DATA_OK };
