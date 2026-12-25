@@ -822,6 +822,14 @@ test('determinism: ข้อที่จัดท่าแมวแล้วป�
   });
 }
 
+// ข้อที่ล้มบน CI ต้องอ่านสาเหตุได้จาก log อย่างเดียว (C10 2026-12-25 · เดิมตัดเหลือ 4 บรรทัด ค่าที่ได้จริงหาย)
+test('e2e ล้มแล้วบอกค่าจริง: log มีค่าที่ได้กับค่าที่ควรเป็นครบ และบรรทัดใน tests/ ที่ล้ม · เกิน 40 บรรทัดตัดแล้วบอกว่าเหลืออีกกี่บรรทัด', () => {
+  const { errLines } = require('./artifacts.js'), get = fn => { try { fn(); } catch (e) { return errLines(e); } return []; };
+  const a = get(() => assert.deepStrictEqual({ k: ['ท่า ก', 'ท่า ข'], n: 3 }, { k: ['ท่า ก'], n: 4 }, 'ท่าที่เปลี่ยน')).join('\n'); for (const w of ['ท่าที่เปลี่ยน', "'ท่า ข'", 'n: 3', 'n: 4', 'tests/hooks.js:']) assert(a.includes(w), `ต้องมี ${w}\n${a}`);
+  const long = get(() => { throw new Error([...Array(90).keys()].join('\n')); }); assert(long.length <= 43, String(long.length)); assert.match(long.join('\n'), /อีก 50 บรรทัด/); assert.deepStrictEqual(errLines('ข้อความล้วน'), ['ข้อความล้วน']);
+  assert.match(fs.readFileSync(path.join(ROOT, 'tests/e2e.js'), 'utf8'), /console\.log\('  ✗'[^\n]*errLines\(/, 'ตัวรัน e2e ต้องพิมพ์ด้วย errLines');
+});
+
 fs.rmSync(fmDir, { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
