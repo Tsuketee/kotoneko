@@ -10,7 +10,7 @@ test('สัตว์รุ่นนุ่ม: ตาสองข้างอย
     for (const k of Object.keys(X.poses)) (X.dur[k] || []).forEach((_, f) => { E.frame(k, f, 'light', X.coat, 'none', null, sp); const G = { 'e-1': [], e1: [], n: [] }; for (const [x, y, , g] of X.poses[k](f).decals || []) if (G[g]) G[g].push([Math.round(x), Math.round(y)]);
       if (Object.values(G).some(L => !L.length)) return; n++; const lo = (g, i) => Math.min(...G[g].map(v => v[i])), hi = (g, i) => Math.max(...G[g].map(v => v[i])), nose = (lo('n', 0) + hi('n', 0)) / 2;
       const dy = Math.max(Math.abs(lo('e-1', 1) - lo('e1', 1)), Math.abs(hi('e-1', 1) - hi('e1', 1))), dx = Math.abs(nose - hi('e-1', 0) - (lo('e1', 0) - nose)); // ห่างต่างกันได้ 2 จุดตอนเหลือบมองข้าง
-      if (dy > (k === 'curious' ? 3 : 0) || dx > 2) bad.push(`${k} ${f} ระดับต่าง ${dy} ระยะต่าง ${dx}`); });
+      if (dy > (/^(curious|tilt)$/.test(k) ? 3 : 0) || dx > 2) bad.push(`${k} ${f} ระดับต่าง ${dy} ระยะต่าง ${dx}`); });
     return { n, bad }; });
   all(r, (who, { n, bad }) => { assert(n > 100, `${who}: จุดของตาและจมูกใน decals ต้องติดป้าย e-1 e1 n แบบ headF ของแมว (เจอครบแค่ ${n} เฟรม)`); assert.deepStrictEqual(bad, [], who + ': ตาสองข้างไม่เท่ากัน'); });
   assert.deepStrictEqual(p.errors, []);
@@ -31,7 +31,9 @@ test('สัตว์รุ่นนุ่ม: ขอบหางเรียบ
 });
 
 // เกณฑ์ปกติ 80 จุดต่อวินาที · ค่าที่วัดได้ตอนอนุมัติแมว: shake 480 scratch 163 peek 116 pet 98 ท่าอื่นไม่เกิน 90 (แมวตัวเดิมถึง 2,700)
-const JIT = { แมว: { shake: 600, scratch: 250, peek: 140, pet: 120, happy: 110, hindR: 100 } }, STILL = { แมว: ['sit', 'think', 'sad', 'knead', 'standR', 'walkR', 'walkUpR'] };
+// ชิบะ: หางม้วนตั้งอยู่ในกรอบที่วัดด้วย ตอนอนุมัติ happy 361 (หาง 340) walkUpR 277 (หัว 0) curious 105 groom 148 groomLeg 1082 (เกาหูแล้วสะบัดหัว) · หัวล้วนของทุกท่าตรวจใน shiba-soft.js
+const JIT = { แมว: { shake: 600, scratch: 250, peek: 140, pet: 120, happy: 110, hindR: 100 }, ชิบะ: { happy: 400, curious: 120, groom: 170, groomLeg: 1200, walkUpR: 310 } };
+const STILL = { แมว: ['sit', 'think', 'sad', 'knead', 'standR', 'walkR', 'walkUpR'], ชิบะ: ['curl', 'belly', 'bask', 'birdwatch', 'walkR'] };
 test('สัตว์รุ่นนุ่ม: ท่าที่ทำอยู่กับที่ไม่สั่น จุดบนหัวที่เปลี่ยนแล้วเปลี่ยนกลับทันทีไม่เกินเกณฑ์ (เจ้าของ: "หากพบว่าตัวแมวดูสั่นๆให้ปรับให้นิ่งขึ้น")', async (b, base) => {
   const p = await fresh(b, base);
   const r = await each(p, (E, X, sp) => { const v = {}, hop = !!(X.gait.walk || {}).hop, fx = new Set([E.lib.FX, E.lib.GOLD, E.lib.HEART, E.lib.TEAR, '#dcc8b0']);

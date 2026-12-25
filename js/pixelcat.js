@@ -136,7 +136,7 @@ const HANG_X=27,HANG_Y=20; // จุดจับของท่าถูกห�
 //   หันขวา → ผู้ชมเห็นข้างขวาของแมว: หูใกล้ = earL แต้มใกล้ = patchL ส่วน earR/โบว์ อยู่หูฝั่งไกล
 //   หันซ้าย → ผู้ชมเห็นข้างซ้ายของแมว: หูใกล้ = earR (แต้มส้มของลายครีม โบว์) แต้มใกล้ = patch
 const flipPose=p=>({...p,parts:p.parts.map(q=>{const r={...q,sdf:(x,y)=>q.sdf(W-x,y)};if(q.mat)r.mat=(x,y)=>q.mat(W-x,y);if(typeof q.contour==='function')r.contour=(x,y)=>q.contour(W-x,y);return r}),
- decals:p.decals.map(([x,y,c])=>[W-1-Math.round(x),y,c]),shadow:p.shadow&&[W-p.shadow[0],...p.shadow.slice(1)]});
+ decals:p.decals.map(([x,...r])=>[W-1-Math.round(x),...r]),shadow:p.shadow&&[W-p.shadow[0],...p.shadow.slice(1)]});
 // สีเส้นขอบระหว่างชิ้น sl (อุ้งเท้า ขา) กับตัว: ขั้นเข้มสุดของสีที่เข้มกว่า · ขนดำบนขนดำใช้ขั้นสว่างสุด
 const slotLine=sl=>{const a=P(sl),b=P('fur');if(darkRamp(a)&&darkRamp(b))return RAMP[a][0];return lumHex(RAMP[a][4])<lumHex(RAMP[b][4])?RAMP[a][4]:RAMP[b][4]},pawLine=()=>slotLine('paw');
 // โบว์ตามแนวฐานหู (ใช้กับท่าที่หัวไม่หมุน): cx,cy กึ่งกลางฐานหู, ang มุมของฐานหู
@@ -822,18 +822,25 @@ const PICS=new Map(),SPR=new Map(),PIC_MAX=400,SPR_MAX=600;
 // ---------- ชนิดสัตว์ (docs/split/pets.md หัวข้อโครงระยะ 2) ----------
 // ฉาก ตัวควบคุม และการแตะใช้ร่วมกันทุกชนิด · แต่ละชนิดลงทะเบียนภาพและค่าประจำชนิดด้วย PixelCat.species(เลข M.pet.sp, lib => ({...}))
 //   name ชื่อ · poses {ท่า: เฟรม → รูปทรง} (ใส่ท่า …R อย่างเดียวได้ ท่า …L กลับด้านให้) · dur {ท่า: [ms ต่อเฟรม]} · coats ลายขน · coat ลายเริ่มต้น · gait ระยะก้าว (hop = กระโดดแทนก้าว ดู hopStep) · draft = ยังวาดไม่ครบทุกท่า: ลงทะเบียนได้ แต่เรียกท่าที่ขาดแล้ว error
-//   soft = แมวรุ่นนุ่ม: มีท่าเชื่อมทุกครั้งที่เปลี่ยนท่า (TREE) ลูกเล่น (TRK) ท่านอนหลายแบบ และท่าย่อยหลายจังหวะ · voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · still {ท่า: เฟรม} ภาพที่ค้างเมื่อปิดอนิเมชัน (ไม่ใส่ = เฟรมแรก) · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น, แบบ) หมุนรอบ HANG_X HANG_Y · holds ท่าอุ้มแบบพิเศษ { รหัส: ชื่อ } เลือกด้วย mount({ hold }) ต้องมีท่า land_<รหัส> · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
+//   soft = สัตว์รุ่นนุ่ม: เล่นเฟรมระหว่างทางทุกครั้งที่เปลี่ยนท่า มีลูกเล่นเกิดเอง งีบหลายแบบ และท่าย่อยหลายจังหวะ · ต้องมี links (ผังท่าเชื่อม ดู navOf) tricks naps · ของแมวอยู่ใต้ navOf และ TRW
+//     tricks {ชื่อ: { w น้ำหนักสุ่ม (เลข หรือ C → เลข), go(C) }} C = CTL() · ชื่อ flop = พลิกโชว์พุง เล่นต่อจากถูกลูบหัวด้วย · naps {ท่างีบ: น้ำหนัก} · tight ท่าขดแน่นต่อจาก curl · sulk ท่าเมินหลังถูกแตะถี่ · leave(ท่า, เฟรม, จุดหมาย) เฟรมที่เล่นก่อนออกจากท่า · prog {ท่า: ลำดับ} แบบ LU
+//     calm [ท่า] ที่ถูกแตะแล้วตอบทันทีแม้กำลังเล่นอยู่ · rest {ท่าหลับเฉพาะชนิด: [ท่าย่อย]} · bare [ท่า] ที่เห็นพุง แตะตัว = แตะพุง
+//   voice เสียงของแมว → เสียงของชนิดนี้ · beg ท่าตอนขออาหาร · still {ท่า: เฟรม} ภาพที่ค้างเมื่อปิดอนิเมชัน (ไม่ใส่ = เฟรมแรก) · hold [x, y] จุดจับตอนเริ่มยกเทียบมุมซ้ายบนของภาพท่านั่ง (ไม่ใส่ = ของแมว) ท่า hang(f, มุม, พับ, หน้า, ดิ้น, แบบ) หมุนรอบ HANG_X HANG_Y · holds ท่าอุ้มแบบพิเศษ { รหัส: ชื่อ } เลือกด้วย mount({ hold }) ต้องมีท่า land_<รหัส> · chase = เห็นผีเสื้อแล้ววิ่งไปดม แทนการซุ่มตะปบ · off พฤติกรรมที่ชนิดนี้ไม่มี (คีย์ของ BEHAV)
 //   toys = ตัวตั้งของเล่นของชนิดนี้เอง toys(CTL) → { go arrive idle down reset step(dt) key(A) inside(ท่า) pose(ท่า) acc(ของที่ใส่) clip(c) unclip(c,sk) back(c,sk,A) front(c,sk,A) } และที่ออนเซ็น bath(อยู่ในถังเลยไหม) wash(ผืนผ้าใบ, ค่า) · มีช่องนี้ = ห้องไม่วาดของเล่นแมว และไม่ต้องมีท่าเล่นของแมว (คีย์ของที่ซื้อใช้ชุดเดียวกัน: ball wand tower)
-// BEHAV = ท่าที่ใช้เฉพาะพฤติกรรมนั้น ปิดพฤติกรรมแล้วไม่ต้องมีท่า · BASE = ท่าที่ทุกชนิดต้องมี (ท่าเชื่อมและลูกเล่นมีเฉพาะชนิดที่ soft)
+// BEHAV = ท่าที่ใช้เฉพาะพฤติกรรมนั้น ปิดพฤติกรรมแล้วไม่ต้องมีท่า · BASE = ท่าที่ทุกชนิดต้องมี (ท่าเชื่อมและลูกเล่นตรวจจากช่องของชนิดที่ soft)
 const JUMP=['crouchR','crouchL','pounceR','pounceL','pinR','pinL'],BEHAV={hunt:JUMP,ball:JUMP,wand:['crouchR','pounceR','pinR'],tower:['crouchL','crouchR','pounceR','leapUpR','leapUpL'],daruma:['crouchR','batR','batL'],knead:['knead'],lift:['hang','land']},OWNTOY=['ball','wand','tower'];
 const BASE=[...'sit think read happy sad curl doze eat shy curious belly groomLeg groom pet annoyed slowBlink yawn birdwatch startle bask lash'.split(' '),...'walk walkUp run turn stand stretch hind sniff'.split(' ').flatMap(k=>[k+'R',k+'L'])];
-const SPS={0:{name:'แมว',soft:1,poses:POSES,dur:DUR,coats:COATS,coat:'cream',voice:t=>t,beg:'tap',still:{curious:7,slowBlink:10,doze:2,tap:4},off:{}}},spOf=n=>SPS[n]||SPS[0],SX=()=>spOf(S.sp);
-function species(n,def){const X={beg:'curious',off:{},voice:t=>t,...def(LIB)},need=new Set(BASE);
+const SPS={0:{name:'แมว',soft:1,poses:POSES,dur:DUR,coats:COATS,coat:'cream',voice:t=>t,beg:'tap',still:{curious:7,slowBlink:10,doze:2,tap:4},off:{},calm:['rear','belly','stand2'],bare:['belly','bask'],naps:{doze:40,loaf:46,gomen:14},tight:'ball',sulk:'rear',prog:LU}},spOf=n=>SPS[n]||SPS[0],SX=()=>spOf(S.sp);
+function species(n,def){const X={beg:'curious',off:{},voice:t=>t,calm:['belly'],bare:['belly','bask'],...def(LIB)},need=new Set(BASE);
  Object.entries(BEHAV).forEach(([b,L])=>{if(!X.off[b]&&!(b==='hunt'&&X.chase)&&!(X.toys&&OWNTOY.includes(b)))L.forEach(k=>need.add(k))});need.add(X.beg);X.poses={...X.poses};X.dur={...X.dur};
  KEYS.filter(k=>/L$/.test(k)).forEach(k=>{const r=k.replace(/L$/,'R');if(!X.poses[k]&&X.poses[r]){X.poses[k]=f=>flipPose(X.poses[r](f));X.dur[k]=X.dur[r]}});
  const miss=[...need].filter(k=>!X.poses[k]);if(miss.length&&!X.draft)throw new Error(`ชนิดสัตว์ "${X.name}" ขาดท่า: ${miss.join(' ')} · วาดให้ครบ หรือปิดพฤติกรรมใน off`);
  const nd=[...need].filter(k=>X.poses[k]&&!BEHAV.lift.includes(k)&&!X.dur[k]);if(nd.length)throw new Error(`ชนิดสัตว์ "${X.name}" ขาดจังหวะเฟรม (dur) ของท่า: ${nd.join(' ')}`);
- if(!X.coats[X.coat])throw new Error(`ชนิดสัตว์ "${X.name}" ไม่มีลายเริ่มต้น "${X.coat}" ใน coats`);if(X.toys)X.toys=X.toys(CTL());SPS[n]=X}
+ if(!X.coats[X.coat])throw new Error(`ชนิดสัตว์ "${X.name}" ไม่มีลายเริ่มต้น "${X.coat}" ใน coats`);if(X.soft)softOf(X);if(X.toys)X.toys=X.toys(CTL());SPS[n]=X}
+// ตรวจช่องของสัตว์รุ่นนุ่มตอนลงทะเบียน แล้วสร้างผังท่าเชื่อม nav
+function softOf(X){const bad=m=>{throw new Error(`ชนิดสัตว์ "${X.name}" รุ่นนุ่ม (soft) ${m}`)},lack=['links','tricks','naps'].filter(k=>!X[k]);if(lack.length)bad('ขาดช่อง: '+lack.join(' '));
+ for(const[slot,L]of Object.entries({naps:Object.keys(X.naps),tight:[X.tight],sulk:[X.sulk],calm:X.calm,bare:X.bare,rest:Object.keys(X.rest||{}),still:Object.keys(X.still||{})})){const no=L.filter(k=>k&&!X.poses[k]);if(no.length)bad(`ช่อง ${slot} อ้างท่าที่ไม่มี: ${no.join(' ')}`)}
+ const odd=Object.entries(X.tricks).filter(([,q])=>typeof q.go!=='function'||!(typeof q.w==='function'||q.w>0)).map(([k])=>k);if(odd.length)bad(`ลูกเล่นต้องมีน้ำหนัก w และ go: ${odd.join(' ')}`);X.nav=navOf(X)}
 // ประกอบรูปทรงของท่า k เฟรม f ตามโหมดสี ลาย ของตกแต่ง และท่าย่อย แล้วส่งให้ use (วาด หรือวัดตำแหน่งชิ้น)
 function posed(k,f,tm,coat,acc,idle,sp,use){const X=spOf(sp);if(!X.poses[k])throw new Error(`ชนิดสัตว์ "${X.name}" ไม่ได้ลงทะเบียนท่า "${k}"`);
  applyTheme(tm);CO=X.coats[coat]||X.coats[X.coat];ACC=acc;IDLE=idle;try{return use(X.poses[k](f))}finally{IDLE=null}}
@@ -841,16 +848,16 @@ function frame(k,f,tm,coat=S.coat,acc=S.acc,idle=null,sp=S.sp){return keep(PICS,
 const RM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches; // ผู้ใช้ปิดแอนิเมชันในระบบ: นั่งนิ่ง (ยังแตะได้)
 let playing=!RM;
 // ท่าที่ใช้ท่าย่อยแบบสุ่มได้ และช่วงเวลาสุ่มของแต่ละท่าย่อย (ms)
-// ท่าย่อยแบบสุ่ม: blink กะพริบ · twitchL/twitchR หูกระดิกข้างเดียว สองทีติดกันแบบแมวจริง (สุ่มข้าง) · flick สะบัดปลายหาง · เฉพาะแมว: look เหลือบมองข้างตอนนั่งเฉยๆ · dream เท้ากับปากกระตุกตอนหลับลึก
+// ท่าย่อยแบบสุ่ม: blink กะพริบ · twitchL/twitchR หูกระดิกข้างเดียว สองทีติดกันแบบแมวจริง (สุ่มข้าง) · flick สะบัดปลายหาง · เฉพาะสัตว์รุ่นนุ่ม: look เหลือบมองข้างตอนนั่งเฉยๆ · dream เท้ากับปากกระตุกตอนหลับลึก
 // ตอนนอน (ขด หมอบ นอนหงาย) มีแค่หูกระดิกกับปลายหางกระตุก และนานกว่าตอนตื่น
 const AWAKE=['sit','think','read','happy','sad','eat','shy','curious','standR','standL','turnR','turnL'],ASLEEP=['curl','ball','gomen','loaf','belly','doze','bask'];
 const IDLES={blink:{every:[2500,6500],len:140},twitch:{every:[9000,20000],sleep:[12000,28000],len:300,on:[[0,90],[170,280]]},flick:{every:[4500,10000],sleep:[15000,32000],len:320},look:{soft:1,every:[5000,13000],len:1300},dream:{soft:1,every:[8000,19000],len:1500}};
 const IDLE_FOR=Object.fromEntries([...AWAKE.map(k=>[k,['blink','twitch','flick']]),...ASLEEP.map(k=>[k,['twitch','flick']]),['doze',['twitch']],['curl',['twitch','flick','dream']],['ball',['twitch','flick','dream']],['sit',['blink','twitch','flick','look']]]),IDLE_NAMES=['blink','twitchL','twitchR','flick']; // สัปหงก: หางโอบหน้าเท้า ไม่สะบัด
-// จังหวะในท่าย่อยของแมว: u = ms ตั้งแต่เริ่ม → ภาพย่อย (null = พักระหว่างที) · blinkH หรี่ก่อนและหลังปิดสนิท · twitch…2 หูกำลังกลับ
+// จังหวะในท่าย่อยของสัตว์รุ่นนุ่ม: u = ms ตั้งแต่เริ่ม → ภาพย่อย (null = พักระหว่างที) · blinkH หรี่ก่อนและหลังปิดสนิท · twitch…2 หูกำลังกลับ
 const IDLE_SOFT={blink:u=>u<40||u>=105?'blinkH':'blink',twitch:(u,o)=>{const q=u%175;return q<70?'twitch'+o.side:q<112?'twitch'+o.side+'2':null},flick:()=>'flick',look:(u,o)=>'look'+o.lk,dream:u=>Math.floor(u/115)%2?null:'dream'};
 const rnd=([a,b])=>a+Math.random()*(b-a);
 // เลือกท่าย่อยของผืนผ้าใบนี้ตามเวลาจริง: แต่ละผืนสุ่มของตัวเอง แมวจึงไม่กะพริบพร้อมกันทุกตัว
-function idleAt(o,now){const ok=IDLE_FOR[o.k];if(!ok||!playing)return null;const sl=ASLEEP.includes(o.k),soft=SX().soft;o.ev=o.ev||{};
+function idleAt(o,now){const{soft,rest={}}=SX(),ok=rest[o.k]||IDLE_FOR[o.k];if(!ok||!playing)return null;const sl=!!rest[o.k]||ASLEEP.includes(o.k);o.ev=o.ev||{};
  const sched=n=>{o.ev[n]=now+rnd(sl&&IDLES[n].sleep||IDLES[n].every);if(n==='twitch')o.side=Math.random()<.5?'L':'R';if(n==='look')o.lk=Math.random()<.5?'L':'R'};
  for(const n of ok){const c=IDLES[n];if(c.soft&&!soft)continue;if(o.ev[n]==null)sched(n);const u=now-o.ev[n];
   if(u>=c.len){sched(n);if(n==='blink'&&Math.random()<.25)o.ev[n]=now+180}
@@ -914,9 +921,9 @@ let DECOR=new Set(),LAMP=true;const lampOn=()=>PLACE==='room'&&LAMP;const DEC={r
 // airT = วินาทีจากเส้นเท้า y0 ขึ้นถึงจุดสูงสุด peak แล้วลงที่ y1 · arcY = เส้นเท้าตอนเวลา u (0–1) เป็นพาราโบลาเดียว
 const PXM=.008,airT=(y0,y1,peak)=>Math.sqrt(2*(y0-peak)*PXM/9.8)+Math.sqrt(2*(y1-peak)*PXM/9.8),
  arcY=(y0,y1,peak,u)=>{const a=Math.sqrt(y0-peak),b=Math.sqrt(y1-peak),ua=a/(a+b);return u<=ua?peak+(y0-peak)*((ua-u)/ua)**2:peak+(y1-peak)*((u-ua)/(1-ua))**2};
-// CTL = ของในตัวควบคุมที่ช่อง toys ใช้ได้ · wall = ขอบขวาที่ของกลิ้งไปถึง (ดารุมะกั้น) · now = เวลาของฉาก (ms)
-const CTL=()=>({cat,play,goTo,setMode,say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,place:()=>PLACE,wearing:()=>S.acc,playing:()=>playing,frame,draw,dustPts,dustAt,redraw:()=>{sLast=''},wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,now:()=>NOW??Date.now(),FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
-function toyStep(dt){if(BALL.v){const s=dt/1000,v=BALL.v,nv=Math.sign(v)*Math.max(0,Math.abs(v)-BALL_A*s),dx=(v+nv)/2*s;BALL.x+=dx;BALL.roll+=Math.abs(dx)/2;BALL.v=nv; // กลิ้งช้าลงเรื่อยๆ ชนขอบห้องแล้วเด้งกลับครึ่งหนึ่ง
+// CTL = ของในตัวควบคุมที่ช่อง toys และ tricks ใช้ได้ · goDo(x, ทิศ, fn) = เดินไปที่ x หันตามทิศแล้วทำ fn · mutter = พูดเมื่อฟองว่าง · poi จุดของในฉาก · wall = ขอบขวาที่ของกลิ้งไปถึง (ดารุมะกั้น) · now = เวลาของฉาก (ms)
+const CTL=()=>({cat,play,goTo,setMode,act,GT,sit0,mutter,goDo:(x,d,fn)=>{cat.doing=[d,fn];goTo(x,'do')},stage:()=>S.stage,wary,poi:()=>SCN().poi||[80],say,talking,rr,clamp,dayPart,groom,pose:catPose,has:toyHas,place:()=>PLACE,wearing:()=>S.acc,playing:()=>playing,frame,draw,dustPts,dustAt,redraw:()=>{sLast=''},wall:()=>decorOn('daruma')?DEC.daruma.x-9:136,now:()=>NOW??Date.now(),FLOOR,CY,XMIN,XMAX,rect,blob,dot,canv});
+function toyStep(dt){if(SX().toys)SX().toys.step(dt);if(BALL.v){const s=dt/1000,v=BALL.v,nv=Math.sign(v)*Math.max(0,Math.abs(v)-BALL_A*s),dx=(v+nv)/2*s;BALL.x+=dx;BALL.roll+=Math.abs(dx)/2;BALL.v=nv; // กลิ้งช้าลงเรื่อยๆ ชนขอบห้องแล้วเด้งกลับครึ่งหนึ่ง
   const R=decorOn('daruma')?DEC.daruma.x-9:136;if(BALL.x<8||BALL.x>R){if(BALL.x>R&&decorOn('daruma'))DARU.v+=BALL.v*.06;BALL.x=clamp(BALL.x,8,R);BALL.v=-BALL.v*.5}}
  if(DARU.a||DARU.v){for(let r=dt;r>0;r-=5){const h=Math.min(5,r)/1000;DARU.v+=(-DARU_W*DARU_W*DARU.a-2*DARU_Z*DARU_W*DARU.v)*h;DARU.a+=DARU.v*h} // หมุนกลับตั้งตรงแบบสปริงมีแรงหน่วง
   if(Math.abs(DARU.a)<.002&&Math.abs(DARU.v)<.01){DARU.a=0;DARU.v=0}}
@@ -1091,16 +1098,16 @@ function sceneFg(tm){const id=PLACE+'|'+tm+'|'+season()+bkey();if(fgC[id])return
  const d=c.getImageData(0,0,SW,SH),A=(x,y)=>x>=0&&y>=0&&x<SW&&y<SH&&d.data[(y*SW+x)*4+3]>0,o=[];
  for(let y=0;y<SH;y++)for(let x=0;x<SW;x++)if(!A(x,y)&&(A(x+1,y)||A(x-1,y)||A(x,y+1)||A(x,y-1)))o.push([x,y]);o.forEach(([x,y])=>rect(c,x,y,1,1,k.line));return fgC[id]=v}
 const cat={x:52,dir:1,mode:'sit',t:0,dur:2500,dist:0,target:52,then:null,k:'sit'};
-const rr=(a,b)=>a+Math.random()*(b-a);
+const rr=(a,b)=>a+Math.random()*(b-a),pickW=w=>{const E=Object.entries(w);let r=Math.random()*E.reduce((a,b)=>a+b[1],0);return(E.find(([,v])=>(r-=v)<0)||E[0])[0]}; // pickW({ชื่อ: น้ำหนัก}) → ชื่อที่สุ่มได้
 function setMode(m,dur=0){if(m==='sit')dur*=pk('sit');else if(m==='nap'||m==='curl')dur*=pk('nap'); // นิสัยยืด/ย่อเวลานั่งและงีบ
- if(SX().soft){if(m==='walk')cat.wx=Math.round(cat.x);if(m==='curl'){cat.cp=Math.random()<.65?'ball':'curl';cat.cb=rr(6000,10000)}if(m==='nap'){const r=Math.random();cat.np=r<.4?'doze':r<.86?'loaf':'gomen'}} // wx จุดเริ่มก้าว · cp ขดแล้วบางทีขดแน่นเป็นวงต่อเมื่อครบ cb · np งีบแบบสัปหงก ขนมปัง หรือคว่ำหน้า
+ const X=SX();if(X.soft){if(m==='walk')cat.wx=Math.round(cat.x);if(m==='curl'){cat.cp=X.tight&&Math.random()<.65?X.tight:'curl';cat.cb=rr(6000,10000)}if(m==='nap')cat.np=pickW(X.naps)} // wx จุดเริ่มก้าว · cp ขดแล้วบางทีขดแน่นต่อเมื่อครบ cb · np งีบท่าไหน
  cat.mode=m;cat.t=0;cat.dur=dur;cat.ev=null;cat.nx=null;cat.rv=0} // nx ท่าที่ต่อจากท่านี้ · rv เล่นย้อนตอนลุก (act)
 function goTo(tx,then,run=false){if(cat.on){const a=[tx,then,run];return toyDown(()=>goTo(...a))} // อยู่บนคอนโด: กระโดดลงก่อนแล้วค่อยเดินไป
  cat.bs=0;cat.target=Math.round(clamp(tx,XMIN,XMAX));cat.then=then;cat.run=run;if(cat.target===Math.round(cat.x)){cat.x=cat.target;cat.str=0;arrive();return}cat.dir=cat.target>cat.x?1:-1;setMode('turnOut',run?(SX().soft?180:120):260)}
 // วิ่งดีด: วิ่งไปเกือบสุดอีกฝั่งของห้อง แล้ววิ่งกลับมาครึ่งทาง
 function zoom(){const far=cat.x<(XMIN+XMAX)/2?XMAX-rr(0,8):XMIN+rr(0,8);goTo(far,'zoom2',true)}
-function arrive(){if(cat.then==='rub'){cat.then='sit';cat.dir=cat.rd||cat.dir;act('rub'+(cat.dir>0?'R':'L'),rr(2200,3600),()=>setMode('turnIn',260));if(!talking())say([['スリスリ…',1500]]);return} // ถึงของแล้ว: ถูแก้ม
- if(cat.then==='foot'){cat.then='sit';cat.dir=-1;return play([{d:3200,k:SX().soft?'tqL':'turnL',f:0,go:()=>say([['ぽかぽか…',1600]])}],()=>setMode('bask',rr(20000,32000)))} // บ่อแช่เท้า: หันหน้าเข้าบ่อ แล้วหมอบอุ่นๆ ข้างบ่อ
+function arrive(){if(cat.then==='do'){const[d,fn]=cat.doing;cat.then='sit';cat.dir=d;return fn()} // goDo: ถึงจุดแล้ว
+ if(cat.then==='foot'){cat.then='sit';cat.dir=-1;return play([{d:3200,k:SX().poses.tqL?'tqL':'turnL',f:0,go:()=>say([['ぽかぽか…',1600]])}],()=>setMode('bask',rr(20000,32000)))} // บ่อแช่เท้า: หันหน้าเข้าบ่อ แล้วหมอบอุ่นๆ ข้างบ่อ
  if(cat.then==='ball'||cat.then==='wand'||cat.then==='tower'||cat.then==='daruma'||cat.then==='tub')return toyArrive();if(cat.then==='zoom2'){cat.then='sit';const tx=(XMIN+XMAX)/2+rr(-20,20);cat.target=Math.round(tx);cat.dir=cat.target>cat.x?1:-1;setMode('skid',220);return}
  if(cat.then==='beg'){cat.then='sit';cat.beg=1;cat.pose=SX().beg;setMode('pose',SX().soft?GT(SX().beg):1300);return say([['ニャー',1200],['ゴロゴロ…',1800]])} // ขออาหาร: เงยหน้ามองแล้วร้อง จากนั้นถูหัวคราง (pose จบ → pet)
  if(cat.then==='greet'){cat.then='sit';const g=cat.greet||1;act('happy',g>1?2800:1600);say(g>1?[['ニャー！ ニャー！',1300],['ゴロゴロ…',1700]]:[['ニャッ♪',1500]]);return}
@@ -1148,16 +1155,17 @@ function beg(woke){if(!woke&&SLEEPM[cat.mode]){cat.after='beg';return cat.mode==
 const GT=k=>SX().dur[k].reduce((a,b)=>a+b,0);function groom(k='groom'){cat.gk=k;setMode('groom',GT(k)*2)} // เริ่มที่อุ้งเท้าหน้า/หน้าเสมอ แล้วต่อขาหลัง 60% (เลียไล่จากหัวลงหาง Eckstein & Hart 2000)
 // เล่นท่าใดก็ได้ใน INFO ตามเวลาที่กำหนด แล้วกลับมานั่ง (ไว้ผูกกับเหตุการณ์ในแอป เช่น ตอบถูก = act('happy',1600))
 function act(k,ms,nx=null){cat.pose=k;cat.beg=0;setMode('pose',ms);cat.nx=nx}
-// ลูกเล่นของแมว: เกาหูแล้วสะบัดหัว · จาม · ทิ้งตัวโชว์พุง (สนิทแล้วบ่อยขึ้น) · แตะจอเรียก · นั่งหันหลัง · ยืนสองขาชะเง้อ · เดินไปถูแก้มกับของในฉาก · TRW = น้ำหนักตามช่วงเวลาใน decide
-const sit0=()=>setMode('sit',rr(2500,5000)),TRW={day:15,tw:20,noon:9,night:6};
-const TRK={scratch:()=>{act('scratch',rr(1300,2300),()=>Math.random()<.65?act('shake',GT('shake'),sit0):sit0());if(!talking())say([['カキカキ…',1200]])},
- sneeze:()=>{act('sneeze',GT('sneeze'),sit0);if(!talking())say([['ふぁ…',620],['くしゅん！',1000]])},
- flop:()=>{act('flop',GT('flop'),()=>act('belly',rr(4000,7500),()=>{act('flop',630,sit0);cat.rv=1}));if(!talking())say([['ゴロン♪',1300]])},
- tap:()=>{act('tap',GT('tap')*(Math.random()<.5?2:1),sit0);if(!talking())say([['ねぇねぇ',1300]])},
- rear:()=>act('rear',rr(5500,10000),sit0),
- stand2:()=>{act('stand2',GT('stand2')*(Math.random()<.4?2:1),sit0);if(!talking()&&Math.random()<.5)say([['ん？',900]])},
- rub:()=>{const at=SCN().poi||[80],x=at[Math.floor(Math.random()*at.length)],d=x-24>cat.x?1:-1;cat.rd=d;goTo(d>0?x-46:x-2,'rub')}};
-function trick(k){if(!k){const E=Object.entries({scratch:3,sneeze:1.6,flop:(S.stage>1?3:1)*(1-wary()),tap:2.2,rear:2,stand2:1.6,rub:2.6});let r=Math.random()*E.reduce((a,b)=>a+b[1],0);k=(E.find(([,v])=>(r-=v)<0)||E[0])[0]}TRK[k]()}
+// ลูกเล่นของสัตว์รุ่นนุ่ม (ช่อง tricks): TRW = น้ำหนักตามช่วงเวลาใน decide · mutter = พูดเมื่อฟองว่าง
+const sit0=()=>setMode('sit',rr(2500,5000)),mutter=(...L)=>{if(!talking())say(L)},TRW={day:15,tw:20,noon:9,night:6};
+// ของแมว: เกาหูแล้วสะบัดหัว · จาม · ทิ้งตัวโชว์พุง (สนิทแล้วบ่อยขึ้น) · แตะจอเรียก · นั่งหันหลัง · ยืนสองขาชะเง้อ · เดินไปถูแก้มกับของในฉาก
+SPS[0].tricks={scratch:{w:3,go:()=>{act('scratch',rr(1300,2300),()=>Math.random()<.65?act('shake',GT('shake'),sit0):sit0());mutter(['カキカキ…',1200])}},
+ sneeze:{w:1.6,go:()=>{act('sneeze',GT('sneeze'),sit0);mutter(['ふぁ…',620],['くしゅん！',1000])}},
+ flop:{w:()=>(S.stage>1?3:1)*(1-wary()),go:()=>{act('flop',GT('flop'),()=>act('belly',rr(4000,7500),()=>{act('flop',630,sit0);cat.rv=1}));mutter(['ゴロン♪',1300])}},
+ tap:{w:2.2,go:()=>{act('tap',GT('tap')*(Math.random()<.5?2:1),sit0);mutter(['ねぇねぇ',1300])}},
+ rear:{w:2,go:()=>act('rear',rr(5500,10000),sit0)},
+ stand2:{w:1.6,go:()=>{act('stand2',GT('stand2')*(Math.random()<.4?2:1),sit0);if(!talking()&&Math.random()<.5)say([['ん？',900]])}},
+ rub:{w:2.6,go:C=>{const at=C.poi(),x=at[Math.floor(Math.random()*at.length)],d=x-24>cat.x?1:-1;C.goDo(d>0?x-46:x-2,d,()=>{act('rub'+(d>0?'R':'L'),rr(2200,3600),()=>setMode('turnIn',260));mutter(['スリスリ…',1500])})}}};
+function trick(k){const T=SX().tricks,C=CTL();T[k||pickW(Object.fromEntries(Object.entries(T).map(([n,q])=>[n,typeof q.w==='function'?q.w(C):q.w])))].go(C)}
 // น้ำหนักการตัดสินใจตามช่วงเวลาจริงของเครื่อง (รายงาน reports/พฤติกรรมแมวบ้าน…): แมวจริงคึกช่วงเช้า/เย็น ง่วงช่วงเที่ยงและกลางคืน
 // วิ่งดีดเป็นเหตุการณ์นานๆ ครั้ง · งีบอยู่กับที่ (nap = ท่าหมอบ 8–14 วิ) เพิ่มเวลาพักโดยไม่ต้องเดินไปเบาะบ่อย · นั่งมอง (watch = ท่าสงสัย)
 // ทิศทางมีหลักฐานระดับปานกลาง ส่วนตัวเลขเป็นค่าของเกม (บีบเวลา: งีบจริง ~79 นาที → curl 24–36 วิ)
@@ -1237,7 +1245,7 @@ function sniffGo(L){const P=(L||SCN().poi||[]).filter(x=>x!==SNIFF_LAST);if(!P.l
 function circleSteps(d,n){const S=[];for(let i=0;i<n;i++){S.push(['turn',d,200],['turn',-d,200],['stand',-d,320]);d=-d}return S}
 function decide(){if(cat.on)return topDecide();if(cat.stay>0)return setMode('sit',Math.min(cat.stay,rr(2500,5000))); // เพิ่งถูกหยิบย้าย: นั่งอยู่ที่ใหม่ ไม่เดินกลับมาบัง
  const wy=wary(),pw=PLW[PLACE]||{};if(Math.random()<(SBP[S.stage]||0)*pk('sb')*(1-wy*.6))return slowBlink();if(Math.random()<.03*pk('voc'))meow();
- const W=Object.entries({...DAYW[dayPart()],...sceneW(),...(SX().soft?{trick:TRW[dayPart()]}:{})}).filter(([k])=>!SX().off[k]).map(([k,v])=>[k,v*((PS.w||{})[k]??1)*(pw[k]??1)*(1+((WARYW[k]??1)-1)*wy)*jit(k)*(k==='sniff'?1+1.5*novel():1)]);let r=Math.random()*W.reduce((a,b)=>a+b[1],0); // น้ำหนักตามช่วงเวลา × นิสัย × สถานที่ × ช่วงปรับตัว × อารมณ์รายวัน
+ const W=Object.entries({...DAYW[dayPart()],...sceneW(),...(SX().tricks?{trick:TRW[dayPart()]}:{})}).filter(([k])=>!SX().off[k]).map(([k,v])=>[k,v*((PS.w||{})[k]??1)*(pw[k]??1)*(1+((WARYW[k]??1)-1)*wy)*jit(k)*(k==='sniff'?1+1.5*novel():1)]);let r=Math.random()*W.reduce((a,b)=>a+b[1],0); // น้ำหนักตามช่วงเวลา × นิสัย × สถานที่ × ช่วงปรับตัว × อารมณ์รายวัน
  for(const[k,v]of W){if((r-=v)>=0)continue;
   if(k==='come')return goTo((XMIN+XMAX)/2+rr(-10,10),'come');
   if(k==='bed'&&SCN().bed!=null)return goTo(SCN().bed,'sleep');if(k==='nap'||k==='bed')return setMode('nap',rr(8000,14000));if(k==='zoom')return zoom();if(k==='groom')return groom();
@@ -1291,10 +1299,10 @@ function hopStep(m,dt){const G=SX().gait[m],T=G.hop.reduce((n,q)=>n+q.d,0);if(!c
  const h=cat.hop;h.t+=dt;while(h.t>=T&&h.n>0){h.t-=T;h.n--;h.x0+=h.s}if(h.n<1){cat.x=cat.target;cat.hop=null;if(m==='run'&&cat.then==='zoom2')arrive();else setMode('halt',m==='run'?240:300);return}
  const[i,u]=hopAt(G.hop,h.t),x=h.x0+Math.sign(h.s)*hopX(G.hop,i,u,Math.abs(h.s),G.len);cat.dist+=Math.abs(x-cat.x);cat.x=x}
 function step(dt){if(playing)sceneEvents();const m=cat.mode;if(playing)AT_MS+=dt;if(cat.stay>0)cat.stay-=dt;if(cat.tol>0)cat.tol=Math.max(0,cat.tol-TOL_DECAY*dt/1000);if(cat.cool>0&&(cat.cool-=dt)<=0){cat.cool=0;cat.tol=0} // มาตรวัดความทนค่อยๆ ลด · พักครบแล้วกลับมาเล่นได้ตามปกติ
- if(!playing&&!TAPM[m])return;if(cat.tr){if((cat.tr.t+=dt)>=cat.tr.d)cat.tr=null;if(playing)toyStep(dt);return} // กำลังเล่นเฟรมระหว่างทาง: เวลาของท่าใหม่หยุดรอ
- cat.t+=dt;if(playing)toyStep(dt);if(playing&&SX().toys)SX().toys.step(dt);
+ if(!playing&&!TAPM[m])return;if(cat.tr){if((cat.tr.t+=dt)>=cat.tr.d)cat.tr=null;if(playing)toyStep(dt);return} // กำลังเล่นเฟรมระหว่างทาง: เวลาของท่าใหม่หยุดรอ ของเล่นยังขยับ
+ cat.t+=dt;if(playing)toyStep(dt);
  if(m==='play'&&cat.sq){const q=cat.sq[cat.sqI],u=Math.min(1,cat.t/q.d);if(q.x1!=null)cat.x=q.x0+(q.x1-q.x0)*u;if(q.y1!=null)cat.ey=FLOOR-(q.pk!=null?arcY(q.y0,q.y1,q.pk,u):q.y0+(q.y1-q.y0)*u)}
- const BD=SX().soft?1:BOX.dy;cat.dy=m==='boxin'?BD*Math.min(1,cat.t/360):m==='box'?BD:m==='boxout'?BD*Math.max(0,1-cat.t/300):0; // มุดลง/โผล่ขึ้นจากกล่อง
+ const BD=SX().poses.peek?1:BOX.dy;cat.dy=m==='boxin'?BD*Math.min(1,cat.t/360):m==='box'?BD:m==='boxout'?BD*Math.max(0,1-cat.t/300):0; // มุดลง/โผล่ขึ้นจากกล่อง
  if(m==='pounce')cat.x=clamp(cat.x+cat.dir*.04*dt,XMIN,XMAX); // กระโจนไปข้างหน้าราว 17 px
  if((m==='walk'||m==='run')&&SX().gait[m].hop)return hopStep(m,dt);if(m==='walk'||m==='run'){const left=cat.target-cat.x,d=SX().gait[m].v*dt/1000*(m==='run'&&SX().soft?Math.min(1,.3+Math.abs(left)/14):1);if(Math.abs(left)<=d){cat.x=cat.target;if(m==='run'&&cat.then==='zoom2')arrive();else setMode('halt',m==='run'?240:300)}else{cat.x+=Math.sign(left)*d;cat.dist+=d}return}
  if(!cat.dur||cat.t<cat.dur)return;
@@ -1306,42 +1314,54 @@ function step(dt){if(playing)sceneEvents();const m=cat.mode;if(playing)AT_MS+=dt
   boxin:()=>{setMode('box',cat.bt||10000);if(!talking()&&Math.random()<.4)say([[cat.bz?'…ぬくぬく':'ニャ♪',1300]])},box:()=>setMode('boxout',300),boxout:()=>{cat.dy=0;setMode('sit',rr(2500,5000))}, // นั่งในกล่อง: โผล่หัว (ง่วงก็สัปหงก) แล้วกระโดดออก
   sniff:()=>{if(cat.bs===1){cat.bs=2;cat.cs=circleSteps(cat.dir,Math.random()<.5?1:2);return setMode('circle',cat.cs.reduce((a,b)=>a+b[2],0))}setMode('turnIn',260)},
   circle:()=>{const L=cat.cs[cat.cs.length-1];cat.dir=L[1];cat.cs=null;setMode('turnIn',260)},
-  yawn:()=>cat.wk?rouse2():setMode('sit',rr(2500,5000)),knead:()=>setMode('loaf',rr(3000,4500)),skid:()=>setMode('run'),rise:()=>setMode('walk'),halt:()=>{if(SX().soft&&['rub','ball','daruma'].includes(cat.then))return arrive();if(cat.then==='sniff'){cat.then='sniffed';cat.dir=cat.sd||cat.dir;return setMode('sniff',rr(1600,2600))}
+  yawn:()=>cat.wk?rouse2():setMode('sit',rr(2500,5000)),knead:()=>setMode('loaf',rr(3000,4500)),skid:()=>setMode('run'),rise:()=>setMode('walk'),halt:()=>{if(SX().soft&&['do','ball','daruma',...(SX().toys?['wand','tower','tub']:[])].includes(cat.then))return arrive(); // ทำต่อจากท่ายืนเลย ไม่หันกลับมานั่งก่อน
+   if(cat.then==='sniff'){cat.then='sniffed';cat.dir=cat.sd||cat.dir;return setMode('sniff',rr(1600,2600))}
    if(cat.then==='sleep'&&!cat.bs&&Math.random()<SNP){cat.bs=1;return setMode('sniff',rr(1100,1700))} // ก่อนนอน: ดมเบาะ → หมุนตัว
    if(cat.then==='stalk'){cat.then='sit';cat.hunt=2;const b=bflyAt(env());if(b)cat.dir=b.x>cat.x+24?1:-1;return setMode('crouch',rr(1800,3000))}setMode('turnIn',260)},turnIn:arrive,loaf:()=>setMode('curl',rr(24000,36000)),curl:()=>setMode('wake',1500),nap:()=>{cat.wk=0;Math.random()<.3?yawn():setMode('sit',rr(2500,5000))}, // งีบเสร็จบางทีหาว
   wake:()=>{if(cat.after==='greet'){cat.after=null;cat.str=1;return greetGo()}if(cat.after==='beg'){cat.after=null;return beg(true)}rouse()}, // หายไปนาน: ตื่นแล้วยืดตัวก่อนเดินมาทัก (Eriksson 2017)
   groom:()=>cat.gk==='groom'&&Math.random()<.6?groom('groomLeg'):setMode('sit',rr(2500,5000)),
   pose:()=>{if(cat.nx)return cat.nx();if(cat.beg){cat.beg=0;return setMode('pet',2000)}if(cat.hideA){cat.hideA=0;return goTo(XMAX-rr(0,4),'sit')}if(cat.gA){cat.gA=0;return groom()}cat.pose==='eat'&&Math.random()<.6?groom():setMode('sit',rr(2500,5000))}, // หลังกินมักเลียขน · ขออาหาร: มองเสร็จแล้วถูหัว
-  shy:()=>setMode('sit',rr(2000,4000)),pet:()=>SX().soft&&playing&&S.stage>1&&Math.random()<.3?trick('flop'):setMode('sit',rr(2500,5000)),notice:()=>setMode('sit',rr(2000,4000)),annoy:()=>{const l=cat.lv;cat.lv=0;if(SX().soft&&playing&&l>1&&Math.random()<.45)return act('rear',rr(4000,7000),sit0);setMode('sit',rr(2500,4500))},sblink:()=>setMode('sit',rr(2500,5000))})[m]()}
-// ---------- ท่าเชื่อม: ทุกครั้งที่แมวเปลี่ยนท่า เล่นเฟรมระหว่างทางก่อน ----------
-// จุดพัก F นั่งหันหน้า · T นั่งหางโอบเท้า · R L ยืนข้าง · H หมอบ แล้วแยกไปแต่ละท่า · TREE[จุด] = จุดก่อนหน้า par เฟรมขาไป dn เฟรมขากลับ up · AT['ท่า:เฟรม'] = [จุด, เป็นขาไปไหม, ลำดับ]
-const TREE={},AT={},NODE={groom:'gr',groomLeg:'gl',scratch:'sc',shy:'sh',stand2:'s2',eat:'et',read:'rd',rear:'rr',doze:'dz',curl:'C',ball:'B',loaf:'N',gomen:'G',bask:'K',belly:'P'},
- NODE_LR={walk:'',walkUp:'',stand:'',tq:'',stretch:'',hind:'',run:'rn',brk:'rn',rub:'rb',sniff:'sn',crouch:'cr',pin:'cr',bat:'cr',pounce:'cr',leapUp:'cr'}; // ท่าหันข้าง: จุดพัก = ค่านี้ต่อด้วย R หรือ L
-const rev=L=>L.slice().reverse(),frames=(k,a=0,b=DUR[k].length-1,ms)=>{const o=[],s=a<=b?1:-1;for(let f=a;f!==b+s;f+=s)o.push([k,f,ms||DUR[k][f]]);return o},UT=frames('ut');
-const nodeOf=k=>{const m=/^([a-z][A-Za-z]*?)([RL])$/.exec(k);return NODE[k]||(m&&m[1]in NODE_LR?NODE_LR[m[1]]+m[2]:'F')},anc=n=>{const r=[n];while(TREE[n])r.push(n=TREE[n].par);return r}; // anc = จุดนี้ไล่กลับไปถึง F
-const link=(n,par,dn,up)=>{TREE[n]={par,dn,up:up||rev(dn)};for(const[L,go]of[[dn,1],[up||[],0]])L.forEach(([k,f],i)=>{AT[k+':'+f]??=[n,go,i]})};
-link('T','F',frames('wrap'));for(const D of['R','L']){link(D,'F',frames('turn'+D));frames('settle'+D).forEach(([k,f])=>{AT[k+':'+f]=[D,1,3-f]});link('sn'+D,D,frames('snIn'+D));link('cr'+D,D,frames('crIn'+D));link('rn'+D,D,frames('brk'+D,2,2),frames('brk'+D,0,1));link('rb'+D,D,[])}
-for(const[n,k]of Object.entries({gr:'grIn',gl:'glIn',sc:'scIn',sh:'shIn',s2:'st2In',rd:'rdIn'}))link(n,'F',frames(k));link('et','F',frames('etIn'),frames('etOut'));link('rr','R',frames('rrIn'));link('dz','T',[]);
-link('H','T',frames('lieC',0,5),frames('upC',8));link('C','H',frames('lieC',6),frames('upC',0,7));link('B','C',frames('lieB',1),frames('upB',0,4));link('N','H',frames('lieL',6),frames('upL',0,2));link('G','H',frames('lieG',6),frames('upG',0,7));link('K','F',frames('lieK'),frames('upK'));link('P','F',frames('flop'),frames('flop',8,0,65));
-const isTurn=k=>/^(turn|settle)/.test(k),sideAt=(k,f)=>{const a=AT[k+':'+f];return a&&isTurn(k)?a[2]>1?a[0]:'F':anc(a?a[0]:nodeOf(k)).find(n=>n==='R'||n==='L')||'F'}; // ภาพนี้ยืนหันข้างไหน (F = หันหน้า)
+  shy:()=>setMode('sit',rr(2000,4000)),pet:()=>SX().tricks?.flop&&playing&&S.stage>1&&Math.random()<.3?trick('flop'):setMode('sit',rr(2500,5000)),notice:()=>setMode('sit',rr(2000,4000)),annoy:()=>{const l=cat.lv;cat.lv=0;if(SX().sulk&&playing&&l>1&&Math.random()<.45)return act(SX().sulk,rr(4000,7000),sit0);setMode('sit',rr(2500,4500))},sblink:()=>setMode('sit',rr(2500,5000))})[m]()}
+// ---------- ท่าเชื่อม: ทุกครั้งที่สัตว์รุ่นนุ่มเปลี่ยนท่า เล่นเฟรมระหว่างทางก่อน ----------
+// ช่อง links บอกผัง แถวละจุดพัก: [จุด, จุดก่อนหน้า, ขาไป, ขากลับ, [ท่าที่พักอยู่จุดนี้], ข้าม] · F = นั่งหันหน้า (ท่าที่ไม่อยู่ในผัง) · R L = ยืนข้าง · '-' = ท่าที่เปลี่ยนทันที ไม่มีเฟรมเชื่อม
+//   ขาไป ขากลับ = [[ท่า, เฟรมแรก, เฟรมสุดท้าย, ms], …] ไม่ใส่ = ทุกเฟรมตามจังหวะของท่า · ขากลับ null = เล่นขาไปย้อน · ข้าม { จุดที่เพิ่งออกมา: จำนวนเฟรมขากลับที่ไม่เล่น }
+// navOf → TREE[จุด] = { par จุดก่อนหน้า, dn เฟรมขาไป, up เฟรมขากลับ, skip } · AT['ท่า:เฟรม'] = [จุด, เป็นขาไปไหม, ลำดับ] · NODE[ท่า] = จุดพัก · UT = กลับตัวขวาไปซ้าย
+const rev=L=>L.slice().reverse();
+function navOf(X){const TREE={},AT={},NODE={},bad=m=>{throw new Error(`ชนิดสัตว์ "${X.name}" ผังท่าเชื่อม links: ${m}`)},
+ fr=L=>L.flatMap(([k,a=0,b,ms])=>{const D=X.poses[k]&&X.dur[k];if(!D)bad(`ไม่มีท่าเชื่อม "${k}" หรือจังหวะเฟรมของท่านี้`);const o=[],z=b??D.length-1,s=a<=z?1:-1;if(!D[a]||!D[z])bad(`ท่าเชื่อม "${k}" มี ${D.length} เฟรม แต่ผังใช้เฟรม ${a}–${z}`);for(let f=a;f!==z+s;f+=s)o.push([k,f,ms||D[f]]);return o});
+ for(const D of['R','L'])for(let f=0;f<4;f++)AT['settle'+D+':'+f]=[D,1,3-f];
+ for(const[n,par,go,back,at=[],skip={}]of X.links){const no=at.filter(k=>!X.poses[k]);if(no.length)bad(`จุดพัก ${n} อ้างท่าที่ไม่มี: ${no.join(' ')}`);for(const k of at)NODE[k]=n;if(n==='-')continue;
+  if(par!=='F'&&!TREE[par])bad(`จุดพัก ${n} ต่อจากจุด ${par} ที่ยังไม่มีแถว`);const dn=fr(go),up=back&&fr(back);TREE[n]={par,dn,up:up||rev(dn),skip};for(const[L,down]of[[dn,1],[up||[],0]])L.forEach(([k,f],i)=>{AT[k+':'+f]??=[n,down,i]})}
+ const lost=Object.keys(X.poses).filter(k=>/[RL]$/.test(k)&&X.poses[k.slice(0,-1)+(k.endsWith('R')?'L':'R')]&&X.dur[k]&&!NODE[k]&&!AT[k+':0']);if(lost.length)bad(`ท่าหันข้างไม่อยู่ในผัง: ${lost.join(' ')}`);
+ return{TREE,AT,NODE,UT:X.poses.ut?fr([['ut']]):[]}}
+// ผังของแมว: T นั่งหางโอบเท้า · H หมอบ แล้วแยกไปแต่ละท่านอน
+SPS[0].links=[['T','F',[['wrap']]],
+ ...['R','L'].flatMap(D=>[[D,'F',[['turn'+D]],null,['walk','walkUp','stand','tq','stretch','hind'].map(k=>k+D)],['sn'+D,D,[['snIn'+D]],null,['sniff'+D]],['cr'+D,D,[['crIn'+D]],null,['crouch','pin','bat','pounce','leapUp'].map(k=>k+D)],['rn'+D,D,[['brk'+D,2,2]],[['brk'+D,0,1]],['run'+D,'brk'+D]],['rb'+D,D,[],null,['rub'+D]]]),
+ ...Object.entries({gr:'groom',gl:'groomLeg',sc:'scratch',sh:'shy',s2:'stand2',rd:'read'}).map(([n,k])=>[n,'F',[[n==='s2'?'st2In':n+'In']],null,[k]]),['et','F',[['etIn']],[['etOut']],['eat']],['rr','R',[['rrIn']],null,['rear']],['dz','T',[],null,['doze']],
+ ['H','T',[['lieC',0,5]],[['upC',8]]],['C','H',[['lieC',6]],[['upC',0,7]],['curl'],{B:3}],['B','C',[['lieB',1]],[['upB',0,4]],['ball']],['N','H',[['lieL',6]],[['upL',0,2]],['loaf']],['G','H',[['lieG',6]],[['upG',0,7]],['gomen']],['K','F',[['lieK']],[['upK']],['bask']],['P','F',[['flop']],[['flop',8,0,65]],['belly']]];
+SPS[0].leave=(k,f)=>{const o=[];if(k==='doze')for(let h=LU.doze[f]-2;h>0;h-=2)o.push(['nod',h,70]);return k.startsWith('rub')?[[k,8,80]]:o}; // สัปหงก: เงยหัวขึ้นก่อน · ถูแก้ม: ดึงหัวกลับก่อน
+softOf(SPS[0]);
+const nodeOf=k=>SX().nav.NODE[k]||'F',anc=n=>{const r=[n],{TREE}=SX().nav;while(TREE[n])r.push(n=TREE[n].par);return r}; // anc = จุดนี้ไล่กลับไปถึง F
+const isTurn=k=>/^(turn|settle)/.test(k),sideAt=(k,f)=>{const a=SX().nav.AT[k+':'+f];return a&&isTurn(k)?a[2]>1?a[0]:'F':anc(a?a[0]:nodeOf(k)).find(n=>n==='R'||n==='L')||'F'}; // ภาพนี้ยืนหันข้างไหน (F = หันหน้า)
 // เฟรมจากภาพที่เห็นอยู่ (ท่า k เฟรม f) ไปถึงจุด to: ค้างกลางทางอยู่ก็เล่นต่อหรือย้อนจากเฟรมนั้น · ขึ้นไปหาจุดร่วม แล้วลงไปจุดหมาย · R กับ L กลับตัวโดยไม่ต้องนั่ง (ut)
-function route(k,f,to){const out=[],goal=anc(to),a=AT[k+':'+f];let n,last;
+function route(k,f,to){const{TREE,AT,UT}=SX().nav,out=[],goal=anc(to),a=AT[k+':'+f];let n=nodeOf(k),last;
  if(k==='ut'){const L=goal.includes('L')||!goal.includes('R')&&f>2;out.push(...(L?UT.slice(f+1):rev(UT.slice(0,f))));n=L?'L':'R'}
  else if(a){const[x,dn,i]=a,E=TREE[x],go=goal.includes(x);out.push(...(go?dn?E.dn.slice(i+1):rev(E.up.slice(0,i)):dn?rev(E.dn.slice(0,i)):E.up.slice(i+1)));n=go?x:E.par;last=x}
- else{n=nodeOf(k);if(n==='dz'&&to!=='dz'){for(let h=LU.doze[f]-2;h>0;h-=2)out.push(['nod',h,70]);n='T'}if(k.startsWith('rub')&&to!==n)out.push([k,8,80])} // สัปหงก: เงยหัวขึ้นก่อน · ถูแก้ม: ดึงหัวกลับก่อน
+ else if(n==='-'||to==='-')return out;
+ else if(to!==n&&SX().leave)out.push(...SX().leave(k,f,to));
  while(!goal.includes(n)){const o=n==='R'?'L':n==='L'?'R':null;if(o&&goal.includes(o)){out.push(...(n==='R'?UT:rev(UT)));n=o;if(to!==n)out.push(['stand'+n,0,55]);continue}
-  const E=TREE[n];out.push(...(n==='C'&&last==='B'?E.up.slice(3):E.up));last=n;n=E.par}
+  const E=TREE[n];out.push(...E.up.slice(E.skip[last]||0));last=n;n=E.par}
  for(const x of rev(goal.slice(0,goal.indexOf(n))))out.push(...TREE[x].dn);return out}
 const QUICK={pet:1,shy:1,notice:1,annoy:1,sblink:1}; // ถูกแตะ: ไปถึงท่าใหม่ให้ไว
-// เตรียมเฟรมระหว่างทางจากภาพล่าสุด [k, f] ไปท่าใหม่ b · โหมดหันตัวเป็นเฟรมระหว่างทางอยู่แล้ว จึงเลื่อนเวลาให้ต่อจากมุมที่ค้างอยู่
-function trTo([k,f],b){const m=cat.mode,D=cat.dir>0?'R':'L',at=sideAt(k,f);let q;
+// เตรียมเฟรมระหว่างทางจากภาพล่าสุด [k, f] ไปท่าใหม่ b · โหมดหันตัวเป็นเฟรมระหว่างทางอยู่แล้ว จึงเลื่อนเวลาให้ต่อจากมุมที่ค้างอยู่ · ท่าใหม่เป็นท่าเชื่อมเอง (ทิ้งตัว) = ไปแค่จุดที่ท่านั้นเริ่ม · ลอยอยู่กลางอากาศ (pk) ไม่มีเฟรมคั่น
+function trTo([k,f],b){const m=cat.mode,D=cat.dir>0?'R':'L',{TREE,AT}=SX().nav,U=SX().prog||{},at=sideAt(k,f);let q;if(m==='play'&&cat.sq&&cat.sq[cat.sqI].pk!=null)return null;
  if(m==='turnOut'||m==='turnIn'){const a=AT[k+':'+f],out=m==='turnOut';
   if(a&&a[0]===D&&isTurn(k))cat.t=cat.dur*(out?a[2]:3-a[2])/4;
   else if(out?at!=='F':at!==D){q=route(k,f,out?D:'F');cat.t=cat.dur}
   else q=route(k,f,out?'F':D)}
- else q=route(k,f,b[0]==='flop'?cat.rv?'P':'F':isTurn(b[0])?'F':nodeOf(b[0]));
+ else{const t=AT[b.join(':')];q=route(k,f,!t?nodeOf(b[0]):t[1]&&!cat.rv?TREE[t[0]].par:t[0])}
  if(!q||!q.length)return null;
- if(QUICK[m]||m==='turnOut'&&cat.run||m==='wake'&&cat.dur<1200)q=q.filter(([k,f],i)=>!i||q[i-1][0]!==k||!LU[k]||LU[k][f]!==LU[k][q[i-1][1]]).map(([k,f])=>[k,f,45]); // เร็ว: ข้ามเฟรมที่ค้างนิ่ง
+ if(QUICK[m]||m==='turnOut'&&cat.run||m==='wake'&&cat.dur<1200)q=q.filter(([k,f],i)=>!i||q[i-1][0]!==k||!U[k]||U[k][f]!==U[k][q[i-1][1]]).map(([k,f])=>[k,f,45]); // เร็ว: ข้ามเฟรมที่ค้างนิ่ง
  return{q,t:0,d:q.reduce((s,v)=>s+v[2],0)}}
 const trAt=({q,t})=>{let i=0;while(i<q.length-1&&t>=q[i][2])t-=q[i++][2];return[q[i][0],q[i][1]]};
 // ภาพที่เห็นตอนนี้ [ท่า, เฟรม] · tk ท่าที่อยู่หรือกำลังไป · tv ภาพล่าสุด · tr เฟรมระหว่างทางที่กำลังเล่น · trTo เลื่อน cat.t ได้ จึงอ่านท่าอีกครั้ง
@@ -1351,15 +1371,15 @@ function catPose(){let b=poseNow();if(!SX().soft||!playing||CARRY){cat.tr=null;c
 // ท่าตามโหมดของตัวควบคุม (ยังไม่รวมเฟรมระหว่างทาง)
 function poseNow(){const m=cat.mode,X=SX(),soft=X.soft,D=cat.dir>0?'R':'L',at=(k,t=cat.t)=>[k,playing?frameAt(X.dur[k],t):(X.still||{})[k]||0];
  if(m==='play'&&cat.sq){const q=cat.sq[cat.sqI];return q.fu?[q.k,q.fu(Math.min(1,cat.t/q.d))]:q.f!=null?[q.k,q.f]:at(q.k)}
- if(m==='run'&&soft&&Math.abs(cat.target-cat.x)<9)return['brk'+D,0]; // ใกล้ถึงที่หมาย: เบรก เท้ายันพื้น
+ if(m==='run'&&soft&&X.poses.brkR&&Math.abs(cat.target-cat.x)<9)return['brk'+D,0]; // ใกล้ถึงที่หมาย: เบรก เท้ายันพื้น
  if(m==='walk'||m==='run'){const g=X.gait[m];return[(m==='walk'&&(cat.then==='greet'||cat.then==='come'||cat.then==='beg')?'walkUp':m)+D,
-  g.hop?cat.hop&&cat.hop.m===m?hopAt(g.hop,cat.hop.t)[0]:0:m==='walk'&&soft?Math.abs(Math.round(cat.x)-(cat.wx??0))%g.n:Math.floor(cat.dist/g.step)%g.n]} // แมวเดิน: เลื่อน 1 px เปลี่ยน 1 เฟรมพร้อมกัน เท้าที่แตะพื้นจึงอยู่กับที่
+  g.hop?cat.hop&&cat.hop.m===m?hopAt(g.hop,cat.hop.t)[0]:0:m==='walk'&&soft?Math.abs(Math.round(cat.x)-(cat.wx??0))%g.n:Math.floor(cat.dist/g.step)%g.n]} // สัตว์รุ่นนุ่มเดิน: เลื่อน 1 px เปลี่ยน 1 เฟรมพร้อมกัน เท้าที่แตะพื้นจึงอยู่กับที่
  if(m==='skid')return['stand'+(cat.dir>0?'L':'R'),0]; // หยุดกึกยังหันทางเดิมก่อนกลับตัว
  if(m==='crouch'||m==='pounce'||m==='pin')return at(m+D);
- if(m==='circle'&&cat.cs){let t=cat.t,i=0;while(i<cat.cs.length-1&&t>=cat.cs[i][2])t-=cat.cs[i++][2];const[q,d]=cat.cs[i];return at((q==='turn'&&soft?'tq':q)+(d>0?'R':'L'),t)} // หมุนตัวก่อนนอน
+ if(m==='circle'&&cat.cs){let t=cat.t,i=0;while(i<cat.cs.length-1&&t>=cat.cs[i][2])t-=cat.cs[i++][2];const[q,d]=cat.cs[i];return at((q==='turn'&&X.poses.tqR?'tq':q)+(d>0?'R':'L'),t)} // หมุนตัวก่อนนอน
  if(m==='turnOut'||m==='turnIn'){const k=(m==='turnIn'&&soft?'settle':'turn')+D;return soft&&playing?[k,Math.min(3,Math.floor(cat.t/cat.dur*4))]:at(k)}
  if(m==='pose'&&cat.pose==='flop'&&cat.rv)return['flop',8-Math.min(8,Math.floor(cat.t/70))]; // ลุกจากโชว์พุง: เล่นย้อน
- const k=m==='rise'||m==='halt'?'stand'+D:m==='stretch'||m==='hind'||m==='sniff'?m+D:m==='pose'?cat.pose:soft&&{boxin:'peek',box:cat.bz?'peekZ':'peek',boxout:'peek',nap:cat.np,curl:cat.cp==='ball'&&cat.t>cat.cb?'ball':'curl'}[m]||
+ const k=m==='rise'||m==='halt'?'stand'+D:m==='stretch'||m==='hind'||m==='sniff'?m+D:m==='pose'?cat.pose:soft&&{...(X.poses.peek?{boxin:'peek',box:cat.bz?'peekZ':'peek',boxout:'peek'}:{}),nap:cat.np,curl:cat.t>cat.cb?cat.cp:'curl'}[m]||
   {sit:'sit',boxin:'sit',box:cat.bz?'doze':'sit',boxout:'sit',loaf:'doze',nap:'doze',wake:'doze',curl:'curl',shy:'shy',groom:cat.gk||'groom',carry:'sit',pet:'pet',notice:'curious',annoy:cat.lv>1?'lash':'annoyed',sblink:'slowBlink',yawn:'yawn',knead:'knead',bask:'bask'}[m];
  return at(cat.on&&X.toys?X.toys.pose(k):k)}
 // ฝุ่นบนขน (ออนเซ็น js/onsen.js บอกจำนวนจุด DUSTN ตามความสกปรก · 0 = ไม่มี): จุดเทาก้อน 2×2 บนพิกเซลขนด้านใน ตำแหน่งคงที่ต่อท่า · ใช้ทั้งในฉาก ภาพแมวตัวใหญ่ (PixelCat.portrait) แมวบนแผนที่เมืองและบนบัตรโปรไฟล์ (PixelCat.dust)
@@ -1390,7 +1410,7 @@ const HIT=2,MSK={};function onCat(x,y){if(!cur)return false;const key=[cur.k,cur
 function spotAt(x,y){const S=SPOTS[PLACE];if(!S)return null;if(onCat(x,y))return null;
  for(const id in S){const[rx,ry,rw,rh]=S[id];if(x>=rx&&x<rx+rw&&y>=ry&&y<ry+rh)return id}return null}
 function zoneAt(x,y){const sx=x-Math.round(cat.x),sy=y-CY+Math.round(cat.ey||0),m=cat.mode;if(SLEEPM[m])return'sleep';if(!CALM[m])return'move';if(cat.on&&SX().toys)return'head';
- return partAt(sx,sy)||(cat.k==='belly'||cat.k==='bask'?'belly':'body')}
+ return partAt(sx,sy)||(SX().bare.includes(cat.k)?'belly':'body')}
 // จุดนี้โดนส่วนไหนของภาพที่เห็นอยู่: ชิ้นที่อยู่บนสุดตรงนั้น หรือชิ้นที่ใกล้สุดเมื่อพ้นขอบตัว (หมวกและหูนับเป็นหัว) · ชนิดที่หางหลอมเป็นชิ้นเดียวกับตัว นับแถบขวาสุดเป็นหาง
 function partAt(sx,sy){if(!cur)return null;return posed(cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle,S.sp,({parts})=>{let q=null,d=1e9,z=-1e9;for(const w of parts){const e=w.sdf(sx,sy);if(e<0?d>=0||w.z>=z:e<d){q=w;d=e;z=w.z}}
  return/^(head|ear)/.test(q.name)||q.wh?'head':q.name==='tail'||sx>=37&&!parts.some(w=>w.name==='tail')?'tail':null})}
@@ -1409,7 +1429,7 @@ function poke(z,x,y){const m=cat.mode,h=headAt();cat.beg=0; // แตะระ�
  if(lv>=3)return leave();
  if(lv>=1||z==='tail'||z==='belly'){fx('tap',x,y,{c:FX});if(cat.k==='belly'&&lv<2)return forceIdle('flick'); // แตะพุงตอนโชว์พุง: ปลายหางสะบัด (โชว์พุง = ทักทาย ไม่ใช่ให้ลูบพุง)
   const a=Math.max(1,lv);if(a>1&&!(m==='annoy'&&cat.lv>1)){fx('vein',h.x+15,h.y+3);say([['ムッ',1100]])}cat.lv=a;return setMode('annoy',a>1?1600:1300)}
- const busy=m==='pose'&&!['curious','rear','belly','stand2'].includes(cat.pose); // กำลังเล่นท่าตามเหตุการณ์ (กิน ดีใจ): ไม่ขัด มีแค่เอฟเฟกต์
+ const busy=m==='pose'&&!['curious',...SX().calm].includes(cat.pose); // กำลังเล่นท่าตามเหตุการณ์ (กิน ดีใจ): ไม่ขัด มีแค่เอฟเฟกต์
  if(z==='head'){fx('tap',x,y,{c:HEART});hearts(h);if(++pets===3&&TIP)TIP('blink');if(busy)return;if(m==='pet'){cat.dur=cat.t+2200;return}
   if(Math.random()<Math.min(.8,(SHYP[S.stage]||0)*pk('shy')))return setMode('shy',1600);setMode('pet',2200);
   // ลูบหัวแล้วบางครั้งพูดต่อตามนิสัย (ช่อง pat ใน js/data/pet-lines.js) ความถี่ตาม voc: พลังล้นพูดบ่อยสุด เงียบสงบน้อยสุด (รายงานบทพูด: ความถี่การพูดต่างกันตามนิสัย)
@@ -1542,7 +1562,7 @@ function stop(){endHold(false);carryAbort();clearTimeout(sayT);clearTimeout(hide
 function fit(){if(!cv||!cv.parentElement||cv.closest('.scn'))return; // อยู่ในฉากสถานที่: CSS ขยายเต็มการ์ดเอง
  const w=cv.parentElement.clientWidth||SW*2,s=w>=SW*2?Math.min(5,Math.floor(w/SW)):w/SW;cv.style.width=SW*s+'px';cv.style.height=SH*s+'px'}
 // ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน)
-function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp){toyReset();S.sp=sp;cat.tr=cat.tk=null;if(cat.mode==='pose')setMode('sit',2500)}}S.hold=(SX().holds||{})[o.hold]?o.hold:'';S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=bg=null;bw=0;cur=null;
+function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp){toyReset();S.sp=sp;cat.tr=cat.tk=cat.then=null;setMode('sit',2500)}}S.hold=(SX().holds||{})[o.hold]?o.hold:'';S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=bg=null;bw=0;cur=null;
  if(bub&&'ResizeObserver'in window){ro=new ResizeObserver(()=>{bw=0});ro.observe(bub);ro.observe(cv)} // ขนาดกล่อง/ฉากเปลี่ยน (ฟอนต์โหลดเสร็จ หมุนจอ) วัดใหม่
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่ กดค้างที่ตัวแล้วลากเพื่อยกย้าย');
  // นิ้ว เมาส์ Apple Pencil ใช้ pointer event เดียวกัน · โซนอื่นตอบทันทีตอนแตะลง · หัวรอดูว่าแตะ (ลูบหัวตอนยกนิ้ว) หรือกดค้าง (กะพริบตาช้า) มีวงแหวนชมพูค่อยๆ เต็มให้รู้ว่ากำลังกดค้าง
@@ -1576,7 +1596,7 @@ window.PixelCat={wide:id=>SEA.wide.has(id),ext:(c,top,bot,side)=>{EXT=c?{c,top:t
  dust:(c,g,n,x0,y0,s=1)=>dustPts(g,n).forEach(([x,y],i)=>s>1?dot(c,x0+Math.floor(x/s),y0+Math.floor(y/s),FUR_DUST[i%2]):dustAt(c,x0+x,y0+y,i)), // ฝุ่นบนขนของภาพแมว g ที่วางไว้ที่ (x0,y0) · s = ย่อ (แผนที่เมืองย่อครึ่ง ฝุ่นจุดละ 1 px)
  portrait:(cv,{coat,acc,dust=0,gone=new Set(),sp=0}={})=>{const g=frame('sit',0,'light',spOf(sp).coats[coat]?coat:spOf(sp).coat,acc||'none',null,sp),c=cv.getContext('2d'),P=dustPts(g,dust);draw(c,g);P.forEach(([x,y],i)=>{if(!gone.has(i))dustAt(c,x,y,i)});return P},coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),
  frame:(k,f,tm,coat,acc,sp=0)=>frame(k,f,tm,spOf(sp).coats[coat]?coat:spOf(sp).coat,acc||'none',null,sp),species,fall:(c,se,R,n,ms=Date.now(),sk='light')=>fall(c,{P:true,ms,sk},se,R,n),
- _t:{lampOn,FOOT_X,carry:()=>CARRY&&{...CARRY},carryStart,carryMove,carryStep,carryDrop,carrySet:v=>{CDRAW=v;sLast=''},setStage:n=>{S.stage=n},HANG,hangKey,LIFT,FUR_DUST,step,cat,sceneBg,sceneFg,SW,SH,CY,headBox,bubblePos:()=>bub&&bub.style.transform,seen:SEEN,setReadMs:v=>{RMS=v},talking,XMIN,XMAX,frame,draw,W,H,COATS,KEYS,IDLE_NAMES,setPlaying:v=>{playing=v},setPart:v=>{PART=v},dayPart,setTod:v=>{TOD=v},setTrait:i=>{PS=PERS[i]||{}},PERS,setFam:(n,ms=0)=>{FAM=n;AT_MS=ms},wary,PLW,slowBlink,zoneAt,tolLv,headAt,fxs:()=>FXS,TOL,TOLK,palOf:(id,sk)=>palOf(SCENES[id],sk),layer,scenes:SCENES,trainX,birdAt,shishiA,setNow:v=>{NOW=v;sLast=''},setSeason:v=>{SEAS=v;sLast=''},sniffGo,novel,circleSteps,setBox:v=>{BOXF=v;sLast=''},toys:()=>[...TOYS],SPOTS,spotAt,TOY,BALL,WAND,decor:()=>[...DECOR],DEC,DARU,daruGo,airT,arcY,toyGo,boxOn:()=>boxOn(),setChrono:v=>{CHR=v},setJit:v=>{JITF=v!==false},setRand:v=>{Math.random=v==null?RAND0:mb32(v>>>0)},boxDay,BOX,setBoxSeen:v=>{BOX_SEEN=v?boxKey():''},leave,poke,decide,catPose,setSnow:v=>{SNOWF=v;sLast=''},setLat:d=>{LAT=d*Math.PI/180;MOON=moonAt(NOW??Date.now());for(const k in bgC)delete bgC[k];sLast=''},latOf,lat:()=>LAT*180/Math.PI,snowDay,season,fall,moonAt,moonKey,moonIdx,moonBmp,moonGlow,DUR,bflyAt,baskX,sunSkew,BIRD_ON,TRAIN_T,hunt,birdSeen,trainSeen,goTo,sceneW,
+ _t:{lampOn,FOOT_X,carry:()=>CARRY&&{...CARRY},carryStart,carryMove,carryStep,carryDrop,carrySet:v=>{CDRAW=v;sLast=''},setStage:n=>{S.stage=n},HANG,hangKey,LIFT,FUR_DUST,step,cat,sceneBg,sceneFg,SW,SH,CY,headBox,bubblePos:()=>bub&&bub.style.transform,seen:SEEN,setReadMs:v=>{RMS=v},talking,XMIN,XMAX,frame,draw,W,H,COATS,KEYS,IDLE_NAMES,setPlaying:v=>{playing=v},setPart:v=>{PART=v},dayPart,setTod:v=>{TOD=v},setTrait:i=>{PS=PERS[i]||{}},PERS,setFam:(n,ms=0)=>{FAM=n;AT_MS=ms},wary,PLW,slowBlink,zoneAt,tolLv,headAt,idle:()=>cur&&cur.idle,fxs:()=>FXS,TOL,TOLK,palOf:(id,sk)=>palOf(SCENES[id],sk),layer,scenes:SCENES,trainX,birdAt,shishiA,setNow:v=>{NOW=v;sLast=''},setSeason:v=>{SEAS=v;sLast=''},sniffGo,novel,circleSteps,setBox:v=>{BOXF=v;sLast=''},toys:()=>[...TOYS],SPOTS,spotAt,TOY,BALL,WAND,decor:()=>[...DECOR],DEC,DARU,daruGo,airT,arcY,toyGo,boxOn:()=>boxOn(),setChrono:v=>{CHR=v},setJit:v=>{JITF=v!==false},setRand:v=>{Math.random=v==null?RAND0:mb32(v>>>0)},boxDay,BOX,setBoxSeen:v=>{BOX_SEEN=v?boxKey():''},leave,poke,decide,catPose,setSnow:v=>{SNOWF=v;sLast=''},setLat:d=>{LAT=d*Math.PI/180;MOON=moonAt(NOW??Date.now());for(const k in bgC)delete bgC[k];sLast=''},latOf,lat:()=>LAT*180/Math.PI,snowDay,season,fall,moonAt,moonKey,moonIdx,moonBmp,moonGlow,DUR,bflyAt,baskX,sunSkew,BIRD_ON,TRAIN_T,hunt,birdSeen,trainSeen,goTo,sceneW,
   // ตัวช่วยวาดสำหรับร่างท่าในหน้าพรีวิว/ไฟล์ร่างใน docs/ (เพิ่มท่าร่างลง POSES แล้วเรียก frame ได้) และตัวสั่งลูกเล่น แอปไม่ได้ใช้
   trick,setMode,kept:()=>[PICS.size,PIC_MAX,SPR.size,SPR_MAX],POSES,speciesOf:spOf,liftable,lib:LIB}};
 })();
