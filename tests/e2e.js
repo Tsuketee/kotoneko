@@ -4,7 +4,10 @@ const { chromium } = require('playwright');
 const { recorder, summary, slowNote, errLines, ROOT } = require('./artifacts');
 const { runShards, mine, jobs } = require('./shard');
 const { server, tests, setRec } = require('./e2e/harness');
-for (const f of ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'cat-soft', 'soft-kinds', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide', 'rotate', 'chat']) require('./e2e/' + f);
+const FILES = ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'cat-soft', 'soft-kinds', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide', 'rotate', 'chat'];
+const fs = require('fs'), lost = fs.readdirSync(__dirname + '/e2e').filter(f => f.endsWith('.js') && f !== 'harness.js' && !FILES.includes(f.slice(0, -3)) && /(^|[\s;)])test\(/m.test(fs.readFileSync(`${__dirname}/e2e/${f}`, 'utf8'))); // ไฟล์ตัวช่วยที่ไม่มีข้อทดสอบไม่ต้องอยู่ในรายการ
+if (lost.length) { console.error(`ไฟล์ทดสอบที่ยังไม่ถูกโหลด ข้อข้างในจะไม่ถูกรัน: ${lost.join(' ')} · เพิ่มชื่อใน FILES ของ tests/e2e.js`); process.exit(1); }
+for (const f of FILES) require('./e2e/' + f);
 
 // ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติจำนวนคอร์ − 1 ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
 const shard = process.env.SHARD, only = process.argv[2];

@@ -786,6 +786,26 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
   });
 }
 
+// commit เอกสารล้วนบนเครื่องใหม่ (B6 2026-12-25): session ชิบะและกระต่ายค้างรอเจ้าของกดอนุญาต ทั้งที่ commit แค่ใบงาน .md
+test('ก่อน git commit: เครื่องที่ยังไม่เคยรัน npm run check แต่ commit มีแค่ไฟล์ .md → ไม่ถาม · มีโค้ดปน เพิ่มทั้งโฟลเดอร์หลังคำสั่งอื่น commit -a ที่มีโค้ดค้าง หรือ --amend → ยังถาม', () => {
+  const d = repo(), w = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); }, g = (...a) => execFileSync('git', a, { cwd: d, stdio: 'pipe' });
+  const run = command => { const r = spawnSync('node', [path.join(ROOT, 'tools/hooks/approval-gate.js')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: d }), env: { ...process.env, CLAUDE_PROJECT_DIR: d }, encoding: 'utf8' }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout.trim() ? askedWhy(JSON.parse(r.stdout)) : null; };
+  const pass = c => assert.strictEqual(run(c), null, 'ต้องไม่ถาม: ' + c), stop = c => assert.match(run(c) || '', /npm run check/, 'ต้องถาม: ' + c);
+  pass("cat > docs/ก.md <<'E'\nใบงาน\nE\ngit add docs/ก.md && git commit -q -F - <<'E'\ndocs: ใบงาน\nE"); stop('sed -i s/1/2/ a.js && git add -A && git commit -qm x'); stop('sed -i s/1/2/ a.js && git commit -qam x'); stop('git add docs/ก.md a.js && git commit -qm x');
+  w('docs/ก.md', 'ใบงาน\n'); pass('git add -A && git commit -qm x'); pass('cd . && git add docs && git commit -qm x'); stop('node gen.js && git add -A && git commit -qm x');
+  w('a.js', '2\n'); stop('git add -A && git commit -qm x'); stop('git add docs/ก.md && git commit -qam x'); stop('git commit a.js -qm x'); pass('git add docs/ก.md && git commit -qm x');
+  g('add', 'a.js'); stop('git add docs/ก.md && git commit -qm x'); g('reset', '-q'); stop('git add docs/ก.md && git commit -q --amend --no-edit');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+// ไฟล์ทดสอบที่ลืมใส่ในรายการโหลดไม่ถูกรันเลยโดยไม่มีคำเตือน (B7 2026-12-25)
+test('e2e โหลดครบทุกไฟล์: มีไฟล์ใน tests/e2e/ ที่ไม่อยู่ในรายการของ tests/e2e.js → ไม่ผ่าน บอกชื่อไฟล์ · ครบทุกไฟล์ หรือเป็นไฟล์ตัวช่วยที่ไม่มีข้อทดสอบ → รันได้', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-e2e-')); fs.cpSync(ROOT, d, { recursive: true, filter: f => !['node_modules', '.git', 'test-results'].includes(path.relative(ROOT, f)) }); fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(d, 'node_modules'));
+  const run = () => spawnSync('node', ['tests/e2e.js', 'ไม่มีข้อชื่อนี้'], { cwd: d, encoding: 'utf8', timeout: 60000 }), ok = run(); assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
+  fs.writeFileSync(path.join(d, 'tests/e2e/zz-new.js'), "const { test } = require('./harness');\ntest('ข้อใหม่', async () => {});\n"); const r = run(); assert.strictEqual(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /zz-new\.js/); assert.match(r.stderr, /tests\/e2e\.js/);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 // ขั้น determinism (B5 2026-12-25): หลังสี่ทุ่มแอปเริ่มจากแมวหลับ สั่งนั่งเฉยๆ แมวยังเล่นเฟรมลุกอยู่ราว 2 วิ ข้อที่ไม่ล้างเฟรมระหว่างทางจึงล้มเฉพาะบางชั่วโมง (CI ของ PR #86)
 test('determinism: ข้อที่จัดท่าแมวแล้วปล่อยให้หน้าจริงเดินเวลาเอง ต้องใช้ poseCat หรือล้าง tk → ล้ม บอกไฟล์:บรรทัดและวิธีแก้ · ใช้ poseCat ล้าง tk เดินตัวควบคุมเองในคำสั่งเดียวกัน หรือไม่ได้เปลี่ยนท่า → ผ่าน', () => {
   const run = body => { const f = path.join(tmp, 'det.js'); fs.writeFileSync(f, `test('ตัวอย่าง', async p => {\n${body}\n});\n`); const r = spawnSync('node', [path.join(ROOT, 'tests/check-determinism.js'), f], { encoding: 'utf8' }); fs.rmSync(f); return r; };
@@ -828,6 +848,7 @@ test('e2e ล้มแล้วบอกค่าจริง: log มีค่�
   const a = get(() => assert.deepStrictEqual({ k: ['ท่า ก', 'ท่า ข'], n: 3 }, { k: ['ท่า ก'], n: 4 }, 'ท่าที่เปลี่ยน')).join('\n'); for (const w of ['ท่าที่เปลี่ยน', "'ท่า ข'", 'n: 3', 'n: 4', 'tests/hooks.js:']) assert(a.includes(w), `ต้องมี ${w}\n${a}`);
   const long = get(() => { throw new Error([...Array(90).keys()].join('\n')); }); assert(long.length <= 43, String(long.length)); assert.match(long.join('\n'), /อีก 50 บรรทัด/); assert.deepStrictEqual(errLines('ข้อความล้วน'), ['ข้อความล้วน']);
   assert.match(fs.readFileSync(path.join(ROOT, 'tests/e2e.js'), 'utf8'), /console\.log\('\s+✗'[^\n]*errLines\(/, 'ตัวรัน e2e ต้องพิมพ์ด้วย errLines');
+  assert.match(fs.readFileSync(path.join(ROOT, 'tests/flows.js'), 'utf8'), /'\s+✗'[^\n]*errLines\(/, 'ตัวรัน flows ต้องพิมพ์ด้วย errLines (C13)');
 });
 
 fs.rmSync(fmDir, { recursive: true, force: true });

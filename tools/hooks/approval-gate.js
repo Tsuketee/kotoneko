@@ -3,6 +3,7 @@
 //   - จะแก้ js/data/ โดยข้อความล่าสุดไม่ได้อนุมัติ หรือบอกว่ายังไม่ต้องแก้ข้อมูล · รวมคำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (sed -i · > · >> · tee · cp/mv · open(...,'w') · writeFileSync)
 //     เคยเกิด 2026-12-01: แก้ js/data/places.js ด้วย python ในเชลล์ หน้าต่างขออนุญาตไม่ขึ้น
 //   - จะ git commit ใน repo แอป แต่ยังไม่ได้รัน npm run check กับโค้ดชุดนี้ หรือรันแล้วไม่ผ่าน (ลายนิ้วมือไม่นับ .md · commit test ที่ตั้งใจให้ล้มใส่ "ยังล้ม" ในข้อความ)
+//     เครื่องที่ยังไม่เคยรัน check เลย: commit ที่มีแค่ไฟล์ .md ไม่ถาม (docsCommit · B6 2026-12-25)
 //     corrections-log "ทำทีละข้อ" ครบ 3 ครั้ง 2026-12-07: แต่ละข้อจบด้วย npm run check ผ่านแล้วค่อย commit แยก
 //   - จะรันคำสั่ง git ที่ทับไฟล์ในเครื่อง (checkout -- <ไฟล์> · checkout <ไฟล์> · checkout <ref> <ไฟล์> · checkout -f · reset --hard · restore · clean -f · switch --discard-changes ·
 //     stash ตอนมีไฟล์ค้าง) ไม่ขึ้นกับข้อความของเจ้าของ · เคยเกิด 2026-11-24: git stash + git checkout <sha> -- . ไฟล์ในเครื่องถูกแทนด้วยไฟล์รุ่นเก่า
@@ -103,6 +104,18 @@ function behindMain(p) {
   const n = git(p.dir, 'rev-list', '--count', p.src + '..' + tip); if (!n || n === '0') return '';
   return `branch ${p.branch} ยังไม่รวม origin/main ล่าสุด (ขาด ${n} commit) CI เทียบ VERSION และจำนวน test กับ main จึงล้มได้แม้เครื่องนี้ผ่าน · รวมก่อน: git fetch origin main && git merge --no-edit origin/main แล้วรัน npm run check ใหม่ · push ทั้งอย่างนี้ต้องให้เจ้าของอนุญาต`;
 }
+// commit ในคำสั่งนี้มีแค่ไฟล์ .md แน่นอน: ของที่ stage ไว้เป็น .md ล้วน และทุก git add ระบุไฟล์ .md ทีละไฟล์
+// add ทั้งโฟลเดอร์หรือ commit -a ใช้ได้เมื่อทั้งคำสั่งมีแต่ git/cd และไฟล์ที่ค้างทั้งหมดเป็น .md (คำสั่งอื่นอาจแก้โค้ดก่อน commit)
+function docsCommit(segs, dir) {
+  const list = (...a) => { const r = spawnSync('git', a, { cwd: dir, encoding: 'utf8' }); return r.status === 0 ? r.stdout.split('\0').filter(Boolean) : ['?']; }, md = f => f.endsWith('.md');
+  const adds = segs.filter(w => w[0] === 'git' && w[1] === 'add').map(w => w.slice(2)), commits = segs.filter(w => w[0] === 'git' && w[1] === 'commit').map(w => w.slice(2));
+  const staged = list('diff', '--cached', '--name-only', '--no-renames', '-z');
+  if (!commits.length || !staged.every(md) || commits.some(w => w.includes('--amend'))) return false;
+  const all = commits.some(w => w.some(a => a === '--all' || /^-[a-zA-Z]*a/.test(a))), named = commits.flat().filter(a => !a.startsWith('-') && fs.existsSync(path.resolve(dir, a)));
+  if (!all && named.every(md) && adds.flat().every(md) && adds.length + staged.length + named.length) return true;
+  const dirty = list('status', '--porcelain', '--no-renames', '-uall', '-z').map(l => l.slice(3));
+  return segs.every(w => /^(git|cd)$/.test(w[0])) && dirty.length > 0 && dirty.every(md);
+}
 const ghRepo = dir => { const r = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: dir, encoding: 'utf8' }); const m = r.status === 0 && r.stdout.trim().match(/github\.com[/:]([^/]+)\/([^/\s]+?)(\.git)?$/); return m ? { owner: m[1], name: m[2] } : null; };
 const ghJSON = endpoint => { const r = spawnSync('gh', ['api', endpoint], { encoding: 'utf8', timeout: 15000 }); if (r.status !== 0) return null; try { return JSON.parse(r.stdout); } catch { return null; } };
 const MERGED_FIX = 'งานที่ push ต่อจะไม่เข้า main · เริ่ม branch ใหม่จาก origin/main (git checkout -b claude/<เรื่อง>-<เวลา> origin/main) แล้ว cherry-pick เฉพาะ commit ที่ยังไม่ merge · ต้องให้เจ้าของอนุญาต';
@@ -138,8 +151,9 @@ if (input.tool_name === 'Bash') {
     const cdir = commitDir(words, cwd);
     if (cdir && !/ยังล้ม/.test(cmd) && repoTop(cdir) === fs.realpathSync(ROOT)) {
       const st = readJSON(ROOT, STAMP);
-      if (!st || st.hash !== fingerprint(ROOT).hash) ask('ยังไม่ได้รัน npm run check กับโค้ดชุดที่จะ commit (แก้โค้ดหลังรันครั้งล่าสุด หรือยังไม่เคยรันครบทุกขั้น) · รัน npm run check ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
-      if (!st.passed) ask('npm run check รอบล่าสุดไม่ผ่าน (' + (st.failed || []).join(' ') + ') · แก้ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
+      const docs = !st && docsCommit(segments(cmd), cdir);
+      if (!docs && (!st || st.hash !== fingerprint(ROOT).hash)) ask('ยังไม่ได้รัน npm run check กับโค้ดชุดที่จะ commit (แก้โค้ดหลังรันครั้งล่าสุด หรือยังไม่เคยรันครบทุกขั้น) · รัน npm run check ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
+      if (!docs && !st.passed) ask('npm run check รอบล่าสุดไม่ผ่าน (' + (st.failed || []).join(' ') + ') · แก้ให้ผ่านก่อนแล้วค่อย commit · commit test ที่ตั้งใจให้ล้มก่อนแก้โค้ด ใส่ "ยังล้มกับโค้ดเดิม" ในข้อความ commit');
     }
     const p = pushOf(words, cwd), pm = p ? mergedPush(p) : mergedEdit(words);
     if (pm) ask(pm);
