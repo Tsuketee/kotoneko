@@ -31,12 +31,15 @@ const sentImage = file => {
 };
 
 // turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ แตะ corrections-log หลังจากนั้นนับว่าสรุปแล้วเฉพาะเมื่อเคยเสนอรายการให้เจ้าของ (แก้จุดชนตอนดึง main ไม่นับ · PR #77)
-// PR ที่ต่างจาก origin/main แค่ไฟล์ .md · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
+// PR ที่ต่างจาก origin/main แค่ไฟล์ .md · merge แล้ว (ไม่ต่างจาก main) = ดูไฟล์ที่ merge commit ของ branch นั้นนำเข้า main · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
 const docsOnly = ({ head, file }) => {
   if (!head && file) try { head = String(JSON.parse(fs.readFileSync(path.resolve(ROOT, file), 'utf8')).head || ''); } catch { head = ''; }
   head = head.replace(/^[^:]+:/, '');
-  const r = spawnSync('git', ['diff', '--name-only', `origin/main...origin/${head}`, '--'], { cwd: ROOT, encoding: 'utf8' });
-  const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
+  const git = (...a) => { const r = spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }); return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : []; };
+  const [tip] = git('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${head}`); if (!tip) return false;
+  const diff = range => git('diff', '--name-only', range, '--'), open = diff(`origin/main...${tip}`);
+  const merge = open.length ? '' : git('log', '--merges', '-50', '--format=%H %P', 'origin/main').map(l => l.split(' ')).find(p => p.slice(2).includes(tip));
+  const files = merge ? diff(`${merge[1]}..${merge[0]}`) : open;
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
 const LISTED = /อนุมัติข้อไหน/;
