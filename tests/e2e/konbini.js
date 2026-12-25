@@ -18,7 +18,7 @@ async function open(b, base, { pet = {}, meta = {}, at = 'konbini', got, clock =
   return p;
 }
 // แตะของในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ
-const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.konbini[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.konbini[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 const shelf = async (p, id) => { await tap(p, id); await p.getByTestId('kbn-sheet').waitFor(); };
 const close = async p => { await p.getByTestId('kbn-close').click(); await p.getByTestId('kbn-sheet').waitFor({ state: 'detached' }); };
@@ -304,7 +304,7 @@ test('คอนบินิ: ไปที่อื่นแล้วตะกร
   const ons = await open(b, base, { at: 'onsen', tips: { onsen: 1 } });
   await ons.getByTestId('ons-hint').click();
   assert.strictEqual(await ons.getByTestId('ons-lab-tix').innerText(), 'ตู้ขายตั๋ว');
-  const [cx, cy] = await ons.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.onsen.tix; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 110, ey: 0, then: null });
+  const [cx, cy] = await ons.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.onsen.tix; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 110, ey: 0, then: null, tr: null, tk: null });
     const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + (x + w / 2) / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; });
   await ons.mouse.click(cx, cy);
   await ons.getByTestId('onsen').waitFor();

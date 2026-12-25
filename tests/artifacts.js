@@ -17,6 +17,12 @@ async function guard(ctx) {
   await put(); for (const k of ['setFixedTime', 'install']) { const f = ctx.clock[k].bind(ctx.clock); ctx.clock[k] = async (...a) => { await f(...a); await put() } }
 }
 
+// error ของข้อที่ล้มเป็นบรรทัด: ข้อความเต็มรวมค่าที่ได้กับค่าที่ควรเป็น (ไม่เกิน max บรรทัด บรรทัดละไม่เกิน 600 ตัวอักษร) แล้วตามด้วยตำแหน่งใน tests/ ที่ล้ม
+function errLines(e, max = 40) {
+  const L = String((e && (e.stack || e.message)) || e).split('\n').map(l => l.slice(0, 600)), at = L.findIndex(l => /^\s+at /.test(l)), msg = at < 0 ? L : L.slice(0, at);
+  return [...msg.slice(0, max), ...(msg.length > max ? [`… อีก ${msg.length - max} บรรทัด`] : []), ...(at < 0 ? [] : L.slice(at).filter(l => /[\\/]tests[\\/]/.test(l)).slice(0, 2))];
+}
+
 // part = เลขกลุ่มตอนรันแบบแบ่งกลุ่ม (tests/shard.js ล้างโฟลเดอร์และเขียน summary.md เองตอนรวมผล)
 function recorder(browser, suite, part) {
   const dir = path.join(ROOT, suite);
@@ -57,7 +63,7 @@ function recorder(browser, suite, part) {
         catch (e) { t.log.push({ n: t.pages.indexOf(p) + 1, type: 'screenshot-failed', text: e.message.split('\n')[0] }); }
       }
       const head = [`# ${t.id} ${t.name}`, `ผล: ${ok ? 'ผ่าน' : 'ไม่ผ่าน'} · ${sec.toFixed(1)} วินาที`];
-      if (!ok) head.push('ข้อผิดพลาด: ' + String((err && (err.stack || err.message)) || err).split('\n').slice(0, 6).join('\n  '));
+      if (!ok) head.push('ข้อผิดพลาด: ' + errLines(err).join('\n  '));
       fs.writeFileSync(path.join(dir, t.id + '.console.log'), head.concat('', t.log.map(l => `[p${l.n} ${l.type}] ${l.text}${l.url ? ' @ ' + l.url : ''}`)).join('\n') + '\n');
       const errs = t.log.filter(l => l.type === 'error' || l.type === 'pageerror').length;
       rows.push({ id: t.id, name: t.name, ok, sec, shots: t.shots, errs });
@@ -80,4 +86,4 @@ function slowNote(rows, lim = process.env.E2E_SLOW ? +process.env.E2E_SLOW : SLO
   return L.length ? `\n⚠️ ใกล้เพดานเวลา 30 วินาที ${L.length} ข้อ (แบ่งเป็นข้อย่อย ตรวจครบเท่าเดิม):\n${L.map(r => `  ${r.sec.toFixed(1)} วินาที · ${r.name}`).join('\n')}` : '';
 }
 
-module.exports = { recorder, summary, slowNote, SLOW, ROOT };
+module.exports = { recorder, summary, slowNote, errLines, SLOW, ROOT };

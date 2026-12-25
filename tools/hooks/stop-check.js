@@ -7,13 +7,13 @@
 //  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
 //  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
-//  9. turn นี้เปิด PR (gh api …/pulls -f head=) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
+//  9. turn นี้เปิด PR (gate-rules.js opensPR) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
 //     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
-const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED, liveMatch } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED, opensPR } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -31,15 +31,14 @@ const sentImage = file => {
 };
 
 // turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ แตะ corrections-log หลังจากนั้นนับว่าสรุปแล้วเฉพาะเมื่อเคยเสนอรายการให้เจ้าของ (แก้จุดชนตอนดึง main ไม่นับ · PR #77)
-const PR_OPEN = /\bgh\s+api\b[^\n]*\/pulls(?![/\w])[^\n]*\s-f\s+head=/;
 // PR ที่ต่างจาก origin/main แค่ไฟล์ .md · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
-const docsOnly = command => {
-  const head = (/\s-f\s+head=["']?(?:[^\s"':]+:)?([^\s"']+)/.exec(command) || [])[1];
+const docsOnly = ({ head, file }) => {
+  if (!head && file) try { head = String(JSON.parse(fs.readFileSync(path.resolve(ROOT, file), 'utf8')).head || ''); } catch { head = ''; }
+  head = head.replace(/^[^:]+:/, '');
   const r = spawnSync('git', ['diff', '--name-only', `origin/main...origin/${head}`, '--'], { cwd: ROOT, encoding: 'utf8' });
   const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
-// PR_OPEN ต้องเป็นคำสั่งที่รันจริง (liveMatch ใน gate-rules.js) ไม่ใช่ข้อความในไฟล์ที่กำลังแก้
 const LISTED = /อนุมัติข้อไหน/;
 const prWithoutWrapup = file => {
   let rows;
@@ -54,7 +53,8 @@ const prWithoutWrapup = file => {
       if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; }
       if (x.type !== 'tool_use') continue;
       const command = (x.input || {}).command || '';
-      if (x.name === 'Bash' && liveMatch(command, PR_OPEN)) { if (i < start) listed = false; else if (!docsOnly(command)) need = true; }
+      const prs = x.name === 'Bash' ? opensPR(command) : [];
+      if (prs.length) { if (i < start) listed = false; else if (!prs.every(docsOnly)) need = true; }
       else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) need = false;
     }
   });

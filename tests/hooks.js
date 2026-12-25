@@ -244,6 +244,12 @@ test('ก่อนจบ turn ที่เปิด PR: ข้อความต
   for (const c of [`python3 - <<'E'\ns = "${CMD}"\nE\nnode tests/hooks.js`, `cat > a.md <<EOF\n${CMD}\nEOF`, `git commit -m "แก้ hook (${CMD})"`, `grep -n '${CMD}' tools/hooks/stop-check.js`, `# ${CMD}\nls`]) assert.strictEqual(run(c), null, 'ไม่ใช่การเปิดจริง: ' + c);
   for (const c of [CMD, `cd /home/user/kotoneko && ${CMD}`, `N=$(${CMD} --jq .number)`, `echo "PR $(${CMD} --jq .number)"`, `cat > pr.md <<'E'\nรายละเอียด\nE\n${CMD} -F body=@pr.md`, `bash -c '${CMD}'`, `bash <<'E'\n${CMD}\nE`, `gh api -X POST "repos/Tsuketee/kotoneko/pulls" -f title="ก (ข)" -f head=claude/b`, `echo "it's ok"; ${CMD}`]) assert.match((run(c) || {}).reason || '', /session-wrapup/, 'เปิดจริงต้องยังบล็อก: ' + c);
 });
+test('ก่อนจบ turn ที่เปิด PR: เปิดด้วยไฟล์ --input (แบบที่ใช้เปิด PR #86 #87) ตัวเลือกแบบยาว ขึ้นบรรทัดด้วย \\ หรือ gh pr create → บล็อก · อ่านรายการ PR แก้ PR merge หรือเขียนความเห็น → ไม่บล็อก', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const R = 'repos/Tsuketee/kotoneko', run = command => stop({ last_assistant_message: 'เรียบร้อยค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } }, toolResult]) });
+  for (const c of [`gh api -X POST ${R}/pulls --input /tmp/ไม่มี/pr.json --jq .number`, `cd /tmp && gh api ${R}/pulls --input=pr.json`, `gh api ${R}/pulls --input - <<'E'\n{"head":"claude/b"}\nE`, `gh api --method=POST ${R}/pulls \\\n  --raw-field title=x \\\n  --field head=claude/b`, `gh api -f head=claude/b "repos/$REPO/pulls"`, `gh pr create --title x --head claude/b`, `gh api ${R}/pulls?state=open; gh api -X POST ${R}/pulls --input pr.json 2>&1 | tail -1`]) assert.match((run(c) || {}).reason || '', /session-wrapup/, 'เปิด PR ต้องบล็อก: ' + c);
+  for (const c of [`gh api "${R}/pulls?state=open&per_page=50"`, `gh api -X GET ${R}/pulls -f head=Tsuketee:claude/b -f state=all`, `gh api -X PATCH ${R}/pulls/9 --input body.json`, `gh api -X PUT ${R}/pulls/9/merge --input m.json`, `gh api -X POST ${R}/issues/9/comments --input c.json`, `gh api ${R}/pulls --jq '.[].number'; gh api -X POST ${R}/issues/9/comments --input c.json`, `gh api -X POST ${R}/issues/9/comments -f body="เปิดด้วย gh api ${R}/pulls --input pr.json"`, `gh pr list --head claude/b`]) assert.strictEqual(run(c), null, 'ไม่ใช่การเปิด PR: ' + c);
+});
 test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่างจาก main แค่ไฟล์ .md → ไม่ต้องสรุปท้าย session ซ้ำ · มีโค้ดปน หรือหา branch ไม่เจอ → ยังบล็อก', () => {
   hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
   const env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, '.git/idx-pr'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, g = (a, input) => execFileSync('git', a, { cwd: tmp, env, input, encoding: 'utf8' }).trim();
@@ -252,6 +258,8 @@ test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่าง
   const open = head => stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: `gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=${head} -f base=main` } }] } }, toolResult]) });
   for (const h of ['claude/docs', '"claude/docs"', 'Tsuketee:claude/docs']) assert.strictEqual(open(h), null, h + ' มีแต่ .md');
   for (const h of ['claude/mix', 'claude/none', '$BR']) assert.match((open(h) || {}).reason || '', /session-wrapup/, h + ' ยังต้องสรุป');
+  const file = head => { const f = path.join(tmp, '.git/pr.json'); fs.writeFileSync(f, JSON.stringify({ title: 'x', head, base: 'main' })); return stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: `gh api -X POST repos/Tsuketee/kotoneko/pulls --input ${f}` } }] } }, toolResult]) }); };
+  assert.strictEqual(file('claude/docs'), null, '--input ที่ head มีแต่ .md'); assert.match((file('claude/mix') || {}).reason || '', /session-wrapup/, '--input ที่ head มีโค้ดปน');
   for (const r of ['main', 'claude/docs', 'claude/mix']) g(['update-ref', '-d', 'refs/remotes/origin/' + r]);
 });
 test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
@@ -778,6 +786,13 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
   });
 }
 
+// ขั้น determinism (B5 2026-12-25): หลังสี่ทุ่มแอปเริ่มจากแมวหลับ สั่งนั่งเฉยๆ แมวยังเล่นเฟรมลุกอยู่ราว 2 วิ ข้อที่ไม่ล้างเฟรมระหว่างทางจึงล้มเฉพาะบางชั่วโมง (CI ของ PR #86)
+test('determinism: ข้อที่จัดท่าแมวแล้วปล่อยให้หน้าจริงเดินเวลาเอง ต้องใช้ poseCat หรือล้าง tk → ล้ม บอกไฟล์:บรรทัดและวิธีแก้ · ใช้ poseCat ล้าง tk เดินตัวควบคุมเองในคำสั่งเดียวกัน หรือไม่ได้เปลี่ยนท่า → ผ่าน', () => {
+  const run = body => { const f = path.join(tmp, 'det.js'); fs.writeFileSync(f, `test('ตัวอย่าง', async p => {\n${body}\n});\n`); const r = spawnSync('node', [path.join(ROOT, 'tests/check-determinism.js'), f], { encoding: 'utf8' }); fs.rmSync(f); return r; };
+  for (const c of ["await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9 }));", "await p.evaluate(() => { const T = PixelCat._t; T.setTod('day'); Object.assign(T.cat, { mode: 'sit', x: 52 }); });", "const tap = () => q.evaluate(id => { const c = PixelCat._t.cat; Object.assign(c, { x: id, mode: 'walk' }); return 1; }, 1); await tap();"]) { const r = run(c); assert.strictEqual(r.status, 1, 'ต้องล้ม: ' + c); assert.match(r.stderr, /det\.js:2\b/); assert.match(r.stderr, /poseCat/); }
+  for (const c of ["await poseCat(p, { mode: 'bask', x: 80 });", "await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', tr: null, tk: null }));", "await p.evaluate(() => { const T = PixelCat._t; T.setJit(false); T.setNow(1); T.setRand(5); Object.assign(T.cat, { mode: 'sit' }); for (let i = 0; i < 9; i++) T.step(50); });", "await p.evaluate(() => { const T = PixelCat._t; Object.assign(T.cat, { mode: 'sit' }); T.carryStart(76, 76); T.carryStep(10); });", "await p.evaluate(() => Object.assign(PixelCat._t.cat, { x: 10, dir: 1 }));", "await p.evaluate(() => Object.assign(M.pet, { mode: 'x' }));"]) { const r = run(c); assert.strictEqual(r.status, 0, 'ต้องผ่าน: ' + c + '\n' + r.stderr); }
+});
+
 // e2e แบ่งกลุ่มรันพร้อมกัน (tests/shard.js · เจ้าของอนุมัติ 2026-12-23 B1): ผลรวมต้องไม่หลุดข้อที่ล้มหรือข้อที่หายไป
 {
   const sd = path.join(tmp, 'shard'), suite = path.join(sd, 'suite.js'), lib = path.join(ROOT, 'tests', 'shard.js'); fs.mkdirSync(sd, { recursive: true });
@@ -806,6 +821,14 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
     assert.match(fs.readFileSync(path.join(ROOT, 'test-results/e2e/summary.md'), 'utf8'), /\| วินาที \|[\s\S]*แชท: ข้อมูลบทแชท[^\n]*\| \d+\.\d \|/); assert.strictEqual((fs.readFileSync(path.join(ROOT, 'tests/e2e.js'), 'utf8').match(/slowNote\(/g) || []).length, 2, 'ทั้งรันเดี่ยวและแบ่งกลุ่ม');
   });
 }
+
+// ข้อที่ล้มบน CI ต้องอ่านสาเหตุได้จาก log อย่างเดียว (C10 2026-12-25 · เดิมตัดเหลือ 4 บรรทัด ค่าที่ได้จริงหาย)
+test('e2e ล้มแล้วบอกค่าจริง: log มีค่าที่ได้กับค่าที่ควรเป็นครบ และบรรทัดใน tests/ ที่ล้ม · เกิน 40 บรรทัดตัดแล้วบอกว่าเหลืออีกกี่บรรทัด', () => {
+  const { errLines } = require('./artifacts.js'), get = fn => { try { fn(); } catch (e) { return errLines(e); } return []; };
+  const a = get(() => assert.deepStrictEqual({ k: ['ท่า ก', 'ท่า ข'], n: 3 }, { k: ['ท่า ก'], n: 4 }, 'ท่าที่เปลี่ยน')).join('\n'); for (const w of ['ท่าที่เปลี่ยน', "'ท่า ข'", 'n: 3', 'n: 4', 'tests/hooks.js:']) assert(a.includes(w), `ต้องมี ${w}\n${a}`);
+  const long = get(() => { throw new Error([...Array(90).keys()].join('\n')); }); assert(long.length <= 43, String(long.length)); assert.match(long.join('\n'), /อีก 50 บรรทัด/); assert.deepStrictEqual(errLines('ข้อความล้วน'), ['ข้อความล้วน']);
+  assert.match(fs.readFileSync(path.join(ROOT, 'tests/e2e.js'), 'utf8'), /console\.log\('\s+✗'[^\n]*errLines\(/, 'ตัวรัน e2e ต้องพิมพ์ด้วย errLines');
+});
 
 fs.rmSync(fmDir, { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
