@@ -78,6 +78,8 @@ const most=(q,n,last)=>{let v,c=0;for(let i=0;i<n;i++){let k=0;for(let j=0;j<n;j
 function tidy(parts,top){const hard=parts.map(p=>!!(p.ac||p.wh)),own=parts.map(p=>!p.ac&&!p.wh&&!p.wb),q=[],near=p=>{let n=0;for(const d of NB4)if(top[p+d]>=0)q[n++]=top[p+d];return n},inner=f=>{for(let y=1;y<H-1;y++)for(let p=y*W+1;p<y*W+W-1;p++)f(p)};
  inner(p=>{if(top[p]>=0)return;const n=near(p);if(n<3)return;for(let i=0;i<n;i++)if(hard[q[i]])return;top[p]=most(q,n,true)[0]});
  inner(p=>{if(top[p]>=0&&!hard[top[p]]&&near(p)<2)top[p]=-1});
+ // หางแกว่งแตะเส้นแบ่งพิกเซลแค่ 1–2 จุด: ตัดปุ่มบนขอบตรงออก หางจึงเลื่อนทั้งแนว ไม่กระตุก
+ const on=p=>top[p]>=0;for(const[d,e]of[[1,W],[-1,W],[W,1],[-W,1]])inner(p=>{if(!on(p)||parts[top[p]].name!=='tail'||on(p+d)||on(p-e)||on(p-2*e))return;const n=on(p+e)&&!on(p+e+d)?2:1;if(on(p+n*e)||on(p+(n+1)*e))return;for(let i=-2;i<n+2;i++)if(!on(p-d+i*e))return;for(let i=0;i<n;i++)top[p+i*e]=-1});
  const seen=new Uint8Array(NPX);for(let s=0;s<NPX;s++){if(top[s]>=0||seen[s])continue;const Q=[s],by=[];let open=false;seen[s]=1;
   for(let i=0;i<Q.length;i++){const x=Q[i]%W,y=(Q[i]-x)/W;for(let d=0;d<4;d++){const X=x+NX[d],Y=y+NY[d],p=Y*W+X;if(X<0||Y<0||X>=W||Y>=H)open=true;else if(top[p]>=0){if(!open&&Q.length<12)by.push(top[p])}else if(!seen[p]){seen[p]=1;Q.push(p)}}}
   if(!open&&Q.length<12&&!by.some(i=>hard[i])){const b=most(by,by.length)[0];for(const p of Q)top[p]=b}}
