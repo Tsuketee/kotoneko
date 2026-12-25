@@ -57,7 +57,7 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   assert.strictEqual(await p.locator('.pet').count(), 0, 'แมวต้องไม่เป็นอิโมจิแล้ว');
   const T = () => p.evaluate(() => { const c = PixelCat._t.cat; return [c.mode, c.pose || null]; });
   // ให้อาหาร = ท่ากินข้าวปั้น (ถ้ากำลังเดินอยู่ รอจนนั่งพักก่อน)
-  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'sit', t: 0, dur: 1e9 }); M.pet.food = { onigiri: 1 }; M.pet.hg = 80; M.pet.ht = Date.now(); pfood('onigiri'); });
+  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'sit', t: 0, dur: 1e9, tr: null, tk: null }); M.pet.food = { onigiri: 1 }; M.pet.hg = 80; M.pet.ht = Date.now(); pfood('onigiri'); });
   assert.deepStrictEqual(await T(), ['pose', 'eat']);
   // ตู้กับข้าวว่าง → ขออาหาร (รายงานพฤติกรรมข้อ 12): เดินหางตั้งมากลางฉาก เงยหน้ามอง ยกเท้าสะกิด ニャー แล้วถูหัวคราง (ไม่ใช่ท่าเศร้า) · หลับอยู่ตื่นก่อน
   const begSim = (o) => p.evaluate(o => { PixelCat._t.setRand(1); const { step, cat } = PixelCat._t; Object.assign(cat, { mode: 'sit', x: 5, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, after: null }, o); M.pet.food = {}; pfeed(); document.querySelectorAll('.cov').forEach(e => e.remove());
@@ -67,12 +67,12 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   assert(bg.up, 'ต้องเดินหางตั้งมาหา'); assert.deepStrictEqual(bg.pose, ['pose', 'tap'], 'มาถึงแล้วเงยหน้ามอง ยกเท้าสะกิด'); assert(bg.say.includes('ニャー'), 'ฟองขออาหาร: ' + bg.say);
   assert(bg.x > 40 && bg.x < 75, 'ขอกลางฉาก x=' + bg.x); assert.strictEqual(bg.after, 'pet', 'มองเสร็จแล้วถูหัว');
   bg = await begSim({ mode: 'curl' }); assert.strictEqual(bg.first, 'wake', 'หลับอยู่ต้องตื่นก่อน'); assert(bg.up && bg.after === 'pet', JSON.stringify(bg));
-  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'walk', target: c.x + 30, pend: null }); PixelCat.cue('happy', 1000); });
+  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'walk', target: c.x + 30, pend: null, tr: null, tk: null }); PixelCat.cue('happy', 1000); });
   assert.strictEqual((await T())[0], 'walk', 'กำลังเดินต้องไม่ถูกตัดกลางคัน');
-  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'sit', t: 0, dur: 1e9 }); });
+  await p.evaluate(() => { const c = PixelCat._t.cat; Object.assign(c, { mode: 'sit', t: 0, dur: 1e9, tr: null, tk: null }); });
   await p.waitForTimeout(150); assert.deepStrictEqual(await T(), ['pose', 'happy']);
   // เหตุการณ์ตอนอยู่แท็บอื่น: เล่นให้ดูตอนกลับหน้าหลัก
-  await p.evaluate(() => goTab('learn')); await p.evaluate(() => { PixelCat.cue('sad', 1500); Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9 }); goTab('home'); });
+  await p.evaluate(() => goTab('learn')); await p.evaluate(() => { PixelCat.cue('sad', 1500); Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9, tr: null, tk: null }); goTab('home'); });
   assert.deepStrictEqual(await T(), ['pose', 'sad']);
   // แตะแมวแยกโซน (รายงานพฤติกรรมข้อ 4): หัว = ถูกลูบ + หัวใจ + ゴロゴロ · ตัว = หันมอง ニャ？ · หาง = รำคาญ · ตอนหลับ = ตื่น
   // ร่าง 3 (สนิทมาก) ไม่สุ่มเขิน ผลจึงแน่นอน · ตั้งเป็นกลางวันให้สีหัวใจไม่ถูกย้อม
@@ -272,10 +272,10 @@ test('แมวพิกเซล: ตื่นแล้วหาว/ยืด�
       if (cat.mode === 'knead') { n++; if (!say) say = document.querySelector('.scn.px .scb').textContent; step(4000); if (cat.mode !== 'loaf') chain = false } else if (cat.mode !== 'loaf') chain = false }
     Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null }); return { n, chain, say } });
   assert(kn.n > 45 && kn.n < 140, 'นวดก่อนนอนราว 30% ' + JSON.stringify(kn));
-  // ง่วงเคลิ้ม = นั่งสัปหงก (v86 แทนท่าหมอบ): ช่วงก่อนนอนและตอนตื่นวาดด้วยท่า doze · งีบมี 3 ท่า สัปหงก ขนมปัง คว่ำหน้า (v294) · รอเฟรมล้มตัวจบ แล้วดูท่าที่วาดจริงบนจอ
-  const dz = []; for (const [m, np, want] of [['loaf', 'loaf', 'doze'], ['nap', 'doze', 'doze'], ['nap', 'loaf', 'loaf'], ['nap', 'gomen', 'gomen'], ['wake', 'loaf', 'doze']]) { await p.evaluate(([m, np]) => Object.assign(PixelCat._t.cat, { mode: m, np, t: 0, dur: 1e9, after: null }), [m, np]);
+  // ง่วงเคลิ้ม = นั่งสัปหงก (v86 แทนท่าหมอบ): ช่วงก่อนนอนและตอนตื่นวาดด้วยท่า doze · งีบมี 3 ท่า สัปหงก ขนมปัง คว่ำหน้า (v294) · ดูท่าที่วาดจริงบนจอ
+  const dz = []; for (const [m, np, want] of [['loaf', 'loaf', 'doze'], ['nap', 'doze', 'doze'], ['nap', 'loaf', 'loaf'], ['nap', 'gomen', 'gomen'], ['wake', 'loaf', 'doze']]) { await poseCat(p, { mode: m, np, after: null });
     await p.waitForFunction(k => PixelCat._t.cat.k === k, want, { timeout: 5000 }).catch(() => {}); dz.push(await p.evaluate(() => PixelCat._t.cat.k)) }
-  await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9 })); assert.deepStrictEqual(dz, ['doze', 'doze', 'loaf', 'gomen', 'doze'], 'ง่วง/ตื่นใช้ท่านั่งสัปหงก · งีบใช้ท่าที่สุ่มได้');
+  await poseCat(p); assert.deepStrictEqual(dz, ['doze', 'doze', 'loaf', 'gomen', 'doze'], 'ง่วง/ตื่นใช้ท่านั่งสัปหงก · งีบใช้ท่าที่สุ่มได้');
   assert.deepStrictEqual(p.errors, []);
 });
 
@@ -358,11 +358,11 @@ test('แมวพิกเซล: ท่าที่ใช้ของในฉ
   const bk = await run({ at: 'room', tod: 'day', ms: 0, x: 10, rnd: .5, call: 'goTo', args: [80, 'bask'], until: 'bask' });
   assert(bk.ks.endsWith('bask') && Math.abs(bk.x - 80) <= 1 && bk.w.bask > 0, 'อาบแดด ' + JSON.stringify(bk));
   const bkn = await run({ at: 'room', tod: 'night', ms: 0, x: 10, rnd: .5, n: 1 }); assert(!('bask' in bkn.w), 'กลางคืนไม่อาบแดด');
-  await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'bask', t: 0, dur: 1e9, x: 80 })); await p.waitForFunction(() => PixelCat._t.cat.k === 'bask', null, { timeout: 5000 }); // ท่าของเฟรมถูกเลือกตอนวาด (paint) และมีเฟรมล้มตัวก่อน จึงรอให้วาดท่านอนก่อน
+  await poseCat(p, { mode: 'bask', x: 80 }); await p.waitForFunction(() => PixelCat._t.cat.k === 'bask', null, { timeout: 5000 }); // ท่าของเฟรมถูกเลือกตอนวาด (paint)
   const k = await p.evaluate(() => { PixelCat._t.setRand(1); const T = PixelCat._t, a = T.cat.k; Object.assign(T.cat, { t: 0, dur: 100 }); T.step(150); return [a, T.cat.mode] });
   assert.strictEqual(k[0], 'bask'); assert(['yawn', 'turnOut', 'groom', 'sit', 'stretch'].includes(k[1]), 'ตื่นจากอาบแดด ' + k[1]);
   const heart = await p.evaluate(() => JSON.stringify(PixelCat._t.frame('bask', 1, 'light', 'cream', 'none')).includes('#ef7d92')); assert(!heart, 'นอนอาบแดดไม่มีหัวใจลอย');
-  await p.evaluate(() => { const T = PixelCat._t; T.setNow(null); T.setTod(null); T.setSeason(null); T.setFam(99, 0); M.place = { at: 'room', got: [] }; render(); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null }) });
+  await p.evaluate(() => { const T = PixelCat._t; T.setNow(null); T.setTod(null); T.setSeason(null); T.setFam(99, 0); M.place = { at: 'room', got: [] }; render(); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, then: null, tr: null, tk: null }) });
   assert.deepStrictEqual(p.errors, []);
 });
 

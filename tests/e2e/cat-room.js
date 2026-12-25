@@ -41,7 +41,7 @@ test('แมวพิกเซล: กล่องกระดาษในห้
     const inb = await grab({ mode: 'box', t: 0, dur: 1e9, x: BOX.cx, dy: BOX.dy, bz: false, then: 'sit' }), away = await grab({ mode: 'sit', t: 0, dur: 1e9, x: 114, dy: 0, then: null });
     let below = 0, head = 0; for (let y = 87; y < 90; y++) for (let x = 50; x < 95; x++) { const i = (y * 160 + x) * 4; if (inb.slice(i, i + 3).join() !== away.slice(i, i + 3).join()) below++ }
     for (let y = 58; y < 74; y++) for (let x = 58; x < 86; x++) { const i = (y * 160 + x) * 4; if (inb.slice(i, i + 3).join() !== away.slice(i, i + 3).join()) head++ }
-    T.setBox(null); T.setTod(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, dy: 0 }); render(); return { below, head, k } });
+    T.setBox(null); T.setTod(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, dy: 0, tr: null, tk: null }); render(); return { below, head, k } });
   assert.deepStrictEqual(px.k, ['curl', 'peek', 'sit'], 'ท่าในภาพที่วัด: หลับ → โผล่จากกล่อง → นั่งที่อื่น'); assert(px.below === 0 && px.head > 150, 'ตัดขาใต้กล่อง เห็นหัว ' + JSON.stringify(px));
   assert.deepStrictEqual(p.errors, []);
 });
@@ -105,12 +105,12 @@ test('แมวพิกเซล: ของเล่นในห้อง · �
     const grab = async st => { Object.assign(cat, st, { tr: null, tk: null }); await new Promise(r => setTimeout(r, 250)); return [...c2.getContext('2d').getImageData(0, 0, 160, 90).data] };
     const onTop = await grab({ mode: 'sit', t: 0, dur: 1e9, x: TO.cx - 27, on: 'tower', ey: 85 - (TO.b - TO.top), then: null }), floor = await grab({ mode: 'sit', t: 0, dur: 1e9, x: 110, on: null, ey: 0, then: null });
     let d = 0; for (let y = 5; y < 40; y++) for (let x = 0; x < 40; x++) { const i = (y * 160 + x) * 4; if (onTop.slice(i, i + 3).join() !== floor.slice(i, i + 3).join()) d++ }
-    PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render(); return d });
+    PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0, tr: null, tk: null }); render(); return d });
   assert(px > 300, 'เห็นแมวบนคอนโด ' + px);
   // หลักฐาน: ห้องที่มีของเล่นครบ แมวนั่งบนคอนโด (ภาพหน้าจอจริง)
   await p.evaluate(() => { const T = PixelCat._t, TO = T.TOY.tower; T.setBox(false); T.setTod('day'); render(); PixelCat.toys(['ball', 'wand', 'tower']); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: TO.cx - 27, on: 'tower', ey: 85 - (TO.b - TO.top), then: null, tr: null, tk: null }) });
   await p.waitForTimeout(300); await snap(p, 'toys-room-on-tower');
-  await p.evaluate(() => { const T = PixelCat._t; PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render() });
+  await p.evaluate(() => { const T = PixelCat._t; PixelCat.toys([]); T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0, tr: null, tk: null }); render() });
   assert.deepStrictEqual(p.errors, []);
 });
 
@@ -169,7 +169,7 @@ test('แมวพิกเซล: ของแต่งบ้าน · วา�
     await p.evaluate(tod => { const T = PixelCat._t; T.setBox(false); T.setTod(tod); render(); PixelCat.decor(['daruma', 'poster', 'plant', 'rug']); T.DARU.a = .3; T.DARU.v = 0; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 92, dir: 1, on: null, ey: 0, then: null, tr: null, tk: null }) }, tod);
     await p.waitForTimeout(300); await snap(p, 'decor-room-' + tod);
   }
-  await p.evaluate(() => { const T = PixelCat._t; PixelCat.decor([]); T.DARU.a = 0; T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0 }); render() });
+  await p.evaluate(() => { const T = PixelCat._t; PixelCat.decor([]); T.DARU.a = 0; T.setBox(null); T.setTod(null); Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: 52, on: null, ey: 0, tr: null, tk: null }); render() });
   assert.deepStrictEqual(p.errors, []);
 });
 

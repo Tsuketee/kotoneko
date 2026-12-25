@@ -1,7 +1,7 @@
 // e2e: ตลาดเช้า あさいち หน้าสถานี (เจ้าของเลือกแบบ ก รอบสอง + แถบเวลาเปิดแบบ ค 2026-12-01 · หน้าเทียบ https://claude.ai/artifact/Gz26jpXBA9b3ZZK4A1Vd3H)
 // แตะแผงในฉาก (ข้าว ปลาย่าง ผักผลไม้) · ข้าวโรยปลาโอแห้ง 16 · ปลาย่าง 36 Energy (ร้านออนไลน์ 20/45) · เปิด 5:00–12:00 · ของตามฤดูวันละ 3 อย่าง ดูอย่างเดียว
 // ปลดล็อกด้วยคำหมวดอาหารและของกิน + อาหาร + ซื้อของและเงิน 10 คำ · อาคารบนแผนที่แทนแปลงว่าง s1
-const { assert, test, SEED, snap, newPage, kmeta } = require('./harness');
+const { assert, test, SEED, snap, newPage, kmeta, poseCat } = require('./harness');
 
 const T = s => new Date('2026-12-01T' + s).getTime();
 async function open(b, base, { pet = {}, at = 'market', got = ['market'], tips = { market: 1 }, time = T('07:30:00') } = {}) {
@@ -16,7 +16,7 @@ async function open(b, base, { pet = {}, at = 'market', got = ['market'], tips =
   return p;
 }
 // แตะแผงในฉาก: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบบนผืนผ้าใบ
-const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.market[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.market[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 // สีพิกเซลบนผืนผ้าใบฉาก (พิกัดฉาก 160×90) หลังวาดเฟรมล่าสุด
 const px = (p, x, y) => p.evaluate(([x, y]) => { const c = document.getElementById('petcv'), g = c.getContext('2d'), s = c.width / 160, d = g.getImageData(Math.floor((x + .5) * s), Math.floor((y + .5) * s), 1, 1).data; return '#' + [0, 1, 2].map(i => d[i].toString(16).padStart(2, '0')).join(''); }, [x, y]);
@@ -91,11 +91,11 @@ test('ตลาดเช้า: เปิด 5:00–12:00 · แถบเวล�
     if (id === 'rice') await snap(p, 'hours');
     await p.getByTestId('mkt-close').click();
   }
-  await p.evaluate(() => { Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9, x: 0, ey: 0, then: null }); });
+  await poseCat(p, { x: 0 });
   await p.clock.runFor(200);
   assert.notStrictEqual(await px(p, 140, 66), tarp, 'เปิดอยู่ไม่มีผ้าใบคลุมแผงผัก');
   const q = await open(b, base, { time: T('15:00:00'), pet: { energy: 80 } });
-  await q.evaluate(() => { Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9, x: 0, ey: 0, then: null }); });
+  await poseCat(q, { x: 0 });
   await q.clock.runFor(200);
   assert.strictEqual(await px(q, 140, 66), tarp, 'ปิดแล้วผ้าใบฟ้าคลุมแผงผัก');
   await snap(q, 'closed');

@@ -14,7 +14,7 @@ async function open(b, base, { pet = {}, meta = {}, at = 'station', got = ['stat
   return p;
 }
 // แตะของในฉากสถานี: ย้ายแมวออกจากจุดนั้นก่อน (แมวบังของ = แตะแมว) แล้วคลิกกลางกรอบของบนผืนผ้าใบ
-const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.station[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tap = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.station[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 
 test('สถานี: แตะของในฉาก (แผงข้าวกล่อง ตู้ตั๋ว โต๊ะปั๊มตรา) เปิดได้เลย · มาครั้งแรกป้ายชื่อขึ้นเองแล้วหายใน 4 วินาที · ปุ่ม ? · ของวาดอยู่ในกรอบแตะ', async (b, base) => {
@@ -90,7 +90,7 @@ test('สถานี: ตู้ขายตั๋ว โอซาก้าข�
 
 // เที่ยวโตเกียว (E5 · เจ้าของเลือกแบบ ข แสตมป์แรลลี่ 2026-12-10 · หน้าเทียบ https://claude.ai/artifact/2wdwwK8vxjuG2Ydv49aVek · docs/PET_PIXEL.md)
 const adj = async (p, n) => { await p.evaluate(n => { const s = {}; N5WV.v.concat(N5WV.w).filter(x => x.c === 'คำคุณศัพท์').slice(0, n).forEach(x => { s[x.k] = { b: 4, d: 1 }; }); localStorage.setItem('kv1', JSON.stringify(s)); localStorage.setItem('kw1', JSON.stringify(s)); }, n); await p.reload(); await p.evaluate(() => PixelCat._t.setBox(false)); };
-const tapT = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.tokyo[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null });
+const tapT = async (p, id) => { const [cx, cy] = await p.evaluate(id => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.tokyo[id], mx = x + w / 2; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: mx > 80 ? 0 : 110, ey: 0, then: null, tr: null, tk: null });
   const r = document.getElementById('petcv').getBoundingClientRect(); return [r.left + mx / 160 * r.width, r.top + (y + h / 2) / 90 * r.height]; }, id); await p.mouse.click(cx, cy); };
 
 test('โตเกียว: ตั๋วเปิดเมื่อจำคำคุณศัพท์ได้แม่น 10 คำ · 80 Energy ต่อเที่ยว (ไม่พอกดไม่ได้) · ซื้อแล้วถึงโตเกียวเลย การ์ดแรลลี่ 0/3 · ที่เดิมยังจำไว้ · ปุ่มเรียนเอาคำคุณศัพท์ขึ้นก่อน · ตั๋วในแผงแมวเป็น "กลับบ้าน"', async (b, base) => {

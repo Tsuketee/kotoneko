@@ -115,7 +115,7 @@ test('หยิบย้ายแมว: สีแมวตอนถูกยก
   const frame2 = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   for (const td of ['day', 'dusk', 'night']) {
     await p.evaluate(td => { const T = PixelCat._t; T.setPlaying(false); PixelCat.mount(document.getElementById('petcv'), { coat: 'calico', acc: 'bow', dust: 5, place: 'shrine', stage: 2 }); T.setTod(td); T.carrySet(null);
-      Object.assign(T.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9 }); }, td);
+      Object.assign(T.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9, tr: null, tk: null }); }, td);
     await frame2(); await p.waitForTimeout(80);
     const a = await p.evaluate(() => document.getElementById('petcv').toDataURL());
     await p.evaluate(() => { const T = PixelCat._t; T.carrySet({ k: 'sit', x: 52, y: T.CY }); });
@@ -136,7 +136,7 @@ test('หยิบย้ายแมว: หลังวางตามร่า
     T.carryDrop(); for (let i = 0; i < 400 && T.carry(); i++) T.carryStep(10);
     return { mode: T.cat.mode, pose: T.cat.pose, tol: T.cat.tol - tol0, say: document.querySelector('.scb') ? document.querySelector('.scb').textContent : '', then: T.cat.then, vein: T.fxs().some(f => f.type === 'vein'), x: T.cat.x };
   }, [stage, x]);
-  const reset = () => p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, lift: null }));
+  const reset = () => poseCat(p, { lift: null });
   await reset(); let r = await lift(1);
   assert(r.mode === 'pose' && r.pose === 'annoyed' && /フシャー/.test(r.say) && Math.abs(r.tol - 2) < .2, 'ร่าง 1 ' + JSON.stringify(r));
   r = await lift(1, r.x);
