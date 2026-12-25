@@ -786,6 +786,13 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
   });
 }
 
+// ขั้น determinism (B5 2026-12-25): หลังสี่ทุ่มแอปเริ่มจากแมวหลับ สั่งนั่งเฉยๆ แมวยังเล่นเฟรมลุกอยู่ราว 2 วิ ข้อที่ไม่ล้างเฟรมระหว่างทางจึงล้มเฉพาะบางชั่วโมง (CI ของ PR #86)
+test('determinism: ข้อที่จัดท่าแมวแล้วปล่อยให้หน้าจริงเดินเวลาเอง ต้องใช้ poseCat หรือล้าง tk → ล้ม บอกไฟล์:บรรทัดและวิธีแก้ · ใช้ poseCat ล้าง tk เดินตัวควบคุมเองในคำสั่งเดียวกัน หรือไม่ได้เปลี่ยนท่า → ผ่าน', () => {
+  const run = body => { const f = path.join(tmp, 'det.js'); fs.writeFileSync(f, `test('ตัวอย่าง', async p => {\n${body}\n});\n`); const r = spawnSync('node', [path.join(ROOT, 'tests/check-determinism.js'), f], { encoding: 'utf8' }); fs.rmSync(f); return r; };
+  for (const c of ["await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', t: 0, dur: 1e9 }));", "await p.evaluate(() => { const T = PixelCat._t; T.setTod('day'); Object.assign(T.cat, { mode: 'sit', x: 52 }); });", "const tap = () => q.evaluate(id => { const c = PixelCat._t.cat; Object.assign(c, { x: id, mode: 'walk' }); return 1; }, 1); await tap();"]) { const r = run(c); assert.strictEqual(r.status, 1, 'ต้องล้ม: ' + c); assert.match(r.stderr, /det\.js:2\b/); assert.match(r.stderr, /poseCat/); }
+  for (const c of ["await poseCat(p, { mode: 'bask', x: 80 });", "await p.evaluate(() => Object.assign(PixelCat._t.cat, { mode: 'sit', tr: null, tk: null }));", "await p.evaluate(() => { const T = PixelCat._t; T.setJit(false); T.setNow(1); T.setRand(5); Object.assign(T.cat, { mode: 'sit' }); for (let i = 0; i < 9; i++) T.step(50); });", "await p.evaluate(() => { const T = PixelCat._t; Object.assign(T.cat, { mode: 'sit' }); T.carryStart(76, 76); T.carryStep(10); });", "await p.evaluate(() => Object.assign(PixelCat._t.cat, { x: 10, dir: 1 }));", "await p.evaluate(() => Object.assign(M.pet, { mode: 'x' }));"]) { const r = run(c); assert.strictEqual(r.status, 0, 'ต้องผ่าน: ' + c + '\n' + r.stderr); }
+});
+
 // e2e แบ่งกลุ่มรันพร้อมกัน (tests/shard.js · เจ้าของอนุมัติ 2026-12-23 B1): ผลรวมต้องไม่หลุดข้อที่ล้มหรือข้อที่หายไป
 {
   const sd = path.join(tmp, 'shard'), suite = path.join(sd, 'suite.js'), lib = path.join(ROOT, 'tests', 'shard.js'); fs.mkdirSync(sd, { recursive: true });
