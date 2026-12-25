@@ -29,9 +29,11 @@ test('ชิบะรุ่นนุ่ม: เหตุการณ์ในแ
     at(); for (const [from, o] of Object.entries(FROM)) for (const [to, go] of Object.entries(TO)) { rest(); const { mode = 'sit', ...q } = o; E.setMode(mode, 1e9); Object.assign(c, q); w.skip(); for (let i = 0; i < 95; i++) w.step(25); go(); let link = 0; for (let i = 0; i < 90; i++) { w.step(25); if (c.tr) link++; } if (mode === 'nap' && c.np !== 'doze' && !link) none.push(`${from}→${to}`); }
     const lift = {}; for (const [to, go] of Object.entries(TO).filter(([k]) => k !== 'wake')) { rest(); // wake = ลืมตาในท่าเดิมก่อนลุก
       E.setMode('nap', 1e9); c.np = 'doze'; for (let i = 0; i < 140; i++) { E.step(25); E.catPose(); } const [, deep] = E.catPose(), L = []; go(); for (let i = 0; i < 60; i++) { E.step(10); const [k, f] = E.catPose(); if (k === 'nod' && L[L.length - 1] !== f) L.push(f); } lift[to] = deep + ' ' + L.join(' '); }
-    window.RIGT.done(); return { n: w.n, cut: Object.keys(w.cut), jump: w.jump, none, lift }; });
+    // ถูกแตะระหว่างกำลังเงยหัว: เงยต่อจนสุดก่อนเอามือปิดหน้า
+    rest(); E.setMode('nap', 1e9); c.np = 'doze'; for (let i = 0; i < 140; i++) { E.step(25); E.catPose(); } E.setMode('sit', 5000); for (let i = 0; i < 30 && E.catPose().join(':') !== 'nod:2'; i++) E.step(5); const mid = [E.catPose().join(':')]; E.setMode('shy', 900); for (let i = 0; i < 60; i++) { E.step(10); const q = E.catPose().join(':'); if (/^(nod|shIn)/.test(q) && mid[mid.length - 1] !== q) mid.push(q); }
+    window.RIGT.done(); return { n: w.n, cut: Object.keys(w.cut), jump: w.jump, none, lift, mid }; });
   assert(r.n > 400, 'ต้องเปลี่ยนท่าหลายครั้ง ' + r.n); assert.deepStrictEqual(r.none, [], 'ลุกจากท่านอนโดยไม่มีเฟรมระหว่างทาง'); assert.deepStrictEqual(r.cut, [], 'ตัดฉับโดยไม่มีท่าเชื่อม'); assert.deepStrictEqual(r.jump, {}, 'หัวกระโดดระหว่างภาพ (จุด)');
-  assert.deepStrictEqual(Object.entries(r.lift).filter(([, v]) => v !== '12 2 1 0'), [], 'สัปหงกคอตกสุด (เฟรม 12) ต้องเงยหัวผ่าน nod 2 1 0 ก่อน'); assert.deepStrictEqual(p.errors, []);
+  assert.deepStrictEqual(Object.entries(r.lift).filter(([, v]) => v !== '12 2 1 0'), [], 'สัปหงกคอตกสุด (เฟรม 12) ต้องเงยหัวผ่าน nod 2 1 0 ก่อน'); assert.deepStrictEqual(r.mid, ['nod:2', 'nod:1', 'nod:0', 'shIn:0', 'shIn:1', 'shIn:2'], 'ถูกแตะตอนกำลังเงยหัว ต้องเงยต่อจนสุดก่อน'); assert.deepStrictEqual(p.errors, []);
 });
 
 test('ชิบะรุ่นนุ่ม: อยู่เองในห้องที่มีของเล่นครบและที่ออนเซ็น เปลี่ยนท่าทุกครั้งมีเฟรมระหว่างทาง (จำลอง 4 ช่วงเวลา รวมถูกแตะกลางคัน) · ตอนลอยกลางอากาศไม่มีเฟรมคั่น', async (b, base) => {
@@ -137,10 +139,10 @@ test('ชิบะรุ่นนุ่ม: หัวนิ่งสนิทต
   assert.deepStrictEqual(still.filter(k => r[k] !== 0).map(k => k + ' ' + r[k]), [], 'หัวต้องนิ่งสนิท (จุดต่อวินาที)'); assert.deepStrictEqual(Object.entries(r).filter(([k, v]) => v === null || v > (max[k] || 50)), [], 'ท่าที่หัวสั่นเกินเกณฑ์ (จุดต่อวินาที)'); assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชิบะรุ่นนุ่ม: หูลู่กางออกข้างแบบปีกเครื่องบิน หัวยังโค้งมน ไม่กลายเป็นหัวกล่อง (เจ้าของเลือก "หูตอนลู่: ก กางออกข้าง")', async (b, base) => {
+test('ชิบะรุ่นนุ่ม: หูลู่กางออกข้างแบบปีกเครื่องบิน หัวยังโค้งมน ไม่กลายเป็นหัวกล่อง (เจ้าของเลือก "หูตอนลู่: ก กางออกข้าง") · หูพับครึ่งตอนงอน อยู่ในบ้าน แช่น้ำ สัปหงก ก็เหมือนกัน ("หูพับครึ่ง: ข กางออกข้าง")', async (b, base) => {
   const p = await open(b, base);
   const r = await p.evaluate(() => { const { pose } = window.DOG, rows = (k, f) => { const q = pose(k, f).parts.find(v => v.name === 'head'), R = []; for (let y = 0; y < 48; y++) { const L = []; for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) L.push(x); if (L.length) R.push([Math.min(...L), Math.max(...L)]); } return R; }, cheek = Math.max(...rows('sit', 0).map(([a, z]) => z - a + 1));
-    const out = Object.fromEntries([['pet', 0], ['sad', 0], ['lash', 0], ['startle', 2]].map(([k, f]) => { const R = rows(k, f), w = R.map(([a, z]) => z - a + 1), max = Math.max(...w), e = R[w.indexOf(max)], c = R[R.length - 6]; return [k, { row: w.indexOf(max), top: +(w[1] / max).toFixed(2), out: [c[0] - e[0], e[1] - c[1]], max }]; })); window.RIGT.done(); return { out, cheek }; });
+    const out = Object.fromEntries([['pet', 0], ['sad', 0], ['lash', 0], ['startle', 2], ['annoyed', 0], ['annoyed', 5], ['annoyed', 13], ['denHi', 0], ['denHi', 3], ['denMad', 0], ['denMad', 5], ['denMad', 11], ['bath', 0], ['bath', 8], ['bathZ', 0], ['bathZ', 10], ['doze', 12], ['nod', 3]].map(([k, f]) => { const R = rows(k, f), w = R.map(([a, z]) => z - a + 1), max = Math.max(...w), e = R[w.indexOf(max)], c = R[R.length - 6]; return [k + ' ' + f, { row: w.indexOf(max), top: +(w[1] / max).toFixed(2), out: [c[0] - e[0], e[1] - c[1]], max }]; })); window.RIGT.done(); return { out, cheek }; });
   for (const [k, o] of Object.entries(r.out)) { const at = k + ' ' + JSON.stringify(o); assert(o.row >= 3, 'ปลายหูต้องอยู่ต่ำกว่ากระหม่อม ' + at); assert(o.top <= .5, 'กระหม่อมต้องโค้งมน แถวที่สองกว้างไม่เกินครึ่งหนึ่งของช่วงหู ' + at); assert(o.max - r.cheek >= 6 && Math.min(...o.out) >= 2, 'หูต้องกางพ้นแก้มทั้งสองข้าง ' + at); }
   assert.deepStrictEqual(p.errors, []);
 });

@@ -332,6 +332,8 @@ PixelCat.species(2, lib => {
   const zzz = (a, t, x = 31, y = 15) => { const u = t * 1.25; if (u < 1) zz(a, x + Math.round(u * 6), y - Math.round(u * 9), u > .5); };
   const fast = f => [0, 1, 1, 0, -1, -1][f % 6], full = f => [0, 1, 2, 1, 0, -1, -2, -1][f % 8];
 
+  const HALF = .65; // หูพับครึ่ง: กางเลยยอดหัวลงไป หัวจึงมน ไม่เป็นกล่อง (เจ้าของเลือก "ข กางออกข้าง" 2026-12-25)
+
   // ---- นั่ง ----
   def('sit', EV(20, 160), t => sitDog({ br: breath(t), wag: wv(t) * 1.2 }));
   def('think', EV(16, 150), (t, f) => sitDog({ br: breath(t), th: .1, earR: .12, face: { look: [1, -1], mouth: 'dot', eye: f === 10 ? 'line' : 'open' }, fx: a => { const n = Math.min(3, 1 + (f >> 2)); for (let i = 0; i < n; i++) put(a, [39, 42, 44][i], [12, 8, 4][i], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], i === 2 && f > 11 ? GOLD : FX); } }));
@@ -339,7 +341,7 @@ PixelCat.species(2, lib => {
   def('sad', EV(20, 150), (t, f) => sitDog({ br: breath(t), hy: f > 7 && f < 14 ? 2 : 1, ear: 1.1, face: { eye: f === 16 ? 'line' : 'low', mouth: 'sad', extra: (a, X, Y) => { const d = Math.floor(t * 10) % 5; a.push([X - 7, Y + 4 + d, TEAR]); if (d) a.push([X - 7, Y + 3 + d, TEAR]); if (d > 1) a.push([X + 6, Y + 2 + d, TEAR]); } } }));
   // สัปหงก: ตาค่อยๆ หรี่ คอตกทีละนิด แล้วสะดุ้งเงยขึ้น
   const DZ = [['low', 0, 300], ['sm', 0, 260], ['line', 0, 240], ['sm', 0, 240], ['sm', 1, 260], ['line', 1, 260], ['line', 1, 280], ['line', 2, 300], ['line', 2, 300], ['line', 3, 320], ['line', 3, 340], ['line', 3, 340], ['line', 4, 360], ['line', 4, 200], ['sm', 2, 60], ['open', 0, 220], ['open', 0, 320], ['line', 0, 130], ['low', 0, 340]];
-  def('doze', DZ.map(q => q[2]), (t, f) => { const [e, hy] = DZ[f]; return sitDog({ br: breath(t * 2), hy, ear: hy * .07, face: { eye: e }, fx: a => { if (f > 6 && f < 13) zz(a, 39 + (f > 9 ? 1 : 0), 13 - (f - 6), f > 9); } }); });
+  def('doze', DZ.map(q => q[2]), (t, f) => { const [e, hy] = DZ[f]; return sitDog({ br: breath(t * 2), hy, ear: hy / 4 * HALF, face: { eye: e }, fx: a => { if (f > 6 && f < 13) zz(a, 39 + (f > 9 ? 1 : 0), 13 - (f - 6), f > 9); } }); });
   def('eat', EV(18, 130), (t, f) => { const c = f > 13, chew = [4, 4, 3, 3][f % 4]; return sitDog({ legs: 'bowl', hy: c ? 2 : chew, wag: full(f), food: 1 - t * .5, face: { eye: 'happy', mouth: c ? (f % 2 ? 'lick' : 'w') : f % 4 > 1 ? 'flat' : 'w' }, fx: a => { if (f > 3 && f < 11) heart(a, 39 + (f > 7 ? 1 : 0), 14 - Math.floor((f - 3) * .8)); } }); });
   def('shy', EV(16, 140), (t, f) => sitDog({ legs: 'cover', hy: 1, br: breath(t), ear: .6, lift: f % 8 < 4 ? 0 : -.4, lx: f > 4 && f < 13 ? 1 : 0, face: { eye: f === 3 || f === 13 ? 'line' : f > 7 && f < 12 ? 'open' : 'low', mouth: 'none', shy: true } }));
   // สงสัย: เอียงหัวฟัง ค้างนิ่ง กะพริบตา (หมาจริงเอียงข้างเดิมเสมอ)
@@ -356,7 +358,7 @@ PixelCat.species(2, lib => {
   // ถูกลูบ: หูลู่ข้างแบบสบายใจ เคลิ้มเอนหาเบาๆ หางกระดิกเร็ว
   def('pet', EV(16, 90), (t, f) => sitDog({ br: breath(t), th: wv(t) * .1, ear: .8, wag: full(f), face: { eye: 'chev', mouth: 'open' }, fx: a => arcs(a, f % 8 < 4 ? 0 : 1) }));
   // งอน: เบือนหน้าหนี ตาครึ่งปิด หางนิ่ง (ไม่ขู่ ไม่แยกเขี้ยว)
-  def('annoyed', EV(14, 110), (t, f) => sitDog({ br: breath(t), lx: -Math.round(key(t, [[0, 0], [.2, 2], [1, 2]])), ear: .4, face: { eye: f === 8 ? 'line' : 'half', mouth: 'flat' }, fx: a => { if (f > 3 && f < 9) put(a, 4 - (f > 6 ? 1 : 0), 27, [[1, 0], [0, 1], [2, 2]], FX); } }));
+  def('annoyed', EV(14, 110), (t, f) => sitDog({ br: breath(t), lx: -Math.round(key(t, [[0, 0], [.2, 2], [1, 2]])), ear: HALF, face: { eye: f === 8 ? 'line' : 'half', mouth: 'flat' }, fx: a => { if (f > 3 && f < 9) put(a, 4 - (f > 6 ? 1 : 0), 27, [[1, 0], [0, 1], [2, 2]], FX); } }));
   def('lash', EV(12, 100), (t, f) => sitDog({ lx: Math.round(wv(t) * 2), ear: .9, face: { eye: 'half', mouth: 'sad' }, fx: a => { if (f % 6 < 3) put(a, 0, 0, [[4, 16], [3, 18], [43, 16], [44, 18]], FX); } }));
   const SB = ['open', 'open', 'low', 'sm', 'line', 'line', 'line', 'sm', 'low', 'low', 'sm', 'line', 'sm', 'open'];
   def('slowBlink', [260, 200, 130, 130, 260, 700, 260, 140, 160, 260, 130, 420, 160, 320], (t, f) => sitDog({ br: breath(t), wag: f > 3 && f < 10 ? 1 : 0, face: { eye: SB[f] } }));
@@ -404,11 +406,11 @@ PixelCat.species(2, lib => {
   def('rear', EV(8, 130), (t, f) => rearDog(f % 4, f > 3 ? 1 : 0)); def('out', EV(6, 140), (t, f) => frontDog({ f, low: [7, 7, 5, 2, 0, 0][f], wag: fast(f) }));
   def('den', EV(20, 220), (t, f) => denDog({ br: breath(t * 2) * .8, face: { look: [f > 4 && f < 9 ? 1 : f > 13 && f < 18 ? -1 : 0, 0], mouth: 'w' } }));
   def('denZ', EV(20, 170), t => denDog({ hy: 1, br: breath(t), ear: .1, face: { eye: 'line', mouth: 'dot' }, fx: a => { const z = []; zzz(z, t, 34, 12); a.push(...z.map(([x, y]) => [x, y, '#fff4e2'])); } }));
-  def('denHi', EV(12, 90), (t, f) => denDog({ hy: f % 6 < 3 ? 0 : -1, ear: .4, face: { eye: 'happy', mouth: 'open' } }));
+  def('denHi', EV(12, 90), (t, f) => denDog({ hy: f % 6 < 3 ? 0 : -1, ear: HALF, face: { eye: 'happy', mouth: 'open' } }));
   def('denYawn', dur.yawn, (t, f) => { const [e, m, hy, ear] = YW[f]; return denDog({ hy, ear, face: { eye: e, mouth: m } }); });
-  def('denMad', EV(12, 120), (t, f) => denDog({ ear: .4, lx: -Math.round(key(t, [[0, 0], [.2, 2], [1, 2]])), face: { eye: f === 7 ? 'line' : 'half', mouth: 'flat' } }));
+  def('denMad', EV(12, 120), (t, f) => denDog({ ear: HALF, lx: -Math.round(key(t, [[0, 0], [.2, 2], [1, 2]])), face: { eye: f === 7 ? 'line' : 'half', mouth: 'flat' } }));
   def('denSlow', dur.slowBlink, (t, f) => denDog({ br: breath(t), face: { eye: SB[f] } }));
-  def('bath', EV(16, 140), (t, f) => denDog({ hy: f > 5 && f < 13 ? 1 : 0, ear: .2, face: { eye: 'happy', mouth: 'open' } })); def('bathZ', EV(20, 170), (t, f) => denDog({ hy: f > 6 && f < 16 ? 1 : 0, ear: .3, face: { eye: 'line', mouth: 'w' } }));
+  def('bath', EV(16, 140), (t, f) => denDog({ hy: f > 5 && f < 13 ? 1 : 0, ear: HALF, face: { eye: 'happy', mouth: 'open' } })); def('bathZ', EV(20, 170), (t, f) => denDog({ hy: f > 6 && f < 16 ? 1 : 0, ear: HALF, face: { eye: 'line', mouth: 'w' } }));
 
   // ---- มุมข้าง ----
   const LEGS = f => [-.25, -.75, 0, -.5].map(d => step8(f / 8 + d));
@@ -448,7 +450,7 @@ PixelCat.species(2, lib => {
   // ท่าเชื่อมอื่น
   def('grIn', EV(4, 65), (t, f) => SCR([.22, .5, .78, .95][f], 0)); def('shIn', EV(3, 70), (t, f) => sitDog({ legs: 'cover', k: [.3, .6, .85][f], hy: f ? 1 : 0, ear: f * .2, face: { eye: 'low', mouth: 'none', shy: f > 0 } }));
   def('pwIn', EV(3, 65), (t, f) => f < 2 ? sitDog({ hx: 1 + f, hy: -f, lx: 1, tk: [.6, 1][f] }) : pawDog({ u: 8, tk: 1, face: { mouth: 'w' } })); def('etIn', EV(2, 80), (t, f) => sitDog({ legs: 'bowl', hy: f + 1, face: { eye: 'low', mouth: f ? 'open' : 'w' } })); def('rdIn', [90], () => sitDog({ legs: 'book', face: { eye: 'low', mouth: 'dot' } }));
-  def('srIn', EV(3, 70), (t, f) => f < 2 ? sitDog({ hx: 1, lx: [2, 5][f], tk: [.5, 1][f], bx: f }) : backDog({ look: 0, wag: 1 })); def('nod', EV(4, 70), (t, f) => sitDog({ hy: f + 1, ear: (f + 1) * .07, face: { eye: f > 1 ? 'line' : 'sm' } }));
+  def('srIn', EV(3, 70), (t, f) => f < 2 ? sitDog({ hx: 1, lx: [2, 5][f], tk: [.5, 1][f], bx: f }) : backDog({ look: 0, wag: 1 })); def('nod', EV(4, 70), (t, f) => sitDog({ hy: f + 1, ear: (f + 1) / 4 * HALF, face: { eye: f > 1 ? 'line' : 'sm' } }));
 
   function flipD(p) { const q = lib.flipPose(p); if (p.mouth) q.mouth = [48 - p.mouth[0], p.mouth[1]]; return q; }
   // จุดของหน้าและลายขดหางที่มีชิ้นอื่นบังอยู่ไม่วาด · จุดหน้าอยู่ชั้นหัว ลายหางอยู่ชั้นวงหาง · จุดบนเท้าที่ยกอยู่หน้าสุด (over)
@@ -465,8 +467,8 @@ PixelCat.species(2, lib => {
   const links = [...['R', 'L'].flatMap(D => { const on = side(D); return [[D, 'F', [['turn' + D]], null, on('walk', 'walkUp', 'fetch', 'stand', 'tq', 'turnB', 'stretch', 'hind', 'shake')], ['rn' + D, D, [['brk' + D, 2, 2]], [['brk' + D, 0, 1]], on('run', 'brk')], row('sn' + D, 'snIn' + D, 'sniff' + D, D), ['pk' + D, D, [['snIn' + D, 0, 0]], null, on('pick')], ['bw' + D, D, [['bowIn' + D]], null, on('bow', 'tug')]]; }),
     row('H', 'lieIn', 'bask'), row('C', 'lieC', 'curl', 'H'), row('B', 'coilIn', 'coil', 'C'), row('G', 'splIn', 'sploot', 'H'), row('P', 'rollIn', 'belly'), ['hp', 'F', [['turnR', 0, 1], ['hpIn']], null, ['happy']], row('kn', 'knIn', 'knead', 'R'),
     ['dz', 'F', [], null, ['doze']], row('gr', 'grIn', 'groom'), row('sh', 'shIn', 'shy'), row('et', 'etIn', 'eat'), row('rd', 'rdIn', 'read'), row('pw', 'pwIn', 'paw'), row('sr', 'srIn', 'shiri'), ['-', null, [], null, 'den denZ denHi denYawn denMad denSlow bath bathZ rear out land hang'.split(' ')]];
-  // สัปหงก: เงยหัวขึ้นก่อน · นั่งหันหลังแล้วหันหน้ามาอยู่: หันกลับก่อน
-  const leave = (k, f) => k === 'doze' ? [3, 2, 1].filter(h => h < DZ[f][1]).map(h => ['nod', h - 1, 70]) : k === 'shiri' && f > 12 && f < 23 ? [['shiri', 23, 70], ['shiri', 24, 70]] : [];
+  // สัปหงก: เงยหัวขึ้นก่อน (ถูกแตะระหว่างเงยก็เงยต่อจนสุด) · นั่งหันหลังแล้วหันหน้ามาอยู่: หันกลับก่อน
+  const leave = (k, f) => k === 'doze' || k === 'nod' ? [3, 2, 1].filter(h => h < (k === 'nod' ? f + 1 : DZ[f][1])).map(h => ['nod', h - 1, 70]) : k === 'shiri' && f > 12 && f < 23 ? [['shiri', 23, 70], ['shiri', 24, 70]] : [];
   const still = { curious: 6, slowBlink: 5, doze: 5, paw: 5, tilt: 5, show: 12, shiri: 17, yawn: 5 }, naps = { doze: 34, bask: 22, sploot: 26, belly: 18 }, rest = { coil: ['twitch', 'flick', 'dream'], sploot: ['twitch', 'flick'] }, prog = { rollIn: [0, 1, 2, 3, 4, 5, 6, 7, 7] }; // prog: ถูกแตะตอนโชว์พุง ข้ามเฟรมเด้งท้ายท่า
   // ลูกเล่นที่เจ้าของอนุมัติ 2026-12-25 (ไม่เอาท่าถูหลังกับพื้น): พลิกโชว์พุง · สะบัดตัว · เอียงหัวฟัง · คาบกิ่งไม้มาอวด · หันก้นให้ · จาม
   const tricks = {
