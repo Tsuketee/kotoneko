@@ -92,11 +92,11 @@ addEventListener('touchstart',e=>{const t=e.touches[0];swT=e.touches.length===1&
 addEventListener('touchend',e=>{if(!swT)return;const t=e.changedTouches[0],dx=t.clientX-swT.x,dy=t.clientY-swT.y;swT=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)swGo(dx<0?1:-1)},{passive:true});
 function swGo(dir){const i=SW_TABS.indexOf(tab),j=i+dir;if(swBusy||i<0||j<0||j>=SW_TABS.length)return;
  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return goTab(SW_TABS[j]);
- const app=document.getElementById('app'),r=app.getBoundingClientRect(),old=app.cloneNode(true),W=innerWidth,cv=old.querySelectorAll('canvas');
+ const app=document.getElementById('app'),r=app.getBoundingClientRect(),old=app.cloneNode(true),W=innerWidth,cv=old.querySelectorAll('canvas'),roll=[...app.querySelectorAll('*')].flatMap((e,k)=>e.scrollTop?[[k,e.scrollTop]]:[]);
  app.querySelectorAll('canvas').forEach((c,k)=>{try{cv[k].getContext('2d').drawImage(c,0,0)}catch(err){console.warn('คัดลอกภาพหน้าเก่าไม่ได้',err)}});
  old.removeAttribute('id');old.querySelectorAll('[id],[data-testid]').forEach(e=>{e.removeAttribute('id');e.removeAttribute('data-testid')});
  Object.assign(old.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',margin:'0',maxWidth:'none'});
- const w=document.createElement('div');w.className='sw-old';w.setAttribute('aria-hidden','true');w.appendChild(old);document.body.appendChild(w);
+ const w=document.createElement('div');w.className='sw-old';w.setAttribute('aria-hidden','true');w.appendChild(old);document.body.appendChild(w);{const q=old.querySelectorAll('*');for(const [k,y] of roll)q[k].scrollTop=y}
  swBusy=1;goTab(SW_TABS[j]);app.classList.add('sw-anim');
  const o={duration:340,easing:'cubic-bezier(.65,0,.35,1)'},X=v=>({transform:`translate3d(${v}px,0,0)`}),a=app.animate([X(dir*W),X(0)],o);w.animate([X(0),X(-dir*W)],o);
  a.onfinish=a.oncancel=()=>{w.remove();app.classList.remove('sw-anim');swBusy=0}}

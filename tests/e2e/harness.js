@@ -153,7 +153,9 @@ async function travel(p, name) { await p.locator('.tmi .go').click(); await p.wa
 async function home(p) { await p.evaluate(() => { tab = 'home'; render() }); return p.locator('#app').innerText() }
 // เปิดสมุดเควสบนหน้าแรก (ภารกิจ วงเป้าหมาย สตรีค อยู่ในสมุด · เจ้าของเลือกแบบ ก 2026-12-14) · เปิดอยู่แล้วไม่ต้องกดซ้ำ
 async function quest(p) { if (await p.getByTestId('quest-dlg').count()) return p.getByTestId('quest-dlg'); await p.evaluate(() => { if (tab !== 'home') goTab('home'); }); await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor(); return p.getByTestId('quest-dlg'); }
-async function learnHub(p) { await p.evaluate(() => goTab('learn')); return p.locator('#app').innerText() } // การ์ดระดับอยู่ในหน้ารวมของแท็บเรียน (v73)
+// การ์ดระดับอยู่ในหน้ารวมของแท็บเรียน (v73) · iPad แนวตั้งอยู่ในแผ่นตาราง แตะกางก่อนเหมือนผู้ใช้ (v299)
+async function levels(p) { const g = p.getByTestId('plan-sheet'); if (await g.count() && await g.getAttribute('aria-expanded') === 'false') await g.click() }
+async function learnHub(p) { await p.evaluate(() => goTab('learn')); await levels(p); return p.locator('#app').innerText() }
 
 // ฉากทดสอบ: ผืนผ้าใบกับกล่องคำพูดแยกจากหน้าแรก (window.RIGT) · at(sp, ที่) = ใส่สัตว์ชนิดนั้น · sim(นาที) = เดินตัวควบคุมทีละ 50 ms เก็บสถานะ ท่า และเสียงที่ขึ้น
 const RIG = () => {
@@ -184,4 +186,4 @@ const rig = async p => p.evaluate(RIG);
 const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
