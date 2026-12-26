@@ -1,6 +1,6 @@
 // กำหนดการเรียนรายวัน (เจ้าของเลือก 2026-12-26 · หน้าเทียบ https://claude.ai/artifact/MWocxMgafofew3oaUbstXx): แต่ละวันมีงานหลักไม่ซ้ำกันสองวันติด
 // ปุ่มหน้าแรก = ชุดเรียนสามขั้น (งานหลัก → ทบทวนคำค้าง → บทสนทนา) · ครบงานหลัก = ป้ายของวันนั้นบนแผนที่เดือนผ่าน (js/planmap.js) · ครบทุกวันของสัปดาห์ = เปิดกล่องของขวัญ
-// M.plan = { from: วันเริ่มใช้, d: { 'ปปปป-ดด-วว': [นับขั้น 1, 2, 3, บิตขั้นที่ครบ] } เฉพาะเดือนนี้, box: ['ปปปป-ดด:สัปดาห์'] ที่เปิดแล้ว, w: { k: ตัวถัดไปที่จะคัด } } · test e2e.js "กำหนดการ"
+// M.plan = { from: วันเริ่มใช้ (สร้างครั้งแรกนับบทสนทนา ไวยากรณ์ และการคัดของวันนั้นจาก M.pet.d ให้ด้วย), d: { 'ปปปป-ดด-วว': [นับขั้น 1, 2, 3, บิตขั้นที่ครบ] } เฉพาะเดือนนี้, box: ['ปปปป-ดด:สัปดาห์'] ที่เปิดแล้ว, w: { k: ตัวถัดไปที่จะคัด } } · test e2e.js "กำหนดการ"
 const PLAN_WD = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
 const PLAN_K = {
   card: (ds, n) => ({ k: 'card', ds, nm: 'การ์ด' + n, v: 'จำการ์ด' + n, u: ds === 'v' ? 'คำ' : 'ตัว', ic: 'cards' }),
@@ -24,7 +24,7 @@ let PL = null; // งานที่เปิดจากกำหนดกา�
 
 function planM() {
   const now = planToday(), ym = now.slice(0, 7);
-  if (!M.plan) { M.plan = { from: now, d: {}, box: [], w: {} }; saveM() }
+  if (!M.plan) { M.plan = { from: now, d: {}, box: [], w: {} }; const d = M.pet && M.pet.d; if (d && d.date === now) for (const k of ['dlg', 'gram', 'write']) for (let n = d[k] || 0; n > 0; n--) planAdd(now, s => s.k === k); saveM() }
   const p = M.plan, old = [...new Set(Object.keys(p.d).map(d => d.slice(0, 7)))].filter(m => m < ym);
   if (old.length) { for (const m of old) for (let w = 0; w < 4; w++) if (planBoxS(m, w) === 'ready') planGive(m, w); for (const d in p.d) if (d < ym) delete p.d[d]; saveM() }
   return p;
@@ -39,15 +39,18 @@ function planOf(day) {
 }
 const planNow = () => PL && planOf(PL.day)[PL.i];
 const planFit = (s, k, due) => s.k === 'mix' || s.k === 'due' ? (k === 'card' || k === 'quiz') && (due || s.k === 'mix') : s.k === k && (!s.ds || s.ds === ds);
+// นับ 1 ให้ขั้นแรกที่ยังไม่ครบและตรงกับ fit · คืนขั้นที่นับ { i, s, ok: เพิ่งครบ }
+function planAdd(day, fit) {
+  const i = planOf(day).findIndex(s => !s.ok && fit(s)); if (i < 0) return null;
+  const r = M.plan.d[day] = [...planRec(day)]; r[i]++; const s = planOf(day)[i], ok = s.n >= s.t; if (ok) r[3] |= 1 << i; return { i, s, ok };
+}
 // ผู้เรียนทำไป 1 ข้อ: k = card quiz write dlg gram · due = ข้อนั้นถึงเวลาทบทวน · นับขั้นแรกที่ยังไม่ครบและตรงชนิด ไม่ว่าเข้ามาทางไหน
 function planHit(k, due) {
   if (!M.pet || !M.pet.name) return;
-  const p = planM(), now = planToday();
+  const now = planToday(), had = !!M.plan; planM(); if (!had && (k === 'dlg' || k === 'gram' || k === 'write')) return;
   for (const day of new Set([PL ? PL.day : now, now])) {
-    const i = planOf(day).findIndex(s => !s.ok && planFit(s, k, due)); if (i < 0) continue;
-    const r = p.d[day] = [...planRec(day)]; r[i]++;
-    const s = planOf(day)[i];
-    if (s.n >= s.t) { r[3] |= 1 << i; if (PL && PL.day === day && s.k !== 'dlg' && s.k !== 'gram') PL.pop = i + 1; else toast(`${IC.ok} ${s.nm}ครบแล้ว${planNext(day)}`) }
+    const a = planAdd(day, s => planFit(s, k, due)); if (!a) continue; const { i, s } = a;
+    if (a.ok) { if (PL && PL.day === day && s.k !== 'dlg' && s.k !== 'gram') PL.pop = i + 1; else toast(`${IC.ok} ${s.nm}ครบแล้ว${planNext(day)}`) }
     return saveM();
   }
 }
@@ -57,7 +60,7 @@ const planDs = () => Object.keys(DS).map(k => [k, dsStat(k).due]).sort((a, b) =>
 function planSet(k) { tab = 'learn'; nv(k); if (k === 'a' && !K.some(x => x.sc === ks && S[x.k] && S[x.k].d <= Date.now()) && K.some(x => S[x.k] && S[x.k].d <= Date.now())) ks = ks === 'k' ? 'h' : 'k' }
 function planGo(day = planToday(), i = planOf(day).findIndex(s => !s.ok)) {
   const s = planOf(day)[i]; if (!s) return resume();
-  if (s.k === 'dlg' || s.k === 'gram') { PL = null; if (s.k === 'dlg') dlgGo(); else pgo('g'); return }
+  if (s.k === 'dlg' || s.k === 'gram') { PL = null; if (s.k === 'dlg') dlgNext(); else pgo('g'); return }
   const k = s.ds || planDs() || (planKana() ? 'a' : 'v'); planSet(k); M.last = k; PL = { day, i, pop: 0 };
   mode = s.ds ? s.k : 'card'; if (k === 'v') qt = 'mean'; if (mode === 'write') wi = planM().w[k] || 0;
   saveM(); render(); window.scrollTo(0, 0);

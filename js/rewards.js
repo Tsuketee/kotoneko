@@ -1,7 +1,7 @@
 // ภารกิจรายวัน · รับ Energy (+ โคบัง js/koban.js) · ความสนิทและร่าง · เหรียญ · ถึงเป้ารายวัน · แยกจาก js/pet.js (ถอนวัชพืชข้อ 13)
 // ทบทวนอย่างน้อย PMIN ข้อ (= เป้าต่ำสุดที่ให้เลือกตอนตั้งค่า GPRE) แม้ตั้งเป้าต่ำกว่า เพราะรางวัลเท่าเดิม (เจ้าของอนุมัติ 2026-12-08 E3)
 const PMIN=5;
-const PM=[{id:'rev',n:'ทบทวนให้ถูก',e:20,ic:'check',go:"pgo('k')",t:()=>Math.max(PMIN,M.goal)},{id:'neu',n:'เจอคำ/คันจิใหม่',e:20,ic:'sprout',go:"pgo('w')",t:()=>Math.max(3,Math.round(M.goal/2))},{id:'dlg',n:'อ่านบทสนทนาจบ 1 บท',e:30,ic:'book',go:'dlgGo()',t:()=>1},
+const PM=[{id:'rev',n:'ทบทวนให้ถูก',e:20,ic:'check',go:"pgo('k')",t:()=>Math.max(PMIN,M.goal)},{id:'neu',n:'เจอคำ/คันจิใหม่',e:20,ic:'sprout',go:"pgo('w')",t:()=>Math.max(3,Math.round(M.goal/2))},{id:'dlg',n:'อ่านบทสนทนาจบ 1 บท',e:30,ic:'book',go:'dlgNext()',t:()=>1},
  {id:'omi',n:'เสี่ยงเซียมซีวันนี้ที่ศาลเจ้า',e:20,ic:'star',go:'placeAsk()',t:()=>1,need:()=>pomiOk()}];
 // ภารกิจเซียมซีวันนี้ (เจ้าของอนุมัติ 2026-12-15): เป็นภารกิจประจำเมื่อปลดล็อกศาลเจ้าแล้ว · ก่อนนั้นสมุดเควสแสดงแถวจาง pomiLock() บอกคำที่ต้องจำ (ไม่นับ) · นับจาก shrLuckDraw ครั้งแรกของวัน
 const pomiP=()=>typeof PLACES!=='undefined'?PLACES.find(p=>p.id==='shrine'):null;
