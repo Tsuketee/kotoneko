@@ -22,13 +22,13 @@ async function rotate(p, to, how) {
 }
 // ตำแหน่งและขนาดของทุกชิ้นที่แอปจัดเอง · ต้องเท่ากับตอนวาดหน้าเดียวกันใหม่ที่ขนาดจอเดียวกัน
 const layout = p => p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top + scrollY, q.width, q.height].map(Math.round) }, nav = document.getElementById('nav').getBoundingClientRect().top;
-  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpplan', '.lpbox', '.lptrail', '.lptrail .lpday', '.lpcat', '.path .pc', '.nsmain', '.nspc', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
-  return { nav, hwd: !!document.querySelector('.hhome.hwd'), box } });
+  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpsheet', '.lpplan', '.lpbox', '.lptrail', '.lptrail .lpday', '.lpcat', '.path .pc', '.nsmain', '.nspc', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
+  return { nav, vw: innerWidth, hwd: !!document.querySelector('.hhome.hwd'), box } });
 const again = async (p, tab) => { await p.evaluate(t => { goTab(t === 'home' ? 'learn' : 'home'); goTab(t) }, tab); await p.waitForTimeout(300); return layout(p) };
 const overlap = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 0 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 0).map(b => [a, b]));
 const CHECK = {
   home(g, tall, nm) { assert.deepStrictEqual([g.hwd, !!g.box['.scwide canvas'], !!g.box['canvas.scext']], tall ? [false, false, true] : [true, true, false], nm + 'ผังตรงแนวจอ ' + JSON.stringify(g)) },
-  learn(g, tall, nm) { const [pl, t] = [g.box['.lpplan'][0], g.box['.lptrail'][0]], gap = g.nav - t[1] - t[3]; assert(tall ? t[1] >= pl[1] + pl[3] : t[0] === 0 && t[1] <= pl[1], nm + 'แนวตั้งแผนที่อยู่ใต้ตาราง แนวนอนแผนที่เต็มจอตารางลอย ' + JSON.stringify([pl, t]));
+  learn(g, tall, nm) { const [pl, t, sh] = [g.box['.lpplan'][0], g.box['.lptrail'][0], (g.box['.lpsheet'] || [])[0]], gap = g.nav - t[1] - t[3]; assert(t[0] === 0 && t[1] <= 0 && t[2] === g.vw && (tall ? sh && sh[0] === 0 && Math.abs(sh[1] + sh[3] - g.nav) <= 1 : !sh && t[1] <= pl[1] && pl[3] > 0), nm + 'แผนที่เต็มจอทั้งสองแนว แนวตั้งแผ่นตารางชิดแถบล่าง แนวนอนตารางลอย ' + JSON.stringify([pl, t, sh]));
     assert(gap >= 0 && gap <= 24, nm + 'แผนที่ยาวถึงแถบล่าง เหลือ ' + gap); assert.deepStrictEqual(overlap(g.box['.lptrail .lpday']), [], nm + 'ป้ายบนแผนที่ไม่ซ้อนกัน') },
   shop(g, tall, nm) { assert(g.box['.nsshelf canvas'], nm + 'มีชั้นวางทั้งสองแนว'); const [s, c] = [g.box['.nsshelf'][0], g.box['.nspc'][0]]; assert(tall ? s[1] >= c[1] + c[3] : s[0] + s[2] <= c[0], nm + 'แนวตั้งชั้นอยู่ใต้จอคอม แนวนอนชั้นอยู่ซ้าย ' + JSON.stringify([s, c])); const [, y, , h] = g.box['.nsmain'][0]; for (const r of g.box['.nsrow']) assert(r[1] + r[3] <= y + h + 1, nm + 'แถวไม่ล้นกรอบ') },
 };
@@ -84,12 +84,13 @@ test('หมุนจอ หน้าแรกถูกซ่อน (กว้�
 // เจ้าของ 2026-12-25: "องค์ประกอบอื่นๆที่มีในหน้าจอแนวตั้ง ก็เอามาประยุกต์ใช้กับแนวนอนด้วย จะได้เหมือนๆกัน" (corrections-log แถว "งานภาพที่ทำเฉพาะแนวตั้ง")
 test('แนวตั้งกับแนวนอนมีของครบเท่ากัน: ทุกแท็บและทุกสถานที่บน iPad ปุ่ม หัวข้อ ส่วนของหน้า และภาพพิกเซล เห็นชุดเดียวกันทั้งสองแนว', async (b, base) => {
   const now = new Date('2026-05-12T12:00:00').getTime(), seed = { ...META, goal: 10, days: { '2026-05-10': 12, '2026-05-11': 11 }, kbl: [['test:seed', 900, 1, 'ทดสอบ']], ord: [{ id: 'A1', it: { salmon: 1 }, sh: 'exp', at: now - 6e5, eta: now + 36e5 }], pet: { ...META.pet, d: null, food: { milk: 2, dango: 1 } } };
-  const VIEWS = { เรียน: "goTab('learn')", หน้าระดับ: 'openLv()', การ์ด: "openDs('k')", ความคืบหน้า: "goTab('stats')", ผิดบ่อย: "goTab('mis')", ร้านค้า: "nsView='list';goTab('shop')", ตะกร้า: "nsView='cart';goTab('shop')", ติดตามพัสดุ: "nsView='track';goTab('shop')", โปรไฟล์: "goTab('me')", ...Object.fromEntries(['room', ...GOT].map(k => ['หน้าแรก ' + k, `M.place.at='${k}';goTab('home')`])) };
+  const VIEWS = { เรียน: "goTab('learn');if(document.querySelector('.lpv'))lpSheet(true)", หน้าระดับ: 'openLv()', การ์ด: "openDs('k')", ความคืบหน้า: "goTab('stats')", ผิดบ่อย: "goTab('mis')", ร้านค้า: "nsView='list';goTab('shop')", ตะกร้า: "nsView='cart';goTab('shop')", ติดตามพัสดุ: "nsView='track';goTab('shop')", โปรไฟล์: "goTab('me')", ...Object.fromEntries(['room', ...GOT].map(k => ['หน้าแรก ' + k, `M.place.at='${k}';goTab('home')`])) };
+  const GRIP = { เรียน: ['plan-sheet', 'plan-sheet-go', 'ปุ่ม หุบตารางเรียนวันนี้'] }; // ที่จับแผ่นตารางของแนวตั้ง (เจ้าของเลือก 2026-12-26) ใช้กางของที่แนวนอนเห็นอยู่แล้ว
   const [tall, wide] = await Promise.all([PORT, LAND].map(async viewport => {
     const p = await newPage(b, { viewport, reduce: true }), out = {}; await p.clock.setFixedTime(now); await p.addInitScript(init, { meta: seed }); await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
     for (const [n, go] of Object.entries(VIEWS)) { await p.evaluate(go); await p.waitForTimeout(150);
       out[n] = await p.evaluate(() => { const S = new Set(), txt = e => (e.getAttribute('aria-label') || e.innerText).trim().replace(/\s+/g, ' '), add = (q, f) => { for (const e of document.querySelectorAll('#app ' + q)) { const r = e.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(e).visibility !== 'hidden') S.add(f(e)) } };
         add('[data-testid]', e => e.dataset.testid); for (const q of ['h1', 'h2', 'h3', 'section[aria-label]']) add(q, e => 'หัวข้อ ' + txt(e)); for (const q of ['button', 'a']) add(q, e => 'ปุ่ม ' + txt(e)); add('canvas', e => 'ภาพ ' + (e.matches('.scext,.scwide *') ? 'ผืนต่อฉาก' : e.id || e.className)); return [...S].sort() }) }
     assert.deepStrictEqual(p.errors, []); await p.context().close(); return out }));
-  for (const n of Object.keys(VIEWS)) { assert(tall[n].length >= 3, n + ' อ่านของในหน้าไม่ได้'); assert.deepStrictEqual({ แนวนอนขาด: tall[n].filter(x => !wide[n].includes(x)), แนวตั้งขาด: wide[n].filter(x => !tall[n].includes(x)) }, { แนวนอนขาด: [], แนวตั้งขาด: [] }, n) }
+  for (const n of Object.keys(VIEWS)) { assert(tall[n].length >= 3, n + ' อ่านของในหน้าไม่ได้'); assert.deepStrictEqual({ แนวนอนขาด: tall[n].filter(x => !wide[n].includes(x) && !(GRIP[n] || []).includes(x)), แนวตั้งขาด: wide[n].filter(x => !tall[n].includes(x)) }, { แนวนอนขาด: [], แนวตั้งขาด: [] }, n) }
 });
