@@ -58,7 +58,7 @@ function renderPm(){if(lpKind()!=='list'){view='path';return renderPath()}docume
 let lpKey='';
 const lpKind=()=>scrTall(700)?'tall':scrWide(900,600)?'wide':'list';
 const lpSig=()=>{const t=document.querySelector('#app .lptrail');return [lpKind(),innerWidth,innerHeight,t?t.clientWidth:0,t?Math.round(t.getBoundingClientRect().top+scrollY):0,Math.round(document.getElementById('nav').getBoundingClientRect().top)].join()};
-function lpRe(){if(tab!=='learn'||(view!=='path'&&view!=='pm'))return;if(lpKey.split(',')[0]!==lpKind())return render();if(document.querySelector('#app .lptrail')&&lpSig()!==lpKey)lpMap()}
+function lpRe(){if(tab!=='learn'||(view!=='path'&&view!=='pm'))return;const t=document.querySelector('#app .lptrail'),same=lpKey.split(',')[0]===lpKind();if(same&&(!t||lpSig()===lpKey))return;pmHold(t);if(same)lpMap();else{render();pmHeld=null}}
 const LP_MIN=340; // แผนที่เตี้ยสุดที่เห็นป้ายวันนี้เต็มใบพร้อมป้ายข้างหน้า (px)
 function lpMap(){const t=document.querySelector('#app .lptrail'),k=lpKind(),room=document.getElementById('nav').getBoundingClientRect().top-t.getBoundingClientRect().top-scrollY,m=document.querySelector('#app .lpsheet .lpmini');
  t.style.height=Math.max(k==='list'?200:LP_MIN,Math.floor(room-(k==='list'?12:0)))+'px';if(m)m.closest('.lpv').style.setProperty('--lpm',m.offsetHeight+'px');lpKey=lpSig();planMap(t,m?m.offsetHeight:0)}

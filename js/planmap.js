@@ -32,12 +32,16 @@ function planMap(tr, bot = 0) {
   PlanArt.draw(cv, { W, H, L, G, left: side ? xl : 0, date: dt, se: window.PixelCat ? PixelCat.season() : 'spring', m: dt.getMonth() + 1, marks: (O, l) => pmMarks(O, l, cards, top),
     block: [...cards.map(o => { const r = at(o.e), u = o.s === 'now' ? 96 : o.d ? 16 : 66; return [Math.min(r[0], o.x - 50), top(o.y) - u, Math.max(r[2], o.x + 50), r[3]] }), ...signs.map(at)] });
   const go = document.querySelector('#app .lpnow'), seen = () => { const a = me.e.offsetTop - tr.scrollTop; go.hidden = a > 0 && a + me.e.offsetHeight < tr.clientHeight - pmCover(tr) };
-  tr.scrollTop = pmTo(tr, me); if (go) { tr.onscroll = seen; seen(); go.onclick = () => pmBack(tr, true) } pmClock();
+  const held = pmHeld && cards.find(o => (o.d || 'w' + o.w) === pmHeld.k); tr.scrollTop = held ? pmTo(tr, held) + pmHeld.dy : pmTo(tr, me); tr.pmHome = held ? null : tr.scrollTop; pmHeld = null; if (go) { tr.onscroll = seen; seen(); go.onclick = () => pmBack(tr, true) } pmClock();
 }
 // ส่วนล่างของกรอบที่แผ่นตารางบังอยู่ตอนนี้ (px) · จุดเลื่อนที่วันนี้อยู่กลางส่วนที่เห็น
 const pmCover = tr => { const s = document.querySelector('#app .lpsheet'); return s ? Math.max(0, tr.getBoundingClientRect().bottom - s.getBoundingClientRect().top) : 0 };
 const pmTo = (tr, me) => me.e.offsetTop + me.e.offsetHeight / 2 - 40 - (tr.clientHeight - pmCover(tr)) / 2;
-function pmBack(tr, soft) { const e = tr.querySelector('[data-s=now]'); if (e) tr.scrollTo({ top: pmTo(tr, { e }), behavior: soft && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }) }
+function pmBack(tr, soft) { const e = tr.querySelector('[data-s=now]'); if (!e) return; tr.pmHome = Math.max(0, Math.min(tr.scrollHeight - tr.clientHeight, pmTo(tr, { e }))); tr.scrollTo({ top: tr.pmHome, behavior: soft && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }) }
+// จัดผังใหม่ตอนผู้เรียนเลื่อนไปดูวันอื่นอยู่ (จอเปลี่ยนขนาด หมุนจอ): จำป้ายที่อยู่กลางส่วนที่เห็น แล้ววางกลับที่เดิม · ยังอยู่ที่วันนี้ = วันนี้กลางจอเหมือนวาดใหม่ · test e2e.js "แผนที่ไม่เด้งกลับเอง"
+let pmHeld = null;
+function pmHold(tr) { pmHeld = null; if (!tr || tr.pmHome === undefined || (tr.pmHome !== null && Math.abs(tr.scrollTop - tr.pmHome) < 5)) return; const mid = e => e.offsetTop + e.offsetHeight / 2 - 40, y = tr.scrollTop + (tr.clientHeight - pmCover(tr)) / 2;
+  const e = [...tr.querySelectorAll('.lpday')].sort((a, b) => Math.abs(mid(a) - y) - Math.abs(mid(b) - y))[0], [, t, n] = e.dataset.testid.match(/plan-(day|box)-(\d+)/); pmHeld = { k: t === 'day' ? +n : 'w' + n, dy: y - mid(e) } }
 // เปิดหน้าค้างไว้: ทุกนาทีดูว่าแสงถึงช่วงถัดไปหรือยัง · ลงแสงใหม่อย่างเดียว ป้ายและที่เลื่อนอยู่ไม่ขยับ
 let pmT = 0;
 function pmClock() { if (!pmT) pmT = setInterval(pmTick, 60000) }
