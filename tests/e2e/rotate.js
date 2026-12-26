@@ -22,7 +22,7 @@ async function rotate(p, to, how) {
 }
 // ตำแหน่งและขนาดของทุกชิ้นที่แอปจัดเอง · ต้องเท่ากับตอนวาดหน้าเดียวกันใหม่ที่ขนาดจอเดียวกัน
 const layout = p => p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top + scrollY, q.width, q.height].map(Math.round) }, nav = document.getElementById('nav').getBoundingClientRect().top;
-  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpplan', '.lptrail', '.lptrail .pc', '.lpcat', '.lpflag', '.path .pc', '.nsmain', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
+  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpplan', '.lptrail', '.lptrail .pc', '.lpcat', '.lpflag', '.path .pc', '.nsmain', '.nspc', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
   return { nav, hwd: !!document.querySelector('.hhome.hwd'), box } });
 const again = async (p, tab) => { await p.evaluate(t => { goTab(t === 'home' ? 'learn' : 'home'); goTab(t) }, tab); await p.waitForTimeout(300); return layout(p) };
 const overlap = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 0 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 0).map(b => [a, b]));
@@ -30,7 +30,7 @@ const CHECK = {
   home(g, tall, nm) { assert.deepStrictEqual([g.hwd, !!g.box['.scwide canvas'], !!g.box['canvas.scext']], tall ? [false, false, true] : [true, true, false], nm + 'ผังตรงแนวจอ ' + JSON.stringify(g)) },
   learn(g, tall, nm) { assert.strictEqual(!!g.box['.lptrail'], tall, nm + 'แนวตั้ง = ทางเดิน แนวนอน = รายการ'); if (!tall) return; const [, y, , h] = g.box['.lptrail'][0], gap = g.nav - y - h;
     assert(gap >= 0 && gap <= 24, nm + 'ทางเดินยาวถึงแถบล่าง เหลือ ' + gap); assert.deepStrictEqual(overlap(g.box['.lptrail .pc']), [], nm + 'การ์ดบนทางเดินไม่ซ้อนกัน') },
-  shop(g, tall, nm) { assert.strictEqual(!!g.box['.nsshelf canvas'], tall, nm + 'แนวตั้งมีชั้นวาง'); const [, y, , h] = g.box['.nsmain'][0]; for (const r of g.box['.nsrow']) assert(r[1] + r[3] <= y + h + 1, nm + 'แถวไม่ล้นกรอบ') },
+  shop(g, tall, nm) { assert(g.box['.nsshelf canvas'], nm + 'มีชั้นวางทั้งสองแนว'); const [s, c] = [g.box['.nsshelf'][0], g.box['.nspc'][0]]; assert(tall ? s[1] >= c[1] + c[3] : s[0] + s[2] <= c[0], nm + 'แนวตั้งชั้นอยู่ใต้จอคอม แนวนอนชั้นอยู่ซ้าย ' + JSON.stringify([s, c])); const [, y, , h] = g.box['.nsmain'][0]; for (const r of g.box['.nsrow']) assert(r[1] + r[3] <= y + h + 1, nm + 'แถวไม่ล้นกรอบ') },
 };
 const LAND = { width: 1180, height: 820 }, PORT = { width: 820, height: 1180 }, MINI = { width: 1133, height: 744 }, MINIP = { width: 744, height: 1133 };
 const HOW = { now: 'ค่าใหม่มาพร้อมกัน', stale: 'matchMedia มาช้า', step: 'ความกว้างมาก่อนความสูง' };
@@ -49,6 +49,13 @@ test('หมุนจอ ไม่มี resize: ความสูงจอม�
     const p = await open(b, base, from, tab, true), nm = `${tab} ${from.width}→${to.width} `; await rotate(p, to, 'step'); const g = await layout(p);
     CHECK[tab](g, to === PORT, nm); assert.deepStrictEqual(g, await again(p, tab), nm + 'เท่ากับวาดใหม่'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   }));
+});
+
+test('หมุนจอ ร้านค้า: หน้าติดตามพัสดุและตะกร้า ชั้นวางวาดใหม่พอดีแนวใหม่', async (b, base) => {
+  for (const view of ['track', 'cart']) for (const [from, to] of [[LAND, PORT], [PORT, LAND]]) {
+    const p = await open(b, base, from, 'shop'), go = () => p.evaluate(v => { nsView = v; render() }, view), nm = `${view} ${from.width}→${to.width} `; await go(); await rotate(p, to, 'now');
+    const g = await layout(p); await go(); assert.deepStrictEqual(g, await layout(p), nm + 'เท่ากับวาดใหม่'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }
 });
 
 test('หมุนจอ หน้าแรก: วัดครั้งเดียวหลังหมุนเป็นแนวตั้งได้ฉากสูงครบและผืนต่อยังวาดอยู่ ไม่ต้องรอเหตุการณ์ถัดไป', async (b, base) => {
