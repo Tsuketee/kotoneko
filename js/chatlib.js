@@ -82,7 +82,7 @@ function otbTrail(first) {
   const w = c.querySelector('.ota-paw'), b = c.previousElementSibling, HOP = { duration: 700, delay: 1250 }; if (D[un].p === 2 || !b) return w.animate(OTB_HOP, 700);
   const x = b.offsetLeft + b.offsetWidth - c.offsetLeft - c.offsetWidth, y = b.offsetTop - c.offsetTop, V = c.querySelector('.ota-lv');
   c.querySelector('.ota-ln').animate([{ clipPath: V ? 'inset(-6px -6px -6px 100%)' : 'inset(-6px 100% -6px -6px)' }, { clipPath: 'inset(-6px)' }], { duration: 900, delay: 250, fill: 'backwards', easing: 'ease-in-out' });
-  w.animate([0, 1, 2, 3, 4, 5].map(k => ({ transform: `translate(${x * (1 - k / 5)}px,${y * (1 - k / 5)}px) rotate(${k === 5 ? 0 : k % 2 ? 14 : -10}deg)` })), { duration: 1000, delay: 250, fill: 'backwards' }); w.animate(OTB_HOP, HOP); if (!otbIs(un + 1)) c.querySelector('.ota-ph2').classList.add('ota-stick');
+  w.animate([0, 1, 2, 3, 4, 5].map(k => ({ transform: `translate(${x * (1 - k / 5)}px,${y * (1 - k / 5)}px) rotate(${k === 5 ? 0 : k % 2 ? 14 : -10}deg)` })), { duration: 1000, delay: 250, fill: 'backwards' }); w.animate(OTB_HOP, HOP); if (!otbOk(un + 1)) c.querySelector('.ota-ph2').classList.add('ota-stick');
 }
 // นับภารกิจอ่านบทสนทนาวันละครั้งต่อบท (แบบเดียวกับ pdd ใน js/rewards.js) และจำว่าเคยอ่านแล้ว · ปลดล็อกบทใหม่ = กลับอัลบั้มเอง (มาจากแชท = อยู่หน้าเดิม)
 function otbDone() {
