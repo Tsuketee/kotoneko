@@ -462,11 +462,11 @@ test('ร้านออนไลน์ชั้นวาง: iPad แนวต�
 });
 
 // เจ้าของ 2026-12-26: "หน้าร้านค้าเอาแบบ ก แต่สลับชั้นวางมาด้านซ้าย ละเอาหน้าต่างสั่งของมาด้านขวา"
-test('ร้านออนไลน์แนวนอน: iPad แนวนอนชั้นวางอยู่ซ้าย จอคอมอยู่ขวา สูงเท่ากัน ไม่ต้องเลื่อน · พัสดุและโหลอย่างละ 2 แถว ครบทุกชิ้น (ไม่พอบอก +จำนวน) · ป้ายไม่ทับกันและไม่ล้นชั้น · แตะพัสดุเปิดหน้าติดตาม', async (b, base) => {
+test('ร้านออนไลน์แนวนอน: iPad แนวนอนชั้นวางอยู่ซ้าย จอคอมอยู่ขวา สูงเท่ากัน ไม่ต้องเลื่อน · พัสดุและโหลอย่างละ 2 แถว ครบทุกชิ้น (ไม่พอบอก +จำนวน) · ป้ายไม่ทับกันและไม่ล้นชั้น · ประวัติโคบังมาแทนช่องชั้นวาง · แตะพัสดุเปิดหน้าติดตาม', async (b, base) => {
   const now = Date.parse('2026-05-12T12:00:00'), ord = n => Array.from({ length: n }, (_, i) => ({ id: 'NK-05' + i, it: { salmon: 1 }, sh: i % 2 ? 'exp' : 'std', at: now - 6e5, eta: now + (i + 1) * 36e5 }));
   const FEW = { salmon: 2, chicken: 1, milk: 3 }, MANY = { salmon: 2, chicken: 1, milk: 3, katsuo: 1, dango: 4, tamago: 2, onigiri: 1, fish: 2, udon: 5, sushi: 1 };
   for (const [width, height, dark, n, food] of [[1194, 834, false, 2, FEW], [1194, 834, true, 5, MANY], [1133, 744, false, 5, MANY], [1024, 768, false, 2, FEW], [1024, 768, false, 5, MANY], [1366, 1024, false, 5, MANY], [1180, 820, false, 0, {}]]) {
-    const p = await open(b, base, { meta: { ...SEED, tips: { room: 1 }, ord: ord(n), pet: { ...SEED.pet, tip: { carry: 1 }, food } }, viewport: { width, height }, clock: now }), nm = `${width}×${height}${dark ? ' มืด' : ''} พัสดุ ${n} `;
+    const p = await open(b, base, { meta: { tips: { room: 1 }, ord: ord(n) }, pet: { tip: { carry: 1 }, food }, viewport: { width, height }, clock: now }), nm = `${width}×${height}${dark ? ' มืด' : ''} พัสดุ ${n} `;
     if (dark) await p.emulateMedia({ colorScheme: 'dark' }); await shop(p); await p.waitForTimeout(300); if (width !== 1180) await snap(p, `ร้านแนวนอน-${width}-${n}`);
     const g = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }, s = document.querySelector('[data-testid=ns-shelf]'), q = k => [...s.querySelectorAll(k)];
       return { s: r(s), c: r(document.querySelector('.nspc')), nav: r(document.getElementById('nav'))[1], scroll: document.documentElement.scrollHeight - innerHeight, cv: !!s.querySelector('canvas'), par: q('[data-testid=ns-shelf-parcel]').map(r), jar: q('[data-testid=ns-shelf-jar]').map(r), more: q('.nsst2').map(e => e.textContent), lab: q('.nsst,.nsst2,.nstg,.nsjar').map(e => [e.textContent, ...r(e)]) } });
@@ -475,6 +475,8 @@ test('ร้านออนไลน์แนวนอน: iPad แนวนอ�
     for (const [a, i] of g.lab.map((a, i) => [a, i])) { assert(a[1] >= g.s[0] && a[2] >= g.s[1] && a[3] <= g.s[2] && a[4] <= g.s[3], nm + 'ป้ายล้นชั้น ' + a); for (const c of g.lab.slice(i + 1)) assert(!(Math.min(a[3], c[3]) - Math.max(a[1], c[1]) > 0 && Math.min(a[4], c[4]) - Math.max(a[2], c[2]) > 0), nm + `ป้ายทับกัน ${a} | ${c}`) }
     const plus = g.more.filter(t => /^\+/.test(t)).reduce((a, t) => a + +t.slice(1), 0), foods = Object.keys(food).length; assert.strictEqual(g.par.length + g.jar.length + plus, n + foods, nm + 'ของครบทุกชิ้น ' + JSON.stringify(g.more));
     const rows = L => new Set(L.map(r => r[3])).size; if (n === 5) assert.deepStrictEqual([rows(g.par), rows(g.jar)], [2, 2], nm + 'อย่างละ 2 แถว');
+    await p.getByTestId('shop-log-toggle').click(); await p.waitForTimeout(100); const lg = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }; return { w: r(document.querySelector('.shwal')), c: r(document.querySelector('.nspc')), shelf: document.querySelector('.nsshelf').offsetHeight } });
+    assert.deepStrictEqual([lg.c, lg.shelf, lg.w[0], lg.w[2]], [g.c, 0, g.s[0], g.s[2]], nm + 'ประวัติโคบังมาแทนช่องชั้นวาง จอคอมเท่าเดิม'); await p.getByTestId('shop-log-toggle').click();
     if (!n) assert.deepStrictEqual(g.more, ['ยังไม่มีพัสดุ', 'ตู้กับข้าวว่าง'], nm); else { await p.getByTestId('ns-shelf-parcel').last().click(); await p.getByTestId('ns-track').waitFor() }
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
