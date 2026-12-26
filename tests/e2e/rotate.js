@@ -22,13 +22,13 @@ async function rotate(p, to, how) {
 }
 // ตำแหน่งและขนาดของทุกชิ้นที่แอปจัดเอง · ต้องเท่ากับตอนวาดหน้าเดียวกันใหม่ที่ขนาดจอเดียวกัน
 const layout = p => p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top + scrollY, q.width, q.height].map(Math.round) }, nav = document.getElementById('nav').getBoundingClientRect().top;
-  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpplan', '.lpbox', '.lptrail', '.lptrail .lpday', '.lpcat', '.path .pc', '.nsmain', '.nspc', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
-  return { nav, hwd: !!document.querySelector('.hhome.hwd'), box } });
+  const box = {}; for (const q of ['#petcv', '.scn', '.hpet', '.hcta', '.scwide canvas', 'canvas.scext', '.lpsheet', '.lpplan', '.lpbox', '.lptrail', '.lptrail .lpday', '.lpcat', '.path .pc', '.nsmain', '.nspc', '.nsrow', '.nsshelf', '.nsshelf canvas']) { const L = [...document.querySelectorAll('#app ' + q)]; if (L.length) box[q] = L.map(r) }
+  return { nav, vw: innerWidth, hwd: !!document.querySelector('.hhome.hwd'), box } });
 const again = async (p, tab) => { await p.evaluate(t => { goTab(t === 'home' ? 'learn' : 'home'); goTab(t) }, tab); await p.waitForTimeout(300); return layout(p) };
 const overlap = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 0 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 0).map(b => [a, b]));
 const CHECK = {
   home(g, tall, nm) { assert.deepStrictEqual([g.hwd, !!g.box['.scwide canvas'], !!g.box['canvas.scext']], tall ? [false, false, true] : [true, true, false], nm + 'ผังตรงแนวจอ ' + JSON.stringify(g)) },
-  learn(g, tall, nm) { const [pl, t] = [g.box['.lpplan'][0], g.box['.lptrail'][0]], gap = g.nav - t[1] - t[3]; assert(tall ? t[1] >= pl[1] + pl[3] : t[0] === 0 && t[1] <= pl[1], nm + 'แนวตั้งแผนที่อยู่ใต้ตาราง แนวนอนแผนที่เต็มจอตารางลอย ' + JSON.stringify([pl, t]));
+  learn(g, tall, nm) { const [pl, t, sh] = [g.box['.lpplan'][0], g.box['.lptrail'][0], (g.box['.lpsheet'] || [])[0]], gap = g.nav - t[1] - t[3]; assert(t[0] === 0 && t[1] <= 0 && t[2] === g.vw && (tall ? sh && sh[0] === 0 && Math.abs(sh[1] + sh[3] - g.nav) <= 1 : !sh && t[1] <= pl[1] && pl[3] > 0), nm + 'แผนที่เต็มจอทั้งสองแนว แนวตั้งแผ่นตารางชิดแถบล่าง แนวนอนตารางลอย ' + JSON.stringify([pl, t, sh]));
     assert(gap >= 0 && gap <= 24, nm + 'แผนที่ยาวถึงแถบล่าง เหลือ ' + gap); assert.deepStrictEqual(overlap(g.box['.lptrail .lpday']), [], nm + 'ป้ายบนแผนที่ไม่ซ้อนกัน') },
   shop(g, tall, nm) { assert(g.box['.nsshelf canvas'], nm + 'มีชั้นวางทั้งสองแนว'); const [s, c] = [g.box['.nsshelf'][0], g.box['.nspc'][0]]; assert(tall ? s[1] >= c[1] + c[3] : s[0] + s[2] <= c[0], nm + 'แนวตั้งชั้นอยู่ใต้จอคอม แนวนอนชั้นอยู่ซ้าย ' + JSON.stringify([s, c])); const [, y, , h] = g.box['.nsmain'][0]; for (const r of g.box['.nsrow']) assert(r[1] + r[3] <= y + h + 1, nm + 'แถวไม่ล้นกรอบ') },
 };
