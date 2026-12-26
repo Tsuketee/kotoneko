@@ -727,13 +727,24 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   test('proto-shots: ผืนผ้าใบใหม่ของต้นแบบน้อยกว่า 24 สี → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'pflat.js'), "function prFlat(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');g.fillStyle='#9a6a3e';g.fillRect(0,0,120,80);g.fillStyle='#7d532e';g.fillRect(0,40,120,4);document.body.appendChild(c)}");
     fs.writeFileSync(path.join(pd, 'prich.js'), "function prRich(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
-    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']]);
+    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']], { ref: ['room'] });
     assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-desk[\s\S]*2 สี/);
     fs.writeFileSync(path.join(pd, 'pmid.js'), "function prMid(){const c=document.createElement('canvas');c.className='pm-desk';c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<12;i++){g.fillStyle='hsl('+i*30+',60%,50%)';g.fillRect(i*10,0,10,80)}document.body.appendChild(c)}");
-    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']]); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
+    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']], { ref: ['room'] }); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
     assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
-    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']]);
+    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']], { ref: ['room'] });
     assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
+  // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
+  test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {
+    fs.writeFileSync(path.join(pd, 'pdraw.js'), "function prDraw(){const c=document.querySelector('#petcv').cloneNode();c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const V = { a: ['pdraw.js'] }, L = [['1-map', 'prDraw()']], no = shots('noref', V, L, { ref: undefined }); assert.notStrictEqual(no.r.status, 0, no.r.stdout); assert.match(no.r.stderr, /pdraw\.js[\s\S]*ref/); assert(!fs.existsSync(no.out) || !fs.readdirSync(no.out).length, 'หยุดก่อนถ่าย');
+    const bad = shots('badref', V, L, { ref: ['castle'] }); assert.notStrictEqual(bad.r.status, 0); assert.match(bad.r.stderr, /castle[\s\S]*station/);
+    const { out, r } = shots('ref', V, L, { ref: ['station', 'konbini'], viewport: { width: 820, height: 700 } }); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.deepStrictEqual(fs.readdirSync(out).sort(), ['a-1-map-คู่.png', 'a-1-map.png', 'ref-konbini.png', 'ref-station.png']);
+    const png = f => fs.readFileSync(path.join(out, f)), wide = f => png(f).readUInt32BE(16); assert(!png('ref-konbini.png').equals(png('ref-station.png')), 'ฉากอ้างอิงคนละที่'); assert(wide('a-1-map-คู่.png') > wide('a-1-map.png') + 300, 'ภาพคู่มีฉากจริงข้างต้นแบบ');
+    fs.writeFileSync(path.join(pd, 'pbare.js'), "function prBare(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const e = shots('bare', { a: ['pbare.js'] }, [['1-map', 'prBare()']], { seed: { onb: 1 }, ref: ['room'] }); assert.strictEqual(e.r.status, 0, 'seed ของต้นแบบไม่มีแมว ฉากอ้างอิงต้องยังถ่ายได้: ' + e.r.stdout + e.r.stderr); assert(fs.existsSync(path.join(e.out, 'ref-room.png')));
+    fs.writeFileSync(path.join(pd, 'ptext.js'), "function prText(){document.body.innerHTML='<p>ข้อความ</p>'}"); const t = shots('text', { a: ['ptext.js'] }, [['1-t', 'prText()']], { ref: undefined }); assert.strictEqual(t.r.status, 0, t.r.stdout + t.r.stderr); assert.deepStrictEqual(fs.readdirSync(t.out), ['a-1-t.png']);
   });
   test('proto-shots: clocks และ viewports หลายค่า → ถ่ายครบทุกแบบ × จอ × เวลาในรอบเดียว ชื่อไฟล์บอกจอและเวลา · ขนาดภาพและเวลาในหน้าตรงตามที่ตั้ง · เวลาผิดรูปแบบไม่ผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'ptime.js'), "function prTime(){document.body.innerHTML='<div style=\"position:fixed;inset:0;background:'+(new Date().getHours()>=18?'#112244':'#ffee88')+'\"></div>'}");

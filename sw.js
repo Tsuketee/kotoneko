@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v300';
+const VERSION = 'v301';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -75,6 +75,7 @@ const FILES = [
   'js/cloud-sync.js',
   'js/packs.js',
   'js/buy.js',
+  'js/update.js',
   'js/main.js',
   'manifest.webmanifest',
   'img/home.jpg',
