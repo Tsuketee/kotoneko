@@ -170,7 +170,7 @@ test('กระต่ายรุ่นนุ่ม: ท่าย่อย 10 �
 });
 
 test('กระต่ายรุ่นนุ่ม: อยู่เฉยๆ บนฉากจริงแล้วท่าย่อยเกิดเองครบ (นั่ง: กะพริบ หูกระดิก เหลือบมอง · หลับและงีบตะแคง: หู หาง ฝัน ไม่กะพริบ · ขนมปัง: หู หาง)', async (b, base) => {
-  const p = await newPage(b, { clock: new Date('2026-04-22T12:00:00').getTime() }); await p.goto(base); await rig(p); const out = {};
+  const p = await newPage(b, { clock: new Date('2026-04-22T12:00:00').getTime() }); await p.goto(base); await rig(p); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200)); /* เวลาเดินเฉพาะตอนสั่ง เครื่องสะดุดแล้วหูกระดิก 0.3 วิ ไม่ถูกข้าม */ const out = {};
   for (const [k, o] of Object.entries({ sit: { mode: 'sit' }, curl: { mode: 'curl', cp: 'curl', cb: 0 }, side: { mode: 'nap', np: 'side' }, loaf: { mode: 'nap', np: 'loaf' } })) { await p.evaluate(o => { const E = PixelCat._t; E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(5); window.RIGT.at(1); Object.assign(E.cat, { t: 10, dur: 1e9, ev: null, tr: null, tk: undefined, ...o }); window.IDLES = new Set(); clearInterval(window.IDT); window.IDT = setInterval(() => window.IDLES.add(E.catPose()[0] + ' ' + E.idle()), 20); }, o);
     for (let ms = 0; ms < (k === 'sit' ? 21000 : 33000); ms += 100) await p.clock.fastForward(100); out[k] = await p.evaluate(() => [...window.IDLES].sort()); } // ข้ามเวลาทีละ 100 ms ฉากวาดก้าวละภาพ ครอบช่วงสุ่มที่นานสุดของทุกท่าย่อย
   await p.evaluate(() => { clearInterval(window.IDT); window.RIGT.done(); }); const has = (k, re) => out[k].some(v => v.startsWith(k + ' ') && re.test(v));
