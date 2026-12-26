@@ -186,4 +186,4 @@ const rig = async p => p.evaluate(RIG);
 const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
