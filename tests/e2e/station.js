@@ -112,7 +112,7 @@ test('โตเกียว: ตั๋วเปิดเมื่อจำคำ
   await p.getByTestId('tko-arrive').locator('[data-x]').click();
   assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo');
   assert.deepStrictEqual(await p.evaluate(() => placeCats()), ['คำคุณศัพท์']);
-  assert.match(await p.getByTestId('home-review').innerText(), /คำคุณศัพท์/);
+  assert.strictEqual(await p.evaluate(() => { const o = [tab, view]; nv('v'); mode = 'card'; const c = pick1().c; [tab, view] = o; render(); return c }), 'คำคุณศัพท์', 'เรียนคำศัพท์ได้คำหมวดของที่ที่อยู่ก่อน');
   assert.match(await p.locator('.hpet .scgo').innerText(), /โตเกียว[\s\S]*กลับบ้าน/);
   await snap(p, 'tokyo-home');
   await p.reload(); assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo', 'เปิดแอปใหม่ยังอยู่โตเกียว');

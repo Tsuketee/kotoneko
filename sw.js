@@ -65,6 +65,7 @@ const FILES = [
   'js/trip.js',
   'js/onsen.js',
   'js/market.js',
+  'js/plan.js', 'js/planmap.js',
   'js/grammar.js',
   'js/chatart.js',
   'js/chat.js',

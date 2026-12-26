@@ -30,7 +30,7 @@ function pwclaim(id){if(!M.pet||!M.pet.name)return;const w=pwk(),m=PW.find(x=>x.
 // d.done = ภารกิจที่ทำครบแล้ว · d.cl = ภารกิจที่กด "รับ" Energy แล้ว (ทำครบแล้วต้องกดรับเองที่หน้าแรก แมวดีใจตอนกด) · วันเก่าที่ไม่มี cl ได้ Energy ไปตอนทำครบแล้ว จึงนับว่ารับแล้ว
 function pens(){const p=M.pet,k=dstr(new Date());if(!p.d||p.d.date!==k)p.d={date:k,rev:0,neu:0,dlg:0,done:{},cl:{},r:[]};else if(!p.d.cl)p.d.cl={...p.d.done};if(!p.d.sp)p.d.sp=pspPick(k)}
 // v = ค่าสูงสุดของวัน (combo) · ไม่ใส่ = นับเพิ่ม 1
-function ptrack(k,v){if(!M.pet||!M.pet.name)return;pens();const p=M.pet;const w=pwk();if(k==='dlg'&&v==null)w.dlg++;p.d[k]=v==null?(p.d[k]||0)+1:Math.max(p.d[k]||0,v);pall().forEach(m=>{if(!p.d.done[m.id]&&(p.d[m.id]||0)>=m.t()){p.d.done[m.id]=1;if(m.sp)w.sp++;toast(IC.ok+' '+m.n+' สำเร็จ · กด "รับ" ที่หน้าแรกได้ +'+m.e+' Energy')}});saveM();if(typeof navUpdate==='function')navUpdate()}
+function ptrack(k,v){if(!M.pet||!M.pet.name)return;pens();const p=M.pet;const w=pwk();if(k==='dlg'&&v==null)w.dlg++;p.d[k]=v==null?(p.d[k]||0)+1:Math.max(p.d[k]||0,v);pall().forEach(m=>{if(!p.d.done[m.id]&&(p.d[m.id]||0)>=m.t()){p.d.done[m.id]=1;if(m.sp)w.sp++;toast(IC.ok+' '+m.n+' สำเร็จ · กด "รับ" ที่หน้าแรกได้ +'+m.e+' Energy')}});saveM();if(typeof navUpdate==='function')navUpdate();if(k==='write'||k==='dlg'||k==='gram')planHit(k)}
 // กดรับ Energy ของภารกิจที่ทำครบ: ความสนิท +2 แมวดีใจ และข้อความเด้งบอกความรู้สึกของสัตว์เลี้ยง
 const PFEEL=['ภูมิใจในตัวเธอนะ','มีแรงขึ้นเยอะเลย','ดีใจจนนั่งไม่ติด','รู้สึกอุ่นใจ','อารมณ์ดีขึ้นมาก'];
 function pclaim(id){const p=M.pet;if(!p)return;pens();const m=pall().find(x=>x.id===id);if(!m)return;if(!p.d.done[id]||p.d.cl[id])return;p.d.cl[id]=1;p.energy+=m.e;pbond(2);const kb=kbClaim(id);pcue('happy',1800);

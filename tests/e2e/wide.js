@@ -44,7 +44,7 @@ test('ก่อนขาย: ร้านออนไลน์บนโทรศ
 });
 
 test('ก่อนขาย: หน้าเรียนไม่บอกว่าเป็นเวอร์ชันทดลอง บอกทางแจ้งข้อมูลผิดแทน และทางนั้นมีอีเมลติดต่อจริง · แผงผักตลาดเช้าไม่สัญญาของที่ยังไม่มี', async (b, base) => {
-  const p = await open(b, base, IPAD); await p.evaluate(() => goTab('learn')); await p.locator('main button:has-text("เรียนต่อ")').first().click(); await p.locator('details.ft summary').click(); await snap(p, 'foot');
+  const p = await open(b, base, IPAD); await p.evaluate(() => goTab('learn')); await p.getByTestId('path-n5').click(); await p.getByTestId('section-k').click(); await p.locator('details.ft summary').click(); await snap(p, 'foot');
   const foot = await p.locator('details.ft').innerHTML();
   assert(!/ทดลอง/.test(foot), foot); assert(/พบข้อมูลผิด/.test(foot) && /href="terms\.html#contact"/.test(foot) && /ข้อกำหนดการใช้งาน/.test(foot), 'บอกทางแจ้ง: ' + foot);
   assert(/ติดต่อเรา[\s\S]*mailto:|ติดต่อเรา[\s\S]*@/.test(await p.evaluate(async () => (await fetch('terms.html')).text())), 'หน้าข้อกำหนดมีอีเมลติดต่อ');
