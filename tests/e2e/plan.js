@@ -1,0 +1,114 @@
+// e2e: กำหนดการเรียนรายวัน (js/plan.js): ปุ่มหน้าแรกชุดเรียนสามขั้น และแผนที่เดือนในหน้าเรียน (เจ้าของเลือก 2026-12-26) · รันผ่าน node tests/e2e.js "กำหนดการ"
+const { assert, SEED, test, newPage, kmeta, snap } = require('./harness');
+
+const at = d => new Date(d + 'T12:00:00').getTime();
+// due = จำนวนคำของแต่ละชุดที่เคยเรียนแล้วและถึงเวลาทบทวน · kana = คานะจำได้แม่นครบ
+async function open(b, base, day, { viewport, meta = {}, pet = {}, due = { v: 3, k: 2 }, kana = true } = {}) {
+  const now = typeof day === 'number' ? day : at(day), p = await newPage(b, { viewport: viewport || { width: 1194, height: 834 }, reduce: true, clock: now });
+  await p.addInitScript(([seed, meta, pet, st]) => {
+    if (localStorage.getItem('kn_meta')) return;
+    localStorage.setItem('kn_meta', JSON.stringify({ ...seed, goal: 10, tips: { room: 1 }, ...meta, pet: { ...seed.pet, tip: { carry: 1 }, energy: 50, food: {}, ...pet } })); localStorage.setItem('kn_bgm_ask', '1'); localStorage.setItem('__due', JSON.stringify(st));
+  }, [SEED, meta, pet, { now, due }]);
+  await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  await p.evaluate(kana => { const s = JSON.parse(localStorage.getItem('__due') || 'null'); if (!s) return; localStorage.removeItem('__due');
+    if (kana) localStorage.setItem(DS.a.key, JSON.stringify(Object.fromEntries(DS.a.d.map(x => [x.k, { b: 5, d: s.now + 9e9 }]))));
+    for (const k in s.due) localStorage.setItem(DS[k].key, JSON.stringify(Object.fromEntries(DS[k].d.slice(0, s.due[k]).map(x => [x.k, { b: 1, d: s.now - 9e7 }])))); render() }, kana);
+  return p;
+}
+const cta = p => p.getByTestId('home-review'), where = p => p.evaluate(() => [tab, view, ds, mode]);
+const know = async (p, n) => { for (let i = 0; i < n; i++) { await p.getByTestId('study-card').click(); await p.getByTestId('grade-know').click() } };
+const steps = p => p.evaluate(() => [1, 2, 3].map(i => document.querySelector(`[data-testid=plan-step-${i}]`).dataset.s));
+const learn = async p => { await p.getByTestId('nav-learn').click(); await p.getByTestId('learn-trail').waitFor(); await p.waitForTimeout(150) };
+
+test('กำหนดการ: แต่ละวันกดปุ่มหน้าแรกแล้วเข้ากิจกรรมของวันนั้นทันที (จ การ์ดคำศัพท์ · อ ควิซคำศัพท์ถามความหมาย · พ คัดคันจิ · พฤ การ์ดคันจิ · ศ ควิซคันจิ · ส บทสนทนา · อา เก็บคำค้าง)', async (b, base) => {
+  const W = [['2026-12-21', /การ์ดคำศัพท์/, 'v', 'card'], ['2026-12-22', /ควิซคำศัพท์/, 'v', 'quiz'], ['2026-12-23', /คัดคันจิ/, 'k', 'write'], ['2026-12-24', /การ์ดคันจิ/, 'k', 'card'], ['2026-12-25', /ควิซคันจิ/, 'k', 'quiz'], ['2026-12-26', /บทสนทนา/], ['2026-12-27', /คำที่ค้าง/, 'v', 'card']];
+  await Promise.all(W.map(async ([day, name, s, m]) => {
+    const p = await open(b, base, day); assert.match(await cta(p).innerText(), name, day); assert.deepStrictEqual(await steps(p), ['now', 'wait', 'wait'], day);
+    await cta(p).click();
+    if (!s) assert.strictEqual(await p.locator('.cov').count(), 1, day + ' เปิดบทสนทนาในมือถือ');
+    else { assert.deepStrictEqual(await where(p), ['learn', 's', s, m], day); assert.match(await p.getByTestId('plan-banner').innerText(), name, day + ' แถบบอกงานวันนี้') }
+    if (day === '2026-12-22') assert.strictEqual(await p.evaluate(() => qt), 'mean', 'คำศัพท์คะนะถามความหมาย เพราะคำอ่านคือตัวคำเอง');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('กำหนดการ ชุดเรียนสามขั้น: ครบงานหลักแล้วชวนทบทวนคำค้างต่อ · คำค้างหมดในหมวดหนึ่งไปหมวดถัดไปเอง · พักแล้วปุ่มหน้าแรกพากลับขั้นเดิม · เปิดแอปใหม่ความคืบหน้ายังอยู่ · ครบสามขั้นปุ่มบอกงานพรุ่งนี้', async (b, base) => {
+  const p = await open(b, base, '2026-12-21', { due: { v: 12, k: 2, w: 1 } });
+  await cta(p).click(); await know(p, 4); assert.match(await p.getByTestId('plan-banner').innerText(), /4\/10/);
+  await p.reload(); await p.getByTestId('pet-canvas').waitFor(); assert.match(await p.getByTestId('plan-step-1').innerText(), /4\/10/, 'เปิดใหม่ยังนับต่อ');
+  await cta(p).click(); await know(p, 6); await p.getByTestId('plan-done').waitFor(); await snap(p, 'ครบงานหลัก');
+  assert.match(await p.getByTestId('plan-done').innerText(), /ครบ 10 คำ[\s\S]*ทบทวนคำค้าง 5 ข้อ/);
+  await p.getByTestId('plan-stop').click(); assert.strictEqual(await p.evaluate(() => tab), 'home'); assert.deepStrictEqual(await steps(p), ['ok', 'now', 'wait']);
+  await cta(p).click(); assert.deepStrictEqual(await where(p), ['learn', 's', 'v', 'card']); const seen = [];
+  for (let i = 0; i < 5; i++) { seen.push(await p.evaluate(() => ds)); await know(p, 1) }
+  assert.deepStrictEqual(seen, ['v', 'v', 'k', 'k', 'w'], 'หมวดที่ค้างมากสุดก่อน หมดแล้วไปหมวดถัดไป');
+  await p.getByTestId('plan-done').waitFor(); await p.getByTestId('plan-next').click(); assert.strictEqual(await p.locator('.cov').count(), 1, 'ขั้น 3 เปิดบทสนทนา');
+  await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); ptrack('dlg'); goTab('home') });
+  assert.deepStrictEqual(await steps(p), ['ok', 'ok', 'ok']); assert.match(await cta(p).innerText(), /พรุ่งนี้[\s\S]*ควิซคำศัพท์/); await snap(p, 'ครบสามขั้น');
+  await p.clock.setFixedTime(at('2026-12-22')); await p.evaluate(() => render()); assert.deepStrictEqual(await steps(p), ['now', 'wait', 'wait'], 'วันใหม่เริ่มขั้นแรก');
+  assert.deepStrictEqual(p.errors, []); await p.context().close();
+});
+
+test('กำหนดการ: ไม่มีคำค้าง ขั้นทบทวนติ๊กให้เอง · คัดคันจิต่อจากตัวที่คัดค้างไว้ ไม่เริ่ม 一 ใหม่ทุกครั้ง · ตั้งเป้ามากขึ้นงานต่อวันมากขึ้น', async (b, base) => {
+  const p = await open(b, base, '2026-12-23', { due: { k: 0, v: 1 } }); await p.evaluate(() => { localStorage.setItem(DS.v.key, JSON.stringify({ [DS.v.d[0].k]: { b: 5, d: Date.now() + 9e8 } })); render() });
+  const draw = async () => { const c = await p.getByTestId('write-canvas').first().boundingBox(); await p.mouse.move(c.x + 20, c.y + 30); await p.mouse.down(); await p.mouse.move(c.x + 60, c.y + 34, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); await p.getByTestId('write-next').click() }, ch = () => p.evaluate(() => wi);
+  await cta(p).click(); assert.strictEqual(await ch(), 0); for (let i = 0; i < 2; i++) await draw(); await p.getByTestId('nav-home').click(); await cta(p).click(); assert.strictEqual(await ch(), 2, 'คัดต่อจากตัวที่ 3');
+  for (let i = 0; i < 3; i++) await draw(); await p.getByTestId('plan-done').waitFor(); assert.match(await p.getByTestId('plan-done').innerText(), /คัดคันจิครบ 5 ตัว[\s\S]*บทสนทนา/); await p.getByTestId('plan-stop').click(); assert.deepStrictEqual(await steps(p), ['ok', 'ok', 'now']);
+  assert.match(await p.getByTestId('plan-step-1').innerText(), /5/); const q = await open(b, base, '2026-12-23', { meta: { goal: 20 } }); assert.match(await q.getByTestId('plan-step-1').innerText(), /10 ตัว/, 'เป้า 20 คัด 10 ตัว');
+  assert.deepStrictEqual([...p.errors, ...q.errors], []); await p.context().close(); await q.context().close();
+});
+
+test('กำหนดการ ผู้เริ่มเรียนคานะ: ยังจำคานะไม่แม่นและยังไม่เคยเรียนคำ → งานเป็นคานะ · เคยเรียนคำแล้วใช้กำหนดการปกติ', async (b, base) => {
+  const p = await open(b, base, '2026-12-21', { due: {}, kana: false }); assert.match(await cta(p).innerText(), /คานะ/); await cta(p).click(); assert.deepStrictEqual(await where(p), ['learn', 's', 'a', 'card']);
+  await p.evaluate(() => { localStorage.setItem(DS.v.key, JSON.stringify({ [DS.v.d[0].k]: { b: 1, d: 1 } })); goTab('home') }); assert.match(await cta(p).innerText(), /การ์ดคำศัพท์/);
+  assert.deepStrictEqual(p.errors, []); await p.context().close();
+});
+
+const hit = (a, c) => Math.min(a[2], c[2]) - Math.max(a[0], c[0]) > 0 && Math.min(a[3], c[3]) - Math.max(a[1], c[1]) > 0;
+const PLAN = (from, ok, box = []) => ({ from, d: Object.fromEntries(ok.map(d => [d, [10, 0, 0, 1]])), box, w: {} });
+test('กำหนดการ แผนที่เดือน: ทุกวันของเดือนมีป้ายเรียงบนทาง 4 สัปดาห์ กล่องของขวัญสัปดาห์ละ 1 · เปิดมาเห็นวันนี้ เลื่อนขึ้นลงได้ มีปุ่มกลับวันนี้ · การ์ดไม่ทับกัน ไม่ทับตาราง · iPad ทั้งหน้าไม่ต้องเลื่อน', async (b, base) => {
+  const plan = PLAN('2026-12-07', ['07', '08', '09', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22'].map(d => '2026-12-' + d));
+  await Promise.all([[1194, 834], [1024, 768], [1133, 744], [1366, 1024], [820, 1180], [744, 1133], [390, 844]].map(async ([width, height]) => {
+    const p = await open(b, base, '2026-12-23', { viewport: { width, height }, meta: { plan } }), nm = `${width}×${height} `, pad = width > 600; await learn(p); await snap(p, `แผนที่-${width}`);
+    const g = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }, t = document.querySelector('[data-testid=learn-trail]'), L = [...t.querySelectorAll('[data-testid^=plan-day-],[data-testid^=plan-box-]')], side = document.querySelector('.lpside');
+      return { t: r(t), nav: r(document.getElementById('nav'))[1], page: document.documentElement.scrollHeight - innerHeight, sx: t.scrollWidth - t.clientWidth, max: t.scrollHeight - t.clientHeight, days: L.filter(e => /day/.test(e.dataset.testid)).map(e => +e.dataset.testid.slice(9)), st: Object.fromEntries(L.map(e => [e.dataset.testid.slice(5), e.dataset.s])), box: L.map(e => [e.dataset.testid, ...r(e)]), side: side && side.offsetHeight && innerWidth > innerHeight ? [...side.querySelectorAll('.lpplan,.path .pc')].map(r) : [], today: r(t.querySelector('[data-s=now]')), cat: !!t.querySelector('.lpcat'), draw: t.querySelector('canvas.lpbg').width } });
+    assert.deepStrictEqual(g.days, Array.from({ length: 31 }, (_, i) => i + 1), nm + 'ครบ 31 วัน'); assert(g.cat && g.draw > 50 && g.sx <= 0, nm + 'มีน้องและภาพพื้น ไม่ล้นข้าง');
+    assert.deepStrictEqual(['day-1', 'day-7', 'day-10', 'day-22', 'day-23', 'day-24', 'day-31'].map(k => g.st[k]), ['old', 'ok', 'miss', 'ok', 'now', 'next', 'next'], nm + 'สถานะป้าย');
+    assert.deepStrictEqual([0, 1, 2, 3].map(w => g.st['box-' + w]), ['ready', 'wait', 'ready', 'wait'], nm + 'กล่อง: สัปดาห์ 1 นับเฉพาะวันที่ 7 (วันเริ่มใช้) · สัปดาห์ 2 ขาดวันที่ 10');
+    assert(g.today[1] >= g.t[1] && g.today[3] <= g.t[3], nm + 'เปิดมาเห็นวันนี้ ' + JSON.stringify([g.today, g.t])); assert(g.max > 400, nm + 'เลื่อนขึ้นลงได้ ' + g.max);
+    g.box.forEach((a, i) => { for (const c of g.box.slice(i + 1)) assert(!hit(a.slice(1), c.slice(1)), nm + `ทับกัน ${a} | ${c}`); for (const s of g.side) assert(a[1] >= s[2], nm + `ป้ายอยู่ใต้ตาราง ${a} | ${s}`) });
+    if (pad) assert(g.page <= 1 && g.nav - g.t[3] >= 0 && g.nav - g.t[3] <= 24, nm + 'เต็มถึงแถบล่าง ' + JSON.stringify([g.page, g.nav, g.t]));
+    for (const s of g.side) assert(s[3] <= g.nav, nm + 'ตารางและระดับไม่ล้นแถบล่าง ' + s);
+    assert(!(await p.getByTestId('plan-today').isVisible()), nm + 'เห็นวันนี้อยู่แล้วไม่มีปุ่มกลับ'); const bb = [(g.t[0] + g.t[2]) / 2 + (width > height ? 150 : 0), (g.t[1] + g.t[3]) / 2]; await p.mouse.move(...bb); await p.mouse.wheel(0, 3000); await p.waitForTimeout(200);
+    assert(await p.locator('[data-testid=plan-day-1]').evaluate(e => { const r = e.getBoundingClientRect(), t = e.closest('[data-testid=learn-trail]').getBoundingClientRect(); return r.top >= t.top && r.bottom <= t.bottom }), nm + 'เลื่อนลงสุดเห็นวันที่ 1'); await p.getByTestId('plan-today').click(); await p.waitForTimeout(500);
+    assert(await p.locator('[data-s=now]').evaluate(e => { const r = e.getBoundingClientRect(), t = e.closest('[data-testid=learn-trail]').getBoundingClientRect(); return r.top >= t.top && r.bottom <= t.bottom }), nm + 'กดกลับวันนี้');
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('กำหนดการ แผนที่เดือน: เดือน 28 29 30 31 วัน ทุกวันมีป้าย กล่องท้ายเดือนอยู่ท้ายทาง การ์ดไม่ทับกัน', async (b, base) => {
+  await Promise.all([['2027-02-10', 28], ['2028-02-10', 29], ['2027-04-10', 30], ['2027-05-30', 31]].map(async ([day, n]) => {
+    const p = await open(b, base, day, { viewport: { width: 1024, height: 768 }, meta: { plan: PLAN(day.slice(0, 8) + '01', []) } }); await learn(p);
+    const L = await p.evaluate(() => [...document.querySelectorAll('[data-testid^=plan-day-],[data-testid^=plan-box-]')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.testid, r.left, r.top, r.right, r.bottom] }));
+    assert.strictEqual(L.length, n + 4, day); L.forEach((a, i) => { for (const c of L.slice(i + 1)) assert(!hit(a.slice(1), c.slice(1)), `${day} ${a} | ${c}`) });
+    assert.strictEqual([...L].sort((a, c) => a[2] - c[2]).slice(0, 3).some(x => x[0] === 'plan-box-3'), true, day + ' กล่องท้ายเดือนอยู่แถวบนสุด'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('กำหนดการ รางวัลสัปดาห์: ครบทุกวันของสัปดาห์เปิดกล่องได้ครั้งเดียว ได้โคบังและอาหาร · ยังไม่ครบเปิดไม่ได้และบอกว่าขาดกี่วัน · วันที่ขาดแตะป้ายทำย้อนหลังได้ · วันข้างหน้าทำล่วงหน้าไม่ได้', async (b, base) => {
+  const wk = ['14', '15', '16', '17', '18', '19', '20', '21', '22', '23'].map(d => '2026-12-' + d), p = await open(b, base, '2026-12-23', { meta: { plan: PLAN('2026-12-14', [...wk.slice(0, 2), ...wk.slice(3)]) } }); await learn(p);
+  const bal = () => p.evaluate(() => [kbBal(), M.pet.food.onigiri || 0]), z0 = await bal(); await p.getByTestId('plan-box-2').click(); assert.match(await p.getByTestId('toast').last().innerText(), /อีก 1 วัน/); assert.deepStrictEqual(await bal(), z0);
+  await p.getByTestId('plan-day-24').click(); assert.strictEqual(await p.evaluate(() => view), 'path', 'พรุ่งนี้ยังทำไม่ได้');
+  await p.getByTestId('plan-day-16').click(); assert.deepStrictEqual(await where(p), ['learn', 's', 'k', 'write'], 'วันที่ 16 พุธ = คัดคันจิ'); assert.match(await p.getByTestId('plan-banner').innerText(), /16/);
+  await p.evaluate(() => { for (let i = 0; i < 5; i++) ptrack('write'); planPop() }); assert.match(await p.getByTestId('plan-done').innerText(), /กล่อง/); await p.getByTestId('plan-next').click(); await p.getByTestId('learn-trail').waitFor(); await p.waitForTimeout(150);
+  assert.strictEqual(await p.getByTestId('plan-day-16').getAttribute('data-s'), 'ok'); assert.strictEqual(await p.getByTestId('plan-box-2').getAttribute('data-s'), 'ready');
+  await p.getByTestId('plan-box-2').click(); await p.getByTestId('plan-gift').waitFor(); await snap(p, 'กล่องสัปดาห์'); assert.deepStrictEqual(await bal(), [z0[0] + 20, 1]); await p.getByTestId('plan-gift').locator('button').last().click();
+  assert.strictEqual(await p.getByTestId('plan-box-2').getAttribute('data-s'), 'got'); await p.getByTestId('plan-box-2').click(); await p.reload(); await learn(p); await p.getByTestId('plan-box-2').click(); assert.deepStrictEqual(await bal(), [z0[0] + 20, 1], 'รับซ้ำไม่ได้');
+  assert.deepStrictEqual(p.errors, []); await p.context().close();
+});
+
+test('กำหนดการ ขึ้นเดือนใหม่: กล่องที่ครบแล้วแต่ลืมเปิดได้ให้เองครั้งเดียว · แผนที่เป็นเดือนใหม่', async (b, base) => {
+  const p = await open(b, base, '2027-01-02', { meta: { plan: PLAN('2026-12-30', ['2026-12-30', '2026-12-31', '2027-01-01']) } }); assert.strictEqual(await p.evaluate(() => kbBal()), 50, 'กล่องท้ายเดือน 50 โคบัง'); await learn(p);
+  assert.deepStrictEqual([await p.locator('[data-testid^=plan-day-]').count(), await p.getByTestId('plan-day-1').getAttribute('data-s'), await p.getByTestId('plan-day-2').getAttribute('data-s')], [31, 'ok', 'now']);
+  await p.reload(); await p.getByTestId('pet-canvas').waitFor(); assert.strictEqual(await p.evaluate(() => kbBal()), 50); assert.deepStrictEqual(Object.keys((await kmeta(p)).plan.box).length, 1); assert.deepStrictEqual(p.errors, []); await p.context().close();
+});
