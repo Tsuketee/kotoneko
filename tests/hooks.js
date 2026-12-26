@@ -621,6 +621,15 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
 
+test('lint body-class: ชื่อ class ที่แอปใส่ให้ body (เช่น ota-on) ใช้ซ้ำกับชิ้นส่วนในหน้าจอ → ไม่ผ่าน แม้คำนำหน้าถูกหรืออยู่ในนิพจน์ ${…} · คำสั่ง body.classList เอง ชื่ออื่น และ selector body.x → ผ่าน · กฎเปิดกับทุกไฟล์ของแอป', () => {
+  const { Linter } = require('eslint'), rule = require('../tools/eslint-body-class.js');
+  assert.deepStrictEqual(rule.bodyClasses(["document.body.classList.add('ota-on', 'zz-a'); o.classList.add('no')", "document.documentElement.classList.toggle(\"zz-b\", on)", '<body class="zz-c">']), ['ota-on', 'zz-a', 'zz-b', 'zz-c']);
+  const lint = code => new Linter({ configType: 'flat' }).verify(code, [{ files: ['**/*.js'], plugins: { kotoneko: { rules: { 'body-class': rule } } }, rules: { 'kotoneko/body-class': ['error', { names: ['ota-on'] }] } }], 'js/chatlib.js');
+  for (const bad of ["const a = `<b class=\"ota-cd ${o ? 'ota-on' : 'ota-lk'}\">x</b>`;", 'const a = `<b class="ota-cd ota-on">x</b>`;', "e.classList.add('ota-on');", "e.className = 'ota-cd ota-on';"]) { const r = lint(bad); assert.strictEqual(r.length, 1, bad + JSON.stringify(r)); assert.match(r[0].message, /ota-on/); assert.match(r[0].message, /body/) }
+  for (const ok of ["document.body.classList.add('ota-on'); document.body.classList.remove('ota-on');", "const a = `<b class=\"ota-cd ${o ? 'ota-cdo' : 'ota-on2'}\">x</b>`;", "document.querySelector('body.ota-on .ota-no');"]) assert.deepStrictEqual(lint(ok), [], ok);
+  const out = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', 'js/pet.js'], { cwd: ROOT, encoding: 'utf8', input: "function zzCard() { return '<b class=\"ota-on\">x</b>' }\n" }); assert.match(out.stdout, /kotoneko\/body-class/, 'eslint.config.mjs ต้องเปิดกฎกับไฟล์ที่ไม่ใช่เจ้าของชื่อด้วย\n' + out.stdout + out.stderr);
+});
+
 // ---------- tools/item-art.js: ตัวช่วยวาดของพิกเซล 32×32 (C3 2026-12-24) ----------
 test('item-art: วาดแครอทด้วยเครื่องมือได้พิกเซลเดียวกับรูป rcarrot ใน js/foodart.js ที่เจ้าของอนุมัติ · สีที่ไม่มีในชุดสีได้ตัวอักษรใหม่ไม่ชนตัวเดิม · ตัวอักษรหมด = error บอกจำนวนสี', () => {
   const { El, Ca, Un, L, paint, toArt } = require('../tools/item-art.js'), box = {};
