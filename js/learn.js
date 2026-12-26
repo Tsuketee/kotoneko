@@ -31,9 +31,9 @@ function openLv(){tab='learn';nv('n5');window.scrollTo(0,0)}
 const LP_MAP='<div class="lpbox"><div class="lptrail" data-testid="learn-trail" role="region" aria-label="แผนที่เดือนนี้" tabindex="0"></div><button type="button" class="lpnow" data-testid="plan-today" hidden>กลับไปวันนี้</button></div>';
 function renderPath(){const sts=Object.keys(DS).map(k=>[k,dsStat(k)]),due=sts.reduce((a,x)=>a+x[1].due,0),ln={...DN,d:'บทสนทนา',g:'ไวยากรณ์'}[M.last]||DN.k,k=lpKind(),app=document.getElementById('app'),hd=`<h1>เรียน</h1><div class="st">กำลังเรียนระดับ ${LEVELS[LV].n}${due?' · ถึงเวลาทบทวน '+due+' ข้อ':''}</div>`;
  if(!renderPath.on){renderPath.on=1;scrOn(lpRe)}
- if(k==='list'){app.innerHTML=`${hd}<button class="big" style="margin-top:12px" onclick="resume()">${due>0?'ทบทวน '+due+' ข้อที่ถึงเวลา':'เรียนต่อ · '+ln} →</button>${planOpenHtml()}<h2>เส้นทางเรียน</h2>${pathHtml(sts)}`;lpKey=lpSig();return}
+ if(k==='list'){app.innerHTML=`${hd}<div class="lpgos"><button class="big" onclick="resume()">${due>0?'ทบทวน '+due+' ข้อที่ถึงเวลา':'เรียนต่อ · '+ln} →</button>${planOpenHtml()}</div><h2>เส้นทางเรียน</h2>${pathHtml(sts)}`;lpKey=lpSig();return}
  app.innerHTML=`<div class="lpl${k==='wide'?' lpw':''}"><div class="lpside"><div class="lphd">${hd}</div>${lpHtml(due)}${pathHtml(sts)}</div>${LP_MAP}</div>`;lpMap()}
-// จอเล็ก: แผนที่เดือนเป็นหน้าย่อยเต็มจอ (view='pm') เข้าจากแถวใต้ปุ่มเรียนต่อ · จอใหญ่แผนที่อยู่ในหน้าเรียนเลย
+// จอเล็ก: แผนที่เดือนเป็นหน้าย่อยเต็มจอ (view='pm') เข้าจากปุ่มแผนที่ข้างปุ่มเรียนต่อ · จอใหญ่แผนที่อยู่ในหน้าเรียนเลย
 function planMapGo(){PL=null;tab='learn';view=lpKind()==='list'?'pm':'path';render();window.scrollTo(0,0)}
 function renderPm(){if(lpKind()!=='list'){view='path';return renderPath()}document.getElementById('app').innerHTML=NAV()+LP_MAP;lpMap()}
 // หน้าเรียน iPad: ตารางเรียนวันนี้ + ระดับ + แผนที่เดือน (js/planmap.js) · แนวนอน = แผนที่เต็มจอ ตารางลอยซ้าย (เจ้าของเลือกแบบ ข 2026-12-26) · แนวตั้ง = ตารางบน แผนที่ล่าง

@@ -108,10 +108,10 @@ function planBox(w) {
   planGive(ym, w); const t = document.querySelector('#app .lptrail'), y = t ? t.scrollTop : 0; render(); const t2 = document.querySelector('#app .lptrail'); if (t2) t2.scrollTop = y; pcue('happy', 1800);
   const o = openDlg(`<div class="pln-rw"><h2>${w === 3 ? 'เดินครบทั้งเดือน' : `ครบสัปดาห์ที่ ${w + 1}`}</h2><div class="pln-it"><span>${icx('koban', 44, 'kb-i')}<b>+${b.k} โคบัง</b></span><span>${foodImg(f(b.f), 'pln-fd')}<b>${f(b.f).n}</b></span></div><p class="st">อาหารอยู่ในตู้กับข้าวแล้ว</p></div><div class="btns"><button class="g" data-x="1">รับแล้ว</button></div>`, { tid: 'plan-gift', label: 'ของขวัญประจำสัปดาห์' }); if (o) shDraw(o);
 }
-// แถวเปิดแผนที่บนจอเล็ก
+// ปุ่มเปิดแผนที่บนจอเล็ก: จุดแดง = มีกล่องรอเปิด
 function planOpenHtml() {
   planM(); const now = planToday(), ym = now.slice(0, 7), w = planWk(now), D = planDays(ym, w), box = [0, 1, 2, 3].some(i => planBoxS(ym, i) === 'ready');
-  return `<button type="button" class="lpopen" data-testid="plan-map-open" onclick="planMapGo()">${icx('gift', 24)}<span><b>แผนที่เดือนนี้</b><small>${box ? 'มีกล่องของขวัญรอเปิด' : `สัปดาห์ที่ ${w + 1} · เดินแล้ว ${D.filter(planOk).length}/${D.length} วัน`}</small></span><i aria-hidden="true">›</i></button>`;
+  return `<button type="button" class="lpopen${box ? ' lpdot' : ''}" data-testid="plan-map-open" aria-label="แผนที่เดือนนี้ ${box ? 'มีกล่องของขวัญรอเปิด' : `สัปดาห์นี้เดินแล้ว ${D.filter(planOk).length} จาก ${D.length} วัน`}" onclick="planMapGo()">${icx('gift', 24)}<span>แผนที่</span></button>`;
 }
 // แตะป้ายบนแผนที่: วันนี้ = งานที่ค้างอยู่ · วันที่ขาด = ทำย้อนหลัง · วันข้างหน้า = บอกว่าจะทำอะไร
 function planDay(day) {
