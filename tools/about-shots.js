@@ -17,8 +17,8 @@ const KN5 = Object.fromEntries([...'一二三四五六七八九十百千万円�
 // [ไฟล์, คำอธิบายใต้ภาพ, ขั้นตอน]
 const SHOTS = [
   ['home', 'หน้าแรก: ภารกิจวันนี้และแมวในห้อง', async p => { await p.evaluate(() => goTab('home')); }],
-  ['kanji', 'การ์ดคันจิ: คำอ่าน ความหมาย ตัวอย่างคำ', async p => { for (const t of ['nav-learn', 'path-n5', 'section-k', 'study-card']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
-  ['write', 'ฝึกเขียนตามลำดับขีดด้วย Apple Pencil', async p => { for (const t of ['nav-learn', 'path-n5', 'section-k', 'mode-write']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
+  ['kanji', 'การ์ดคันจิ: คำอ่าน ความหมาย ตัวอย่างคำ', async p => { for (const t of ['nav-learn', 'plan-sheet', 'path-n5', 'section-k', 'study-card']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
+  ['write', 'ฝึกเขียนตามลำดับขีดด้วย Apple Pencil', async p => { for (const t of ['nav-learn', 'plan-sheet', 'path-n5', 'section-k', 'mode-write']) { await p.getByTestId(t).click(); await p.clock.runFor(400); } }],
   ['tokyo', 'เรียนครบหมวดแล้วพาแมวเที่ยวโตเกียว', async p => { await p.evaluate(() => { M.trip = { to: 'tokyo', d: dstr(new Date()), got: ['tower'], n: 1 }; saveM(); goTab('home'); }); await p.clock.runFor(800); await p.evaluate(() => tkoSpot('crepe')); }],
   ['shop', 'ร้านออนไลน์ในห้องแมว ใช้โคบังจากการเรียน', async p => { await p.evaluate(() => { const t = Date.now(); M.ord = [{ id: 'NK-0412', it: { salmon: 2 }, sh: 'std', at: t - 36e5, eta: t + 3 * 36e5 }, { id: 'NK-0413', it: { pate: 1 }, sh: 'exp', at: t - 6e5, eta: t + 18e5 }]; M.pet.food = { salmon: 2, chicken: 1, milk: 3 }; goTab('shop'); }); }], // ชั้นวางใต้จอคอมมีกล่องพัสดุกับขวดโหล
   ['og', 'ภาพแชร์ลิงก์', null, { url: 'tools/og.html', w: 1200, h: 630, q: 88 }]];
