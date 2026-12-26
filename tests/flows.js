@@ -54,8 +54,10 @@ async function quest(p) {
 }
 // แถบล่าง: ปิดสมุดเควสก่อนถ้าเปิดอยู่ (หน้าต่างบังแถบล่างเหมือนผู้ใช้จริง)
 async function nav(p, t) { if (await p.getByTestId('quest-dlg').count()) await p.getByTestId('quest-close').click(); await p.getByTestId('nav-' + t).click(); }
+// iPad แนวตั้ง: การ์ดระดับอยู่ในแผ่นตาราง แตะกางก่อน
+async function levels(p) { const g = p.getByTestId('plan-sheet'); if (await g.count() && await g.getAttribute('aria-expanded') === 'false') await g.click(); }
 async function openKanji(p) {
-  await nav(p, 'learn');
+  await nav(p, 'learn'); await levels(p);
   await p.getByTestId('path-n5').click();
   await p.getByTestId('section-k').click();
 }
@@ -162,7 +164,7 @@ test('03-srs', 'ทบทวนแบบเว้นระยะ: การ์�
   const p = await open(b, { clock: new Date('2026-11-23T10:00:00') });
   await onboard(p);
   await openKanji(p);
-  const reopen = async () => { await nav(p, 'back'); await p.getByTestId('path-n5').click(); await p.getByTestId('section-k').click(); return (await term(p)).trim(); };
+  const reopen = async () => { await nav(p, 'back'); await levels(p); await p.getByTestId('path-n5').click(); await p.getByTestId('section-k').click(); return (await term(p)).trim(); };
   const A = (await term(p)).trim();
   await p.getByTestId('study-card').click(); await p.getByTestId('grade-unsure').click();
   const B = (await term(p)).trim();
@@ -189,7 +191,7 @@ test('03-srs', 'ทบทวนแบบเว้นระยะ: การ์�
 test('04-kana-chart', 'ตารางคานะ: ฮิระงะนะและคะตะคะนะแสดงครบ 104 ตัวต่อชุด ไม่ซ้ำ และมีคำอ่านทุกตัว', async (b) => {
   const p = await open(b);
   await onboard(p);
-  await nav(p, 'learn');
+  await nav(p, 'learn'); await levels(p);
   await p.getByTestId('path-kana').click();
   assert.strictEqual(await p.getByTestId('mode-chart').getAttribute('aria-selected'), 'true', 'คานะเปิดมาเป็นตาราง');
   const script = p.getByRole('group', { name: 'ชุดตัวอักษร' });
