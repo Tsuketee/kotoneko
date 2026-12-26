@@ -10,6 +10,8 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import classPrefix from './tools/eslint-class-prefix.js';
+import bodyClass from './tools/eslint-body-class.js';
+const KN = { rules: { 'class-prefix': classPrefix, 'body-class': bodyClass } };
 // class ของโมดูลต้องมีคำนำหน้าของตัวเอง (tools/eslint-class-prefix.js) · โมดูลใหม่ที่สร้าง HTML ให้เพิ่มที่นี่
 const CLASS_PREFIX = { 'js/plan.js': ['pln', 'lpopen', 'lpdot', 'big', 'hcta', 'bar'], 'js/planmap.js': ['lp'], 'js/netshop.js': ['ns'], 'js/shrine.js': ['shr', 'sho-', 'shn', 'shh', 'she', 'shb'], 'js/shrcut.js': ['shr'], 'js/station.js': ['sta'], 'js/trip.js': ['tko'], 'js/onsen.js': ['ons'], 'js/market.js': ['mkt'], 'js/konbini.js': ['kb'], 'js/chat.js': ['ota'], 'js/chatart.js': ['ota'], 'js/chatlib.js': ['ota'] };
 
@@ -53,7 +55,8 @@ export default tseslint.config(
   // ปิดกฎในโค้ดไม่ได้: comment แบบ eslint-disable / eslint <กฎ>: off / global ไม่มีผล ต้องแก้ที่ต้นเหตุ หรือแก้ไฟล์นี้ให้เห็นใน diff
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
 
-  ...Object.entries(CLASS_PREFIX).map(([f, prefixes]) => ({ files: [f], plugins: { kotoneko: { rules: { 'class-prefix': classPrefix } } }, rules: { 'kotoneko/class-prefix': ['error', { prefixes }] } })),
+  ...Object.entries(CLASS_PREFIX).map(([f, prefixes]) => ({ files: [f], plugins: { kotoneko: KN }, rules: { 'kotoneko/class-prefix': ['error', { prefixes }] } })),
+  { files: ['js/**/*.js'], plugins: { kotoneko: KN }, rules: { 'kotoneko/body-class': ['error', { names: bodyClass.bodyClasses([...APP, 'index.html'].map(f => fs.readFileSync(f, 'utf8'))) }] } },
   // ---------- แอป (ship ให้ผู้ใช้) ----------
   ...APP.map(f => ({
     files: [f],
