@@ -5,8 +5,8 @@ const PixelWalk = k => {
 const { cat, FLOOR, XMIN, XMAX, SW, SH, clamp, rr } = k;
 // แถวหลังสุดที่ยืนได้ของแต่ละที่ (ต่ำกว่าฐานเฟอร์นิเจอร์และแผงในฉาก)
 const BACK = { room: 78, garden: 77, cafe: 78, station: 82, konbini: 78, classroom: 78, shrine: 77, onsen: 78, market: 79, tokyo: 80 };
-// เท้าอยู่ช่วง x+10 ถึง x+38 ของภาพ · STEEP = เดินเฉียงชันได้เท่านี้ (ท่าเดินหันข้าง เท้าจึงไม่ไถลขึ้นลง) · GX GY = ช่องตารางหาทาง · TURN = ค่าใช้จ่ายของการกลับทิศ
-const FEET = [10, 38], STEEP = .76, GX = 4, GY = 3, TURN = 26;
+// เท้าอยู่ช่วง x+10 ถึง x+38 ของภาพ · SLIM = เบียดผ่านช่องแคบระหว่างของ ใช้เฉพาะเมื่อทางปกติไปไม่ถึง · STEEP = เดินเฉียงชันได้เท่านี้ (ท่าเดินหันข้าง เท้าจึงไม่ไถลขึ้นลง) · GX GY = ช่องตารางหาทาง · TURN = ค่าใช้จ่ายของการกลับทิศ
+const FEET = [10, 38], SLIM = [17, 31], STEEP = .76, GX = 4, GY = 3, TURN = 26;
 const Z = { xl: XMIN, xr: XMAX, y0: FLOOR, y1: FLOOR };
 let items = [], front = [];
 // ของบนผืนโปร่งใส v ตั้งแต่แถว y0: กลุ่มพิกเซลติดกัน (เว้นได้ 2 ช่อง) → { x0, x1, t บนสุด, b ฐาน, cut = เลยขอบล่างของผืน } · ของเตี้ยกว่า 8 แถว (ดอกหญ้า) และของแบน (พรม เบาะ) เดินทับได้ ไม่นับ
@@ -27,9 +27,9 @@ function set(place, ext, L, F) {
   Object.assign(Z, { xl: ext && ext.n ? 2 - 6 - ext.n : XMIN, xr: ext && ext.n ? SW + ext.n - 44 : XMAX, y0: deep ? BACK[place] : FLOOR, y1: deep ? SH + ext.vb - 3 : FLOOR });
   if (Z.y1 === FLOOR) front = [];
 }
-function free(x, y) {
+function free(x, y, f = FEET) {
   if (x < Z.xl || x > Z.xr || y < Z.y0 || y > Z.y1) return false; if (Z.y1 === FLOOR) return true;
-  const a = x + FEET[0], b = x + FEET[1], over = o => a <= o.x1 && b >= o.x0;
+  const a = x + f[0], b = x + f[1], over = o => a <= o.x1 && b >= o.x0;
   return !items.some(o => over(o) && y >= o.b - 5 && (o.cut || y - 3 <= o.b)) && !front.some(o => over(o) && y > FLOOR && y - 2 <= Math.max(o.b, 88));
 }
 // ที่พักได้: ของที่อยู่ใกล้ตากว่าบังตัวไม่เกิน 12%
@@ -45,26 +45,27 @@ function near(x, y) {
   return best;
 }
 // เส้นตรงว่างทั้งเส้น (ทุกแถวที่การปัดเศษอาจตกลงไป)
-const clear = (a, b) => { const n = Math.max(1, Math.ceil(Math.abs(b.x - a.x) * 2), Math.ceil(Math.abs(b.y - a.y) * 2)); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; for (const u of [Math.floor(x), Math.ceil(x)]) for (const v of [Math.floor(y), Math.ceil(y)]) if (!free(u, v)) return false; } return true; };
+const clear = (a, b, f) => { const n = Math.max(1, Math.ceil(Math.abs(b.x - a.x) * 2), Math.ceil(Math.abs(b.y - a.y) * 2)); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; for (const u of [Math.floor(x), Math.ceil(x)]) for (const v of [Math.floor(y), Math.ceil(y)]) if (!free(u, v, f)) return false; } return true; };
 const gentle = (a, b) => Math.abs(b.y - a.y) <= STEEP * Math.abs(b.x - a.x) + .01;
 // ทางจาก (x0,y0) ถึง (x1,y1) เป็นช่วงตรง [{ x, y }] · null = ไปไม่ถึง
-function path(x0, y0, x1, y1) {
-  const A = { x: Math.round(x0), y: Math.round(y0) }, B = { x: x1, y: y1 }; if (gentle(A, B) && clear(A, B)) return [B]; if (!free(B.x, B.y)) return null;
+const path = (x0, y0, x1, y1) => route(x0, y0, x1, y1, FEET) || route(x0, y0, x1, y1, SLIM);
+function route(x0, y0, x1, y1, f) {
+  const A = { x: Math.round(x0), y: Math.round(y0) }, B = { x: x1, y: y1 }; if (gentle(A, B) && clear(A, B, f)) return [B]; if (!free(B.x, B.y)) return null;
   const P = (i, j) => ({ x: A.x + i * GX, y: A.y + j * GY }), id = (i, j, d) => i + ',' + j + ',' + d, cost = new Map([[id(0, 0, 0), 0]]), from = new Map(), Q = [[0, 0, 0, 0]]; let end = null;
   while (Q.length && !end) {
     let m = 0; for (let q = 1; q < Q.length; q++) if (Q[q][0] < Q[m][0]) m = q;
     const [c, i, j, d] = Q.splice(m, 1)[0], key = id(i, j, d), p = P(i, j); if (c > cost.get(key)) continue;
-    if (Math.abs(B.x - p.x) < 40 && B.x !== p.x && gentle(p, B) && clear(p, B)) { end = key; break; }
-    for (const [a, b] of [[1, 0], [1, 1], [1, -1], [-1, 0], [-1, 1], [-1, -1]]) { const q = P(i + a, j + b); if (!clear(p, q)) continue; const n = c + Math.hypot(a * GX, b * GY) + (d && d !== a ? TURN : 0), to = id(i + a, j + b, a); if (n < (cost.get(to) ?? 1e9)) { cost.set(to, n); from.set(to, key); Q.push([n, i + a, j + b, a]); } }
+    if (Math.abs(B.x - p.x) < 40 && B.x !== p.x && gentle(p, B) && clear(p, B, f)) { end = key; break; }
+    for (const [a, b] of [[1, 0], [1, 1], [1, -1], [-1, 0], [-1, 1], [-1, -1]]) { const q = P(i + a, j + b); if (!clear(p, q, f)) continue; const n = c + Math.hypot(a * GX, b * GY) + (d && d !== a ? TURN : 0), to = id(i + a, j + b, a); if (n < (cost.get(to) ?? 1e9)) { cost.set(to, n); from.set(to, key); Q.push([n, i + a, j + b, a]); } }
   }
   if (!end) return null;
   const L = [B]; for (let q = end; q; q = from.get(q)) { const [i, j] = q.split(',').map(Number); L.unshift(P(i, j)); }
   const out = []; let i = 0;
-  while (i < L.length - 1) { let j = L.length - 1; for (; j > i + 1; j--) { const s = Math.sign(L[j].x - L[i].x); if (s && L.slice(i, j).every((q, u) => Math.sign(L[i + u + 1].x - q.x) === s) && gentle(L[i], L[j]) && clear(L[i], L[j])) break; } out.push(L[j]); i = j; }
+  while (i < L.length - 1) { let j = L.length - 1; for (; j > i + 1; j--) { const s = Math.sign(L[j].x - L[i].x); if (s && L.slice(i, j).every((q, u) => Math.sign(L[i + u + 1].x - q.x) === s) && gentle(L[i], L[j]) && clear(L[i], L[j], f)) break; } out.push(L[j]); i = j; }
   return out;
 }
 // ยืนทับของอยู่ (ตำแหน่งถูกตั้งจากที่อื่น): ออกมาที่ว่างใกล้สุดก่อนเดิน
-const unstick = () => { if (free(Math.round(cat.x), Math.round(cat.fy))) return; const q = near(cat.x, cat.fy); cat.x = q.x; cat.fy = q.y; };
+const unstick = () => { if (free(Math.round(cat.x), Math.round(cat.fy), SLIM)) return; const q = near(cat.x, cat.fy); cat.x = q.x; cat.fy = q.y; };
 // สุ่มที่พักในกรอบ ห่างจากที่อยู่อย่างน้อย min และเดินไปถึงได้ · null = ไม่มี
 function pick(xa, xb, ya, yb, min = 0) {
   unstick();
@@ -83,8 +84,8 @@ function plan(tx, ty) {
 // จบช่วงนี้แล้ว: ตั้งช่วงถัดไป คืนทิศใหม่ (1 ขวา · −1 ซ้าย) หรือ 0 เมื่อถึงที่หมาย
 function next() { if (cat.leg) cat.fy = cat.leg.y1; const p = cat.legs.shift(); if (!p) { cat.leg = null; return 0; } go(p); return p.x > cat.x ? 1 : -1; }
 // ที่ยืนอยู่และทางที่เหลือยังว่างไหม (ของในฉากเปลี่ยนระหว่างเดิน: ย้ายที่ เปลี่ยนฤดู หมุนจอ)
-const valid = () => { const at = { x: Math.round(cat.x), y: Math.round(cat.fy) }; return free(at.x, at.y) && (!cat.leg || [at, { x: cat.leg.x1, y: cat.leg.y1 }, ...cat.legs].every((p, i, L) => !i || clear(L[i - 1], p))); };
+const valid = () => { const at = { x: Math.round(cat.x), y: Math.round(cat.fy) }; return free(at.x, at.y, cat.leg ? SLIM : FEET) && (!cat.leg || [at, { x: cat.leg.x1, y: cat.leg.y1 }, ...cat.legs].every((p, i, L) => !i || clear(L[i - 1], p, SLIM))); };
 // แถวเท้าตามระยะที่เดินไปแล้ว
 function sync() { const L = cat.leg; if (L && (cat.mode === 'walk' || cat.mode === 'run') && L.x1 !== L.x0) cat.fy = L.y0 + (L.y1 - L.y0) * clamp((cat.x - L.x0) / (L.x1 - L.x0), 0, 1); }
-return { zone: () => ({ ...Z }), items: () => items, solids, set, free, near, path, pick, plan, next, sync, stop, valid };
+return { zone: () => ({ ...Z }), items: () => items, solids, set, free: (x, y, slim) => free(x, y, slim ? SLIM : FEET), rest, near, path, pick, plan, next, sync, stop, valid };
 };

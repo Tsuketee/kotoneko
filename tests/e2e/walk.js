@@ -37,7 +37,7 @@ for (const [nm, vp] of [['แนวตั้ง', TALL], ['แนวนอน', 
     const p = await open(b, base, vp), bad = [];
     for (const id of ALL) { await go(p, id, sp);
       const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, W = T.walk; T.setPlaying(true); T.setRand(7); const z = W.zone(), rows = []; let hit = 0, at = '', jump = 0, px = c.x, py = c.fy;
-        for (let i = 0; i < 4200; i++) { T.step(['walk', 'run', 'play'].includes(c.mode) || c.tr ? 60 : 900); if (Math.abs(c.fy - py) > .8 * Math.abs(c.x - px) + 1 || Math.abs(c.x - px) > 14 && c.mode !== 'play') { jump++; at ||= ['กระโดด', px, py, c.x, c.fy, c.mode].join() } px = c.x; py = c.fy; rows.push(Math.round(c.fy)); if (c.mode !== 'play' && !W.free(Math.round(c.x), Math.round(c.fy))) { hit++; at ||= [i, Math.round(c.x), Math.round(c.fy), c.mode, c.then, JSON.stringify(c.leg)].join() } }
+        for (let i = 0; i < 4200; i++) { T.step(['walk', 'run', 'play'].includes(c.mode) || c.tr ? 60 : 900); if (Math.abs(c.fy - py) > .8 * Math.abs(c.x - px) + 1 || Math.abs(c.x - px) > 14 && c.mode !== 'play') { jump++; at ||= ['กระโดด', px, py, c.x, c.fy, c.mode].join() } px = c.x; py = c.fy; rows.push(Math.round(c.fy)); if (c.mode !== 'play' && !W.free(Math.round(c.x), Math.round(c.fy), !!c.leg)) { hit++; at ||= [i, Math.round(c.x), Math.round(c.fy), c.mode, c.then, JSON.stringify(c.leg)].join() } }
         T.setRand(null); const cv = document.getElementById('petcv').getBoundingClientRect(), Z = cv.width / 160, low = cv.top + z.y1 * Z, card = document.querySelector('.hpet').getBoundingClientRect().top;
         return { hit, at, jump, front: Math.max(...rows), back: Math.min(...rows), edge: [Math.round(cv.left + (z.xl + 6) * Z), Math.round(cv.left + (z.xr + 42) * Z)], under: low > card } });
       if (r.hit || r.jump || r.front < 95 || r.back > 85 || r.under || r.edge[0] < 0 || r.edge[1] > vp.width) bad.push([id, r]) }
@@ -72,3 +72,11 @@ test('เดินหน้า–หลัง: หมุนจอระหว่
     const r = await p.evaluate(() => { const T = PixelCat._t, z = T.walk.zone(), c = T.cat; return { ok: T.walk.free(Math.round(c.x), Math.round(c.fy)), z, x: c.x, fy: c.fy } }); assert(r.ok, vp.width + ' ' + JSON.stringify(r)); if (vp.width === 390) assert(r.fy === 85 && r.z.y0 === 85 && r.z.y1 === 85, 'iPhone เส้นเดียว ' + JSON.stringify(r)) }
   assert.deepStrictEqual(p.errors, []);
 });
+
+for (const [nm, vp] of [['แนวตั้ง', TALL], ['แนวนอน', WIDE]])
+  test(`เดินหน้า–หลัง ${nm}: ไม่มีมุมอับ จากทุกจุดที่พักหรือวางน้องได้ เดินกลับเส้นเดิมได้ ทุกที่ทุกฤดู`, async (b, base) => {
+    const p = await open(b, base, vp, { reduce: true }), bad = [];
+    for (const se of ['winter', 'summer', 'spring', 'autumn']) { await p.evaluate(se => PixelCat._t.setSeason(se), se);
+      for (const id of ALL) { await go(p, id); const r = await p.evaluate(() => { const W = PixelCat._t.walk, z = W.zone(), L = []; let n = 0; for (let y = z.y0; y <= z.y1; y += 8) for (let x = z.xl; x <= z.xr; x += 16) if (W.free(x, y)) { n++; if (y !== 85 && !W.path(x, y, 40, 85) && !W.path(x, y, 90, 85)) L.push(x + ',' + y) } return { n, L } }); assert(r.n > 20, id + ' มีที่เดิน ' + r.n); if (r.L.length) bad.push([id, se, r.L.join(' ')]) } }
+    assert.deepStrictEqual(bad, []); assert.deepStrictEqual(p.errors, []);
+  });

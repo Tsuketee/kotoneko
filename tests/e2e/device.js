@@ -16,7 +16,7 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert(!(await p.locator('#app').innerText()).includes('สวัสดีค่ะ'), 'ไม่มีคำทักทาย');
     assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '8');
     assert.strictEqual(await p.getByTestId('home-koban').innerText(), '210');
-    const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator('.scn.px').boundingBox()];
+    const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator(name === 'port' ? '.scn.px' : '.scwide').boundingBox()];
     if (name === 'port') assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
     else assert(wal.y >= scn.y && wal.y + wal.height <= scn.y + 60 && wal.x + wal.width > vp.width - 40, name + ': ฉากเต็มจอ ยอดเงินลอยมุมขวาบนของภาพ (เจ้าของเลือกแบบ ค 2026-12-23)');
     assert.strictEqual(await p.locator('.ebar').count(), 0, 'ไม่มีหลอด Energy');
@@ -414,7 +414,7 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
     assert.strictEqual(await p.locator('.scgo [data-testid=sale-stamp]').innerText(), '夜割', name + ' ตราบนตั๋ว');
     const led = await p.getByTestId('sale-led').innerText();
     assert(/夜割/.test(led) && /ร้านสะดวกซื้อ/.test(led) && /20–30%/.test(led) && /ถึง 5:00/.test(led), name + ' ป้ายไฟ: ' + led);
-    const [s, t] = await Promise.all([p.locator('.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
+    const [s, t] = await Promise.all([p.locator(vp.width === 1180 ? '.scwide' : '.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
     if (vp.width === 1180) assert(t.y >= s.y && t.y + t.height <= s.y + 60 && t.width > 300 && t.x > 0 && t.x + t.width < (await p.locator('.wal').boundingBox()).x, name + ' ฉากเต็มจอ ป้ายไฟอยู่ในแถบบนซ้ายของยอดเงิน (เจ้าของเลือกแบบ ค 2026-12-23) ' + JSON.stringify([s, t]));
     else assert(t.y >= s.y + s.height - 1 && t.y - (s.y + s.height) < 20 && t.x >= s.x - 1 && t.x + t.width <= s.x + s.width + 1, name + ' ป้ายไฟอยู่ใต้ฉากพอดีกว้างฉาก ' + JSON.stringify([s, t]));
     const [st, tk, tr] = await Promise.all([p.getByTestId('sale-stamp').boundingBox(), p.locator('.scgo').boundingBox(), p.locator('.scgo .tkx-r').boundingBox()]);
@@ -449,7 +449,7 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
 // เจ้าของเลือกแบบ ค "ภาพเต็มจอ" 2026-12-23: ภาพถึงขอบจอ ฉากกว้างขึ้น 14% · แถบบน ป้ายไฟ แถบชวนเปิดเพลง ลอยบนภาพ ฉากจึงไม่เล็กลงเมื่อมีป้าย
 test('หน้าแรกแนวนอน: ฉากใหญ่กลางจอขยายเต็มที่ว่าง · แผงแมวเป็นแถบใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน · ไอคอนสมุด/ป้ายไฟลอยบนภาพไม่ทับกัน · พอดีจอแม้มีแถบชวนเปิดเพลงหรือป้ายไฟ', async (b, base) => {
   const at = h => { const d = new Date('2026-12-15T00:00:00'); d.setHours(h, 30); return d.getTime(); };
-  for (const [vp, minW, h, ask] of [[{ width: 1180, height: 820 }, 1085, 15, false], [{ width: 1180, height: 820 }, 1085, 22, true], [{ width: 1366, height: 1024 }, 1366, 22, false], [{ width: 1024, height: 768 }, 995, 15, false]]) {
+  for (const [vp, h, ask] of [[{ width: 1180, height: 820 }, 15, false], [{ width: 1180, height: 820 }, 22, true], [{ width: 1366, height: 1024 }, 22, false], [{ width: 1024, height: 768 }, 15, false]]) {
     const p = await newPage(b, { viewport: vp, clock: at(h) }), name = `${vp.width}×${vp.height} ${h}:30${ask ? ' มีแถบเพลง' : ''}`;
     await p.addInitScript(([s, ask]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, place: { at: 'room', got: ['station', 'konbini'] }, pet: { ...s.pet, tip: { carry: 1 } } })); if (!ask) localStorage.setItem('kn_bgm_ask', '1'); }, [SEED, ask]);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(150);
@@ -457,7 +457,8 @@ test('หน้าแรกแนวนอน: ฉากใหญ่กลาง
     if (ask) assert(r.ask, name + ' มีแถบชวนเปิดเพลง');
     assert.strictEqual(!!r.led, h === 22, name + ' ป้ายไฟเฉพาะตอนคอนบินิลดราคา');
     assert(r.sh <= r.ih && r.cta.bottom <= r.nav.top + 1 && r.pet.bottom <= r.nav.top + 1, name + ' พอดีจอ ' + JSON.stringify({ sh: r.sh, cta: r.cta.bottom, pet: r.pet.bottom, nav: r.nav.top }));
-    assert(r.scn.width >= minW, `${name} ฉากกว้างอย่างน้อย ${minW}px (เดิม 625) ได้ ${Math.round(r.scn.width)}`);
+    // เจ้าของเลือกแบบ ก "ถอยกล้อง" 2026-12-25: เห็น 22 แถวเหนือฉากเดิมและ 30 แถวพื้นหน้าเหนือการ์ด ขยายเต็มที่ว่าง (เกินได้ไม่ถึง 4 แถว)
+    const Z = r.scn.width / 160, above = r.scn.top / Z, below = (r.pet.top - r.scn.bottom) / Z; assert(above >= 21.9 && above < 26 && below >= 30 && below < 34, `${name} แถวที่เห็นเหนือ/ใต้ฉากเดิม ${above.toFixed(1)}/${below.toFixed(1)}`);
     assert(Math.abs(r.scn.left + r.scn.width / 2 - (r.main.left + r.main.width / 2)) < 3, name + ' ฉากอยู่กลางจอ');
     assert(r.pet.top >= r.hscn.bottom - 1 && r.cta.left >= r.pet.right - 1 && r.cta.top < r.pet.bottom && r.pet.top < r.cta.bottom, name + ' แผงแมวใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน');
     assert(r.wide.left === 0 && r.wide.right === vp.width && r.wide.top === 0 && Math.abs(r.wide.bottom - r.nav.top) < 1, name + ' ภาพเต็มจอถึงแถบล่าง ' + JSON.stringify(r.wide));
