@@ -3,7 +3,7 @@
 คำสั่งเจ้าของ 2026-12-26: "ทำการขยายแผนที่เส้นทางของหมวดเรียนให้เต็มหน้าจอของแบบหน้าจอแนวตั้ง และทำการปรับปรุงภาพแผนที่เส้นทางให้สวยงาม"
 
 ## สถานะ
-- 2026-12-26 เจ้าของเลือกแล้ว (บันทึกคำตัดสินด้านล่าง) · ทำแล้วใน v299 (branch `claude/learn-map-tall` · PR #97 เจ้าของสั่ง "เปิด PR ของแผนที่เรียน v299 แล้ว merge ขึ้นเว็บเมื่อ CI เขียวเลย"): `js/mapart.js` ใหม่ · `js/planmap.js` `js/learn.js` · CSS `.lpv .lpsheet .lpmini .lpbody` · รายละเอียดใน FEATURE_MAP ข้อ 6 และ 6.1
+- 2026-12-26 เจ้าของเลือกแล้ว (บันทึกคำตัดสินด้านล่าง) · ทำแล้วใน v299 (PR #97 merge แล้ว 2026-12-26 `714512f` · เจ้าของสั่ง "เปิด PR ของแผนที่เรียน v299 แล้ว merge ขึ้นเว็บเมื่อ CI เขียวเลย"): `js/mapart.js` ใหม่ · `js/planmap.js` `js/learn.js` · CSS `.lpv .lpsheet .lpmini .lpbody` · รายละเอียดใน FEATURE_MAP ข้อ 6 และ 6.1
 - รายการท้าย session A1 A2 B1 C1 C2 C3 เจ้าของ "อนุมัติทั้งหมด" 2026-12-26 · ทำแล้ว: corrections-log แถวความสวยและแถวเต็มพื้นที่ · `ref` ใน `tools/proto-shots.js` · verify-app 3 จุด · prototype-compare 1 จุด
 - หน้าเทียบ + หน้าลองเล่น: https://claude.ai/artifact/QvakrLdatf6dqdaUTJb7Hz · โค้ดต้นแบบอยู่ในหน้านั้น: `proto/` (`art.js` ชุดวาด · `lay.js` ผัง · `p1.js` `p2.js` `p3.js` ภาพ) · `src/` เครื่องมือถ่ายภาพ
 
