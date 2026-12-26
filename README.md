@@ -37,6 +37,7 @@ js/stats.js             สถิติ เครดิต ส่งออก/�
 js/cloud.js             บัญชีผู้ใช้และซิงก์คลาวด์ (Supabase)
 js/packs.js             ตรวจสิทธิ์ ดาวน์โหลดแพ็กเนื้อหาเสียเงิน สลับระดับ ปุ่มซื้อ และอัปโหลดของผู้ดูแล
 supabase/schema.sql     ตารางและสิทธิ์ในฐานข้อมูล (ดู docs/CLOUD.md)
+supabase/reports.sql    รายงานการเรียนรายคนสำหรับเจ้าของแอป (ดู docs/CLOUD.md)
 supabase/functions/     Edge Function ชำระเงิน Stripe: checkout, stripe-webhook (ดู docs/PAYMENT.md)
 js/main.js              จุดเริ่มต้นแอป (ต้องโหลดท้ายสุด)
 sw.js, manifest.webmanifest, icons/   ส่วนของ PWA (ใช้ออฟไลน์ และเพิ่มลงหน้าจอโฮม)
