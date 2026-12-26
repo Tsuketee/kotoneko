@@ -434,8 +434,8 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
     let err;
     try { await Promise.race([t.fn(browser), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 60 วินาที')), 60000))]); }
     catch (e) { err = e || new Error('ล้มโดยไม่มีข้อความ'); }
-    err = await rec.end(err); if (err) fail++;
-    console.log(err ? '  ✗' : '  ✓', t.id, [t.name, ...(err ? errLines(err) : [])].join('\n      '));
+    err = await rec.end(err);
+    if (err) { fail++; console.log('  ✗', t.id, [t.name, ...errLines(err)].join('\n      ')); } else console.log('  ✓', t.id, t.name);
   }
   rec.finish();
   await browser.close(); if (server) server.close();

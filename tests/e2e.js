@@ -27,8 +27,8 @@ else (async () => {
     let err;
     try { await Promise.race([fn(browser, base), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 30 วินาที')), 30000))]); }
     catch (e) { err = e || new Error('ล้มโดยไม่มีข้อความ'); }
-    err = await rec.end(err); if (err) fail++;
-    console.log(err ? '  ✗' : '  ✓', [name, ...(err ? errLines(err) : [])].join('\n      '));
+    err = await rec.end(err);
+    if (err) { fail++; console.log('  ✗', [name, ...errLines(err)].join('\n      ')); } else console.log('  ✓', name);
   }
   rec.finish();
   await browser.close(); server.close();
