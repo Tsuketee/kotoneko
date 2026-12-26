@@ -72,15 +72,19 @@ async function buyGo(l, o) {
   }
 }
 // หลังจ่ายเงิน: webhook อาจมาช้ากว่าการกลับเข้าแอปเล็กน้อย จึงตรวจสิทธิ์ซ้ำเป็นระยะจนเห็นสิทธิ์ (สูงสุดประมาณ 1 นาที)
-let buyTimer = null;
-function buyWatch(l, tries = 20) {
-  clearTimeout(buyTimer);
-  if (!cloudIn()) return;
-  packCheck().then(() => {
-    if (packEnt(l)) return buyDone(l);
-    if (tries > 1) buyTimer = setTimeout(() => buyWatch(l, tries - 1), 3000);
-    else toast('ยังไม่เห็นการชำระเงิน ถ้าจ่ายแล้ว ลองเปิดแอปใหม่อีกครั้งภายหลังนะคะ');
-  });
+// ตรวจอยู่แล้วไม่เริ่มซ้อน · quiet = กลับเข้าแอปเฉยๆ (อาจไม่ได้จ่าย) ไม่ต้องทักว่ายังไม่เห็นการชำระเงิน
+let buyWatching = false;
+async function buyWatch(l, tries = 20, quiet = false) {
+  if (buyWatching) return;
+  buyWatching = true;
+  try {
+    for (let i = 0; i < tries; i++) {
+      if (i) await new Promise(r => setTimeout(r, 3000));
+      if (!cloudIn()) return;
+      await packCheck(); if (packEnt(l)) return buyDone(l);
+    }
+  } finally { buyWatching = false }
+  if (!quiet) toast('ยังไม่เห็นการชำระเงิน ถ้าจ่ายแล้ว ลองเปิดแอปใหม่อีกครั้งภายหลังนะคะ');
 }
 // ปลดล็อกแล้ว: หน้าต่างขอบคุณพร้อมปุ่มเริ่มเรียน อยู่จนกว่าจะกด · มีหน้าต่างอื่นเปิดอยู่ = บอกด้วยข้อความลอยแทน
 function buyDone(l) {

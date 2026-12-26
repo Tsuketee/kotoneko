@@ -22,7 +22,7 @@ create policy "progress_insert_own" on public.progress for insert to authenticat
 create policy "progress_update_own" on public.progress for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "progress_delete_own" on public.progress for delete to authenticated using ((select auth.uid()) = user_id);
 
-revoke all on public.progress from anon;
+revoke all on public.progress from anon, authenticated;
 grant select, insert, update, delete on public.progress to authenticated;
 
 -- เวลาอัปเดตตั้งโดยเซิร์ฟเวอร์ทุกครั้ง (ไม่เชื่อเวลาจากเครื่องผู้ใช้)

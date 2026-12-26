@@ -40,13 +40,14 @@ async function lvSwitch(l) {
   if (lvBusy) return; lvBusy = true;
   toast('กำลังดาวน์โหลดเนื้อหา ' + LEVELS[l].n + '…');
   try { await packFetch(l); lvGo(l, 'เปลี่ยนเป็นระดับ ' + LEVELS[l].n + ' แล้วค่ะ') }
-  catch (e) { lvBusy = false; if (e.noEnt) { await packCheck(); return lvLocked(l) } toast('ดาวน์โหลดไม่สำเร็จ: ' + e.message) }
+  catch (e) { lvBusy = false; if (e.noEnt) { await packCheck(); return lvLocked(l) } toast('ดาวน์โหลดไม่สำเร็จ: ' + esc(e.message)) }
 }
 
 // ---------- เซิร์ฟเวอร์ ----------
 async function packFetch(l) {
   await cloudToken();
-  const r = await sb('/rest/v1/content_packs?select=version,data&level=eq.' + l);
+  const uid = CS.uid, r = await sb('/rest/v1/content_packs?select=version,data&level=eq.' + l, { ms: 90000 }); // แพ็กใหญ่สุดราว 700 KB
+  if (CS.uid !== uid) throw new Error('ออกจากระบบไปแล้วระหว่างดาวน์โหลด');
   if (!r || !r.length) { const e = new Error('no entitlement'); e.noEnt = true; throw e }
   const p = r[0].data; packParse(p);   // ตรวจก่อนเก็บ แพ็กเสียจะไม่ถูกบันทึก
   if (!writeJSON(PACKK(l), p)) throw new Error('พื้นที่ในเครื่องไม่พอ');
@@ -56,14 +57,16 @@ async function packCheck() {
   if (!cloudOn() || !cloudIn() || !navigator.onLine) return;
   try {
     await cloudToken();
-    const er = await sb('/rest/v1/entitlements?select=level,source,created_at'), ent = er.map(r => r.level), src = {};
+    const uid = CS.uid, was = PS.price || {}; // user_id: ผู้ดูแลอ่านสิทธิ์ของทุกคนได้ (RLS) ต้องขอเฉพาะของตัวเอง
+    const er = await sb('/rest/v1/entitlements?select=level,source,created_at&user_id=eq.' + uid), ent = er.map(r => r.level), src = {};
     er.forEach(r => src[r.level] = { s: r.source, t: Date.parse(r.created_at) || 0 });
     const ver = {}; (await sb('/rest/v1/content_packs?select=level,version')).forEach(r => ver[r.level] = r.version);
-    let admin = false; try { admin = (await sb('/rest/v1/rpc/is_admin', { method: 'POST', body: {} })) === true } catch (e) { console.warn('ตรวจสิทธิ์ผู้ดูแลไม่ได้ ถือว่าไม่ใช่ผู้ดูแล', e) }
-    const price = {};   // ราคามาจาก Stripe ผ่าน Edge Function ระดับที่ยังไม่เปิดขาย (หรือยังไม่ติดตั้งฟังก์ชัน) จะไม่มีราคา
-    for (const l of PAID) if (!ent.includes(l)) { try { const r = await sb(FN, { method: 'POST', body: { action: 'price', level: l } }); if (r && r.amount > 0) price[l] = { amount: r.amount, currency: r.currency } } catch (e) { console.warn('อ่านราคา ' + l + ' ไม่ได้ ถือว่ายังไม่เปิดขาย', e) } }
-    // คำขอคืนเงิน: ผู้ใช้เห็นของตัวเอง ผู้ดูแลเห็นทั้งหมด (เก็บในหน่วยความจำเท่านั้น ไม่ลง localStorage) · ยังไม่รัน schema ใหม่ = ไม่มีตาราง ข้ามไป
-    let rr = null; try { rr = await sb('/rest/v1/refund_requests?select=id,user_id,email,level,reason,detail,status,created_at&order=created_at.desc&limit=200') } catch (e) { console.warn('อ่านคำขอคืนเงินไม่ได้', e) }
+    const admin = (await sb('/rest/v1/rpc/is_admin', { method: 'POST', body: {} })) === true; // ถามไม่ได้ = จบรอบนี้ ใช้ผลเดิม (catch ท้ายฟังก์ชัน)
+    const price = {};   // ราคามาจาก Stripe ผ่าน Edge Function 404 = ยังไม่เปิดขาย (หรือยังไม่ติดตั้งฟังก์ชัน) · ถามไม่ได้ด้วยเหตุอื่น = ใช้ราคาเดิม
+    for (const l of PAID) if (!ent.includes(l)) { try { const r = await sb(FN, { method: 'POST', body: { action: 'price', level: l } }); if (r && r.amount > 0) price[l] = { amount: r.amount, currency: r.currency } } catch (e) { console.warn('อ่านราคา ' + l + ' ไม่ได้', e); if (e.status !== 404 && was[l]) price[l] = was[l] } }
+    // คำขอคืนเงิน: ผู้ใช้เห็นของตัวเอง ผู้ดูแลเห็นทั้งหมด (เก็บในหน่วยความจำเท่านั้น ไม่ลง localStorage) · 404 = ไม่มีตาราง (ยังไม่รัน schema ใหม่) · ถามไม่ได้ด้วยเหตุอื่น = ใช้รายการเดิม
+    let rr = null; try { rr = await sb('/rest/v1/refund_requests?select=id,user_id,email,level,reason,detail,status,created_at&order=created_at.desc&limit=200') } catch (e) { console.warn('อ่านคำขอคืนเงินไม่ได้', e); if (e.status !== 404) rr = RR }
+    if (CS.uid !== uid) return; // ออกจากระบบหรือเปลี่ยนบัญชีระหว่างรอ: คำตอบนี้เป็นของบัญชีเดิม
     const before = JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR]);
     RR = rr;
     PS = { ent, src, ver, admin, price, buy: PS.buy, t: Date.now() };
@@ -114,7 +117,7 @@ function packUpload(el) {
   const f = el.files[0]; el.value = ''; if (!f) return;
   const r = new FileReader();
   r.onload = async () => {
-    let p; try { p = JSON.parse(r.result); packParse(p) } catch (e) { return toast('ไฟล์แพ็กไม่ถูกต้อง: ' + e.message) }
+    let p; try { p = JSON.parse(r.result); packParse(p) } catch (e) { return toast('ไฟล์แพ็กไม่ถูกต้อง: ' + esc(e.message)) }
     const n = LEVELS[p.level].n, old = (PS.ver || {})[p.level];
     if (old && p.version <= old && !confirm(`เวอร์ชันบนเซิร์ฟเวอร์ (${old}) ใหม่กว่าหรือเท่ากับไฟล์นี้ (${p.version}) ต้องการอัปโหลดทับไหมคะ?`)) return;
     if (!confirm(`อัปโหลดแพ็ก ${n} เวอร์ชัน ${p.version} ใช่ไหมคะ? ผู้ที่มีสิทธิ์จะได้เนื้อหานี้`)) return;
@@ -122,7 +125,7 @@ function packUpload(el) {
       await cloudToken();
       await sb('/rest/v1/content_packs', { method: 'POST', body: { level: p.level, version: p.version, data: p }, prefer: 'resolution=merge-duplicates,return=minimal' });
       toast('อัปโหลดแพ็ก ' + n + ' แล้วค่ะ'); await packCheck(); render();
-    } catch (e) { toast('อัปโหลดไม่สำเร็จ: ' + e.message) }
+    } catch (e) { toast('อัปโหลดไม่สำเร็จ: ' + esc(e.message)) }
   };
   r.onerror = () => toast('อ่านไฟล์ไม่สำเร็จ'); r.readAsText(f);
 }
@@ -136,7 +139,8 @@ function packStart() {
   if (paid || cancel) { q.delete('paid'); q.delete('buy'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash) }
   if (cancel) { delete PS.buy; psave(); toast('ยกเลิกการชำระเงินแล้ว ยังไม่มีการตัดเงินค่ะ') }
   // กลับเข้าแอปหลังไปจ่ายเงินในหน้าต่างอื่น: ตรวจสิทธิ์ให้ทันที
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && PS.buy && !packEnt(PS.buy.l)) buyWatch(PS.buy.l, 5) });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && PS.buy && !packEnt(PS.buy.l)) buyWatch(PS.buy.l, 5, true) });
+  addEventListener('online', packCheck); // เปิดแอปตอนออฟไลน์ไว้: ต่อเน็ตแล้วจึงรู้สิทธิ์และราคา
   if (paid && LEVELS[paid] && PAID.includes(paid) && cloudOn()) { toast('ขอบคุณค่ะ กำลังตรวจสิทธิ์ ' + LEVELS[paid].n + '…'); return buyWatch(paid) }
   packCheck();
 }

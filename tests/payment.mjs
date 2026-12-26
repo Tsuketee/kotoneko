@@ -13,7 +13,7 @@ const ENV = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_N4: 'price_n4', STRIP
 
 // ฐานข้อมูล + Stripe จำลอง: บันทึกทุกคำขอไว้ตรวจ
 function fake() {
-  const s = { ent: [], purchases: {}, rr: [], calls: [], sessions: [], users: { 'Bearer good': { id: U1, email: 'a@b.co' } } };
+  const s = { ent: [], pay: [], get purchases() { return Object.fromEntries(this.pay.map(p => [p.session_id, p])) }, rr: [], calls: [], sessions: [], users: { 'Bearer good': { id: U1, email: 'a@b.co' } } };
   const res = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   s.fetch = async (url, o = {}) => {
     const u = new URL(url), m = o.method || 'GET', h = o.headers || {};
@@ -26,28 +26,29 @@ function fake() {
     }
     assert.strictEqual(u.host, 'sb.test');
     if (u.pathname === '/auth/v1/user') { const user = s.users[h.Authorization]; return user ? res(200, user) : res(401, { msg: 'invalid JWT' }) }
-    // REST ด้วย service role เท่านั้น
+    // REST ด้วย service role เท่านั้น · ตัวกรองและ Prefer ทำงานตามแบบ PostgREST (eq. neq. in.(…) · ignore/merge-duplicates) · FK ไป auth.users ตาม schema.sql
     assert.strictEqual(h.apikey, 'eyJservice'); assert.strictEqual(h.Authorization, 'Bearer eyJservice');
-    const q = Object.fromEntries([...u.searchParams].map(([k, v]) => [k, v.replace(/^eq\./, '')])), body = o.body ? JSON.parse(o.body) : null;
-    if (u.pathname === '/rest/v1/entitlements') {
-      if (m === 'GET') return res(200, s.ent.filter(e => e.user_id === q.user_id && e.level === q.level));
-      if (m === 'POST') {
-        if (s.noUser) return res(409, { code: '23503', message: 'violates foreign key constraint' });
-        if (s.dbDown) return res(503, { message: 'down' });
-        if (!s.ent.some(e => e.user_id === body.user_id && e.level === body.level)) s.ent.push(body);
-        return res(201);
-      }
-      if (m === 'DELETE') { s.ent = s.ent.filter(e => !(e.user_id === q.user_id && e.level === q.level && e.source === q.source)); return res(204) }
+    const table = u.pathname.replace('/rest/v1/', ''), body = o.body ? JSON.parse(o.body) : null, prefer = h.Prefer || '';
+    const hit = r => [...u.searchParams].every(([k, v]) => {
+      if (k === 'select' || k === 'limit') return true;
+      const [, op, x] = /^(eq|neq|in)\.(.*)$/.exec(v), val = String(r[k]);
+      return op === 'eq' ? val === x : op === 'neq' ? val !== x : x.slice(1, -1).split(',').includes(val);
+    });
+    if (s.dbDown) return res(503, { message: 'down' });
+    if (table === 'refund_requests' && s.noRefundTable) return res(404, { code: '42P01', message: 'relation does not exist' });
+    if (table === 'refund_requests' && s.rrDown) return res(503, { message: 'down' });
+    const KEY = { entitlements: r => r.user_id + '|' + r.level, purchases: r => r.session_id }, rows = { entitlements: s.ent, purchases: s.pay, refund_requests: s.rr }[table];
+    if (rows && m === 'GET') return res(200, rows.filter(hit));
+    if (rows && m === 'POST' && KEY[table]) {
+      if (s.noUser && body.user_id) return res(409, { code: '23503', message: 'violates foreign key constraint' });
+      const was = rows.find(r => KEY[table](r) === KEY[table](body));
+      if (!was) { rows.push(body); return res(201) }
+      if (prefer.includes('ignore-duplicates')) return res(201);
+      if (prefer.includes('merge-duplicates')) { Object.assign(was, body); return res(201) }
+      return res(409, { code: '23505', message: 'duplicate key' });
     }
-    if (u.pathname === '/rest/v1/purchases') {
-      if (m === 'POST') { s.purchases[body.session_id] = { ...s.purchases[body.session_id], ...body }; return res(201) }
-      if (m === 'GET') return res(200, Object.values(s.purchases).filter(p => p.payment_intent === q.payment_intent));
-      if (m === 'PATCH') { Object.assign(s.purchases[q.session_id], body); return res(204) }
-    }
-    if (u.pathname === '/rest/v1/refund_requests' && m === 'PATCH') {
-      if (s.noRefundTable) return res(404, { code: '42P01', message: 'relation does not exist' });
-      s.rr.filter(r => r.user_id === q.user_id && r.level === q.level && r.status === q.status).forEach(r => Object.assign(r, body)); return res(204);
-    }
+    if (rows && m === 'PATCH') { rows.filter(hit).forEach(r => Object.assign(r, body)); return res(204) }
+    if (rows && m === 'DELETE') { const keep = rows.filter(r => !hit(r)); rows.splice(0, rows.length, ...keep); return res(204) }
     return res(404, { message: 'not mocked ' + m + ' ' + u.pathname });
   };
   return s;
@@ -177,6 +178,81 @@ test('webhook: ฐานข้อมูลล่ม → 500 ให้ Stripe ส
   const r = await hook(h, ev('checkout.session.completed', session()));
   assert.strictEqual(r.status, 200); assert.strictEqual((await r.json()).r, 'no user');
   assert.strictEqual(s.purchases.cs_1.status, 'paid_no_user'); assert.strictEqual(s.purchases.cs_1.user_id, null);
+});
+
+// ---------- Stripe ส่งเหตุการณ์ซ้ำและสลับลำดับได้ (docs.stripe.com/webhooks) ----------
+const refund = (x = {}) => ev('charge.refunded', { id: 'ch_1', payment_intent: 'pi_1', refunded: true, livemode: false, metadata: { user_id: U1, level: 'n4' }, ...x });
+const said = async r => [r.status, r.status === 200 ? (await r.json()).r : ''];
+
+test('webhook: จ่ายซ้ำสองใบ คืนเงินใบเดียว → สิทธิ์และคำขอคืนเงินยังอยู่ · คืนครบทุกใบจึงถอน', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch);
+  await hook(h, ev('checkout.session.completed', session()));
+  await hook(h, ev('checkout.session.completed', session({ id: 'cs_2', payment_intent: 'pi_2' })));
+  await hook(h, ev('checkout.session.completed', session({ id: 'cs_3', payment_intent: 'pi_3', metadata: { user_id: U1, level: 'n3' } })));
+  s.rr.push({ user_id: U1, level: 'n4', status: 'pending' });
+  await hook(h, refund());
+  assert.deepStrictEqual(s.ent.map(e => e.level), ['n4', 'n3'], 'ยังมีใบที่จ่ายอยู่ ต้องเรียนต่อได้');
+  assert.deepStrictEqual([s.purchases.cs_1.status, s.purchases.cs_2.status, s.rr[0].status], ['refunded', 'paid', 'pending']);
+  await hook(h, refund({ id: 'ch_2', payment_intent: 'pi_2' }));
+  assert.deepStrictEqual(s.ent.map(e => e.level), ['n3'], 'คืนครบทุกใบของ N4 แล้ว'); assert.strictEqual(s.rr[0].status, 'refunded');
+});
+
+test('webhook: ใบที่จ่ายในโหมดทดสอบไม่นับเป็นใบที่ยังจ่ายอยู่ของโหมดจริง', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch);
+  await hook(h, ev('checkout.session.completed', session()));
+  await hook(h, ev('checkout.session.completed', session({ id: 'cs_2', payment_intent: 'pi_2', livemode: true })));
+  await hook(h, refund({ payment_intent: 'pi_2', livemode: true }));
+  assert.deepStrictEqual(s.ent, []);
+});
+
+test('webhook: Stripe ส่งเหตุการณ์จ่ายสำเร็จซ้ำหลังคืนเงินแล้ว → ไม่ให้สิทธิ์กลับ · ซื้อใหม่ได้ตามปกติ', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch);
+  await hook(h, ev('checkout.session.completed', session())); await hook(h, refund());
+  for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded']) assert.strictEqual((await hook(h, ev(type, session()))).status, 200);
+  assert.deepStrictEqual(s.ent, []); assert.strictEqual(s.purchases.cs_1.status, 'refunded');
+  assert.deepStrictEqual(await said(await hook(h, ev('checkout.session.completed', session({ id: 'cs_2', payment_intent: 'pi_2' })))), [200, 'granted']);
+  assert.strictEqual(s.ent.length, 1);
+});
+
+test('webhook: แจ้งคืนเงินมาถึงก่อนบันทึกการซื้อ → 500 ให้ Stripe ส่งซ้ำ แล้วถอนสิทธิ์ได้ · รายการที่ไม่ได้มาจากแอป → 200', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch);
+  assert.strictEqual((await hook(h, refund())).status, 500);
+  await hook(h, ev('checkout.session.completed', session()));
+  assert.deepStrictEqual(await said(await hook(h, refund())), [200, 'revoked']); assert.deepStrictEqual(s.ent, []);
+  assert.deepStrictEqual(await said(await hook(h, refund({ payment_intent: 'pi_x', metadata: {} }))), [200, 'unknown']);
+});
+
+test('webhook: ลบบัญชีก่อนแจ้งรอจ่าย/จ่ายไม่สำเร็จ → 200 บันทึกแบบไม่มีผู้ใช้ ไม่ให้ Stripe ส่งซ้ำไม่จบ', async () => {
+  for (const [type, st] of [['checkout.session.completed', 'pending'], ['checkout.session.async_payment_failed', 'failed']]) {
+    const s = fake(), h = WH.makeHandler(ENV, s.fetch); s.noUser = true;
+    assert.deepStrictEqual(await said(await hook(h, ev(type, session({ payment_status: 'unpaid' })))), [200, st]);
+    assert.deepStrictEqual([s.purchases.cs_1.status, s.purchases.cs_1.user_id], [st, null]);
+  }
+});
+
+test('webhook: แจ้งรอจ่ายหรือจ่ายไม่สำเร็จที่มาช้า ไม่ทับสถานะที่ไปไกลกว่า', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch), late = [ev('checkout.session.completed', session({ payment_status: 'unpaid' })), ev('checkout.session.async_payment_failed', session({ payment_status: 'unpaid' }))];
+  await hook(h, ev('checkout.session.async_payment_succeeded', session()));
+  for (const e of late) assert.strictEqual((await hook(h, e)).status, 200);
+  assert.strictEqual(s.purchases.cs_1.status, 'paid');
+  await hook(h, refund()); for (const e of late) await hook(h, e);
+  assert.strictEqual(s.purchases.cs_1.status, 'refunded');
+  const s2 = fake(), h2 = WH.makeHandler(ENV, s2.fetch); await hook(h2, late[1]); await hook(h2, late[0]);
+  assert.strictEqual(s2.purchases.cs_1.status, 'failed', 'รอจ่ายที่มาช้าไม่ทับจ่ายไม่สำเร็จ');
+});
+
+test('webhook: อัปเดตคำขอคืนเงินไม่ได้ชั่วคราว → 500 ให้ส่งซ้ำ คำขอไม่ค้างรอดำเนินการ', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch); await hook(h, ev('checkout.session.completed', session())); s.rr.push({ user_id: U1, level: 'n4', status: 'pending' });
+  s.rrDown = true; assert.strictEqual((await hook(h, refund())).status, 500);
+  s.rrDown = false; assert.deepStrictEqual(await said(await hook(h, refund())), [200, 'revoked']); assert.strictEqual(s.rr[0].status, 'refunded');
+});
+
+test('checkout: ระบบบัญชีล่มหรือรับไม่ไหว → 502 ลองใหม่ได้ ไม่ใช่ 401 ว่าการเข้าสู่ระบบหมดอายุ', async () => {
+  for (const st of [500, 503, 429]) {
+    const s = fake(), h = CO.makeHandler(ENV, async (u, o) => String(u).endsWith('/auth/v1/user') ? new Response('{}', { status: st }) : s.fetch(u, o));
+    assert.strictEqual((await post(h, { action: 'checkout', level: 'n4' }, { Authorization: 'Bearer good' })).status, 502, 'HTTP ' + st);
+    assert.strictEqual(s.sessions.length, 0);
+  }
 });
 
 test('ความลับไม่อยู่ใน repo: ไม่มีคีย์ Stripe จริงในไฟล์ที่ commit', async () => {
