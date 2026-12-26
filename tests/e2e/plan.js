@@ -25,7 +25,7 @@ test('กำหนดการ: แต่ละวันกดปุ่มหน
   await Promise.all(W.map(async ([day, name, s, m]) => {
     const p = await open(b, base, day); assert.match(await cta(p).innerText(), name, day); assert.deepStrictEqual(await steps(p), ['now', 'wait', 'wait'], day);
     await cta(p).click();
-    if (!s) assert.strictEqual(await p.locator('.cov').count(), 1, day + ' เปิดบทสนทนาในมือถือ');
+    if (!s) assert.strictEqual(await p.evaluate(() => OTA && OTA.lib && OTA.lib.i), 0, day + ' เปิดบทสนทนาบทต่อไปในมือถือ');
     else { assert.deepStrictEqual(await where(p), ['learn', 's', s, m], day); assert.match(await p.getByTestId('plan-banner').innerText(), name, day + ' แถบบอกงานวันนี้') }
     if (day === '2026-12-22') assert.strictEqual(await p.evaluate(() => qt), 'mean', 'คำศัพท์คะนะถามความหมาย เพราะคำอ่านคือตัวคำเอง');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -137,4 +137,11 @@ test('กำหนดการ แผนที่เดือน: ใช้น�
     const g = await p.getByTestId('learn-trail').boundingBox(), gx = g.x + g.width - 5; await drag(gx, g.y + g.height / 2 + 60, -120); const z = await S(); assert(z[0] > a[0] + 60, nm + `ลากบนพื้นขึ้น ${a[0]} → ${z[0]}`); assert.deepStrictEqual(z.slice(1), [0, t0, v0], nm);
     await p.locator('[data-s=now]').tap(); assert.strictEqual(await p.evaluate(() => view), 's', nm + 'แตะป้ายวันนี้เข้างาน'); assert.deepStrictEqual(errs, []); await ctx.close();
   }
+});
+
+test('กำหนดการ เปิดใช้ครั้งแรกกลางวัน: บทสนทนา ไวยากรณ์ และการคัดที่ทำไปแล้ววันนี้นับเข้ากำหนดการด้วย ตรงกับภารกิจ · ของเมื่อวานไม่นับ · ทำข้อแรกหลังเปิดใช้ไม่นับซ้ำ', async (b, base) => {
+  const done = (date, o) => ({ d: { date, rev: 0, neu: 0, dlg: 0, done: {}, cl: {}, r: [], ...o } }), rec = p => p.evaluate(() => { planM(); return planRec(planToday()) });
+  let p = await open(b, base, '2026-12-26', { pet: done('2026-12-26', { dlg: 1, done: { dlg: 1 }, r: [0], gram: 1 }) }); assert.deepStrictEqual(await rec(p), [1, 0, 1, 5]); assert.deepStrictEqual(await steps(p), ['ok', 'now', 'ok'], 'เสาร์: บทสนทนาและไวยากรณ์ครบแล้ว'); assert.strictEqual((await kmeta(p)).plan.d['2026-12-26'][0], 1); await p.reload(); await p.getByTestId('pet-canvas').waitFor(); assert.deepStrictEqual(await rec(p), [1, 0, 1, 5], 'เปิดใหม่ไม่นับซ้ำ'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  p = await open(b, base, '2026-12-23', { pet: done('2026-12-23', { write: 2 }) }); assert.deepStrictEqual(await rec(p), [2, 0, 0, 0], 'พุธ: คัดไปแล้ว 2 ตัว'); await p.context().close();
+  p = await open(b, base, '2026-12-26', { pet: done('2026-12-25', { dlg: 1, done: { dlg: 1 }, r: [0] }) }); assert.deepStrictEqual(await rec(p), [0, 0, 0, 0], 'ของเมื่อวาน'); await p.evaluate(() => { delete M.plan; ptrack('dlg') }); assert.deepStrictEqual(await rec(p), [1, 0, 0, 1], 'ข้อแรกหลังเปิดใช้นับครั้งเดียว'); assert.deepStrictEqual(p.errors, []); await p.context().close();
 });
