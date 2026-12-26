@@ -17,15 +17,17 @@ for (const se of ['winter', 'summer', 'spring', 'autumn'])
       await p.evaluate(se => PixelCat._t.setSeason(se), se);
       for (const id of ALL) { await go(p, id); await park(p, 57, 85); out[id] = await p.evaluate(() => { const c = document.querySelector('.scwide canvas,canvas.scext'), cv = document.getElementById('petcv').getBoundingClientRect(), q = c.getBoundingClientRect(), Z = cv.width / 160, n = Math.round((cv.left - q.left) / Z), top = Math.round((cv.top - q.top) / Z), g = c.getContext('2d');
         const cols = (x, y, w, h) => { const D = g.getImageData(x + n, y + top, w, h).data, k = {}; for (let i = 0; i < D.length; i += 4) { const v = D[i] << 16 | D[i + 1] << 8 | D[i + 2]; k[v] = (k[v] || 0) + 1 } return k };
-        return { top: cols(0, -top, 160, top), items: PixelCat._t.walk.items().map(o => ({ x: [o.x0, o.x1], h: o.b - o.t, k: cols(o.x0, o.t, o.x1 - o.x0 + 1, Math.min(o.b - o.t + 1, 14)) })) } }) }
+        // ของแต่ละชิ้น: ทุกพิกเซลทึบของภาพของล้วนต้องเห็นบนผืนจริงสีเดียวกัน
+        const m = PixelCat._t.walk.mask(), seen = o => { const h = Math.min(o.b, 90 + c.height - top - 91) - o.t + 1, w = o.x1 - o.x0 + 1, A = m.getContext('2d').getImageData(o.x0, o.t + top, w, h).data, B = g.getImageData(o.x0 + n, o.t + top, w, h).data; let all = 0, ok = 0; for (let i = 0; i < A.length; i += 4) if (A[i + 3] === 255) { all++; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) < 6) ok++ } return +(ok / all).toFixed(2) };
+        return { top: cols(0, -top, 160, top), items: PixelCat._t.walk.items().map(o => ({ x: o.x0 + '-' + o.x1, seen: seen(o) })) } }) }
       assert.deepStrictEqual(p.errors, []); await p.context().close(); return out };
     const [T, W] = await Promise.all([read(TALL), read(WIDE)]);
     // สีเด่นของต้นฉบับ (≥ 3 จุด) ที่หาไม่เจอในอีกแนว
     const miss = (a, b) => { const L = Object.entries(a).filter(([, n]) => n >= 3).map(([v]) => v); return L.length ? L.filter(v => !b[v]).length / L.length : 0 }, bad = [];
     for (const id of ALL) { const t = T[id], w = W[id];
-      if (JSON.stringify(t.items.map(o => o.x)) !== JSON.stringify(w.items.map(o => o.x))) bad.push([id, 'ของบนพื้นคนละชุด', t.items.map(o => o.x.join('-')), w.items.map(o => o.x.join('-'))]);
-      else t.items.forEach((o, i) => { if (miss(o.k, w.items[i].k) > .25) bad.push([id, 'ของที่ x ' + o.x.join('-') + ' ไม่ได้วาดในแนวนอน', +miss(o.k, w.items[i].k).toFixed(2)]) });
-      if (miss(t.top, w.top) > .3) bad.push([id, 'ของด้านบนขาด', +miss(t.top, w.top).toFixed(2)]);
+      if (t.items.map(o => o.x).join() !== w.items.map(o => o.x).join()) bad.push([id, 'ของบนพื้นคนละชุด', t.items.map(o => o.x), w.items.map(o => o.x)]);
+      for (const [nm, L] of [['แนวตั้ง', t.items], ['แนวนอน', w.items]]) for (const o of L) if (o.seen < .85) bad.push([id, nm + ' ไม่ได้วาดของที่ x ' + o.x, o.seen]);
+      if (id !== 'tokyo' && miss(t.top, w.top) > .3) bad.push([id, 'ของด้านบนขาด', +miss(t.top, w.top).toFixed(2)]); // โตเกียวไม่มีของตามฤดูทั้งสองแนว
       if (id !== 'tokyo' && !t.items.length) bad.push([id, 'หาของบนพื้นของแนวตั้งไม่เจอ']) }
     assert.deepStrictEqual(bad, []);
   });
@@ -35,7 +37,7 @@ for (const [nm, vp] of [['แนวตั้ง', TALL], ['แนวนอน', 
     const p = await open(b, base, vp), bad = [];
     for (const id of ALL) { await go(p, id, sp);
       const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, W = T.walk; T.setPlaying(true); T.setRand(7); const z = W.zone(), rows = []; let hit = 0, at = '', jump = 0, px = c.x, py = c.fy;
-        for (let i = 0; i < 4200; i++) { T.step(60); W.sync(); if (Math.abs(c.fy - py) > 4 || Math.abs(c.x - px) > 14 && c.mode !== 'play') jump++; px = c.x; py = c.fy; rows.push(Math.round(c.fy)); if (c.mode !== 'play' && !W.free(Math.round(c.x), Math.round(c.fy))) { hit++; at = [Math.round(c.x), Math.round(c.fy), c.mode, c.then].join() } }
+        for (let i = 0; i < 4200; i++) { T.step(['walk', 'run', 'play'].includes(c.mode) || c.tr ? 60 : 900); if (Math.abs(c.fy - py) > .8 * Math.abs(c.x - px) + 1 || Math.abs(c.x - px) > 14 && c.mode !== 'play') { jump++; at ||= ['กระโดด', px, py, c.x, c.fy, c.mode].join() } px = c.x; py = c.fy; rows.push(Math.round(c.fy)); if (c.mode !== 'play' && !W.free(Math.round(c.x), Math.round(c.fy))) { hit++; at ||= [i, Math.round(c.x), Math.round(c.fy), c.mode, c.then, JSON.stringify(c.leg)].join() } }
         T.setRand(null); const cv = document.getElementById('petcv').getBoundingClientRect(), Z = cv.width / 160, low = cv.top + z.y1 * Z, card = document.querySelector('.hpet').getBoundingClientRect().top;
         return { hit, at, jump, front: Math.max(...rows), back: Math.min(...rows), edge: [Math.round(cv.left + (z.xl + 6) * Z), Math.round(cv.left + (z.xr + 42) * Z)], under: low > card } });
       if (r.hit || r.jump || r.front < 95 || r.back > 85 || r.under || r.edge[0] < 0 || r.edge[1] > vp.width) bad.push([id, r]) }

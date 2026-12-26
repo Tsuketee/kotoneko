@@ -642,7 +642,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-ind
 /* ฉากเต็มจอ iPad แนวนอน (js/place.js hWide): ภาพถึงขอบจอและแถบล่าง แถบบนกับการ์ดลอยบนภาพ */
 .scwide{position:absolute;z-index:-1;overflow:hidden;pointer-events:none}.scwide canvas{position:absolute;display:block;image-rendering:pixelated}
 .hhome.hwd{--wr:0px;--wq:0px;--wy:0px;--wh:0px;--wm:0px;--wx:0px;--wt:0px;--ww:auto;position:relative;grid-template-areas:"scn scn" "pet cta";margin-top:-14px}.hwd .htop{position:absolute;left:0;right:0;top:14px;z-index:4;pointer-events:none}.hwd .htop>*{pointer-events:auto}.hwd .htop .st{padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 1px 4px rgba(60,40,20,.2)}
-.hwd .hscn .scn{border-radius:0;box-shadow:none}.hwd .hpet,.hwd .hcta{box-shadow:0 4px 16px rgba(60,40,20,.24)}
+.hwd .hscn .scn{border-radius:0;box-shadow:none;overflow:visible}.hwd .hpet,.hwd .hcta{box-shadow:0 4px 16px rgba(60,40,20,.24)}
 .hwd .qbk-btn{right:var(--wr);top:var(--wy)}.hwd .hscn .scq{right:var(--wq);top:var(--wh)}
 .hwd .sal-led{position:absolute;z-index:3;left:var(--wx);top:var(--wt);width:var(--ww);margin:0;white-space:nowrap}
 .hhome.hwd>.bgmask{position:absolute;z-index:4;top:64px;left:50%;transform:translateX(-50%);width:min(620px,70%);margin:0;box-shadow:0 6px 20px rgba(60,40,20,.28)}

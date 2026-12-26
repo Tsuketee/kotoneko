@@ -127,7 +127,7 @@ test('ฉากเต็มจอ: แตะของในฉากยังต
 test('ฉากเต็มจอ: พัสดุมาถึงปุ่มลอยในภาพ · หมา/กระต่ายที่ยังไม่มีฉากพิกเซลใช้แบบเดิม', async (b, base) => {
   const p = await open(b, base, { width: 1133, height: 744 }); await at(p, 'station'); await p.waitForTimeout(60);
   await p.evaluate(() => { PixelCat._t.setNow(null); M.ord = [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.now() - 9e6, eta: Date.now() - 1000 }]; saveM(); render() });
-  const r = await p.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(); return { b: B('[data-testid=parcel-open]').toJSON(), pet: B('.hpet').top, sc: B('.scn').toJSON(), nav: B('#nav').top, pb: B('.hpet').bottom } });
+  const r = await p.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(); return { b: B('[data-testid=parcel-open]').toJSON(), pet: B('.hpet').top, sc: B('.scwide').toJSON(), nav: B('#nav').top, pb: B('.hpet').bottom } });
   assert(r.b.bottom <= r.pet && r.b.top > r.sc.top && r.pb <= r.nav, 'ปุ่มพัสดุอยู่ในภาพ การ์ดไม่ถูกดันลง ' + JSON.stringify(r)); await snap(p, 'parcel');
   assert.deepStrictEqual(p.errors, []);
   const q = await newPage(b, { viewport: IPAD, reduce: true }); await q.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, seed(PLACES, { pet: { sp: 1 } }));

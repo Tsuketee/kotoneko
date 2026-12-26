@@ -181,7 +181,7 @@ const RIG = () => {
 const rig = async p => p.evaluate(RIG);
 
 // จัดท่าแมวบนหน้าแรกทันที ไม่ว่าก่อนหน้าทำท่าไหนหรือหลับอยู่ (หลังสี่ทุ่มแอปเริ่มจากแมวหลับ) · o = ค่าที่ต่างจากท่านั่ง เช่น { x: 60, mode: 'curl' } · tr tk = เฟรมระหว่างทางของท่าก่อนหน้า
-const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
+const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
 module.exports = { assert, fs, path, ROOT, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, rig, poseCat, server, tests, setRec };

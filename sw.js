@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v297';
+const VERSION = 'v298';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -44,7 +44,7 @@ const FILES = [
   'js/scenes-hill.js',
   'js/scenes-season.js',
   'js/scenes-wide.js',
-  'js/pixelcat.js',
+  'js/petwalk.js', 'js/pixelcat.js',
   'js/pixeldog.js',
   'js/pixelrabbit.js',
   'js/pet.js',
