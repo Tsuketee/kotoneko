@@ -18,7 +18,7 @@ async function open(b, base, day, { viewport, meta = {}, pet = {}, due = { v: 3,
 const cta = p => p.getByTestId('home-review'), where = p => p.evaluate(() => [tab, view, ds, mode]);
 const know = async (p, n) => { for (let i = 0; i < n; i++) { await p.getByTestId('study-card').click(); await p.getByTestId('grade-know').click() } };
 const steps = p => p.evaluate(() => [1, 2, 3].map(i => document.querySelector(`[data-testid=plan-step-${i}]`).dataset.s));
-const learn = async p => { await p.getByTestId('nav-learn').click(); await p.getByTestId('learn-trail').waitFor(); await p.waitForTimeout(150) };
+const learn = async p => { await p.getByTestId('nav-learn').click(); if (p.viewportSize().width < 600) await p.getByTestId('plan-map-open').click(); await p.getByTestId('learn-trail').waitFor(); await p.waitForTimeout(150) };
 
 test('กำหนดการ: แต่ละวันกดปุ่มหน้าแรกแล้วเข้ากิจกรรมของวันนั้นทันที (จ การ์ดคำศัพท์ · อ ควิซคำศัพท์ถามความหมาย · พ คัดคันจิ · พฤ การ์ดคันจิ · ศ ควิซคันจิ · ส บทสนทนา · อา เก็บคำค้าง)', async (b, base) => {
   const W = [['2026-12-21', /การ์ดคำศัพท์/, 'v', 'card'], ['2026-12-22', /ควิซคำศัพท์/, 'v', 'quiz'], ['2026-12-23', /คัดคันจิ/, 'k', 'write'], ['2026-12-24', /การ์ดคันจิ/, 'k', 'card'], ['2026-12-25', /ควิซคันจิ/, 'k', 'quiz'], ['2026-12-26', /บทสนทนา/], ['2026-12-27', /คำที่ค้าง/, 'v', 'card']];
@@ -64,12 +64,25 @@ test('กำหนดการ ผู้เริ่มเรียนคาน�
   assert.deepStrictEqual(p.errors, []); await p.context().close();
 });
 
+test('กำหนดการ ปุ่มหน้าแรก: ฉากและการ์ดสูงเท่าตอนปุ่มมีบรรทัดเดียว ทั้งก่อนเรียนและครบสามขั้น · ข้อความไม่ล้นปุ่ม ปุ่มอยู่เหนือแถบล่าง (iPad ตั้ง/นอน iPhone เตี้ย)', async (b, base) => {
+  await Promise.all([[820, 1180], [744, 1133], [1194, 834], [1024, 768], [390, 664], [375, 667]].map(async ([width, height]) => {
+    const p = await open(b, base, '2026-12-22', { viewport: { width, height }, due: { v: 60 } }), nm = `${width}×${height} `, H = () => p.evaluate(() => Math.round(document.querySelector('.hscn .scn').getBoundingClientRect().height));
+    for (const done of [false, true]) {
+      if (done) await p.evaluate(() => { M.plan.d[planToday()] = [10, 15, 1, 7]; render() }); await p.waitForTimeout(250); await snap(p, `ปุ่ม-${width}${done ? '-ครบ' : ''}`);
+      const r = await p.evaluate(() => { const c = document.querySelector('.hcta'), q = c.getBoundingClientRect(); return { out: [...c.querySelectorAll('.pln-t,.pln-st b,.pln-st i,.pln-st>span>span,.pln-tm')].filter(e => { const x = e.getBoundingClientRect(); return x.left < q.left || x.right > q.right || x.top < q.top || x.bottom > q.bottom }).map(e => e.textContent), low: q.bottom, h: Math.round(q.height), nav: document.getElementById('nav').getBoundingClientRect().top } });
+      assert.deepStrictEqual(r.out, [], nm + 'ข้อความล้นปุ่ม'); assert(r.low <= r.nav, nm + JSON.stringify(r)); if (width < 600) continue; if (height > width) assert.strictEqual(r.h, 68, nm + 'ปุ่มสูงเท่าเดิม ฉากไม่เตี้ยลง');
+      const a = await H(); await p.evaluate(() => { document.querySelector('.hcta').innerHTML = 'เรียนต่อ →<small>ทบทวนทุกหมวด</small>'; hFit() }); await p.waitForTimeout(250); const z = await H(); assert(Math.abs(a - z) <= 4, nm + `ฉากสูง ${a} เดิม ${z}`); await p.evaluate(() => render());
+    }
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
 const hit = (a, c) => Math.min(a[2], c[2]) - Math.max(a[0], c[0]) > 0 && Math.min(a[3], c[3]) - Math.max(a[1], c[1]) > 0;
 const PLAN = (from, ok, box = []) => ({ from, d: Object.fromEntries(ok.map(d => [d, [10, 0, 0, 1]])), box, w: {} });
-test('กำหนดการ แผนที่เดือน: ทุกวันของเดือนมีป้ายเรียงบนทาง 4 สัปดาห์ กล่องของขวัญสัปดาห์ละ 1 · เปิดมาเห็นวันนี้ เลื่อนขึ้นลงได้ มีปุ่มกลับวันนี้ · การ์ดไม่ทับกัน ไม่ทับตาราง · iPad ทั้งหน้าไม่ต้องเลื่อน', async (b, base) => {
+test('กำหนดการ แผนที่เดือน: ทุกวันของเดือนมีป้ายเรียงบนทาง 4 สัปดาห์ กล่องของขวัญสัปดาห์ละ 1 · เปิดมาเห็นวันนี้ เลื่อนขึ้นลงได้ มีปุ่มกลับวันนี้ · การ์ดไม่ทับกัน ไม่ทับตาราง · ทั้งหน้าไม่ต้องเลื่อน (iPad · iPhone เป็นหน้าย่อย)', async (b, base) => {
   const plan = PLAN('2026-12-07', ['07', '08', '09', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22'].map(d => '2026-12-' + d));
   await Promise.all([[1194, 834], [1024, 768], [1133, 744], [1366, 1024], [820, 1180], [744, 1133], [390, 844]].map(async ([width, height]) => {
-    const p = await open(b, base, '2026-12-23', { viewport: { width, height }, meta: { plan } }), nm = `${width}×${height} `, pad = width > 600; await learn(p); await snap(p, `แผนที่-${width}`);
+    const p = await open(b, base, '2026-12-23', { viewport: { width, height }, meta: { plan } }), nm = `${width}×${height} `; await learn(p); await snap(p, `แผนที่-${width}`);
     const g = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }, t = document.querySelector('[data-testid=learn-trail]'), L = [...t.querySelectorAll('[data-testid^=plan-day-],[data-testid^=plan-box-]')], side = document.querySelector('.lpside');
       return { t: r(t), nav: r(document.getElementById('nav'))[1], page: document.documentElement.scrollHeight - innerHeight, sx: t.scrollWidth - t.clientWidth, max: t.scrollHeight - t.clientHeight, days: L.filter(e => /day/.test(e.dataset.testid)).map(e => +e.dataset.testid.slice(9)), st: Object.fromEntries(L.map(e => [e.dataset.testid.slice(5), e.dataset.s])), box: [...L, ...t.querySelectorAll('.lpwk')].map(e => [e.dataset.testid || e.textContent, ...r(e)]), side: side && side.offsetHeight && innerWidth > innerHeight ? [...side.querySelectorAll('.lpplan,.path .pc')].map(r) : [], today: r(t.querySelector('[data-s=now]')), cat: !!t.querySelector('.lpcat'), draw: t.querySelector('canvas.lpbg').width } });
     assert.deepStrictEqual(g.days, Array.from({ length: 31 }, (_, i) => i + 1), nm + 'ครบ 31 วัน'); assert(g.cat && g.draw > 50 && g.sx <= 0, nm + 'มีน้องและภาพพื้น ไม่ล้นข้าง');
@@ -77,9 +90,9 @@ test('กำหนดการ แผนที่เดือน: ทุกว�
     assert.deepStrictEqual([0, 1, 2, 3].map(w => g.st['box-' + w]), ['ready', 'wait', 'ready', 'wait'], nm + 'กล่อง: สัปดาห์ 1 นับเฉพาะวันที่ 7 (วันเริ่มใช้) · สัปดาห์ 2 ขาดวันที่ 10');
     assert(g.today[1] >= g.t[1] && g.today[3] <= g.t[3], nm + 'เปิดมาเห็นวันนี้ ' + JSON.stringify([g.today, g.t])); assert(g.max > 400, nm + 'เลื่อนขึ้นลงได้ ' + g.max);
     g.box.forEach((a, i) => { for (const c of g.box.slice(i + 1)) assert(!hit(a.slice(1), c.slice(1)), nm + `ทับกัน ${a} | ${c}`); for (const s of g.side) assert(a[1] >= s[2], nm + `ป้ายอยู่ใต้ตาราง ${a} | ${s}`) });
-    if (pad) assert(g.page <= 1 && g.nav - g.t[3] >= 0 && g.nav - g.t[3] <= 24, nm + 'เต็มถึงแถบล่าง ' + JSON.stringify([g.page, g.nav, g.t]));
+    assert(g.page <= 1 && g.nav - g.t[3] >= 0 && g.nav - g.t[3] <= 24, nm + 'เต็มถึงแถบล่าง ' + JSON.stringify([g.page, g.nav, g.t]));
     for (const s of g.side) assert(s[3] <= g.nav, nm + 'ตารางและระดับไม่ล้นแถบล่าง ' + s);
-    assert(!(await p.getByTestId('plan-today').isVisible()), nm + 'เห็นวันนี้อยู่แล้วไม่มีปุ่มกลับ'); await p.getByTestId('learn-trail').scrollIntoViewIfNeeded(); const q = await p.getByTestId('learn-trail').boundingBox(); await p.mouse.move(q.x + q.width / 2 + (width > height ? 150 : 0), q.y + q.height / 2); await p.mouse.wheel(0, 3000); await p.waitForTimeout(200);
+    assert(!(await p.getByTestId('plan-today').isVisible()), nm + 'เห็นวันนี้อยู่แล้วไม่มีปุ่มกลับ'); const q = await p.getByTestId('learn-trail').boundingBox(); await p.mouse.move(q.x + q.width / 2 + (width > height ? 150 : 0), q.y + q.height / 2); await p.mouse.wheel(0, 3000); await p.waitForTimeout(200);
     assert(await p.locator('[data-testid=plan-day-1]').evaluate(e => { const r = e.getBoundingClientRect(), t = e.closest('[data-testid=learn-trail]').getBoundingClientRect(); return r.top >= t.top && r.bottom <= t.bottom }), nm + 'เลื่อนลงสุดเห็นวันที่ 1'); await p.getByTestId('plan-today').click(); await p.waitForTimeout(500);
     assert(await p.locator('[data-s=now]').evaluate(e => { const r = e.getBoundingClientRect(), t = e.closest('[data-testid=learn-trail]').getBoundingClientRect(); return r.top >= t.top && r.bottom <= t.bottom }), nm + 'กดกลับวันนี้');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
@@ -111,4 +124,17 @@ test('กำหนดการ ขึ้นเดือนใหม่: กล�
   const p = await open(b, base, '2027-01-02', { meta: { plan: PLAN('2026-12-30', ['2026-12-30', '2026-12-31', '2027-01-01']) } }); const got = () => p.evaluate(() => kbL().filter(r => /^pw:/.test(r[0])).map(r => [r[0], r[1]])); assert.deepStrictEqual(await got(), [['pw:2026-12:3', 50]], 'กล่องท้ายเดือน 50 โคบัง'); await learn(p);
   assert.deepStrictEqual([await p.locator('[data-testid^=plan-day-]').count(), await p.getByTestId('plan-day-1').getAttribute('data-s'), await p.getByTestId('plan-day-2').getAttribute('data-s')], [31, 'ok', 'now']);
   await p.reload(); await p.getByTestId('pet-canvas').waitFor(); assert.strictEqual((await got()).length, 1); assert.deepStrictEqual((await kmeta(p)).plan.box, ['2026-12:3']); assert.strictEqual((await kmeta(p)).pet.food.sushi, 1); assert.deepStrictEqual(p.errors, []); await p.context().close();
+});
+
+test('กำหนดการ แผนที่เดือน: ใช้นิ้วเลื่อนแผนที่ขึ้นลงได้ ทั้งเริ่มบนพื้นและบนป้าย หน้าไม่เลื่อนตาม ไม่เปลี่ยนแท็บ ไม่เปิดงานเอง · แตะป้ายวันนี้แล้วเข้างาน (iPad นอน/ตั้ง iPhone)', async (b, base) => {
+  for (const [width, height] of [[1194, 834], [820, 1180], [390, 844]]) {
+    const ctx = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = [], nm = `${width}×${height} `; p.on('pageerror', e => errs.push(e.message)); await p.clock.install({ time: at('2026-12-23') });
+    await p.addInitScript(([s, plan]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, plan, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }, [SEED, PLAN('2026-12-07', [])]);
+    await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.evaluate(() => { planMapGo(); window.tmLog = []; addEventListener('touchmove', e => window.tmLog.push(e.defaultPrevented)) }); await p.getByTestId('learn-trail').waitFor(); await p.waitForTimeout(200);
+    const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), S = () => p.evaluate(() => [Math.round(document.querySelector('.lptrail').scrollTop), scrollY, tab, view]);
+    const drag = async (x, y, dy) => { await p.evaluate(() => { window.tmLog.length = 0 }); await T('touchStart', x, y); for (const d of [3, 12, 30, 60, 90, 120]) { await T('touchMove', x, y + dy * d / 120); await p.waitForTimeout(16) } await p.waitForTimeout(300); await T('touchEnd'); await p.waitForTimeout(400) };
+    const [y0, , t0, v0] = await S(), c = await p.locator('[data-s=now]').boundingBox(); await drag(c.x + c.width / 2, c.y + 12, 120); const a = await S(); assert(a[0] < y0 - 60, nm + `ลากบนป้ายลง แผนที่เลื่อนไปวันข้างหน้า ${y0} → ${a[0]}`); assert.deepStrictEqual(a.slice(1), [0, t0, v0], nm); assert(!(await p.evaluate(() => window.tmLog.some(Boolean))), nm + 'ไม่ถูกตัวกันหน้าเด้งขวาง');
+    const g = await p.getByTestId('learn-trail').boundingBox(), gx = g.x + g.width - 5; await drag(gx, g.y + g.height / 2 + 60, -120); const z = await S(); assert(z[0] > a[0] + 60, nm + `ลากบนพื้นขึ้น ${a[0]} → ${z[0]}`); assert.deepStrictEqual(z.slice(1), [0, t0, v0], nm);
+    await p.locator('[data-s=now]').tap(); assert.strictEqual(await p.evaluate(() => view), 's', nm + 'แตะป้ายวันนี้เข้างาน'); assert.deepStrictEqual(errs, []); await ctx.close();
+  }
 });

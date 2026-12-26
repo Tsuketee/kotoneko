@@ -32,7 +32,7 @@ test('สถานที่: เริ่มที่ห้อง ไปสว�
   await p.waitForSelector('.toast:has-text("ได้ตั๋วไปสถานีรถไฟแล้ว")');
   assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')).place.got), ['station']);
   await p.locator('.scgo').click(); await p.locator('.tmp[data-p="station"]').click(); await travel(p, 'สถานี');
-  h = await home(p); assert(h.includes('สถานีรถไฟ') && h.includes('ทบทวนคำหมวดสถานที่'), h.slice(0, 400));
+  h = await home(p); assert(h.includes('สถานีรถไฟ'), h.slice(0, 400)); assert((await p.evaluate(() => placeCats())).includes('สถานที่'), 'เรียนคำหมวดสถานที่ก่อน');
   // อยู่สถานี: ข้อที่ถึงเวลาทบทวนพร้อมกัน หมวดสถานที่ต้องขึ้นก่อน แม้ครบกำหนดทีหลัง
   const first = await p.evaluate(() => { const t = Date.now() - 1000, s = {}; const a = V.find(x => x.c === 'อาหารและของกิน'), b = V.find(x => x.c === 'สถานที่');
     s[a.k] = { b: 1, w: 0, d: t - 50000 }; s[b.k] = { b: 1, w: 0, d: t }; localStorage.setItem('kv1', JSON.stringify(s)); tab = 'learn'; nv('v'); cat = 'ทั้งหมด'; S = load(); return pick1().c });
@@ -155,7 +155,7 @@ test('สถานที่ใหม่ v120: ร้านสะดวกซื�
   await home(p); await p.waitForSelector('.toast:has-text("ได้ตั๋วไปร้านสะดวกซื้อแล้ว")');
   assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('kn_meta')).place.got), ['konbini']);
   await p.locator('.scgo').click(); await p.locator('.tmp[data-p="konbini"]').click(); await travel(p, 'ร้านสะดวกซื้อ');
-  const h = await home(p); assert(h.includes('ร้านสะดวกซื้อ') && h.includes('ทบทวนคำหมวดของใช้'), h.slice(0, 300));
+  const h = await home(p); assert(h.includes('ร้านสะดวกซื้อ'), h.slice(0, 300)); assert((await p.evaluate(() => placeCats())).includes('ของใช้'), 'เรียนคำหมวดของใช้ก่อน');
   assert.strictEqual(await p.locator('.scn.px[data-place="konbini"] > canvas#petcv').count(), 1);
   // ของขยับในฉาก (ไอโอเด้ง ป้ายแกว่ง · ม่านไหว นาฬิกา · เชือกกระดิ่ง แผ่นเอมะ) เปลี่ยนตามเวลา · ปิดแอนิเมชันแล้วนิ่ง · ช่วงปรับตัว: ร้าน/ห้องเรียนระวังตัว ศาลเจ้าไม่
   const r = await p.evaluate(() => { const T = PixelCat._t, cv = document.createElement('canvas'), out = {};

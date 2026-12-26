@@ -80,15 +80,15 @@ function planPop() {
   const { day, pop } = PL, now = planToday(), L = planOf(day), s = L[pop - 1], nx = day === now ? L.find(x => !x.ok) : null, box = pop === 1 && planBoxS(day.slice(0, 7), planWk(day)) === 'ready'; PL.pop = 0;
   const done = day === now && !nx, tm = planDate(now); tm.setDate(tm.getDate() + 1);
   const msg = nx ? `ต่อไป ${nx.v} ${nx.t} ${nx.u}` : done ? `วันนี้ครบสามขั้นแล้ว พรุ่งนี้ ${planOf(dstr(tm))[0].v}` : `ป้ายวันที่ ${planThDay(day)} ผ่านแล้ว`;
-  openDlg(`<h2 class="pln-h">${icx('ok', 24, 'ok-i')} ${s.nm}ครบ ${s.t} ${s.u}แล้ว</h2><p>${msg}</p>${box ? `<p class="pln-gift">${icx('gift', 22)} ครบสัปดาห์แล้ว กล่องของขวัญรอเปิดบนแผนที่</p>` : ''}<div class="btns"><button class="sec" data-testid="plan-stop" onclick="planOff();goTab('home')">${nx ? 'พอแค่นี้ก่อน' : 'หน้าแรก'}</button><button class="g" data-testid="plan-next" onclick="planOff();${nx ? 'planGo()' : "goTab('learn')"}">${nx ? 'ไปต่อ →' : box ? 'ไปเปิดกล่อง →' : 'ดูแผนที่ →'}</button></div>`, { tid: 'plan-done', label: 'ครบขั้นแล้ว' });
+  openDlg(`<h2 class="pln-h">${icx('ok', 24, 'ok-i')} ${s.nm}ครบ ${s.t} ${s.u}แล้ว</h2><p>${msg}</p>${box ? `<p class="pln-gift">${icx('gift', 22)} ครบสัปดาห์แล้ว กล่องของขวัญรอเปิดบนแผนที่</p>` : ''}<div class="btns"><button class="sec" data-testid="plan-stop" onclick="planOff();goTab('home')">${nx ? 'พอแค่นี้ก่อน' : 'หน้าแรก'}</button><button class="g" data-testid="plan-next" onclick="planOff();${nx ? 'planGo()' : 'planMapGo()'}">${nx ? 'ไปต่อ →' : box ? 'ไปเปิดกล่อง →' : 'ดูแผนที่ →'}</button></div>`, { tid: 'plan-done', label: 'ครบขั้นแล้ว' });
 }
 const planOff = () => document.querySelectorAll('.cov:has([data-testid=plan-done])').forEach(x => x.remove());
 // ---------- ปุ่มหน้าแรก ----------
 function planBtn() {
   planM(); const L = planOf(planToday()), i = L.findIndex(s => !s.ok), tm = new Date(); tm.setDate(tm.getDate() + 1);
-  const cnt = s => s.k === 'due' ? (s.t === 0 ? 'ไม่มีค้าง' : s.due + s.n > s.t && !s.n ? `${s.t} จาก ${s.due} ข้อ` : s.ok ? s.t + ' ข้อ' : `${s.n}/${s.t} ข้อ`) : s.n && !s.ok ? `${s.n}/${s.t} ${s.u}` : `${s.t} ${s.u}`;
+  const cnt = s => s.k === 'due' && !s.t ? 'ไม่มีค้าง' : s.k === 'due' && !s.n && s.due > s.t ? `${s.t} จาก ${s.due} ข้อ` : `${s.n && !s.ok ? s.n + '/' : ''}${s.t} ${s.u}`;
   const head = i < 0 ? 'เรียนต่ออีกหน่อย' : (i || L[0].n ? 'เรียนต่อ ' : 'เริ่มวันนี้ ') + L[i].v;
-  return `<button class="big hcta" data-testid="home-review" onclick="planGo()"><span class="pln-t">${head} →</span><span class="pln-st">${L.map((s, j) => `<span data-testid="plan-step-${j + 1}" data-s="${s.ok ? 'ok' : j === i ? 'now' : 'wait'}"><i>${s.ok ? icx('check', 15) : j + 1}</i><b>${s.nm}</b>${i < 0 ? '' : `<span>${cnt(s)}</span>`}</span>`).join('')}</span>${i < 0 ? `<span class="pln-tm">วันนี้ครบแล้ว พรุ่งนี้ ${planOf(dstr(tm))[0].nm}</span>` : ''}</button>`;
+  return `<button class="big hcta" data-testid="home-review" onclick="planGo()"><span class="pln-t">${head} →</span><span class="pln-st">${L.map((s, j) => `<span data-testid="plan-step-${j + 1}" data-s="${s.ok ? 'ok' : j === i ? 'now' : 'wait'}"><i>${s.ok ? icx('check', 15) : j + 1}</i><b>${s.nm}</b>${i < 0 ? '' : `<span>${cnt(s)}</span>`}</span>`).join('')}${i < 0 ? `<span class="pln-tm">วันนี้ครบแล้ว พรุ่งนี้ ${planOf(dstr(tm))[0].nm}</span>` : ''}</span></button>`;
 }
 // ---------- สัปดาห์และกล่องของขวัญ ----------
 // สัปดาห์ของเดือน: 1–7 · 8–14 · 15–21 · 22–สิ้นเดือน · นับเฉพาะวันตั้งแต่เริ่มใช้ · วันที่ขาดทำย้อนหลังได้ภายในเดือน
@@ -107,6 +107,11 @@ function planBox(w) {
   if (s !== 'ready') return;
   planGive(ym, w); const t = document.querySelector('#app .lptrail'), y = t ? t.scrollTop : 0; render(); const t2 = document.querySelector('#app .lptrail'); if (t2) t2.scrollTop = y; pcue('happy', 1800);
   const o = openDlg(`<div class="pln-rw"><h2>${w === 3 ? 'เดินครบทั้งเดือน' : `ครบสัปดาห์ที่ ${w + 1}`}</h2><div class="pln-it"><span>${icx('koban', 44, 'kb-i')}<b>+${b.k} โคบัง</b></span><span>${foodImg(f(b.f), 'pln-fd')}<b>${f(b.f).n}</b></span></div><p class="st">อาหารอยู่ในตู้กับข้าวแล้ว</p></div><div class="btns"><button class="g" data-x="1">รับแล้ว</button></div>`, { tid: 'plan-gift', label: 'ของขวัญประจำสัปดาห์' }); if (o) shDraw(o);
+}
+// แถวเปิดแผนที่บนจอเล็ก
+function planOpenHtml() {
+  planM(); const now = planToday(), ym = now.slice(0, 7), w = planWk(now), D = planDays(ym, w), box = [0, 1, 2, 3].some(i => planBoxS(ym, i) === 'ready');
+  return `<button type="button" class="lpopen" data-testid="plan-map-open" onclick="planMapGo()">${icx('gift', 24)}<span><b>แผนที่เดือนนี้</b><small>${box ? 'มีกล่องของขวัญรอเปิด' : `สัปดาห์ที่ ${w + 1} · เดินแล้ว ${D.filter(planOk).length}/${D.length} วัน`}</small></span><i aria-hidden="true">›</i></button>`;
 }
 // แตะป้ายบนแผนที่: วันนี้ = งานที่ค้างอยู่ · วันที่ขาด = ทำย้อนหลัง · วันข้างหน้า = บอกว่าจะทำอะไร
 function planDay(day) {
