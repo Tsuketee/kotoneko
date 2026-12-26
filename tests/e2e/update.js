@@ -11,8 +11,8 @@ async function site(b, { viewport, seed = SEED, rel = 901 } = {}) {
       r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(d) });
   });
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`, ctx = await b.newContext({ viewport: viewport || { width: 834, height: 1194 }, reducedMotion: 'reduce' });
-  await ctx.addInitScript(m => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(m)); localStorage.setItem('kn_bgm_ask', '1') }, seed);
-  s.open = async () => { const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); await p.goto(url); s.bar = p.getByTestId('update-go'); return p };
+  s.open = async () => { const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+    await p.addInitScript(m => { if (!localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(m)); localStorage.setItem('kn_bgm_ask', '1') }, seed); await p.goto(url); s.bar = p.getByTestId('update-go'); return p };
   // ติดตั้งรุ่นแรกเสร็จและ service worker คุมหน้าแล้ว = เครื่องที่ใช้แอปอยู่
   s.used = async () => { const p = await s.open(); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }); return p };
   s.relOf = p => p.evaluate(() => document.documentElement.dataset.rel);
