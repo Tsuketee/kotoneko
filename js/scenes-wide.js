@@ -2,7 +2,7 @@
 // js/scenes.js เรียก PixelScenesWide(kit) · js/pixelcat.js extDraw เรียก draw() ทุกครั้งที่ฉากวาดใหม่ · js/place.js hWide() คำนวณขนาดผืน
 // พิกัดเดียวกับฉาก: x < 0 = ซ้าย · x ≥ 160 = ขวา · y < 0 = บน · y ≥ 90 = ล่าง · n = ช่องที่เพิ่มข้างละ · n < 9 วาดเฉพาะพื้นหลังต่อ (ของชิ้นใหญ่จะเหลือเป็นเศษ)
 // ฟังก์ชันวาดเดิมของแต่ละที่วาดซ้ำบนผืนนี้ (แถบเต็มความกว้างยืดเอง ของที่ขอบฉากตัดไว้วาดครบทรง) แล้ว WIDE[ที่] เติมลายที่ซ้ำเป็นคาบและของประจำข้าง
-const PixelScenesWide = k => {
+const PixelScenesWide = (k, sea) => {
 const { SW, SH, rect, blob, poly, clumpPad, fall, season, mktOpen } = k;
 const md = (a, b) => ((a % b) + b) % b, px = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgb = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -19,7 +19,7 @@ function pen(v, G) { const c = v.getContext('2d'), raw = c.fillRect.bind(c); c.t
 // ใส่เส้นขอบรอบของฉากหน้าแบบ sceneFg ใน js/pixelcat.js
 function outlined(c, G, col, f) { const W = c.canvas.width, H = c.canvas.height, v = cvs(W, H), g = pen(v, G); f(g); const D = g.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && D[(y * W + x) * 4 + 3] > 0, o = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) o.push([x, y]);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = col; o.forEach(([x, y]) => g.fillRect(x, y, 1, 1)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(v, 0, 0); c.restore(); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = col; o.forEach(([x, y]) => g.fillRect(x, y, 1, 1)); for (const x of [c, G.front.getContext('2d')]) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(v, 0, 0); x.restore(); } }
 // ฟ้าเหนือฉากกับดาวข้างๆ
 function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187);
   for (let i = 0; i < 5 + n / 2 + top; i++) { const x = R() < .5 ? -n + Math.floor(R() * n) : SW + Math.floor(R() * n), y = -top + 2 + Math.floor(R() * (28 + top)); px(c, x, y, R() < .3 ? '#fff6d0' : 'rgba(255,250,225,.6)'); }
@@ -120,7 +120,7 @@ function stationMid(c, p, { n }) { const R = seedRng(43); STN.forEach(b => tower
   rect(c, 0, 41, SW, 1, p.fen); cols(n, x => { if (md(x, 10) === 4) rect(c, x, 41, 1, 6, p.fen); }); rect(c, 0, 47, SW, 2, p.opl); rect(c, 0, 47, SW, 1, p.sn || p.white); rect(c, 0, 49, SW, 4, p.opf); rect(c, 0, 53, SW, 17, p.bal);
   cols(n, x => { for (let y = 54; y < 70; y += 2) if (md(x, 3) === (y % 4 ? 1 : 0)) px(c, x, y, p.bal2); if (md(x, 6) >= 2 && md(x, 6) < 5) rect(c, x, 57, 1, 10, p.slp); if (md(x, 14) === 6) rect(c, x, 21, 1, 5, p.wire); }); if (p.sn) for (let i = 0; i < n * .9; i++) px(c, R() < .5 ? -1 - Math.floor(R() * n) : SW + Math.floor(R() * n), 54 + Math.floor(R() * 15), R() < .7 ? p.sn : p.sn2);
   [59, 64].forEach(y => { rect(c, 0, y, SW, 1, p.rail2); rect(c, 0, y + 1, SW, 1, p.rail); }); [20, 26].forEach(y => rect(c, 0, y, SW, 1, p.wire)); }
-function station(c, p, G) { const { n, top, bot } = G; if (top) { rect(c, 0, -top, SW, top, p.roof); for (let y = -3; y > -top; y -= 4) rect(c, 0, y, SW, 1, p.roof2); }
+function station(c, p, G) { const { n, top, bot } = G; const eave = Math.min(6, top); if (top) { rect(c, 0, -eave, SW, eave, p.roof); for (let y = -3; y > -eave; y -= 4) rect(c, 0, y, SW, 1, p.roof2); }
   rect(c, 0, SH, SW, bot, p.plat); cols(n, x => { if (md(x, 3) === 1) px(c, x, 74, p.edge2); }); for (let x = -n; x < SW + n; x++) if (md(x, 32) === 31) rect(c, x, 77, 1, SH + bot - 77, p.plat2);
   if (p.sn) cols(n, x => { const h = md(x * 7, 5); if (md(x, 3) !== 0 && h) rect(c, x, 9, 1, h, md(x, 2) ? p.sn : p.sn2); }); // น้ำแข็งย้อยใต้หลังคา
   if (n < 9) return; outlined(c, G, p.line, g => { rect(g, -11, 9, 8, 81, p.pil); rect(g, -11, 9, 2, 81, p.pil3); rect(g, -5, 9, 2, 81, p.pil2); rect(g, -12, 86, 10, 4, p.pil2); rect(g, -12, 34, 10, 15, p.sign); rect(g, -11, 35, 8, 8, p.sgn3); blob(g, -7, 39, 2.4, 2, p.white); rect(g, -11, 44, 8, 1, p.signb); rect(g, -11, 46, 5, 1, p.signb); });
@@ -139,7 +139,7 @@ function classroom(c, p, G) { const { n, top } = G; if (top) rect(c, 0, -top, SW
 function shrineMid(c, p) { const wi = !!p.sn; rect(c, 0, 42, SW, 12, p.for0); [[-20, 28, 13], [-34, 31, 13], [-46, 27, 13], [166, 28, 13], [180, 25, 14], [194, 30, 13], [-14, 41, 11], [-30, 40, 12], [-44, 42, 11], [160, 40, 12], [176, 42, 11], [190, 40, 12]].forEach(([x, y, r], i) => { clumpPad(c, x + r / 2, y + r * .5, r, r * .9, [p.for0, p.for1, p.for2, p.for3], 151 + i * 7); if (wi) blob(c, x + r / 2, y, r * .6, 1.2, p.sn); }); }
 function shrine(c, p, G) { const { n, bot } = G, wi = !!p.sn, X = SW;
   rect(c, 0, SH, SW, bot, p.gravel); for (let y = 57; y < SH + bot; y += 4) for (let x = -n; x < SW + n; x++) if ((y >= SH || x < 0 || x >= SW) && md(x * 3 + y, 17) < 4) px(c, x, y + md(x, 2), p.gravel2);
-  for (let y = 72; y < SH + bot; y += 5) for (let x = -72 + (y % 10 ? -6 : 0); x < SW + 72; x += 12) if (x + 12 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 12)) { rect(c, x, y, 11, 4, p.path); rect(c, x, y, 11, 1, p.stone3); rect(c, x + 11, y, 1, 4, p.path2); }
+  for (let y = 72; y < SH + bot; y += 5) for (let x = -96 + (y % 10 ? -6 : 0); x < SW + 96; x += 12) if (x + 12 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 12)) { rect(c, x, y, 11, 4, p.path); rect(c, x, y, 11, 1, p.stone3); rect(c, x + 11, y, 1, 4, p.path2); }
   rect(c, X, 64, 22, 8, p.stone2); rect(c, X, 64, 22, 1, p.stone3); rect(c, X, 40, 16, 24, p.dark); rect(c, X, 40, 16, 2, p.wood2); for (let x = 164; x < 176; x += 5) rect(c, x, 46, 1, 12, p.wood2); rect(c, X, 58, 16, 2, p.wood); rect(c, X, 46, 16, 1, p.wood); rect(c, 172, 40, 4, 24, p.wood); rect(c, 172, 40, 1, 24, p.wood3); rect(c, 175, 40, 1, 24, p.wood2); rect(c, X, 36, 16, 4, p.wood); rect(c, X, 36, 16, 1, p.wood3); rect(c, X, 39, 16, 1, p.wood2);
   poly(c, [[160, 16], [164, 16], [182, 26], [190, 30], [178, 33], [160, 33]], p.roof); poly(c, [[160, 33], [178, 33], [190, 30], [188, 32], [180, 35], [160, 35]], p.eave); for (let x = 162; x < 182; x += 4) { const y = x < 165 ? 17 : 17 + Math.round((x - 164) * .56); rect(c, x, y, 1, 30 - y, p.roof2); } rect(c, X, 15, 4, 2, p.roof3); rect(c, 186, 29, 4, 2, p.roof3);
   if (wi) { poly(c, [[160, 15], [164, 15], [181, 25], [189, 29], [180, 27], [163, 18], [160, 18]], p.sn); rect(c, X, 33, 18, 1, p.sn2); } blob(c, 172, 72.2, 12, 1.2, p.shade);
@@ -147,9 +147,9 @@ function shrine(c, p, G) { const { n, bot } = G, wi = !!p.sn, X = SW;
 
 // ---------- ออนเซ็น: ภูเขากับป่าต่อสองข้าง · ซ้ายรั้วไผ่กับโคมตั้ง · ขวากอไผ่ ----------
 function onsenMid(c, p) { const wi = !!p.sn; poly(c, [[-50, 30], [-30, 18], [-12, 30], [0, 42], [0, 52], [-50, 52]], p.mtn); poly(c, [[160, 26], [176, 17], [196, 30], [214, 24], [214, 52], [160, 52]], p.mtn); poly(c, [[-50, 40], [-24, 34], [2, 48], [2, 56], [-50, 56]], p.mtn2); poly(c, [[158, 37], [180, 40], [214, 33], [214, 56], [158, 56]], p.mtn2);
-  const R = seedRng(19); for (let i = 0; i < 14; i++) { const x = i < 7 ? -6 - i * 7.4 + R() * 3 : 162 + (i - 7) * 7.4 + R() * 3, y = 44 + R() * 5, r = 5 + R() * 2; blob(c, x, y + 1, r, r * .8, p.for0); blob(c, x - .4, y, r - .8, r * .7 - .6, p.for1); blob(c, x - 1, y - 1, r * .5, r * .35, p.for2); px(c, Math.floor(x - 1), Math.floor(y - r * .6), p.for3); if (wi) blob(c, x, y - r * .5, r * .55, 1, p.sn); } }
+  rect(c, 0, 50, SW, 7, p.for0); const R = seedRng(19); for (let i = 0; i < 20; i++) { const x = i < 10 ? -6 - i * 7.4 + R() * 3 : 162 + (i - 10) * 7.4 + R() * 3, y = 44 + R() * 5, r = 5 + R() * 2; blob(c, x, y + 1, r, r * .8, p.for0); blob(c, x - .4, y, r - .8, r * .7 - .6, p.for1); blob(c, x - 1, y - 1, r * .5, r * .35, p.for2); px(c, Math.floor(x - 1), Math.floor(y - r * .6), p.for3); if (wi) blob(c, x, y - r * .5, r * .55, 1, p.sn); } }
 function onsen(c, p, G) { const { n, bot } = G, L = p.line, wi = !!p.sn; rect(c, 0, 56, SW, 2, p.stone);
-  for (let y = 58; y < SH + bot; y += 5) { if (y >= SH) rect(c, 0, y, SW, 5, p.stone); for (let x = -60 + (y % 10 ? -5 : 0); x < SW + 60; x += 10) if (x + 10 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 10)) { rect(c, x, y, 10, 5, p.stone); rect(c, x, y, 9, 4, p.stone3); rect(c, x + 9, y, 1, 4, p.stone2); rect(c, x, y + 4, 10, 1, p.stone2); } }
+  for (let y = 58; y < SH + bot; y += 5) { if (y >= SH) rect(c, 0, y, SW, 5, p.stone); for (let x = -90 + (y % 10 ? -5 : 0); x < SW + 90; x += 10) if (x + 10 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 10)) { rect(c, x, y, 10, 5, p.stone); rect(c, x, y, 9, 4, p.stone3); rect(c, x + 9, y, 1, 4, p.stone2); rect(c, x, y + 4, 10, 1, p.stone2); } }
   rect(c, -n, 42, n - 3, 18, p.bamboo2); for (let x = -n; x < -3; x++) { if (md(x, 3) !== 0) rect(c, x, 41, 1, 19, md(x, 3) === 1 ? p.bamboo : mix(p.bamboo, p.bamboo2, .5)); } rect(c, -n, 45, n - 3, 1, p.wood2); rect(c, -n, 55, n - 3, 1, p.wood2); if (wi) rect(c, -n, 40, n - 3, 1, p.sn);
   if (n >= 9) { if (p.glow) blob(c, -9, 54, 10, 10, p.glow); rect(c, -14, 46, 10, 20, L); rect(c, -13, 47, 8, 18, p.wood); rect(c, -12, 49, 6, 11, night(p) ? '#ffe3a0' : p.norT); rect(c, -10, 51, 2, 7, p.nor); px(c, -11, 53, p.nor); px(c, -8, 55, p.nor); rect(c, -15, 45, 12, 1, p.wood2); rect(c, -13, 66, 2, 2, L); rect(c, -7, 66, 2, 2, L); blob(c, -9, 68.4, 8, 1, p.shade); }
   rect(c, SW, 42, 1, 20, L); if (n >= 9) { const q = [p.bamboo, p.bamboo2]; [[166, 3], [171, 2], [175, 3], [181, 2], [186, 3]].forEach(([x, w], i) => { rect(c, x, 8 + i % 3 * 4, w, 54, q[i % 2]); rect(c, x, 8 + i % 3 * 4, 1, 54, mix(p.bamboo, '#ffffff', night(p) ? .1 : .3)); for (let y = 56; y > 10; y -= 8) rect(c, x, y - i, w, 1, mix(p.bamboo2, '#000000', .25)); for (let j = 0; j < 5; j++) { const y = 10 + j * 8 + i * 2, d = (i + j) & 1 ? 1 : -1; [[2, 0], [4, 1], [3, 2]].forEach(([dx, dy], z) => seg(c, x + 1 + d * dx, y + dy, x + 1 + d * (dx + 3), y + dy + 2, z % 2 ? p.for2 : p.for1)); if (wi) rect(c, x + (d > 0 ? 3 : -5), y - 1, 3, 1, p.sn); } }); blob(c, 176, 62, 14, 2, p.for0); blob(c, 175, 61.4, 12, 1.4, p.for1); } }
@@ -160,7 +160,7 @@ function stall(c, p, x0, x1, A, B) { const w = x1 - x0; rect(c, x0 + 1, 43, 1, 2
   for (let x = x0 - 2, i = 0; x < x1 + 2; x += 4, i++) poly(c, [[x, 44], [x + 4, 44], [x + 4, 47], [x + 2, 48], [x, 47]], i % 2 ? B : A); rect(c, x0 - 2, 44, w + 4, 1, A); poly(c, [[x0, 72], [x1, 72], [x1 + 9, 76], [x0 + 9, 76]], p.shade); rect(c, x0, 61, w, 2, p.wd3); rect(c, x0 + 1, 63, w - 2, 9, p.wd); for (let x = x0 + 5; x < x1; x += 6) rect(c, x, 63, 1, 9, p.wd2); }
 function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.c2]].forEach(([x, w, wall]) => { if (w < 1) return; rect(c, x, 27, w, 27, wall); rect(c, x, 25, w, 3, p.froof2); rect(c, x, 25, w, 1, p.sn || p.froof); rect(c, x, 40, w, 1, p.balc); // อาคารข้างสถานี
     for (let u = x; u < x + w; u++) if (md(u, 6) > 1) { rect(c, u, 31, 1, 5, p.cwin && md(u, 12) > 5 ? p.cwin : p.win); rect(c, u, 43, 1, 7, p.win); } }); rect(c, 0, 54, SW, 36 + bot, p.plaza);
-  for (let y = 56; y < SH + bot; y += 6) for (let x = -60 + (y % 12 ? -6 : 0); x < SW + 60; x += 12) if (x + 12 > -n && x < SW + n && (y > 85 || x < 1 || x > SW - 12)) { rect(c, x, y, 11, 1, p.plaza2); rect(c, x + 11, y - 5, 1, 6, p.plaza2); rect(c, x + 1, y + 1, 9, 1, p.plaza3); }
+  for (let y = 56; y < SH + bot; y += 6) for (let x = -96 + (y % 12 ? -6 : 0); x < SW + 96; x += 12) if (x + 12 > -n && x < SW + n && (y > 85 || x < 1 || x > SW - 12)) { rect(c, x, y, 11, 1, p.plaza2); rect(c, x + 11, y - 5, 1, 6, p.plaza2); rect(c, x + 1, y + 1, 9, 1, p.plaza3); }
   if (n < 9) return; const o = mktOpen(G.A.ms); stall(c, p, -33, -5, p.b5 || p.rd, p.aiS); stall(c, p, 165, 193, p.edge, p.tent); const q = tone(p, { r: '#e0607a', y: '#f2c94e', w: '#fff6ea', v: '#a98ad0', g: '#5f9a52', br: '#d99a4e', br2: '#b87430' });
   if (o) { [-30, -24, -18, -12].forEach((x, i) => { rect(c, x, 57, 5, 4, p.tub); rect(c, x, 57, 5, 1, p.band); for (let j = 0; j < 4; j++) { rect(c, x + 1 + j, 54 - (j & 1), 1, 3, q.g); blob(c, x + 1.5 + j, 53 - (j & 1) * 1.5, 1.2, 1.1, [q.r, q.y, q.w, q.v][(i + j) % 4]); } }); [168, 175, 182].forEach((x, i) => { rect(c, x - 1, 59, 7, 2, p.zaru); for (let j = 0; j < 3; j++) { blob(c, x + .5 + j * 2, 57.6 - (j & 1), 1.8, 1.4, i & 1 ? q.br2 : q.br); px(c, x + j * 2, 57 - (j & 1), p.tent); } }); }
   else [[-32, -6], [166, 192]].forEach(([a, b]) => { poly(c, [[a, 72], [a + 1, 57], [b - 1, 57], [b, 72]], p.tarp); rect(c, a + 1, 57, b - a - 2, 1, p.tarp3); for (let x = a + 6; x < b - 2; x += 10) rect(c, x, 57, 1, 15, p.tarp2); rect(c, a, 64, b - a, 1, p.rope); }); }
@@ -178,18 +178,21 @@ const WIDE = {
   station: { mid: stationMid, bg: station }, market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
 };
 let KEY = '', LAY = null;
-const layers = (id, s, p, G) => { const W = WIDE[id], H = SH + G.top + G.bot, mk = f => { const v = cvs(SW + 2 * G.n, H); f(pen(v, G)); return v; };
-  return { far: s.far && mk(c => { skyTop(c, p, G); s.far(c, p); rect(c, 0, 35, SW, 1, p.sky2 + '99'); }), mid: s.mid && !W.own && mk(c => { if (W.mid) W.mid(c, p, G); s.mid(c, p); }),
+// ฟ้าตามฤดูเหนือฉาก (js/scenes-season.js skyWide) · ที่ที่ไม่มีฟ้าตามฤดูใช้ skyTop
+const seasonTop = (c, id, p, G) => { const g = c.canvas.getContext('2d'), v = cvs(c.canvas.width, c.canvas.height); if (!sea.skyWide(id, v.getContext('2d'), p, G.top, G.A, G.n)) return skyTop(c, p, G); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(v, 0, 0); g.restore(); };
+const layers = (id, s, p, G) => { const W = WIDE[id], H = SH + G.top + G.bot; G.front = cvs(SW + 2 * G.n, H); const mk = f => { const v = cvs(SW + 2 * G.n, H); f(pen(v, G)); return v; };
+  return { front: G.front, far: s.far && mk(c => { seasonTop(c, id, p, G); s.far(c, p); rect(c, 0, 35, SW, 1, p.sky2 + '99'); }), mid: s.mid && !W.own && mk(c => { if (W.mid) W.mid(c, p, G); s.mid(c, p); }),
     bg: mk(c => { if (!W.own) s.bg(c, p); W.bg(c, p, G); if (W.own) return; outlined(c, G, p.line, g => { s.fg(g, p); if (W.front) W.front(g, p, G); }); }) }; };
-// c = ผืนผ้าใบ · id = ที่ · s = ฉากใน SCENES · p = ชุดสี · A = เวลา/ช่วงวันของ paint() · G = { n, top, bot } · scene = ผืนฉากที่วาดเสร็จ · warm = สีแสงอุ่น · key = รหัสช่วงวันของฉาก
-function draw(c, id, s, p, A, G, scene, warm, key) { if (!WIDE[id]) return; const W = SW + 2 * G.n, H = SH + G.top + G.bot, day = id === 'market' ? mktOpen(A.ms) : ''; G = { ...G, A };
-  const k2 = [id, key, season(A.ms), G.n, G.top, G.bot, night(p), day].join('|'); if (k2 !== KEY) { KEY = k2; LAY = layers(id, s, p, G); }
+// over = ของตามฤดูชุดเดียวกับแนวตั้ง (ผืนโปร่งใสขนาดเท่า c) · c = ผืนผ้าใบ · id = ที่ · s = ฉากใน SCENES · p = ชุดสี · A = เวลา/ช่วงวันของ paint() · G = { n, top, bot } · scene = ผืนฉากที่วาดเสร็จ · warm = สีแสงอุ่น · key = รหัสช่วงวันของฉาก
+function draw(c, id, s, p, A, G, scene, warm, key, over) { if (!WIDE[id]) return; const W = SW + 2 * G.n, H = SH + G.top + G.bot, day = id === 'market' ? mktOpen(A.ms) : ''; G = { ...G, A };
+  const k2 = [id, key, new Date(A.ms).toDateString(), season(A.ms), G.n, G.top, G.bot, night(p), day].join('|'); if (k2 !== KEY) { KEY = k2; LAY = layers(id, s, p, G); }
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
   if (LAY.far) g.drawImage(LAY.far, 0, 0); g.translate(G.n, G.top);
   if (s.air) s.air({ drawImage: (im, x, y) => { const P = SW + im.width; [x - P, x, x + P].forEach(q => g.drawImage(im, q, y)); } }, p, A); // เมฆวนรอบฉากที่คาบ 160 + ความกว้างเมฆ จึงต่อกันพอดีทั้งสองข้าง
-  if (LAY.mid) g.drawImage(LAY.mid, -G.n, -G.top); if (s.back) { s.back(g, p, A); if (season(A.ms) === 'winter') fall(g, A, 'winter', [-G.n, 9, W, 64], Math.round(26 * W / SW)); } g.drawImage(LAY.bg, -G.n, -G.top);
+  if (LAY.mid) g.drawImage(LAY.mid, -G.n, -G.top); if (s.back) { s.back(g, p, A); if (season(A.ms) === 'winter') fall(g, A, 'winter', [-G.n, 9, W, 64], Math.round(26 * W / SW)); } g.drawImage(LAY.bg, -G.n, -G.top); if (over) g.drawImage(over, -G.n, -G.top);
   if (WIDE[id].drop) { const se = season(A.ms); fall(g, A, se, se === 'winter' ? [-G.n, -G.top - 3, W, H] : [-G.n, 10, W, 80], Math.round((se === 'winter' ? 30 : 11) * W / SW)); }
   if (warm) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = warm; g.fillRect(-G.n, -G.top, W, H); g.restore(); }
   g.drawImage(scene, 0, 0); }
-return { draw, has: id => !!WIDE[id] };
+// front = ของฉากหน้าของผืนนี้ (เสา พุ่มไม้ กระถาง) ใช้บังตัวสัตว์
+return { draw, front: () => LAY && LAY.front, has: id => !!WIDE[id] };
 };

@@ -16,7 +16,7 @@ test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แ�
     assert(!(await p.locator('#app').innerText()).includes('สวัสดีค่ะ'), 'ไม่มีคำทักทาย');
     assert.strictEqual(await p.getByTestId('pet-energy').innerText(), '8');
     assert.strictEqual(await p.getByTestId('home-koban').innerText(), '210');
-    const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator('.scn.px').boundingBox()];
+    const [wal, scn] = [await p.locator('.wal').boundingBox(), await p.locator(name === 'port' ? '.scn.px' : '.scwide').boundingBox()];
     if (name === 'port') assert(wal.y + wal.height <= scn.y && wal.x + wal.width > vp.width / 2, name + ': ยอดเงินอยู่มุมขวาบนเหนือฉาก');
     else assert(wal.y >= scn.y && wal.y + wal.height <= scn.y + 60 && wal.x + wal.width > vp.width - 40, name + ': ฉากเต็มจอ ยอดเงินลอยมุมขวาบนของภาพ (เจ้าของเลือกแบบ ค 2026-12-23)');
     assert.strictEqual(await p.locator('.ebar').count(), 0, 'ไม่มีหลอด Energy');
@@ -414,7 +414,7 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
     assert.strictEqual(await p.locator('.scgo [data-testid=sale-stamp]').innerText(), '夜割', name + ' ตราบนตั๋ว');
     const led = await p.getByTestId('sale-led').innerText();
     assert(/夜割/.test(led) && /ร้านสะดวกซื้อ/.test(led) && /20–30%/.test(led) && /ถึง 5:00/.test(led), name + ' ป้ายไฟ: ' + led);
-    const [s, t] = await Promise.all([p.locator('.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
+    const [s, t] = await Promise.all([p.locator(vp.width === 1180 ? '.scwide' : '.hscn .scn').boundingBox(), p.getByTestId('sale-led').boundingBox()]);
     if (vp.width === 1180) assert(t.y >= s.y && t.y + t.height <= s.y + 60 && t.width > 300 && t.x > 0 && t.x + t.width < (await p.locator('.wal').boundingBox()).x, name + ' ฉากเต็มจอ ป้ายไฟอยู่ในแถบบนซ้ายของยอดเงิน (เจ้าของเลือกแบบ ค 2026-12-23) ' + JSON.stringify([s, t]));
     else assert(t.y >= s.y + s.height - 1 && t.y - (s.y + s.height) < 20 && t.x >= s.x - 1 && t.x + t.width <= s.x + s.width + 1, name + ' ป้ายไฟอยู่ใต้ฉากพอดีกว้างฉาก ' + JSON.stringify([s, t]));
     const [st, tk, tr] = await Promise.all([p.getByTestId('sale-stamp').boundingBox(), p.locator('.scgo').boundingBox(), p.locator('.scgo .tkx-r').boundingBox()]);
@@ -449,7 +449,7 @@ test('ช่วงลดราคา: 22:30 ตรา 夜割 บนตั๋ว 
 // เจ้าของเลือกแบบ ค "ภาพเต็มจอ" 2026-12-23: ภาพถึงขอบจอ ฉากกว้างขึ้น 14% · แถบบน ป้ายไฟ แถบชวนเปิดเพลง ลอยบนภาพ ฉากจึงไม่เล็กลงเมื่อมีป้าย
 test('หน้าแรกแนวนอน: ฉากใหญ่กลางจอขยายเต็มที่ว่าง · แผงแมวเป็นแถบใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน · ไอคอนสมุด/ป้ายไฟลอยบนภาพไม่ทับกัน · พอดีจอแม้มีแถบชวนเปิดเพลงหรือป้ายไฟ', async (b, base) => {
   const at = h => { const d = new Date('2026-12-15T00:00:00'); d.setHours(h, 30); return d.getTime(); };
-  for (const [vp, minW, h, ask] of [[{ width: 1180, height: 820 }, 1085, 15, false], [{ width: 1180, height: 820 }, 1085, 22, true], [{ width: 1366, height: 1024 }, 1366, 22, false], [{ width: 1024, height: 768 }, 995, 15, false]]) {
+  for (const [vp, h, ask] of [[{ width: 1180, height: 820 }, 15, false], [{ width: 1180, height: 820 }, 22, true], [{ width: 1366, height: 1024 }, 22, false], [{ width: 1024, height: 768 }, 15, false]]) {
     const p = await newPage(b, { viewport: vp, clock: at(h) }), name = `${vp.width}×${vp.height} ${h}:30${ask ? ' มีแถบเพลง' : ''}`;
     await p.addInitScript(([s, ask]) => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, place: { at: 'room', got: ['station', 'konbini'] }, pet: { ...s.pet, tip: { carry: 1 } } })); if (!ask) localStorage.setItem('kn_bgm_ask', '1'); }, [SEED, ask]);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(150);
@@ -457,7 +457,8 @@ test('หน้าแรกแนวนอน: ฉากใหญ่กลาง
     if (ask) assert(r.ask, name + ' มีแถบชวนเปิดเพลง');
     assert.strictEqual(!!r.led, h === 22, name + ' ป้ายไฟเฉพาะตอนคอนบินิลดราคา');
     assert(r.sh <= r.ih && r.cta.bottom <= r.nav.top + 1 && r.pet.bottom <= r.nav.top + 1, name + ' พอดีจอ ' + JSON.stringify({ sh: r.sh, cta: r.cta.bottom, pet: r.pet.bottom, nav: r.nav.top }));
-    assert(r.scn.width >= minW, `${name} ฉากกว้างอย่างน้อย ${minW}px (เดิม 625) ได้ ${Math.round(r.scn.width)}`);
+    // เจ้าของเลือกแบบ ก "ถอยกล้อง" 2026-12-25: เห็น 22 แถวเหนือฉากเดิมและ 30 แถวพื้นหน้าเหนือการ์ด ขยายเต็มที่ว่าง (เกินได้ไม่ถึง 4 แถว)
+    const Z = r.scn.width / 160, above = r.scn.top / Z, below = (r.pet.top - r.scn.bottom) / Z; assert(above >= 21.9 && above < 26 && below >= 30 && below < 34, `${name} แถวที่เห็นเหนือ/ใต้ฉากเดิม ${above.toFixed(1)}/${below.toFixed(1)}`);
     assert(Math.abs(r.scn.left + r.scn.width / 2 - (r.main.left + r.main.width / 2)) < 3, name + ' ฉากอยู่กลางจอ');
     assert(r.pet.top >= r.hscn.bottom - 1 && r.cta.left >= r.pet.right - 1 && r.cta.top < r.pet.bottom && r.pet.top < r.cta.bottom, name + ' แผงแมวใต้ฉาก ปุ่มเรียนขวาแถวเดียวกัน');
     assert(r.wide.left === 0 && r.wide.right === vp.width && r.wide.top === 0 && Math.abs(r.wide.bottom - r.nav.top) < 1, name + ' ภาพเต็มจอถึงแถบล่าง ' + JSON.stringify(r.wide));
@@ -909,8 +910,8 @@ test('หลังแผ่นพับเข็มทิศสีทอง: ช
   assert.deepStrictEqual(p.errors, []);
 });
 
-// หน้าเรียน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ตารางเรียนวันนี้ (คำที่ถึงเวลา + ภารกิจรายวันฝั่งเรียน ชุดเดียวกับสมุดเควส) + ทางเดินพิกเซลมีการ์ดขั้นเดิม แมว ธงก้าววันนี้ · แนวนอน/iPhone คงรายการเดิม
-test('หน้าเรียนตารางวันนี้: iPad แนวตั้งมีตารางเรียนวันนี้ (คำถึงเวลา · ทบทวนให้ถูก · คำใหม่ · บทสนทนา · ภารกิจพิเศษฝั่งเรียน ไม่มีให้อาหาร/เซียมซี) ข้อที่ทำครบติ๊กแล้ว · ทางเดินเต็มที่ว่างมีการ์ดขั้น แมว ธงเท่าจำนวนข้อ · ปุ่มพาไปทำ · แนวนอน/iPhone รายการเดิม', async (b, base) => {
+// หน้าเรียน iPad: ตารางเรียนวันนี้ (งานหลักของวัน + คำที่ถึงเวลา + ภารกิจรายวันฝั่งเรียน ชุดเดียวกับสมุดเควส) + ระดับ + แผนที่เดือน · แนวนอนมีเหมือนแนวตั้ง (เจ้าของ 2026-12-26) · iPhone คงรายการเดิม แผนที่ต่อท้าย
+test('หน้าเรียนตารางวันนี้: iPad แนวตั้งและแนวนอนมีตารางเรียนวันนี้ (งานหลัก · คำถึงเวลา · ทบทวนให้ถูก · คำใหม่ · บทสนทนา · ภารกิจพิเศษฝั่งเรียน ไม่มีให้อาหาร/เซียมซี) ข้อที่ทำครบติ๊กแล้ว · มีการ์ดระดับ แผนที่มีแมว ถึงแถบล่างไม่ต้องเลื่อนทั้งหน้า · ปุ่มพาไปทำ · iPhone รายการเดิม', async (b, base) => {
   const day = '2026-05-12', seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 }, d: { date: day, rev: 3, neu: 0, dlg: 1, write: 0, done: { dlg: 1 }, cl: {}, r: [], sp: ['write', 'care'] } } };
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
     const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await p.clock.setFixedTime(new Date(day + 'T12:00:00'));
@@ -920,15 +921,16 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
       if (!pl) return { plan: false, path: !!document.querySelector('.path [data-testid=path-kana]') };
       const rows = [...pl.querySelectorAll('[data-testid^=plan-]')];
       return { plan: true, rows: rows.map(r => r.dataset.testid), done: rows.filter(r => r.classList.contains('ok')).map(r => r.dataset.testid), btns: rows.every(r => !!r.querySelector('button')),
-        cards: !!tr && !!tr.querySelector('[data-testid=path-kana]') && !!tr.querySelector('[data-testid=path-n5]'), prog: tr ? ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(tr.querySelector(`[data-testid=${t}]`).innerText)) : [], cat: !!tr && !!tr.querySelector('.lpcat'), flags: tr ? tr.querySelectorAll('.lpflag').length : 0, okf: tr ? tr.querySelectorAll('.lpflag.ok').length : 0,
+        prog: ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(document.querySelector(`[data-testid=${t}]`).innerText)), lv: document.querySelectorAll('.path .pc').length, cat: !!tr && !!tr.querySelector('.lpcat'),
         gap: tr ? Math.round(nav - tr.getBoundingClientRect().bottom) : -1, scroll: document.documentElement.scrollHeight - innerHeight } });
-    if (vp.width !== 820) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
+    if (vp.width === 390) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
     await snap(p, 'หน้าเรียนตารางวันนี้');
-    assert.deepStrictEqual(g.rows, ['plan-due', 'plan-rev', 'plan-neu', 'plan-dlg', 'plan-write'], nm + ' ข้อในตาราง');
+    assert.deepStrictEqual(g.rows, ['plan-main', 'plan-due', 'plan-rev', 'plan-neu', 'plan-dlg', 'plan-write'], nm + ' ข้อในตาราง');
     assert(g.done.includes('plan-dlg') && !g.done.includes('plan-rev') && !g.done.includes('plan-neu') && g.btns, nm + ' ติ๊กข้อที่ทำครบ ' + JSON.stringify(g));
-    assert(g.cards && g.cat && g.flags === g.rows.length && g.okf === g.done.length, nm + ' ทางเดิน การ์ด แมว ธง ' + JSON.stringify(g));
-    assert.deepStrictEqual(g.prog, [true, true], nm + ' การ์ดคานะและ N5 บนทางเดินยังบอกจำนวนที่จำได้แม่น');
-    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' ทางเดินเต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    assert(g.cat && g.lv === 4, nm + ' แมวบนแผนที่ การ์ดระดับครบ 4 ' + JSON.stringify(g));
+    assert.deepStrictEqual(g.prog, [true, true], nm + ' การ์ดคานะและ N5 ยังบอกจำนวนที่จำได้แม่น');
+    assert(g.gap >= 0 && g.gap <= 24 && g.scroll <= 1, nm + ' แผนที่เต็มที่ว่างไม่ต้องเลื่อน ' + JSON.stringify(g));
+    await p.getByTestId('plan-main').locator('button').click(); assert.deepStrictEqual(await p.evaluate(() => [view, ds, mode]), ['s', 'a', 'quiz'], 'งานหลักวันอังคารของผู้เริ่มเรียน = ควิซคานะ'); await p.evaluate(() => goTab('learn'));
     await p.getByTestId('plan-neu').locator('button').click(); assert.deepStrictEqual(await p.evaluate(() => [view, ds]), ['s', 'w'], 'ปุ่มคำใหม่พาไปหน้าเรียนคำที่เขียนด้วยคันจิ');
     assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
@@ -936,7 +938,7 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
 
 // ภาพพิกเซลตกแต่ง (ทางเดินหน้าเรียน · ชั้นวางร้าน) ไม่กินนิ้ว: ปัดบนภาพแล้วเปลี่ยนแท็บได้เหมือนพื้นที่อื่น (ต่างจากฉากแมวที่ตั้งใจไม่รับ)
 test('ปัดบนทางเดินหน้าเรียนและชั้นวางร้าน: iPad แนวตั้งปัดนิ้วบนภาพแล้วเปลี่ยนแท็บได้', async (b, base) => {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }, SEED);
   await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
   const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

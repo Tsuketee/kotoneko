@@ -437,11 +437,11 @@ test('ร้านออนไลน์: พอดีจอไม่ต้อง
   }
 });
 
-// ชั้นวางในห้องใต้จอคอม (iPad แนวตั้ง · เจ้าของเลือกแบบ ค รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): เต็มที่ว่างถึงแถบล่าง · กล่องพัสดุตามคำสั่งซื้อ ป้ายเวลาถึง แตะแล้วดูพัสดุ · ขวดโหลอาหารในตู้ ป้ายจำนวน · แนวนอน/iPhone ไม่มีชั้นวาง
-test('ร้านออนไลน์ชั้นวาง: iPad แนวตั้งมีชั้นวางใต้จอคอมเต็มที่ว่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · กล่องพัสดุ 2 กล่องป้าย "ถึง hh:mm" แตะแล้วเปิดหน้าติดตาม · ขวดโหลอาหาร 3 ขวดป้าย ×จำนวน · โหมดมืดก็วาด · แนวนอนและ iPhone ไม่มีชั้นวาง', async (b, base) => {
+// ชั้นวางในห้องใต้จอคอม (iPad แนวตั้ง · เจ้าของเลือกแบบ ค รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): เต็มที่ว่างถึงแถบล่าง · กล่องพัสดุตามคำสั่งซื้อ ป้ายเวลาถึง แตะแล้วดูพัสดุ · ขวดโหลอาหารในตู้ ป้ายจำนวน · iPhone ไม่มีชั้นวาง · แนวนอนดูข้อ "ร้านออนไลน์แนวนอน"
+test('ร้านออนไลน์ชั้นวาง: iPad แนวตั้งมีชั้นวางใต้จอคอมเต็มที่ว่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · กล่องพัสดุ 2 กล่องป้าย "ถึง hh:mm" แตะแล้วเปิดหน้าติดตาม · ขวดโหลอาหาร 3 ขวดป้าย ×จำนวน · โหมดมืดก็วาด · iPhone ตั้ง/นอนไม่มีชั้นวาง', async (b, base) => {
   const now = Date.parse('2026-05-12T12:00:00'), hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
   const seed = { ...SEED, tips: { room: 1 }, ord: [{ id: 'NK-0412', it: { salmon: 2 }, sh: 'std', at: now - 36e5, eta: now + 3 * 36e5 }, { id: 'NK-0413', it: { pate: 1 }, sh: 'exp', at: now - 6e5, eta: now + 30 * 6e4 }], pet: { ...SEED.pet, tip: { carry: 1 }, food: { salmon: 2, chicken: 1, milk: 3, pate: 0 } } };
-  for (const [vp, dark, want] of [[{ width: 820, height: 1180 }, false, true], [{ width: 820, height: 1180 }, true, true], [{ width: 1180, height: 820 }, false, false], [{ width: 390, height: 844 }, false, false]]) {
+  for (const [vp, dark, want] of [[{ width: 820, height: 1180 }, false, true], [{ width: 820, height: 1180 }, true, true], [{ width: 844, height: 390 }, false, false], [{ width: 390, height: 844 }, false, false]]) {
     const ctx = await b.newContext({ viewport: vp, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.clock.setFixedTime(new Date(now)); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("ร้านค้า")').click(); await p.getByTestId('ns-pc').waitFor(); await p.waitForTimeout(300);
@@ -458,5 +458,26 @@ test('ร้านออนไลน์ชั้นวาง: iPad แนวต�
     assert.deepStrictEqual(g.jars, ['×2', '×1', '×3'], nm + ' ขวดโหลอาหาร');
     await p.getByTestId('ns-shelf-parcel').first().click(); await p.getByTestId('ns-track').waitFor();
     assert.deepStrictEqual(errs, []); await ctx.close();
+  }
+});
+
+// เจ้าของ 2026-12-26: "หน้าร้านค้าเอาแบบ ก แต่สลับชั้นวางมาด้านซ้าย ละเอาหน้าต่างสั่งของมาด้านขวา"
+test('ร้านออนไลน์แนวนอน: iPad แนวนอนชั้นวางอยู่ซ้าย จอคอมอยู่ขวา สูงเท่ากัน ไม่ต้องเลื่อน · พัสดุและโหลอย่างละ 2 แถว ครบทุกชิ้น (ไม่พอบอก +จำนวน) · ป้ายไม่ทับกันและไม่ล้นชั้น · ประวัติโคบังมาแทนช่องชั้นวาง · แตะพัสดุเปิดหน้าติดตาม', async (b, base) => {
+  const now = Date.parse('2026-05-12T12:00:00'), ord = n => Array.from({ length: n }, (_, i) => ({ id: 'NK-05' + i, it: { salmon: 1 }, sh: i % 2 ? 'exp' : 'std', at: now - 6e5, eta: now + (i + 1) * 36e5 }));
+  const FEW = { salmon: 2, chicken: 1, milk: 3 }, MANY = { salmon: 2, chicken: 1, milk: 3, katsuo: 1, dango: 4, tamago: 2, onigiri: 1, fish: 2, udon: 5, sushi: 1 };
+  for (const [width, height, dark, n, food] of [[1194, 834, false, 2, FEW], [1194, 834, true, 5, MANY], [1133, 744, false, 5, MANY], [1024, 768, false, 2, FEW], [1024, 768, false, 5, MANY], [1366, 1024, false, 5, MANY], [1180, 820, false, 0, {}]]) {
+    const p = await open(b, base, { meta: { tips: { room: 1 }, ord: ord(n) }, pet: { tip: { carry: 1 }, food }, viewport: { width, height }, clock: now }), nm = `${width}×${height}${dark ? ' มืด' : ''} พัสดุ ${n} `;
+    if (dark) await p.emulateMedia({ colorScheme: 'dark' }); await shop(p); await p.waitForTimeout(300); if (width !== 1180) await snap(p, `ร้านแนวนอน-${width}-${n}`);
+    const g = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }, s = document.querySelector('[data-testid=ns-shelf]'), q = k => [...s.querySelectorAll(k)];
+      return { s: r(s), c: r(document.querySelector('.nspc')), nav: r(document.getElementById('nav'))[1], scroll: document.documentElement.scrollHeight - innerHeight, cv: !!s.querySelector('canvas'), par: q('[data-testid=ns-shelf-parcel]').map(r), jar: q('[data-testid=ns-shelf-jar]').map(r), more: q('.nsst2').map(e => e.textContent), lab: q('.nsst,.nsst2,.nstg,.nsjar').map(e => [e.textContent, ...r(e)]) } });
+    assert(g.cv && g.s[2] <= g.c[0] && g.s[2] - g.s[0] >= 340, nm + 'ชั้นวางซ้าย จอคอมขวา ' + JSON.stringify([g.s, g.c]));
+    assert(Math.abs(g.s[1] - g.c[1]) <= 2 && Math.abs(g.s[3] - g.c[3]) <= 10 && g.nav - g.s[3] >= 0 && g.nav - g.s[3] <= 24 && g.scroll <= 1, nm + 'สูงเท่ากันถึงแถบล่าง ' + JSON.stringify(g));
+    for (const [a, i] of g.lab.map((a, i) => [a, i])) { assert(a[1] >= g.s[0] && a[2] >= g.s[1] && a[3] <= g.s[2] && a[4] <= g.s[3], nm + 'ป้ายล้นชั้น ' + a); for (const c of g.lab.slice(i + 1)) assert(!(Math.min(a[3], c[3]) - Math.max(a[1], c[1]) > 0 && Math.min(a[4], c[4]) - Math.max(a[2], c[2]) > 0), nm + `ป้ายทับกัน ${a} | ${c}`) }
+    const plus = g.more.filter(t => /^\+/.test(t)).reduce((a, t) => a + +t.slice(1), 0), foods = Object.keys(food).length; assert.strictEqual(g.par.length + g.jar.length + plus, n + foods, nm + 'ของครบทุกชิ้น ' + JSON.stringify(g.more));
+    const rows = L => new Set(L.map(r => r[3])).size; if (n === 5) assert.deepStrictEqual([rows(g.par), rows(g.jar)], [2, 2], nm + 'อย่างละ 2 แถว');
+    await p.getByTestId('shop-log-toggle').click(); await p.waitForTimeout(100); const lg = await p.evaluate(() => { const r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round) }; return { w: r(document.querySelector('.shwal')), c: r(document.querySelector('.nspc')), shelf: document.querySelector('.nsshelf').offsetHeight } });
+    assert.deepStrictEqual([lg.c, lg.shelf, lg.w[0], lg.w[2]], [g.c, 0, g.s[0], g.s[2]], nm + 'ประวัติโคบังมาแทนช่องชั้นวาง จอคอมเท่าเดิม'); await p.getByTestId('shop-log-toggle').click();
+    if (!n) assert.deepStrictEqual(g.more, ['ยังไม่มีพัสดุ', 'ตู้กับข้าวว่าง'], nm); else { await p.getByTestId('ns-shelf-parcel').last().click(); await p.getByTestId('ns-track').waitFor() }
+    assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
 });

@@ -44,7 +44,7 @@ test('ก่อนขาย: ร้านออนไลน์บนโทรศ
 });
 
 test('ก่อนขาย: หน้าเรียนไม่บอกว่าเป็นเวอร์ชันทดลอง บอกทางแจ้งข้อมูลผิดแทน และทางนั้นมีอีเมลติดต่อจริง · แผงผักตลาดเช้าไม่สัญญาของที่ยังไม่มี', async (b, base) => {
-  const p = await open(b, base, IPAD); await p.evaluate(() => goTab('learn')); await p.locator('main button:has-text("เรียนต่อ")').first().click(); await p.locator('details.ft summary').click(); await snap(p, 'foot');
+  const p = await open(b, base, IPAD); await p.evaluate(() => goTab('learn')); await p.getByTestId('path-n5').click(); await p.getByTestId('section-k').click(); await p.locator('details.ft summary').click(); await snap(p, 'foot');
   const foot = await p.locator('details.ft').innerHTML();
   assert(!/ทดลอง/.test(foot), foot); assert(/พบข้อมูลผิด/.test(foot) && /href="terms\.html#contact"/.test(foot) && /ข้อกำหนดการใช้งาน/.test(foot), 'บอกทางแจ้ง: ' + foot);
   assert(/ติดต่อเรา[\s\S]*mailto:|ติดต่อเรา[\s\S]*@/.test(await p.evaluate(async () => (await fetch('terms.html')).text())), 'หน้าข้อกำหนดมีอีเมลติดต่อ');
@@ -127,7 +127,7 @@ test('ฉากเต็มจอ: แตะของในฉากยังต
 test('ฉากเต็มจอ: พัสดุมาถึงปุ่มลอยในภาพ · หมา/กระต่ายที่ยังไม่มีฉากพิกเซลใช้แบบเดิม', async (b, base) => {
   const p = await open(b, base, { width: 1133, height: 744 }); await at(p, 'station'); await p.waitForTimeout(60);
   await p.evaluate(() => { PixelCat._t.setNow(null); M.ord = [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.now() - 9e6, eta: Date.now() - 1000 }]; saveM(); render() });
-  const r = await p.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(); return { b: B('[data-testid=parcel-open]').toJSON(), pet: B('.hpet').top, sc: B('.scn').toJSON(), nav: B('#nav').top, pb: B('.hpet').bottom } });
+  const r = await p.evaluate(() => { const B = s => document.querySelector(s).getBoundingClientRect(); return { b: B('[data-testid=parcel-open]').toJSON(), pet: B('.hpet').top, sc: B('.scwide').toJSON(), nav: B('#nav').top, pb: B('.hpet').bottom } });
   assert(r.b.bottom <= r.pet && r.b.top > r.sc.top && r.pb <= r.nav, 'ปุ่มพัสดุอยู่ในภาพ การ์ดไม่ถูกดันลง ' + JSON.stringify(r)); await snap(p, 'parcel');
   assert.deepStrictEqual(p.errors, []);
   const q = await newPage(b, { viewport: IPAD, reduce: true }); await q.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, seed(PLACES, { pet: { sp: 1 } }));
@@ -334,12 +334,12 @@ test('ตัวหนังสือรองอ่านชัด ≥ 4.5 ท�
   const bad = [], see = async (p, nm, sels) => { for (const s of sels) { assert(await p.locator('#app ' + s).first().count(), nm + ' ไม่พบ ' + s); const c = await contrast(p, s); if (c < 4.5) bad.push(`${nm} ${s} ${c}`) } };
   for (const vp of [PHONE, IPAD]) for (const th of ['light', 'dark']) { const nm = vp.width + ' ' + th, set = p => p.evaluate(th => { localStorage.setItem('kn_theme', th); thApply() }, th);
     const q = await newPage(b, { viewport: vp, reduce: true }); await q.goto(base); await q.locator('.ch button').first().waitFor(); await set(q); await see(q, nm, ['.st']); await q.context().close();
-    const p = await open(b, base, vp, { ...seed(), days: { '2026-12-22': 25, '2026-12-21': 3, '2026-12-23': 4 } }); await set(p); await p.evaluate(() => goTab('home')); await see(p, nm + ' หน้าแรก', ['.tkx-h', '.tkx-h>span[lang]', '.tkx-s b', '.tkx-r i', '.hcta small'].filter(s => vp !== PHONE || !/small|tkx-h/.test(s)));
+    const p = await open(b, base, vp, { ...seed(), days: { '2026-12-22': 25, '2026-12-21': 3, '2026-12-23': 4 } }); await set(p); await p.evaluate(() => goTab('home')); await see(p, nm + ' หน้าแรก', ['.tkx-h', '.tkx-h>span[lang]', '.tkx-s b', '.tkx-r i', '.pln-t', '.pln-st b', '.pln-st>span>span'].filter(s => vp !== PHONE || !/tkx-h/.test(s)));
     await p.evaluate(() => goTab('learn')); await see(p, nm + ' เรียน', ['.st']); await p.evaluate(() => goTab('stats')); await see(p, nm + ' สถิติ', ['.stc-wd', '.stc-d:not([data-fut]):not(.ok) i', '.stc-d:not([data-fut]):not(.ok) u']); await snap(p, 'mut-stats-' + vp.width + '-' + th);
     await p.evaluate(() => goTab('shop')); await see(p, nm + ' ร้าน', ['.nssub', '.shsub']); await p.evaluate(() => openDs('k')); await see(p, nm + ' การ์ด', ['.mhint', '.st']);
     await p.evaluate(() => { tab = 'learn'; nv('d') }); for (let i = 0; i < 20; i += 2) { await p.evaluate(i => dgo(i), i); await see(p, nm + ' บทสนทนา ' + (i + 1), ['.dr:not(.r) .av', '.dr:not(.r) .dn', '.dr.r .av', '.dr.r .dn']); if (i === 0) await snap(p, 'mut-dlg-' + vp.width + '-' + th) }
     if (vp === PHONE) { await p.evaluate(() => { M.place.at = 'station'; goTab('home'); spotGo('ben') }); await see(p, nm + ' ตู้ตั๋วอาหาร', []); for (const s of ['.sta-pay .sta-cap', '.sta-slot>.sta-cap', '.sta-key span[lang]']) { const c = await contrast(p, s, ''); if (c < 4.5) bad.push(`${nm} ${s} ${c}`) } await p.evaluate(() => { document.querySelectorAll('.cov').forEach(e => e.remove()); tab = 'learn'; nv('d') }) }
-    else { await p.setViewportSize({ width: 834, height: 1194 }); await p.evaluate(() => goTab('learn')); await see(p, nm + ' ตารางวันนี้', ['.lpplan h2 em']); await p.evaluate(() => { tab = 'learn'; nv('d') }) }
+    else { await p.setViewportSize({ width: 834, height: 1194 }); await p.evaluate(() => goTab('learn')); await see(p, nm + ' ตารางวันนี้', ['.lpplan h2 em', '.lpday[data-s=now] span', '.lpday[data-s=now] b', '.lpday[data-s=now] .lpgo']); await p.evaluate(() => document.querySelector('.lpwk').scrollIntoView({ block: 'center' })); await see(p, nm + ' ป้ายสัปดาห์', ['.lpwk', '.lpwk b']); await p.evaluate(() => { tab = 'learn'; nv('d') }) }
     const av = await p.evaluate(() => { const L = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]) }, n = s => s.match(/\d+/g).map(Number), e = document.querySelector('.av'), t = L(n(getComputedStyle(e).color)); return AVC.map(c => { e.style.background = c; const b = L(n(getComputedStyle(e).backgroundColor)); return +((Math.max(b, t) + .05) / (Math.min(b, t) + .05)).toFixed(2) }) }); if (av.some(v => v < 4.5)) bad.push(nm + ' ตัวย่อผู้พูด ' + av);
     assert.deepStrictEqual(p.errors, []); await p.context().close(); }
   assert.strictEqual(bad.length, 0, 'จาง ' + bad.length + ' จุด: ' + bad.join(' | '));

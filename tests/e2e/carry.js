@@ -70,7 +70,7 @@ test('หยิบย้ายแมว: ฟิสิกส์ ตัวยื�
     const up = []; for (let i = 1; i < ths.length; i++) if (ths[i - 1] < 0 && ths[i] >= 0) up.push(i * 10);
     out.period = up.length > 1 ? up[1] - up[0] : 0;
     out.early = Math.max(...ths.slice(0, 50).map(Math.abs)); out.late = Math.max(...ths.slice(-100).map(Math.abs));
-    T.carryMove(46, 140); T.carryStep(10); let c = T.carry(); out.feet = c.gy + H.FEET - H.FOLD * c.fold;
+    T.carryMove(46, 140); T.carryStep(10); let c = T.carry(); out.feet = c.gy + H.FEET - H.FOLD * c.fold; out.floor = T.walk.zone().y1;
     const gy = 85 - H.FEET - 18.75; T.carryMove(46, gy - c.oy); for (let i = 0; i < 300; i++) T.carryStep(10);
     T.carryDrop(); let t = 0; while (T.carry() && T.carry().ph === 'fall' && t < 2000) { T.carryStep(2); t += 2; }
     out.fallMs = t; out.after = T.carry() && T.carry().ph;
@@ -81,7 +81,7 @@ test('หยิบย้ายแมว: ฟิสิกส์ ตัวยื�
   assert(r.lag > .05, 'เร่งไปทางซ้าย ตัวต้องเหวี่ยงตามหลังไปทางขวา (θ บวก) ' + r.lag);
   assert(r.period > 700 && r.period < 950, 'คาบแกว่ง ≈ 0.8 วิ (ยาว 16 ซม. มีแรงหน่วง) ' + r.period);
   assert(r.late < r.early * .2, 'แกว่งแล้วค่อยนิ่ง ' + r.early + ' → ' + r.late);
-  assert(r.feet <= 85.01, 'ลากต่ำแค่ไหนเท้าก็ไม่จมพื้น ' + r.feet);
+  assert(r.floor >= 85 && r.feet <= r.floor + .01, 'ลากต่ำแค่ไหนเท้าก็ไม่จมต่ำกว่าพื้นหน้าสุด ' + [r.feet, r.floor]);
   assert(Math.abs(r.fallMs - 175) <= 25, 'ตก 15 ซม. ใช้ ≈ 0.175 วิ ' + r.fallMs);
   assert.strictEqual(r.after, 'land', 'ถึงพื้นแล้วย่อตัวรับแรง');
   assert.deepStrictEqual(p.errors, []);
