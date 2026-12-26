@@ -49,10 +49,15 @@ test('แถบรุ่นใหม่: อยู่ที่หน้าซิ
   await p.evaluate(() => nsAdd('onigiri')); await s.sync(p); assert.match(await p.locator('#app').innerText(), /ของในตะกร้าที่ยังไม่ได้สั่งจะหาย/); assert.deepStrictEqual(p.errors, []); await s.end();
 });
 
-test('แถบรุ่นใหม่: ขึ้นตอนเปิดหน้าซิงก์ข้อมูลค้างและพิมพ์อีเมลอยู่ ข้อความที่พิมพ์ไม่หาย · ปุ่มอยู่เหนือกล่องบัญชี เห็นทั้งใบ สูง 44 ขึ้นไป ทุกขนาดจอ · โหมดมืดอ่านชัด', async b => {
-  const s = await site(b), p = await s.used(); await s.sync(p); const box = p.locator('#cloud input').first(); await box.fill('test@example.com'); s.rel = 902; await s.back(p); await s.bar.waitFor({ timeout: 15000 }); assert.strictEqual(await box.inputValue(), 'test@example.com'); assert.strictEqual(await s.bar.count(), 1);
+test('แถบรุ่นใหม่: ขึ้นตอนเปิดหน้าซิงก์ข้อมูลค้างและพิมพ์อีเมลอยู่ ข้อความที่พิมพ์ไม่หาย · ปุ่มมีใบเดียว', async b => {
+  const s = await site(b), p = await s.used(); await s.sync(p); await p.waitForFunction(() => readJSON('kn_auth', null)); const box = p.locator('#cloud input').first(); await box.fill('test@example.com'); s.rel = 902; await s.back(p); await s.bar.waitFor({ timeout: 15000 }); assert.strictEqual(await box.inputValue(), 'test@example.com'); assert.strictEqual(await s.bar.count(), 1);
+  assert.deepStrictEqual(p.errors, []); await s.end();
+});
+
+test('แถบรุ่นใหม่: ปุ่มอยู่เหนือกล่องบัญชี เห็นทั้งใบ สูง 44 ขึ้นไป ทุกขนาดจอ · โหมดมืดอ่านชัด', async b => {
+  const s = await site(b); let p = await s.used(); await p.close(); s.rel = 902; p = await s.open(); await s.ready(p); await s.sync(p); await p.waitForFunction(() => readJSON('kn_auth', null)); await s.bar.waitFor();
   for (const [width, height] of [[834, 1194], [1194, 834], [390, 844], [375, 553], [844, 390]]) { await p.setViewportSize({ width, height }); await p.evaluate(() => scrollTo(0, 0)); const r = await s.bar.boundingBox(), c = await p.locator('#cloud').boundingBox(), n = await p.locator('#nav').boundingBox(), k = `${width}×${height}`; assert(r.height >= 44 && r.x >= 0 && r.x + r.width <= width && r.y >= 0 && r.y + r.height <= n.y, k + ' ' + JSON.stringify(r)); assert(r.y + r.height <= c.y, k + ' ต้องอยู่เหนือกล่องบัญชี'); if (width === 390) await snap(p, 'phone') }
-  await p.setViewportSize({ width: 834, height: 1194 }); await p.evaluate(() => { writeStr('kn_theme', 'dark'); thApply() }); await snap(p, 'dark');
+  await p.setViewportSize({ width: 834, height: 1194 }); await p.evaluate(() => { thSet('dark') }); await snap(p, 'dark');
   const c = await s.bar.evaluate(e => { const L = q => { const [r, g, b] = q.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v = /^color/.test(q) ? v : v / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }, k = getComputedStyle(e), [x, y] = [L(k.color), L(k.backgroundColor)].sort((a, c) => c - a); return (x + .05) / (y + .05) }); assert(c >= 4.5, 'ความต่างสีโหมดมืด ' + c.toFixed(2));
   assert.deepStrictEqual(p.errors, []); await s.end();
 });
