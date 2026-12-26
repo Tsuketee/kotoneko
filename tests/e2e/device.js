@@ -938,7 +938,7 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
 
 // ภาพพิกเซลตกแต่ง (ทางเดินหน้าเรียน · ชั้นวางร้าน) ไม่กินนิ้ว: ปัดบนภาพแล้วเปลี่ยนแท็บได้เหมือนพื้นที่อื่น (ต่างจากฉากแมวที่ตั้งใจไม่รับ)
 test('ปัดบนทางเดินหน้าเรียนและชั้นวางร้าน: iPad แนวตั้งปัดนิ้วบนภาพแล้วเปลี่ยนแท็บได้', async (b, base) => {
-  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1 }, pet: { ...s.pet, tip: { carry: 1 } } })); localStorage.setItem('kn_bgm_ask', '1') }, SEED);
   await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
   const cdp = await ctx.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

@@ -12,7 +12,7 @@ const tmScrolls = el => {
 };
 let tmLock = false;
 document.addEventListener('touchstart', e => { tmLock = e.touches.length === 1 && !tmScrolls(e.target) }, { passive: true });
-document.addEventListener('touchmove', e => { if (e.touches.length > 1 || tmLock) e.preventDefault() }, { passive: false });
+document.addEventListener('touchmove', e => { if ((e.touches.length > 1 || tmLock) && e.cancelable) e.preventDefault() }, { passive: false });
 kbCheck();nsArm();render();
 cloudStart();
 packStart();
