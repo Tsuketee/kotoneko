@@ -191,7 +191,7 @@ test('ชิบะรุ่นนุ่ม: ฟองคำพูดนิ่ง
 });
 
 test('ชิบะรุ่นนุ่ม: อยู่เฉยๆ บนฉากจริงแล้วท่าย่อยเกิดเองครบ (นั่ง: กะพริบ หูกระดิก หางสะบัด เหลือบมอง · ขดแน่น: หู หาง ฝัน · เหยียดขานอน: หู หาง ไม่กะพริบ)', async (b, base) => {
-  const p = await newPage(b, { clock: new Date('2026-11-22T12:00:00').getTime() }); await p.goto(base); await rig(p); await p.evaluate(DOG); const out = {};
+  const p = await newPage(b, { clock: new Date('2026-11-22T12:00:00').getTime() }); await p.goto(base); await rig(p); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 200)); /* เวลาเดินเฉพาะตอนสั่ง เครื่องสะดุดแล้วหูกระดิก 0.3 วิ ไม่ถูกข้าม */ await p.evaluate(DOG); const out = {};
   for (const [k, o] of Object.entries({ sit: { mode: 'sit' }, coil: { mode: 'curl', cp: 'coil', cb: 0 }, sploot: { mode: 'nap', np: 'sploot' } })) { await p.evaluate(o => { const { at, c, E } = window.DOG; at(); Object.assign(c, { t: 10, dur: 1e9, ev: null, tr: null, tk: undefined, ...o }); window.IDLES = new Set(); clearInterval(window.IDT); window.IDT = setInterval(() => window.IDLES.add(E.catPose()[0] + ' ' + E.idle()), 20); }, o);
     for (let ms = 0; ms < (k === 'sit' ? 21000 : 33000); ms += 100) await p.clock.fastForward(100); out[k] = await p.evaluate(() => [...window.IDLES].sort()); } // ข้ามเวลาทีละ 100 ms ฉากวาดก้าวละภาพ ครอบช่วงสุ่มที่นานสุดของทุกท่าย่อย
   await p.evaluate(() => { clearInterval(window.IDT); window.RIGT.done(); }); const has = (k, re) => out[k].some(v => v.startsWith(k + ' ') && re.test(v));

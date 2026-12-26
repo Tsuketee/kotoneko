@@ -4,7 +4,8 @@
 // - <ข้อ>.console.log  console ทุกระดับ + JavaScript error ของทุกหน้าในข้อนั้น (console error ต่อท้ายด้วย " @ <URL ที่เกิด>")
 // - summary.md  ตารางสรุป ข้อ | ผล | วินาที | ภาพ | console error
 // ถ่ายด้วย animations: 'disabled' ให้แอนิเมชันค่อยๆ ปรากฏของแอปจบก่อน ภาพจึงตรงกับที่ผู้ใช้เห็นเมื่อหน้านิ่งแล้ว
-// ใช้: const rec = recorder(browser, 'e2e') ก่อนรัน → rec.begin(id, name) → test → await rec.end(ok, err) → rec.finish()
+// ใช้: const rec = recorder(browser, 'e2e') ก่อนรัน → rec.begin(id, name) → test → err = await rec.end(err) → rec.finish()
+// end คืน error ของข้อนั้น (undefined = ผ่าน) · ตรวจผ่านแต่หน้ามี JavaScript error (pageerror) ระหว่างข้อหรือตอนถ่ายภาพท้ายข้อ = ไม่ผ่าน
 // รับหน้าทุกหน้าที่เปิดผ่าน browser.newContext() ระหว่างข้อ แล้วปิด context ให้ตอนจบข้อ
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'test-results');
@@ -54,7 +55,7 @@ function recorder(browser, suite, part) {
     },
     // console error + JavaScript error ของข้อปัจจุบัน (ไว้ assert ว่าว่าง)
     errors() { return cur.log.filter(l => l.type === 'error' || l.type === 'pageerror').map(l => l.text); },
-    async end(ok, err) {
+    async end(err) {
       const t = cur, sec = (Date.now() - t.t0) / 1000; cur = null;
       for (const p of t.pages) {
         if (p.isClosed()) continue;
@@ -62,12 +63,14 @@ function recorder(browser, suite, part) {
         try { await p.screenshot({ path: path.join(dir, f), timeout: 10000, animations: 'disabled' }); t.shots.push(f); }
         catch (e) { t.log.push({ n: t.pages.indexOf(p) + 1, type: 'screenshot-failed', text: e.message.split('\n')[0] }); }
       }
-      const head = [`# ${t.id} ${t.name}`, `ผล: ${ok ? 'ผ่าน' : 'ไม่ผ่าน'} · ${sec.toFixed(1)} วินาที`];
+      const js = t.log.filter(l => l.type === 'pageerror'); if (!err && js.length) err = new Error(`หน้ามี JavaScript error ${js.length} ครั้ง: ${[...new Set(js.map(l => l.text))].join(' · ')}`);
+      const ok = !err, head = [`# ${t.id} ${t.name}`, `ผล: ${ok ? 'ผ่าน' : 'ไม่ผ่าน'} · ${sec.toFixed(1)} วินาที`];
       if (!ok) head.push('ข้อผิดพลาด: ' + errLines(err).join('\n  '));
       fs.writeFileSync(path.join(dir, t.id + '.console.log'), head.concat('', t.log.map(l => `[p${l.n} ${l.type}] ${l.text}${l.url ? ' @ ' + l.url : ''}`)).join('\n') + '\n');
       const errs = t.log.filter(l => l.type === 'error' || l.type === 'pageerror').length;
       rows.push({ id: t.id, name: t.name, ok, sec, shots: t.shots, errs });
       await Promise.all(t.ctx.map(c => c.close().catch(() => {})));
+      return err;
     },
     rows,
     finish() { if (part == null) summary(suite, rows); else fs.writeFileSync(path.join(dir, `part-${part}.json`), JSON.stringify(rows)); },

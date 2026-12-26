@@ -780,6 +780,16 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
   const o = JSON.parse(r.stdout); assert.strictEqual(Object.keys(o).length, 8); for (const [k, v] of Object.entries(o)) assert.strictEqual(v, 'interval,raf,timeout', k);
 });
 
+// ---------- หน้าที่มี JavaScript error ทำให้ข้อนั้นล้มทันที (B2 เจ้าของอนุมัติ 2026-12-26 · เดิม hook Stop จับได้หลังรันครบทั้งชุดราว 16 นาที) ----------
+test('ชุดทดสอบ: ข้อที่ตรวจผ่านแต่หน้ามี JavaScript error → ไม่ผ่าน บอกข้อความ error · หน้าไม่มี error ผ่านตามเดิม · console error ธรรมดา (เน็ตจำลองตอบ 404) ไม่นับ', () => {
+  const d = path.join(tmp, 'js-err'), skip = ['node_modules', '.git', 'test-results', 'docs'], go = (suite, word) => { const r = spawnSync('node', [suite, word], { cwd: d, encoding: 'utf8', timeout: 60000 }); return [r.status, r.stdout + r.stderr]; };
+  fs.cpSync(ROOT, d, { recursive: true, filter: f => !skip.includes(path.relative(ROOT, f)) }); fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(d, 'node_modules'));
+  const main = path.join(d, 'js/main.js'), src = fs.readFileSync(main, 'utf8'), word = 'PWA: manifest'; // ข้อนี้ไม่ได้ตรวจ p.errors เอง
+  fs.writeFileSync(main, src + "\nconsole.error('เน็ตจำลอง 404');\n"); const [s0, o0] = go('tests/e2e.js', word); assert.strictEqual(s0, 0, o0); assert.match(o0, /✓ PWA: manifest/);
+  fs.writeFileSync(main, src + "\nsetTimeout(() => { throw new Error('ลองพัง') }, 0);\n"); const [s1, o1] = go('tests/e2e.js', word); assert.notStrictEqual(s1, 0, 'ต้องไม่ผ่าน: ' + o1); assert.match(o1, /✗ PWA: manifest[\s\S]*JavaScript error[\s\S]*ลองพัง/); assert(!/✓/.test(o1), 'ห้ามขึ้น ✓ ของข้อที่ไม่ผ่าน'); assert.match(o1, /ไม่ผ่าน 1\/1/);
+  assert.match(fs.readFileSync(path.join(d, 'test-results/e2e/summary.md'), 'utf8'), /❌ ไม่ผ่าน/); fs.rmSync(d, { recursive: true, force: true });
+});
+
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------
 {
   const bd = path.join(tmp, 'buyer'), run = (...a) => spawnSync('node', [path.join(ROOT, 'tools/buyer-walk.js'), ...a], { encoding: 'utf8', timeout: 60000 });
