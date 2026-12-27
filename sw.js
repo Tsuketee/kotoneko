@@ -39,7 +39,7 @@ const FILES = [
   'js/kanachart.js',
   'js/dialogue.js',
   'js/write.js',
-  'js/world.js', 'js/world-out.js', 'js/world-garden.js',
+  'js/world.js', 'js/world-out.js', 'js/world-garden.js', 'js/world-room.js',
   'js/scenes.js',
   'js/scenes-home.js',
   'js/scenes-town.js',

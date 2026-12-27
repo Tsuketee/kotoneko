@@ -199,7 +199,7 @@ const CLOUDS = [[96, -8, 78, 25, 1, 3], [-34, -36, 64, 19, .8, 7], [30, -22, 44,
 for (let y = 100; y < 146; y += 6) { let a = 999, b = -999; for (let x = X0; x < 60; x++) if (inPond(x, y, 5)) { a = Math.min(a, x); b = Math.max(b, x); } if (b > a) POOL.push({ x0: a, x1: b, t: y - 5, b: y }); }
 PixelWorld.scenes.garden = { bflyAt, shishiA,
   // ยูกิซึริ (เชือกโยงกิ่งสนกันหิมะ) กับฟางพันลำต้น ตั้งแต่ พ.ย. ถึง มี.ค.
-  ev: (ms, se) => { const m = new Date(ms).getMonth(); return se === 'winter' || m >= 10 || m <= 2 ? 'yuki' : ''; },
+  ev: A => { const m = new Date(A.ms).getMonth(); return A.se === 'winter' || m >= 10 || m <= 2 ? 'yuki' : ''; },
   back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [96, 8, 66, 156, 34]); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1, 4) : CLOUDS, SUN[A.td]); blit(c, G.far); blit(c, G.land); pondLive(c, G, A); shishi(c, G, A); butterfly(c, A); },
   items: A => get(A).items, fg: A => get(A).fg, front: (c, A) => drift(c, A, { bug: 1 }),
   // บ่อน้ำ: กันไม่ให้สัตว์เดินลงน้ำ (แถบละ 6 แถวตามความกว้างบ่อจริง)

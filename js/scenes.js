@@ -1,4 +1,4 @@
-// ฉากพิกเซล 8 สถานที่ (ห้อง สวน คาเฟ่ สถานี ร้านสะดวกซื้อ ห้องเรียน ศาลเจ้า ออนเซ็น): สี ฤดู ชั้นภาพ และของที่ขยับ · แยกจาก js/pixelcat.js (ถอนวัชพืชข้อ 16)
+// ฉากพิกเซลของที่ที่ยังไม่ย้ายไปฉากผืนเดียว (js/world-*.js) และชุดสีของทุกที่: สี ฤดู ชั้นภาพ และของที่ขยับ · แยกจาก js/pixelcat.js (ถอนวัชพืชข้อ 16)
 // js/pixelcat.js เรียก PixelScenes(kit) ตอนโหลด (ไฟล์นี้ต้องโหลดก่อน) · kit = ตัวช่วยวาดและสถานะของ pixelcat.js · คืนฟังก์ชัน/สีของทุกฉากให้ SCENES ในไฟล์นั้น
 // กติกาการวาดฉาก: docs/PET_PIXEL.md หัวข้อ "กติกาการออกแบบที่ test ตรวจไม่ได้"
 const PixelScenes = k => {
@@ -15,9 +15,9 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
  TSEA={winter:{light:{btop:'#f7f9fc',...SNOW.light},dark:{btop:'#8d99ad',...SNOW.dark}}};
 // ฉากแต่ละกลุ่มอยู่ js/scenes-home.js js/scenes-town.js js/scenes-hill.js · K = kit + ของส่วนกลางด้านบน
 const K = { ...k, handAt, SNOW, GSEA, RSEA, KSEA, TSEA, mktOpen: ms => mktOpen(ms) };
-const { roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, birdAt, BIRD_ON, BIRD_T, sunSkew, moonGlow } = PixelScenesHome(K);
+const { GCOL, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick } = PixelScenesHome(K);
 const { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, trainX, TRAIN_T, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenesTown(K);
 const { JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick } = PixelScenesHill(K);
 const SEA = PixelScenesSeason(K); SEA.wide = PixelScenesWide(K, SEA); // ผืนต่อของฉากสูงและของตามฤดูในฉาก (js/scenes-season.js) · ผืนรอบฉาก iPad แนวนอน (js/scenes-wide.js)
-return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, roomBg, roomFg, roomLive, roomTick, roomLight, roomExt, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, birdAt, BIRD_ON, BIRD_T, trainX, TRAIN_T, sunSkew, moonGlow, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
+return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, trainX, TRAIN_T, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
 };

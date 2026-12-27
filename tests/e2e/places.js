@@ -191,9 +191,8 @@ test('ฉากตามฤดู: ซากุระ เมเปิลเข�
     out.noSnow = days.filter(d => !T.snowDay(d)).slice(0, 3).map(d => n('winter', true, d)); out.yesSnow = sd.slice(0, 3).map(d => n('winter', true, d));
     out.sameDay = days.every(d => T.snowDay(d) === T.snowDay(d - 5 * 36e5) && T.snowDay(d) === T.snowDay(d + 11 * 36e5));
     out.notWinter = [at('2026-07-10T10:00:00'), at('2026-10-10T10:00:00')].map(d => T.snowDay(d));
-    // ห้องในวันไม่ตก: ฉากไม่ต้องวาดใหม่ทุก 120 ms
-    T.setSeason('winter'); M.place = { at: 'room', got: [] }; PixelCat.mount(cv, { place: 'room', coat: 'cream' }); const tk = d => T.scenes.room.tick({ ms: d, d: new Date(d), P: true, t: 0, td: 'day', sk: 'light' });
-    const nd = days.find(d => !T.snowDay(d)), yd = sd[0]; out.tickStill = tk(nd) === tk(nd + 240); out.tickMove = tk(yd) !== tk(yd + 240); T.setSeason(null);
+    // ห้อง: เปิดอนิเมชัน (ม่าน ฝุ่นในแดด ลูกตุ้ม) วาดใหม่ไม่เกินราว 11 ครั้งต่อวินาที · ปิดอนิเมชันวาดใหม่นาทีละครั้ง (เข็มนาฬิกา)
+    const tk = (d, P) => T.scenes.room.tick({ ms: d, d: new Date(d), P, t: 0, td: 'day', sk: 'light' }), cnt = (P, ms) => new Set(Array.from({ length: 200 }, (_, i) => tk(days[0] + i * ms / 200, P))).size; out.tick = [cnt(true, 1000), cnt(false, 59000), cnt(false, 180000)];
     // หน้าต่างคาเฟ่กลางวันมีเมฆ (v109 แก้บั๊ก v104: คอมเมนต์ทับ else ทำให้เมฆหาย)
     T.setSeason('autumn'); PixelCat.mount(cv, { place: 'cafe', coat: 'cream' }); const k = T.palOf('cafe', 'light'), d = T.sceneBg('light').getContext('2d').getImageData(5, 8, 36, 18).data, h = parseInt(k.cloud.slice(1), 16);
     out.cloud = 0; for (let i = 0; i < d.length; i += 4) if (((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) === h) out.cloud++;
@@ -209,7 +208,7 @@ test('ฉากตามฤดู: ซากุระ เมเปิลเข�
   assert(r.snowN[0] > r.snowN[1] * .25 && r.snowN[0] < r.snowN[1] * .65, 'หิมะตกบางวัน ' + r.snowN);
   assert(r.noSnow.length === 3 && r.noSnow.every(x => x === 0) && r.yesSnow.every(x => x > 0), 'วันไม่ตกไม่มีหิมะ ' + JSON.stringify([r.noSnow, r.yesSnow]));
   assert(r.sameDay, 'ทั้งวันตกหรือไม่ตกเหมือนกัน'); assert.deepStrictEqual(r.notWinter, [false, false], 'นอกหน้าหนาวไม่มีวันหิมะ');
-  assert(r.tickStill && r.tickMove, 'วันไม่ตกไม่วาดใหม่ทุก 120 ms ' + [r.tickStill, r.tickMove]);
+  assert(r.tick[0] >= 8 && r.tick[0] <= 13 && r.tick[1] === 1 && r.tick[2] === 3, 'จำนวนครั้งที่ห้องวาดใหม่ [1 วิ เปิดอนิเมชัน, 59 วิ ปิด, 3 นาที ปิด] ' + r.tick);
   assert.deepStrictEqual(p.errors, []);
 });
 

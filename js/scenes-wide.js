@@ -28,29 +28,6 @@ function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!n
 const beam = (c, { top }, a, b) => { if (top < 3) return; const h = Math.min(4, top - 1); rect(c, 0, -top, SW, h, a); rect(c, 0, -top + h, SW, 1, b); };
 const floorRows = (y0, h, G, f) => { for (let y = y0, i = 0; y < SH + G.bot; y += h, i++) f(y, i, Math.min(h, SH + G.bot - y)); };
 
-// ---------- ห้อง: ซ้ายประตูโชจิ (กลางคืนไฟห้องข้างๆ ส่องผ่าน) · ขวาตู้หนังสือสูงมีพลูด่างห้อย ----------
-function room(c, p, G) { const { n, top, bot } = G;
-  rect(c, 0, -top, SW, top + 52, p.wall); for (let y = -top; y < 50; y++) if (md(y, 6) === 3) { const o = md(y, 12) === 3 ? 1 : 4; for (let x = -n; x < SW + n; x++) if (md(x, 6) === o) px(c, x, y, p.wall2); }
-  beam(c, G, p.frame2, p.trim); rect(c, 0, 52, SW, 17, p.wall2); rect(c, 0, 51, SW, 1, p.trim); rect(c, 0, 69, SW, 2, p.trim); rect(c, 0, 71, SW, SH + bot - 71, p.floor);
-  const sm = [26, 2, 30, 12]; floorRows(71, 5, G, (y, i, h) => { if (i) rect(c, 0, y, SW, 1, p.floor2); for (let x = -n; x < SW + n; x++) if (md(x, 48) === sm[i % 4]) rect(c, x, y, 1, h, p.seam); });
-  if (n < 9) return;
-  const dk = night(p), pap = dk ? '#e8c98a' : '#fffaf0', pap2 = dk ? '#d3b06e' : '#f3e9d6', X = -n;
-  rect(c, X, 5, n - 1, 3, p.frame2); rect(c, X, 5, n - 1, 1, p.frame); rect(c, -3, 8, 2, 63, p.frame2); rect(c, -3, 8, 1, 63, p.frame); rect(c, X, 70, n - 1, 2, p.frame2);
-  for (let e = -4; e > X - 26; e -= 25) { const x0 = e - 23; rect(c, x0, 8, 24, 62, p.frame); rect(c, x0 + 2, 10, 20, 45, pap); for (let y = 10; y < 55; y++) for (let x = x0 + 2; x < x0 + 22; x++) if (md(x * 3 + y * 5, 17) === 0) px(c, x, y, pap2);
-    for (let x = x0 + 6; x < x0 + 22; x += 5) rect(c, x, 10, 1, 45, p.frame); for (let y = 18; y < 55; y += 9) rect(c, x0 + 2, y, 20, 1, p.frame); rect(c, x0 + 2, 55, 20, 2, p.frame2); rect(c, x0 + 2, 57, 20, 11, p.trim); rect(c, x0 + 2, 57, 20, 1, p.frame2); for (let x = x0 + 5; x < x0 + 21; x += 6) rect(c, x, 59, 1, 8, p.frame);
-    rect(c, x0 + 22, 8, 1, 62, p.frame2); rect(c, x0 + 23, 36, 1, 6, p.shin); rect(c, x0 + 1, 8, 1, 62, mix(p.frame, p.frame2, .5)); }
-  rect(c, X, 72, n - 1, 1, p.shade); if (dk) for (let i = 0; i < 5; i++) rect(c, X, 72 + i * 3, n + 2 - i * 2, 3, `rgba(255,190,100,${.16 - i * .028})`);
-  const bx = 163, B = [p.b1, p.b2, p.b3, p.b4, p.b5]; rect(c, bx, 15, 24, 56, p.frame2); rect(c, bx - 1, 14, 26, 2, p.frame); rect(c, bx, 16, 1, 55, p.frame);
-  [[17, 11], [30, 11], [43, 12], [57, 12]].forEach(([y, h], row) => { rect(c, bx + 2, y, 20, h, p.shin); rect(c, bx + 2, y, 20, 1, mix(p.shin, '#000000', .25)); rect(c, bx + 1, y + h, 23, 2, p.frame);
-    const book = (x, w, hh, i) => { rect(c, x, y + h - hh, w, hh, B[i % 5]); rect(c, x, y + h - hh + 1, w, 1, p.spine); if (hh > 6) rect(c, x, y + h - 2, w, 1, p.spine); };
-    if (row === 0) { [[165, 2, 9], [167, 3, 8], [170, 2, 9]].forEach(([x, w, hh], i) => book(x, w, hh, i + 1)); rect(c, 174, y + 5, 9, 6, p.note); rect(c, 174, y + 5, 9, 1, p.b2); rect(c, 177, y + 7, 3, 1, p.ink); }
-    if (row === 1) { blob(c, 169, y + 5, 3.6, 3.6, p.b2); [[167, 3], [168, 4], [168, 3], [170, 5], [170, 6], [169, 7]].forEach(([x, d]) => px(c, x, y + d, p.leaf)); rect(c, 168, y + 9, 3, 1, p.frame2); rect(c, 166, y + 10, 7, 1, p.frame); [[176, 2, 8], [178, 3, 9], [181, 2, 7], [183, 2, 9]].forEach(([x, w, hh], i) => book(x, w, hh, i + 3)); }
-    if (row === 2) [[165, 3, 10], [168, 2, 9], [170, 3, 11], [173, 2, 8], [176, 3, 10], [179, 2, 9], [181, 3, 10]].forEach(([x, w, hh], i) => book(x, w, hh, i));
-    if (row === 3) [165, 175].forEach(x => { rect(c, x, y + 3, 9, 9, p.box); rect(c, x, y + 3, 9, 1, p.box3); for (let yy = y + 5; yy < y + 12; yy += 2) for (let xx = x + (yy % 4 ? 0 : 1); xx < x + 9; xx += 2) px(c, xx, yy, p.box2); rect(c, x + 3, y + 5, 3, 1, p.box4); }); });
-  rect(c, bx + 7, 9, 7, 5, p.pilP); rect(c, bx + 6, 8, 9, 2, p.pilP2); [[-1, 7], [2, 5], [5, 5], [8, 7]].forEach(([d, y], i) => { blob(c, bx + 7 + d, y, 2.4, 1.8, i % 2 ? p.leaf : p.leaf2); px(c, bx + 6 + d, y - 1, p.leaf3); });
-  [[bx + 1, 10, 34], [bx + 15, 9, 20]].forEach(([x, y0, y1]) => { for (let y = y0; y < y1; y++) px(c, x + (md(y, 6) < 3 ? 0 : 1), y, p.leaf4); for (let y = y0 + 2, i = 0; y < y1; y += 4, i++) { blob(c, x + (i % 2 ? 2.4 : -.6), y + .5, 1.8, 1.4, i % 2 ? p.leaf : p.leaf2); px(c, x + (i % 2 ? 2 : -1), y, p.leaf3); } });
-  blob(c, bx + 12, 71.6, 13, 1.2, p.shade); }
-
 // ---------- ร้านสะดวกซื้อ: ซ้ายตู้ ATM เครื่องถ่ายเอกสาร · ขวาเคาน์เตอร์ต่อ ตู้อุ่นเครื่องดื่ม ตู้โดนัต ----------
 function konbini(c, p, G) { const { n, top } = G;
   rect(c, 0, 0, SW, 71, p.wall); cols(n, x => { if (md(x, 14) === 7) rect(c, x, 8, 1, 63, p.wall2); }); rect(c, 0, 0, SW, 5, p.band); rect(c, 0, 5, SW, 1, p.band2); rect(c, 0, 6, SW, 2, p.band3);
@@ -141,7 +118,7 @@ function tokyo(c, p, G) { const { n, bot } = G; rect(c, 0, SH, SW, bot, p.walk);
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  room: { own: 1, bg: room }, konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
+  konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   station: { mid: stationMid, bg: station }, market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
 };

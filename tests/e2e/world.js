@@ -1,11 +1,11 @@
 // e2e: ฉากผืนเดียว (js/world.js + js/world-<ที่>.js · เจ้าของเลือก 2026-12-27 docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก") · รันผ่าน node tests/e2e.js "ฉากผืนเดียว"
-const { assert, test, fresh } = require('./harness');
-// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)]
-const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] } };
+const { assert, test, fresh, rig } = require('./harness');
+// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร มีไฟตอนกลางคืน
+const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, ev: [] } };
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], TODS = ['dawn', 'day', 'dusk', 'night'];
 // ตัวช่วยในหน้า: วาดฉาก pl ลงผืน w×h ที่มุม (x, y) · layers = ชั้นที่วาด · full = คิดเต็มผืนไม่จำกัดกรอบ
 const kit = p => p.evaluate(() => { const K = PixelWorld, DAY = { spring: [2026, 3, 15], summer: [2026, 6, 15], autumn: [2026, 9, 15], winter: [2027, 0, 15] }, HR = { dawn: 6, day: 10, dusk: 17, night: 21 };
-  window.ctxOf = (pl, td, se, o = {}) => { const d = o.at ? new Date(o.at) : new Date(...DAY[se], HR[td], 40), w = K.scenes[pl]; return { ms: +d + (o.dt || 0), d, td, se, P: !!o.P, snow: 1, moon: { p: .42, lit: .94, ha: -1.2, up: true, k: 1 }, ev: w.ev ? w.ev(+d, se) : '', sk: td } };
+  window.ctxOf = (pl, td, se, o = {}) => { const d = o.at ? new Date(o.at) : new Date(...DAY[se], HR[td], 40), w = K.scenes[pl], A = { ms: +d + (o.dt || 0), d, td, se, P: !!o.P, snow: 1, moon: o.moon || { p: .42, lit: .94, ha: -1.2, up: true, k: 1 }, has: o.has, toy: o.toy, sk: td }; A.ev = w.ev ? w.ev(A) : ''; return A };
   window.shotOf = (pl, A, [x, y, w, h], layers = ['back', 'items', 'fg', 'front'], full) => { const S = K.scenes[pl], v = document.createElement('canvas'); v.width = w; v.height = h; const c = v.getContext('2d', { willReadFrequently: true }); c.translate(-x, -y); if (full) Object.assign(K.V, { x0: 0, y0: 0, x1: K.W, y1: K.H }); else K.setView(Math.max(0, -x), Math.max(0, -y), Math.max(0, y + h - 90)); if (layers.includes('back')) S.back(c, A); for (const k of ['items', 'fg']) if (layers.includes(k) && S[k]) K.blit(c, S[k](A)); if (layers.includes('front')) S.front(c, A); return new Uint32Array(c.getImageData(0, 0, w, h).data.buffer) } });
 
 test('ฉากผืนเดียว: ที่ที่ย้ายแล้วอยู่ในชุดทดสอบครบทุกที่', async (b, base) => {
@@ -26,7 +26,7 @@ for (const pl of Object.keys(WORLD)) {
   test(`ฉากผืนเดียว ${pl}: แสงนุ่ม กลางคืนและพลบค่ำสว่างพอ (เจ้าของเลือก) แต่ยังมืดกว่ากลางวัน · 4 ฤดู × 4 ช่วงวันต่างกันทุกภาพ`, async (b, base) => {
     const p = await fresh(b, base); await kit(p);
     const r = await p.evaluate(([pl, SE, TD]) => { const { ctxOf, shotOf } = window, lum = {}, seen = {}; for (const se of SE) for (const td of TD) { const D = shotOf(pl, ctxOf(pl, td, se), [0, -32, 160, 166]); let s = 0, h = 0; for (const v of D) { s += (v & 255) * .3 + (v >> 8 & 255) * .59 + (v >> 16 & 255) * .11; h = (h * 31 + v) >>> 0 } lum[se + ' ' + td] = Math.round(s / D.length); seen[h] = 1 } return { lum, n: Object.keys(seen).length } }, [pl, SEASONS, TODS]);
-    assert.strictEqual(r.n, 16, 'ภาพซ้ำกัน'); for (const se of SEASONS) { const L = t => r.lum[se + ' ' + t]; assert(L('night') >= 60 && L('dusk') >= 105, `${se} มืดเกินแสงนุ่มที่เจ้าของเลือก ` + JSON.stringify(r.lum)); assert(L('night') < L('day') - 60 && L('dusk') < L('day') - 15, `${se} กลางคืน/พลบค่ำต้องมืดกว่ากลางวัน ` + JSON.stringify(r.lum)) }
+    assert.strictEqual(r.n, 16, 'ภาพซ้ำกัน'); for (const se of SEASONS) { const L = t => r.lum[se + ' ' + t]; assert(L('night') >= 60 && L('dusk') >= 105, `${se} มืดเกินแสงนุ่มที่เจ้าของเลือก ` + JSON.stringify(r.lum)); assert(L('night') < L('day') * (WORLD[pl].in ? .72 : .6) && L('dusk') < L('day') * .92, `${se} กลางคืน/พลบค่ำต้องมืดกว่ากลางวัน ` + JSON.stringify(r.lum)) }
     assert.deepStrictEqual(p.errors, []);
   });
 
@@ -41,3 +41,43 @@ for (const pl of Object.keys(WORLD)) {
     assert.deepStrictEqual(r.low, [], 'ของพื้นหน้าสูงเลยแถว 90 จะเห็นแค่ปลายในกรอบ iPhone'); assert.deepStrictEqual(r.fg, [], 'ฉากหน้าบังตัวสัตว์'); assert.strictEqual(r.sets, 4, 'ของพื้นหน้าต่างกันทั้ง 4 ฤดู'); assert.deepStrictEqual(p.errors, []);
   });
 }
+
+test('ฉากผืนเดียว: สีของตัวสัตว์ไม่เปลี่ยนตามฉากใหม่ ทุกที่ ทุกช่วงวัน (สีตัว × แสงอุ่นเดิม + แสงโคมเดิมของห้อง ทุกพิกเซล)', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const bad = await p.evaluate(PL => { const E = PixelCat._t, T = window.RIGT, cv = document.querySelector('div[style*="z-index: 99"] canvas'), out = [], hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), WARM = { dawn: '#f6e2ee', dusk: '#ffd6b8' }, LAMP = [[24, 20, .07], [14, 12, .06]];
+    for (const pl of PL) for (const td of ['dawn', 'day', 'dusk', 'night']) { T.at(0, pl); E.setPlaying(false); E.setBox(false); E.setTod(td); Object.assign(E.cat, { mode: 'sit', dur: 1e9 }); PixelCat.mount(cv, { place: pl, coat: 'cream', stage: 2 });
+      const [k, f] = E.catPose(), g = E.frame(k, f, td === 'night' ? 'dark' : 'light', 'cream', 'none'), D = cv.getContext('2d').getImageData(0, 0, 160, 90).data, X = Math.round(E.cat.x); let n = 0, off = 0;
+      g.forEach((r, y) => r.forEach((c, x) => { if (!c || c[0] !== '#') return; const px = X + x, py = E.CY + y; if (px < 60 || px > 99 || py > 89) return; n++; const w = WARM[td] ? hx(WARM[td]) : [255, 255, 255], add = pl === 'room' && td !== 'day' ? LAMP.reduce((s, [a, b, v]) => s + (((px + .5 - 72) / a) ** 2 + ((py + .5 - 64) / b) ** 2 <= 1 ? v : 0), 0) : 0, want = hx(c).map((v, i) => Math.min(255, v * w[i] / 255 + add * [255, 170, 90][i])), i = (py * 160 + px) * 4; if (want.some((v, q) => Math.abs(v - D[i + q]) > 2.5)) off++; }));
+      if (n < 500 || off) out.push([pl, td, k, f, n, off]) } T.done(); return out }, Object.keys(WORLD));
+  assert.deepStrictEqual(bad, []); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว room: โคม กล่อง คอนโด พรม ลิ้นมังกร โปสเตอร์ อยู่ตรงตำแหน่งที่สัตว์ใช้ (TOY DEC BOX) ทั้งกลางวันและกลางคืน · ดารุมะ ลูกบอล ไม้ตกแมววาดตรงที่ของมัน', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(() => { const { ctxOf, shotOf } = window, T = PixelCat._t, F = [0, 0, 160, 90], out = {}, box = (a, z) => { let n = 0, q = [999, 999, -1, -1]; a.forEach((v, i) => { const o = z[i], d = Math.abs((v & 255) - (o & 255)) + Math.abs((v >> 8 & 255) - (o >> 8 & 255)) + Math.abs((v >> 16 & 255) - (o >> 16 & 255)); if (d < 90) return; const x = i % 160, y = i / 160 | 0; n++; q = [Math.min(q[0], x), Math.min(q[1], y), Math.max(q[2], x), Math.max(q[3], y)] }); return { n, q } };
+    const { TOY, DEC, BOX } = T, at = { lamp: [65, 50, 79, 77], box: [BOX.x0 - 7, BOX.top - 8, BOX.x1 + 7, 88], tower: [TOY.tower.x, TOY.tower.b - TOY.tower.top - 4, 30, TOY.tower.b], rug: [DEC.rug.x0 - 5, DEC.rug.y0, DEC.rug.x1 + 5, DEC.rug.y1], plant: [DEC.plant.x - 12, 30, DEC.plant.x + 13, DEC.plant.b + 1], poster: [DEC.poster.x - 1, DEC.poster.y - 1, DEC.poster.x + DEC.poster.w, DEC.poster.y + DEC.poster.h] };
+    for (const td of ['day', 'night']) { for (const k of Object.keys(at)) { const base = { lamp: k !== 'lamp' }; out[td + ' ' + k] = { ...box(shotOf('room', ctxOf('room', td, 'spring', { has: { ...base, [k]: true } }), F), shotOf('room', ctxOf('room', td, 'spring', { has: base }), F)), at: at[k] } }
+      const none = shotOf('room', ctxOf('room', td, 'spring'), F); for (const [k, toy, q] of [['ดารุมะ', { dar: { ...DEC.daruma, a: 0 } }, [DEC.daruma.x - 7, DEC.daruma.b - DEC.daruma.h - 1, DEC.daruma.x + 7, DEC.daruma.b + 2]], ['ลูกบอล', { ball: { x: 100, b: TOY.ball.b, roll: 3 } }, [94, 76, 106, 86]], ['ไม้ตกแมว', { wand: { ...TOY.wand, sw: 0, pull: 0 } }, [TOY.wand.fx - 6, 46, TOY.wand.x + 8, TOY.wand.b + 2]]]) out[td + ' ' + k] = { ...box(shotOf('room', ctxOf('room', td, 'spring', { toy }), F), none), at: q } }
+    return out });
+  const few = { 'day ไม้ตกแมว': 40, 'night ไม้ตกแมว': 40, 'day ลูกบอล': 20, 'night ลูกบอล': 14, 'day ดารุมะ': 60, 'night ดารุมะ': 40 };
+  for (const [k, { n, q, at }] of Object.entries(r)) { if (k === 'night lamp') { assert(n > 300, 'โคมต้องส่องห้องตอนกลางคืน ' + n); continue } assert(n >= (few[k] || 70) && q[0] >= at[0] - 1 && q[1] >= at[1] - 1 && q[2] <= at[2] + 1 && q[3] <= at[3] + 1, `${k} ต้องอยู่ในกรอบ ${at}: ` + JSON.stringify({ n, q })) }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว: หิมะตกเฉพาะวันที่หิมะตกในหน้าหนาว (ในห้องเห็นเฉพาะในกระจกหน้าต่าง) · ฤดูอื่นไม่มีหิมะ', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(PL => { const { ctxOf, shotOf } = window, F = [0, 0, 160, 90]; return PL.map(pl => { const n = se => { const A = ctxOf(pl, 'day', se, { P: true, dt: 4321 }), z = shotOf(pl, { ...A, snow: 0 }, F); let k = 0, o = 0; shotOf(pl, { ...A, snow: 1 }, F).forEach((v, i) => { if (v !== z[i]) { k++; const x = i % 160, y = i / 160 | 0; if (x < 95 || x > 128 || y < 11 || y > 36) o++ } }); return [k, o] }; return { pl, wi: n('winter'), other: ['spring', 'summer', 'autumn'].map(se => n(se)[0]) } }) }, Object.keys(WORLD));
+  for (const q of r) { assert(q.wi[0] > 5, q.pl + ' วันที่หิมะตกต้องเห็นหิมะ ' + JSON.stringify(q)); assert.deepStrictEqual(q.other, [0, 0, 0], q.pl + ' หิมะนอกหน้าหนาว'); if (WORLD[q.pl].in) assert.strictEqual(q.wi[1], 0, q.pl + ' หิมะตกในอาคาร ' + JSON.stringify(q)) }
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว room: แดดบนพื้นเลื่อนตามชั่วโมง (เช้าอยู่ซ้าย บ่ายอยู่ขวา) · แสงจันทร์บนพื้นตามเฟสและตำแหน่งดวง จันทร์ดับหรือตกแล้วไม่มี', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(() => { const { ctxOf, shotOf } = window, F = [60, 74, 100, 44], day = '2026-07-15T', im = o => shotOf('room', ctxOf('room', o.td || 'day', 'summer', { has: {}, ...o }), F, ['back']), lum = v => (v & 255) + (v >> 8 & 255) + (v >> 16 & 255);
+    // กลางของส่วนที่ภาพ a สว่างกว่าภาพ z และผลรวมความสว่างที่ต่าง
+    const mid = (a, z) => { let w = 0, sx = 0; a.forEach((v, i) => { const d = lum(v) - lum(z[i]); if (d > 20) { w += d; sx += d * (i % F[2]) } }); return { x: w ? Math.round(sx / w) + F[0] : null, w } }, H = h => im({ at: day + h });
+    const none = im({ td: 'night', at: day + '21:40', moon: { p: .42, lit: .94, ha: 9, up: false, k: 1 } }), N = m => mid(im({ td: 'night', at: day + '21:40', moon: { p: .42, lit: .94, ha: 0, up: true, k: 1, ...m } }), none);
+    return { am: mid(H('08:20'), H('16:20')), pm: mid(H('16:20'), H('08:20')), noon: mid(H('12:20'), H('08:20')), same: mid(H('10:05'), H('10:55')).w, rise: N({ ha: -5 }), set: N({ ha: 5 }), thin: N({ lit: .3 }), full: N({ lit: 1 }), neu: N({ lit: 0 }) } });
+  assert(r.am.x < r.noon.x && r.noon.x <= r.pm.x + 2 && r.pm.x - r.am.x > 12, 'แดดเลื่อนซ้าย → ขวา ' + JSON.stringify(r)); assert.strictEqual(r.same, 0, 'ในชั่วโมงเดียวกันใช้ภาพเดิม');
+  assert(r.set.x - r.rise.x > 12, 'แสงจันทร์เอียงตามตำแหน่งดวง ' + JSON.stringify(r)); assert(r.full.w > r.thin.w * 1.8 && r.thin.w > 0 && r.neu.w === 0, 'แสงจันทร์ตามเฟส ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []);
+});
