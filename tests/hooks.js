@@ -122,6 +122,13 @@ test('ก่อนรันคำสั่งเชลล์ที่เขี�
   turnStart('อนุมัติทั้งหมด ทำตามที่แนะนำเลย');
   for (const c of DATA_WRITE) assert.strictEqual(dataBash(c), null, 'มีคำอนุมัติแล้ว: ' + c);
 });
+// 2026-12-18 และ 2026-12-27: งานเบื้องหลังจบแล้ว AI ตอบแค่ "No response requested." เจ้าของไม่ได้ผลและต้องพิมพ์ "ทำงานต่อเลย" (corrections-log · B2)
+test('ก่อนจบ turn: ข้อความสุดท้ายมีแค่ "No response requested." → บล็อก ให้รายงานผลหรือทำต่อ แม้โค้ดไม่เปลี่ยน · ถูกบล็อกแล้วรอบหนึ่ง → เตือนเจ้าของแทน · ข้อความรายงานที่อ้างประโยคนี้ → จบได้', () => {
+  check(true); turnStart('ทำต่อเลย');
+  for (const m of ['No response requested.', ' no response requested \n', '**No response requested.**']) { const r = stop({ last_assistant_message: m }); assert(r, 'ต้องบล็อก: ' + m); assert.strictEqual(r.decision, 'block', m); assert.match(r.reason, /รายงาน/); assert.match(r.reason, /ภาษาไทย/); }
+  const w = stop({ last_assistant_message: 'No response requested.', stop_hook_active: true }); assert.strictEqual(w.decision, undefined); assert.match(w.systemMessage, /รายงาน/);
+  for (const m of ['รอผล check อยู่ค่ะ', 'เคยตอบว่า "No response requested." แล้วแก้แล้วค่ะ']) assert.strictEqual(stop({ last_assistant_message: m }), null, m);
+});
 test('ก่อนจบ turn: บอกให้เสนอก่อนแต่ไฟล์เปลี่ยน (แม้แก้ผ่าน Bash) → บล็อก · ไม่เปลี่ยน → จบได้', () => {
   check(true); turnStart('เสนอแผนก่อน ยังไม่ต้องแก้'); assert.strictEqual(stop(), null);
   fs.writeFileSync(path.join(tmp, 'app.js'), 'let a = 10;\n'); check(true);
@@ -326,6 +333,11 @@ test('ก่อนรัน git stash (ไม่ระบุคำสั่ง�
   assert(askedWhy(bash(`git -C "${gDirty}" stash`, gClean)), '-C ชี้ไป repo ที่มีไฟล์ค้าง');
   assert.strictEqual(bash(`git -C "${gClean}" stash`, gDirty), null, '-C ชี้ไป repo ที่ไม่มีไฟล์ค้าง');
   for (const c of ['git stash list', 'git stash show -p', 'git stash pop']) assert.strictEqual(bash(c, gDirty), null, c);
+});
+// 2026-12-18: git stash -q -- js/town.js ผ่านไปโดยไม่ถาม เพราะชื่อไฟล์ถูกอ่านเป็นคำสั่งย่อย (2026-12-27 · B3)
+test('ก่อนรัน git stash -- <ไฟล์> (ไม่มีคำว่า push): มีไฟล์ค้าง → ขออนุญาต · ไม่มีไฟล์ค้าง → ไม่ถาม · apply/drop/branch → ไม่ถาม', () => {
+  for (const c of ['git stash -- a.js', 'git stash -q -- a.js', 'git stash -u -- a.js b.js', 'git stash -m x', 'git stash -m "งาน" -- a.js', 'git stash push -- a.js']) { assert(askedWhy(bash(c, gDirty)), c); assert.strictEqual(bash(c, gClean), null, 'ไม่มีไฟล์ค้าง: ' + c); }
+  for (const c of ['git stash apply', 'git stash drop stash@{0}', 'git stash branch x', 'git stash show -p -- a.js']) assert.strictEqual(bash(c, gDirty), null, c);
 });
 test('คำสั่งที่ไม่ทับไฟล์ในเครื่อง (status diff log add commit push fetch checkout <branch> checkout -b reset --soft restore --staged clean -n) และข้อความในเครื่องหมายคำพูด → ไม่ถาม', () => {
   for (const c of ['git status', 'git diff --stat', 'git log --oneline -3', 'git add -A && git commit -qm "ย้อน git checkout -- . ไม่ได้"', 'git push -u origin x', 'git fetch -q origin main', 'git checkout main', 'git checkout -b new', 'git switch main', 'git reset --soft HEAD~1', 'git reset HEAD a.js', 'git restore --staged a.js', 'git clean -n', 'npm run check', 'echo "git reset --hard"', "grep -n 'git stash' docs/x.md"]) assert.strictEqual(bash(c, gDirty), null, c);
@@ -848,6 +860,20 @@ test('schema.sql ใน Postgres จริง: dup_purchases ให้ผู้�
     assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
     const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']], { ref: ['room'] });
     assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
+  // 2026-12-18 เจ้าของ "ในฉากหลังของฤดูหนาว ยังมีหิมะในฉากกองกันแปลกๆอยู่": ผืนต่อของฉากสูงใช้ class ของแอป (scext) ต้นแบบวาดทับแล้วไม่ถูกนับ (corrections-log "ต้นแบบหน้าจอที่เลียนของจริง…" ครบ 7 · B1)
+  test('proto-shots: ต้นแบบวาดผืนต่อของฉากสูง (canvas.scext) ใหม่จนเรียบ → ไม่ผ่าน "ภาพเรียบเกินไป" · ผืนต่อเดิมของแอปผ่าน', () => {
+    const tall = { viewport: { width: 820, height: 1180 }, ref: ['room'] };
+    fs.writeFileSync(path.join(pd, 'pext.js'), "function prExt(){const o=PixelCat.ext;PixelCat.ext=()=>{};o(null);const c=document.querySelector('canvas.scext'),g=c.getContext('2d');g.fillStyle='#eef4fb';g.fillRect(0,0,c.width,c.height);g.fillStyle='#cfdcec';g.fillRect(0,20,c.width,6)}");
+    const f = shots('extflat', { a: ['pext.js'] }, [['1-snow', 'prExt()']], tall);
+    assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-snow[\s\S]*\.scext[\s\S]*2 สี/);
+    // ทางที่ต้นแบบ 2026-12-17 ใช้จริง: ผูกฟังก์ชันวาดเข้า scenes.<ที่>.ext
+    fs.writeFileSync(path.join(pd, 'pscn.js'), "PixelCat._t.scenes.room.ext=(c,pal,top,bot)=>{c.fillStyle='#eef4fb';c.fillRect(0,0,160,top+bot);c.fillStyle='#cfdcec';c.fillRect(0,20,160,6)};function prScn(){goTab('home')}");
+    const h = shots('extscene', { a: ['pscn.js'] }, [['1-snow', 'prScn()']], tall); assert.notStrictEqual(h.r.status, 0, h.r.stdout); assert.match(h.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.scext/);
+    fs.writeFileSync(path.join(pd, 'pnone.js'), 'function prNone(){}');
+    const k = shots('extreal', { a: ['pnone.js'] }, [['1-home', "if(!document.querySelector('canvas.scext'))throw new Error('ฉากไม่สูง')"]], tall); assert.strictEqual(k.r.status, 0, k.r.stdout + k.r.stderr);
+    // ศาลเจ้าหน้าร้อนของแอปมี 18–19 สี (วัด 2026-12-27) ต้นแบบที่ไม่ได้วาดผืนต่อต้องไม่ถูกบล็อกเพราะผืนของแอป
+    const s = shots('extapp', { a: ['pnone.js'] }, [['1-shrine', "M.place={at:'shrine',got:['shrine']};goTab('home');if(!document.querySelector('canvas.scext'))throw new Error('ฉากไม่สูง')"]], { ...tall, clocks: { noon: '2026-07-20T12:30:00' } }); assert.strictEqual(s.r.status, 0, s.r.stdout + s.r.stderr);
   });
   // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
   test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {
