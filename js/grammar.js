@@ -18,7 +18,7 @@ function gfinish(){const g=G[gi],pass=gscore>=gpass(gq.length),nw=!GS[g.id];
 function ghead(g){return `<div class="gp">${g.s}</div>`}
 function renderGrammar(){const st=gstat(),n=Date.now();
  const rows=G.map((g,i)=>{const r=GS[g.id],tag=!r?'ยังไม่ได้เรียน':r.d<=n?'ถึงเวลาทบทวน':r.b>=MASTERY?'จำได้แม่น':'กำลังเรียน';
-  return `<div class="pc" onclick="gOpen(${i})"><div class="pn">${g.id}</div><div class="pb"><b>${rb(g.t)}</b><div class="gp">${g.s}</div><div class="st">${tag}${r&&r.best!=null?' · ทำได้ '+r.best+'/'+g.qs.length:''}</div></div></div>`}).join('');
+  return `<button type="button" class="pc" onclick="gOpen(${i})"><div class="pn">${g.id}</div><div class="pb"><b>${rb(g.t)}</b><div class="gp">${g.s}</div><div class="st">${tag}${r&&r.best!=null?' · ทำได้ '+r.best+'/'+g.qs.length:''}</div></div></button>`}).join('');
  document.getElementById('app').innerHTML=NAV()+`<div class="st">${st.lr}/${st.t} บทจำได้แม่น${st.due?' · ทบทวน '+st.due+' บท':''} · เนื้อหาเขียนเอง</div><div class="bar"><i style="width:${st.t?st.lr/st.t*100:0}%"></i></div><div class="path" style="margin-top:14px">${rows}</div>`}
 function renderGL(){const g=G[gi];let h=NAV();
  if(!gq){
