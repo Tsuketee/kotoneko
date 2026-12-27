@@ -4,7 +4,7 @@
 const { spawnSync } = require('child_process'), { writeJSON, REVIEW } = require('./fingerprint.js');
 const git = (...a) => { const r = spawnSync('git', a, { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; }, stop = m => { console.error(m); process.exit(2); };
 const [ref, result] = process.argv.slice(2); if (!ref || !(result || '').trim()) stop('ใช้: node tools/review-done.js <commit ที่ reviewer ตรวจ> "<ผลการตรวจ>"');
-const seen = git('rev-parse', '-q', '--verify', ref + '^{commit}'), head = git('rev-parse', 'HEAD'), top = git('rev-parse', '--show-toplevel');
+const seen = git('rev-parse', '-q', '--verify', ref + '^{commit}'), head = git('rev-parse', 'HEAD'), top = require('path').dirname(git('rev-parse', '--path-format=absolute', '--git-common-dir') || '.');   // รันใน worktree ก็เก็บที่ repo หลัก (hook อ่านที่นั่น)
 if (!seen || git('merge-base', '--is-ancestor', seen, head) === null) stop(`commit ${ref} ไม่อยู่ใน branch นี้`);
 const later = git('-c', 'core.quotePath=false', 'diff', '--name-only', seen, head).split('\n').filter(f => f && !f.endsWith('.md'));
 writeJSON(top, REVIEW, { head, seen, result: result.trim(), later, at: new Date().toISOString() });
