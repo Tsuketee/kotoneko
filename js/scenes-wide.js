@@ -12,8 +12,6 @@ const night = c => c.moon != null, nt = h => { const [a, b, d] = hx(h), L = a * 
 const tone = (p, o) => night(p) ? Object.fromEntries(Object.entries(o).map(([i, v]) => [i, nt(v)])) : o;
 const seg = (c, x0, y0, x1, y1, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2) || 1; for (let i = 0; i <= n; i++) px(c, Math.floor(x0 + (x1 - x0) * i / n), Math.floor(y0 + (y1 - y0) * i / n), col); };
 const cvs = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
-// คอลัมน์นอกฉากทั้งสองข้าง
-const cols = (n, f) => { for (let x = -n; x < 0; x++) f(x); for (let x = SW; x < SW + n; x++) f(x); };
 // ผืนวาดพิกัดฉาก: แถบที่กว้างเต็มฉาก (x ≤ 0 ถึง ≥ 160) ยืดเต็มผืน
 function pen(v, G) { const c = v.getContext('2d'), raw = c.fillRect.bind(c); c.translate(G.n, G.top); c.fillRect = (x, y, w, h) => x <= 0 && x + w >= SW ? raw(-G.n, y, SW + 2 * G.n, h) : raw(x, y, w, h); return c; }
 // ใส่เส้นขอบรอบของฉากหน้าแบบ sceneFg ใน js/pixelcat.js
@@ -24,20 +22,6 @@ function outlined(c, G, col, f) { const W = c.canvas.width, H = c.canvas.height,
 function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187);
   for (let i = 0; i < 5 + n / 2 + top; i++) { const x = R() < .5 ? -n + Math.floor(R() * n) : SW + Math.floor(R() * n), y = -top + 2 + Math.floor(R() * (28 + top)); px(c, x, y, R() < .3 ? '#fff6d0' : 'rgba(255,250,225,.6)'); }
   for (let i = 0; i < top; i++) px(c, Math.floor(R() * SW), -top + Math.floor(R() * top), 'rgba(255,250,225,.55)'); }
-// เพดานในอาคาร: คานไม้หรือแถบบนสุด
-const beam = (c, { top }, a, b) => { if (top < 3) return; const h = Math.min(4, top - 1); rect(c, 0, -top, SW, h, a); rect(c, 0, -top + h, SW, 1, b); };
-const floorRows = (y0, h, G, f) => { for (let y = y0, i = 0; y < SH + G.bot; y += h, i++) f(y, i, Math.min(h, SH + G.bot - y)); };
-
-// ---------- สวน: กอไผ่หลังรั้ว เจดีย์ห้าชั้นคู่กับฟูจิ พุ่มอาซาเลียวาดจบทรง ----------
-// ---------- ห้องเรียน: ซ้ายหน้าต่างบานถัดไป · ขวาช่องเก็บของต่อ ตู้ไม้กวาด ----------
-function classroom(c, p, G) { const { n, top } = G; if (top) rect(c, 0, -top, SW, top, p.wall); for (let y = 4; y > -top; y -= 8) if (y < 0) for (let x = -n; x < SW + n; x++) if (md(x, 8) === (md(y, 16) === 4 ? 2 : 6)) px(c, x, y, p.wall2);
-  cols(n, x => { for (let y = 4; y < 50; y += 8) if (md(x, 8) === (y % 16 === 4 ? 2 : 6)) px(c, x, y, p.wall2); if (md(x, 16) === 15) rect(c, x, 53, 1, 16, p.wains2); }); beam(c, G, p.boardF, p.trim);
-  floorRows(71, 4, G, (y, i, h) => { if (y >= SH) rect(c, 0, y, SW, h, p.floor); rect(c, 0, y, SW, 1, p.floor2); for (let x = -n; x < SW + n; x++) if (md(x - y * 7, 26) === 0 && (y >= SH || x < 0 || x >= SW)) rect(c, x, y + 1, 1, h - 1, p.seam); });
-  const X = -n; rect(c, X, 5, n - 2, 46, p.frame); rect(c, X, 7, n - 4, 42, p.sky); rect(c, X, 26, n - 4, 12, p.sky2); rect(c, X, 29, n - 4, 3, p.mtnF); [[31, 2, 0], [33, 2, 1], [35, 3, 0]].forEach(([y, h, i]) => rect(c, X, y, n - 4, h, i ? p.pad1 : p.pad0)); rect(c, X, 38, n - 4, 11, p.yard); rect(c, X, 37, n - 4, 1, p.fence); for (let x = X; x < -4; x++) if (md(x, 3) === 1) rect(c, x, 34, 1, 4, p.fence);
-  if (n > 18) rect(c, -18, 7, 2, 42, p.frame); rect(c, X, 26, n - 4, 1, p.frame2); rect(c, X, 49, n, 3, p.frame2); rect(c, X, 49, n, 1, p.frame);
-  rect(c, SW, 44, 11, 25, p.cub3); for (let r = 0; r < 2; r++) { const y = 45 + r * 12, q = r ? p.g3 : p.g5; rect(c, 161, y, 8, 11, p.cub2); rect(c, 161, y, 8, 1, p.cub3); rect(c, 162, y + 4, 6, 7, q); rect(c, 163, y + 3, 4, 1, q); px(c, 164, y + 6, p.n1); }
-  if (n >= 9) { rect(c, 172, 18, 14, 53, p.metal2); rect(c, 172, 18, 13, 52, p.frame2); rect(c, 173, 20, 5, 49, p.frame); rect(c, 179, 20, 5, 49, p.frame); [23, 25, 27].forEach(y => { rect(c, 174, y, 3, 1, p.metal2); rect(c, 180, y, 3, 1, p.metal2); }); rect(c, 177, 42, 1, 5, p.metal2); rect(c, 179, 42, 1, 5, p.metal2); blob(c, 179, 70.8, 8, 1, p.shade); } }
-
 // ---------- ศาลเจ้า: ป่าต่อสองข้าง หอสักการะวาดต่อจนชายคาขวา · ซ้ายโคมหิน ----------
 function shrineMid(c, p) { const wi = !!p.sn; rect(c, 0, 42, SW, 12, p.for0); [[-20, 28, 13], [-34, 31, 13], [-46, 27, 13], [166, 28, 13], [180, 25, 14], [194, 30, 13], [-14, 41, 11], [-30, 40, 12], [-44, 42, 11], [160, 40, 12], [176, 42, 11], [190, 40, 12]].forEach(([x, y, r], i) => { clumpPad(c, x + r / 2, y + r * .5, r, r * .9, [p.for0, p.for1, p.for2, p.for3], 151 + i * 7); if (wi) blob(c, x + r / 2, y, r * .6, 1.2, p.sn); }); }
 function shrine(c, p, G) { const { n, bot } = G, wi = !!p.sn, X = SW;
@@ -70,7 +54,6 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   market: { bg: market },
 };

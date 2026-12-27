@@ -160,7 +160,7 @@ test('สถานที่ใหม่ v120: ร้านสะดวกซื�
   // ของขยับในฉาก (ไอโอเด้ง ป้ายแกว่ง · ม่านไหว นาฬิกา · เชือกกระดิ่ง แผ่นเอมะ) เปลี่ยนตามเวลา · ปิดแอนิเมชันแล้วนิ่ง · ช่วงปรับตัว: ร้าน/ห้องเรียนระวังตัว ศาลเจ้าไม่
   const r = await p.evaluate(() => { const T = PixelCat._t, cv = document.createElement('canvas'), out = {};
     for (const pl of ['konbini', 'classroom', 'shrine']) { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const s = T.scenes[pl], k = T.palOf(pl, 'light');
-      const shot = (ms, P) => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d'), A = { t: 0, ms, d: new Date(ms), P, td: 'day', sk: 'light' }; s.live(x, k, A); if (s.front) s.front(x, k, A); return c.toDataURL() };
+      const shot = (ms, P) => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d'), A = { t: 0, ms, d: new Date(ms), P, td: 'day', sk: 'light' }, N = PixelWorld.scenes[pl]; if (N) { const B = { ...A, se: T.season(ms), moon: null, snow: false, ev: '' }; B.ev = N.ev ? N.ev(B) : ''; PixelWorld.setView(0, 0, 0); N.back(x, B); N.front(x, B) } else { s.live(x, k, A); if (s.front) s.front(x, k, A) } return c.toDataURL() };
       const t0 = new Date('2026-07-10T10:00:00').getTime(); out[pl] = [shot(t0, true) !== shot(t0 + 700, true), shot(t0, false) === shot(t0 + 700, false), s.bed === null, s.poi.length >= 4];
       T.setFam(1, 0); out[pl].push(T.wary() > .5) }
     T.setFam(99, 0); M.place = { at: 'room', got: [] }; render(); return out });
@@ -194,8 +194,8 @@ test('ฉากตามฤดู: ซากุระ เมเปิลเข�
     // ห้อง: เปิดอนิเมชัน (ม่าน ฝุ่นในแดด ลูกตุ้ม) วาดใหม่ไม่เกินราว 11 ครั้งต่อวินาที · ปิดอนิเมชันวาดใหม่นาทีละครั้ง (เข็มนาฬิกา)
     const tk = (d, P) => T.scenes.room.tick({ ms: d, d: new Date(d), P, t: 0, td: 'day', sk: 'light' }), cnt = (P, ms) => new Set(Array.from({ length: 200 }, (_, i) => tk(days[0] + i * ms / 200, P))).size; out.tick = [cnt(true, 1000), cnt(false, 59000), cnt(false, 180000)];
     // หน้าต่างคาเฟ่กลางวันมีเมฆ (v109 แก้บั๊ก v104: คอมเมนต์ทับ else ทำให้เมฆหาย)
-    T.setSeason('autumn'); PixelCat.mount(cv, { place: 'cafe', coat: 'cream' }); const k = T.palOf('cafe', 'light'), d = T.sceneBg('light').getContext('2d').getImageData(5, 8, 36, 18).data, h = parseInt(k.cloud.slice(1), 16);
-    out.cloud = 0; for (let i = 0; i < d.length; i += 4) if (((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) === h) out.cloud++;
+    T.setSeason('autumn'); PixelCat.mount(cv, { place: 'cafe', coat: 'cream' }); const d = T.sceneBg('light').getContext('2d').getImageData(5, 16, 36, 7).data;
+    out.cloud = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 244) out.cloud++;
     T.setSeason(null); T.setNow(null); M.place = { at: 'room', got: [] }; render(); return out });
   assert.deepStrictEqual(r.map, ['spring', 'spring', 'summer', 'summer', 'autumn', 'autumn', 'winter', 'winter'], 'แบ่งฤดู');
   assert.strictEqual(r.places.length, 10, 'ฉาก ' + r.places + ' (โตเกียว = ทริปไปกลับในวัน)'); for (const pl of r.places) { assert.notStrictEqual(r[pl][1], r[pl][3], 'หนาวต่างจากร้อน ' + pl); assert(r[pl + 'N'], 'กลางคืนหนาวต่างจากร้อน ' + pl) }

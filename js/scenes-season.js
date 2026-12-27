@@ -120,42 +120,9 @@ EXT.shrine = (c, pal, top, bot) => {
 // rows(s0, ph): ขอบช่องแถวแรกที่ฉากเริ่มไว้ (แถวฉาก) และความสูงช่องเดิม → [[แถวเริ่ม, สูง, ลำดับ]] ถึงขอบล่าง (แถวฉาก)
 const rows = (s0, ph, end) => { const o = []; let s = s0, h = ph, i = 0; while (s < end) { o.push([s, h, i]); s += h; i++; h = ph + Math.floor(i / 2); } return o; };
 const fan = (x, s, gy, bot) => { const d = Math.max(0, (s - 90) / bot); return 80 + (x - 80) * (1 + d * .55); };
-// ห้องเรียน: ไม้กระดาน สูง 4 (ร่อง floor2 ที่แถว 87, 91, …) รอยต่อหัวไม้เลื่อน +2 ทุกแผ่น คาบ 26
-function planks(c, pal, gy, bot) { if (MODE) return;  r(c, 0, gy, SW, bot, pal.floor); rows(87, 4, 90 + bot).forEach(([s, h, i]) => { if (s >= 90) r(c, 0, gy + s - 90, SW, 1, pal.floor2); const off = 11 + 2 * (i + 1); for (let x = off - 26 * 4; x < SW + 26 * 4; x += 26) { const xx = Math.round(fan(x, s + h / 2, gy, bot)); for (let y = Math.max(s + 1, 90); y < s + h && y < 90 + bot; y++) px(c, xx, gy + y - 90, pal.seam); } if (i % 3 === 1) for (let x = (i * 37) % 50; x < SW; x += 50) r(c, x, gy + Math.max(0, s + 2 - 90), 6 + (i % 4), 1, mix(pal.floor, pal.floor2, .5)); }); }
 // พื้นหินปู/ลานกระเบื้อง: ร่องนอน grout ทุก ph แถว ร่องตั้งทุก vp (x ≡ vx) · hl = แถวไฮไลต์ใต้ร่อง
 function stones(c, gy, bot, base, grout, s0, ph, vx, vp, hl, stag) { if (MODE) return;  r(c, 0, gy, SW, bot, base); rows(s0, ph, 90 + bot).forEach(([s, h, i]) => { if (s >= 90) { r(c, 0, gy + s - 90, SW, 1, grout); if (hl) r(c, 0, gy + s - 89, SW, 1, hl); } const off = stag && i % 2 ? vp / 2 : 0; for (let x = vx - vp * 8 + off; x < SW + vp * 8; x += vp) { const xx = Math.round(fan(x, s + h / 2, gy, bot)); for (let y = Math.max(s + 1, 90); y < s + h && y < 90 + bot; y++) px(c, xx, gy + y - 90, grout); } }); }
 const shadow = (c, x, y, rx) => blob(c, x, y, rx, Math.max(1.4, rx / 7), 'rgba(60,45,30,.18)');
-
-// ---------- ห้องเรียน ----------
-EXT.classroom = (c, pal, top, bot) => {
-  const gy = top + 90, se = season(), nt = night();
-  // บน: ผนังต่อ เพดานแผ่นฝ้ากับไฟนีออน ลำโพงประกาศ กรอบคติประจำห้อง (学級目標) ของประดับตามฤดู
-  r(c, 0, 0, SW, top, pal.wall); r(c, 0, 0, SW, 6, '#f6f3ec'); for (let x = -20 * Math.ceil(SIDE / 20); x < SW + SIDE; x += 20) r(c, x, 0, 1, 6, '#e2ddd2'); r(c, 0, 6, SW, 1, pal.trim);
-  for (const x of SIDE ? [-80, -30, 20, 70, 120, 170, 220] : [20, 70, 120]) { r(c, x, 1, 22, 3, nt ? '#fffbe8' : '#ffffff'); r(c, x, 4, 22, 1, '#d6dbdb'); }
-  r(c, 6, 9, 9, 8, '#d8d3ca'); r(c, 7, 10, 7, 6, '#bdb6aa'); for (let y = 11; y < 16; y += 2) r(c, 8, y, 5, 1, '#8f8a80');
-  const str = (y0, n, cols, shape) => { for (let x = 0; x < SW; x++) px(c, x, y0 + Math.round(2 * Math.sin(x / 26 * Math.PI) ** 2), '#8a7a6a'); for (let i = 0; i < n; i++) { const x = 4 + i * Math.floor(SW / n), y = y0 + 1 + Math.round(2 * Math.sin(x / 26 * Math.PI) ** 2); shape(x, y, cols[i % cols.length], i); } };
-  const dy0 = 7; if (se === 'spring') { str(dy0, 12, ['#f5c4d3', '#ffffff', '#fde3ec', '#f2a0b4'], (x, y, col) => { blob(c, x + 2, y + 2, 2.6, 2.4, col); px(c, x + 2, y + 2, '#f2d36b'); }); }
-  else if (se === 'summer') { str(dy0, 14, ['#d9503c', '#f2c14e', '#5aa0d6', '#7bc47f', '#b58ad6'], (x, y, col, i) => { r(c, x + 1, y, 3, 5 + (i % 3), col); px(c, x + 2, y, sh(col, .8)); }); }
-  else if (se === 'autumn') { str(dy0, 16, ['#d9503c', '#ffffff', '#3f6fb0', '#f2c14e', '#4f8a46', '#e8873a'], (x, y, col, i) => { r(c, x, y, 6, 4, col); if (i % 3 === 1) blob(c, x + 3, y + 2, 1.2, 1.2, '#d9503c'); else if (i % 3 === 2) r(c, x, y + 1, 6, 1, '#ffffff'); }); }
-  else { for (let x = 0; x < SW; x++) px(c, x, dy0, '#8a7a6a'); for (const [i, x] of [[0, 20], [1, 32], [2, 44], [3, 108], [4, 120]].map(([i, x]) => [i, x])) { const y = dy0 + 1; r(c, x, y, 9, 15, '#e8e2d2'); r(c, x, y, 8, 14, '#fbf8f0'); r(c, x + 2, y - 1, 1, 2, '#d9503c');
-    const st = [['.x..', 'xxx.', '.x..', '.xx.', 'x.x.'], ['xxx.', '..x.', '.xx.', 'x...', 'xxx.'], ['.x..', 'x.x.', 'xxx.', 'x.x.', 'x.x.']][i % 3]; st.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch === 'x') r(c, x + 2 + xx, y + 2 + yy * 2, 1, 2, '#2b2b2b'); })); r(c, x + 1, y + 12, 2, 1, '#2b2b2b'); r(c, x + 5, y + 12, 1, 1, '#d9503c'); } }
-  const fx = 56, fy = Math.min(top - 15, 13), fw = 48; r(c, fx, fy, fw, 13, pal.boardF2); r(c, fx + 1, fy + 1, fw - 2, 11, '#fbf8f0'); for (let i = 0; i < 4; i++) { r(c, fx + 5 + i * 10, fy + 4, 6, 5, i % 2 ? '#3a3434' : '#4a4444'); r(c, fx + 6 + i * 10, fy + 5, 4, 3, '#fbf8f0'); r(c, fx + 7 + i * 10, fy + 5, 2, 3, i % 2 ? '#3a3434' : '#4a4444'); } r(c, fx + 2, fy + 1, 2, 2, '#d9503c');
-  // ล่าง: พื้นไม้ต่อ · โต๊ะนักเรียนแถวหน้า (มุมบนเห็นของบนโต๊ะตามฤดู) · กระเป๋านักเรียน
-  planks(c, pal, gy, bot);
-  const desk = (x, y, w) => { shadow(c, x + w / 2, y + 24, w / 2 + 2); poly(c, [[x + 3, y], [x + w - 3, y], [x + w, y + 6], [x, y + 6]], pal.desk2); poly(c, [[x + 3, y], [x + w - 3, y], [x + w - 1, y + 5], [x + 1, y + 5]], pal.desk); r(c, x + 3, y, w - 6, 1, pal.desk3); r(c, x, y + 6, w, 2, pal.desk2);
-    r(c, x + 2, y + 8, w - 4, 5, pal.metal2); r(c, x + 3, y + 8, w - 6, 4, '#8a9098'); r(c, x + 4, y + 9, w - 8, 2, '#6b7178'); [x + 2, x + w - 4].forEach(xx => r(c, xx, y + 13, 2, 20, pal.metal)); r(c, x + w - 5, y + 9, 3, 1, pal.metal); };
-  const d1x = 2, d1y = gy + 12, d2x = 116, d2y = gy + 12; desk(d1x, d1y, 42); desk(d2x, d2y, 42);
-  const k = C({ rb: '#c0453a', rb2: '#8a2a22', rb3: '#e86b5a', rbK: '#2f3438', rbK2: '#4a5058', pot: '#5aa0d6', pot2: '#3f7fc4', vine: '#5f9a52', ag: '#5a6fd6', ag2: '#b47ad6', bot: '#9fd0ef', ink: '#2b2b2b', paper: '#fbf8f0', wt: '#8a8f96', cap: '#d9503c', capW: '#ffffff', book: '#5aa0d6', book2: '#f2c14e' });
-  if (se === 'spring') { r(c, d1x + 4, d1y - 3, 10, 3, k.book); r(c, d1x + 5, d1y - 5, 9, 2, k.book2); r(c, d1x + 18, d1y - 2, 7, 2, '#7bc47f');
-    const bx = d2x + 40, by = d2y + 8; r(c, bx + 6, by - 2, 1, 2, pal.metal); r(c, bx, by, 14, 10, k.rb2); r(c, bx + 1, by, 12, 9, k.rb); r(c, bx + 1, by, 12, 3, k.rb3); r(c, bx + 6, by + 3, 2, 2, '#f2c14e'); r(c, bx + 2, by - 2, 2, 3, k.rb2); r(c, bx + 10, by - 2, 2, 3, k.rb2); }
-  else if (se === 'summer') { const px0 = d1x + 6, py0 = d1y - 8; r(c, px0, py0, 10, 8, k.pot2); r(c, px0 + 1, py0, 8, 7, k.pot); r(c, px0 + 4, py0 - 12, 1, 12, '#a8875a'); for (let i = 0; i < 8; i++) { const yy = py0 - 11 + i * 1.5; px(c, px0 + 4 + (i % 2 ? 1 : -1), yy, k.vine); if (i % 3 === 0) { blob(c, px0 + 4 + (i % 2 ? 3 : -3), yy, 1.8, 1.6, i % 2 ? k.ag : k.ag2); px(c, px0 + 4 + (i % 2 ? 3 : -3), yy, '#ffffff'); } }
-    r(c, d2x + 6, d2y - 7, 4, 7, k.bot); r(c, d2x + 7, d2y - 9, 2, 2, '#5b6168'); r(c, d2x + 14, d2y - 4, 10, 4, k.paper); r(c, d2x + 15, d2y - 3, 4, 2, '#7bc47f'); }
-  else if (se === 'autumn') { const cx = d1x + 8, cy = d1y - 4; blob(c, cx + 3, cy, 4, 2.4, k.cap); r(c, cx - 1, cy + 1, 9, 2, k.cap); r(c, cx + 4, cy - 2, 4, 3, k.capW); r(c, d1x + 18, d1y - 2, 8, 2, '#f2c14e');
-    [[d2x + 8, d2y - 3, '#8a5a2a'], [d2x + 12, d2y - 2, '#a8703a'], [d2x + 16, d2y - 3, '#8a5a2a']].forEach(([x, y, col]) => { blob(c, x, y, 1.6, 1.4, col); px(c, x, y - 2, '#5e4630'); }); r(c, d2x + 20, d2y - 4, 6, 4, '#d9503c'); }
-  else { r(c, d1x + 3, d1y - 2, 24, 2, '#2b2b2b'); r(c, d1x + 4, d1y - 2, 15, 2, k.paper); r(c, d1x + 6, d1y - 2, 1, 1, k.ink); r(c, d1x + 9, d1y - 2, 3, 1, k.ink); r(c, d1x + 14, d1y - 2, 2, 1, k.ink); r(c, d1x + 4, d1y - 3, 15, 1, k.wt); r(c, d1x + 21, d1y - 3, 5, 3, '#3a3f46'); r(c, d1x + 22, d1y - 2, 3, 1, '#2b2b2b'); line(c, d1x + 20, d1y - 1, d1x + 25, d1y - 6, '#c9a06a'); px(c, d1x + 25, d1y - 6, '#2b2b2b');
-    r(c, d2x + 6, d2y - 3, 8, 3, '#fbf8f0'); r(c, d2x + 7, d2y - 4, 6, 1, '#d9503c'); r(c, d2x + 16, d2y - 4, 6, 4, '#f2c14e'); r(c, d2x + 17, d2y - 3, 4, 1, '#ffffff'); }
-  if (nt && !MODE) { r(c, 0, gy, SW, bot, 'rgba(20,24,40,.12)'); }
-};
 
 // ---------- ออนเซ็น ----------
 EXT.onsen = (c, pal, top, bot) => {
@@ -232,21 +199,6 @@ DECO.shrine = c => {
     r(c, 104, 70, 32, 2, K.st); r(c, 104, 72, 2, 3, K.st); r(c, 134, 72, 2, 3, K.st);
     [[107, K.y, K.y2], [115, K.w, K.w2], [123, K.pu, K.pu2], [131, K.y, K.y2]].forEach(([x, a, b]) => { r(c, x - 2, 66, 5, 4, K.pot); r(c, x - 2, 66, 5, 1, K.pot2); px(c, x - 1, 65, K.lf); px(c, x + 1, 64, K.lf); blob(c, x, 62, 3, 2.6, b); blob(c, x - .3, 61.6, 2.4, 2, a); px(c, x, 62, b); }); }
   crows(c, 64, 6);
-};
-
-// ---------- ห้องเรียน: ดอกไม้กระดาษรอบกระดาน (เม.ย. 入学) · ตุ๊กตาไล่ฝนที่หน้าต่าง (มิ.ย.) · กระถางผักบุ้งญี่ปุ่นริมหน้าต่าง (ก.ค.–ส.ค.) · บอร์ดตามฤดู · พู่กันคัดลายมือ (ม.ค.) ----------
-DECO.classroom = (c, k) => {
-  const se = season(), m = month();
-  if (m === 4) { [[40, 8], [44, 10], [48, 7], [112, 8], [116, 10], [120, 7], [80, 7]].forEach(([x, y], i) => { const col = ['#f5c4d3', '#ffffff', '#f2d36b', '#f2a0b4'][i % 4]; blob(c, x, y, 2.6, 2.4, col); for (let a = 0; a < 6.28; a += 1.26) px(c, Math.round(x + Math.cos(a) * 2), Math.round(y + Math.sin(a) * 2), sh(col, .88)); px(c, x, y, '#f2c14e'); }); }
-  if (m === 6) { r(c, 15, 4, 1, 3, '#8a7a6a'); blob(c, 15.5, 9, 3, 3, '#ffffff'); r(c, 13, 11, 6, 4, '#f4f4f4'); px(c, 14, 9, '#2b2b2b'); px(c, 16, 9, '#2b2b2b'); px(c, 15, 10, '#e86b8a'); }
-  if (m === 7 || m === 8) { const px0 = 4; r(c, px0, 42, 10, 7, '#3f7fc4'); r(c, px0 + 1, 42, 8, 6, '#5aa0d6'); r(c, px0 + 4, 20, 1, 22, '#a8875a'); r(c, px0 + 1, 22, 7, 1, '#a8875a');
-    for (let i = 0; i < 14; i++) { const y = 41 - i * 1.5, x = px0 + 4 + (i % 2 ? 1 : -1) * (1 + (i % 3)); px(c, x, y, '#5f9a52'); if (i % 2) blob(c, x + (i % 4 ? 1 : -1), y, 1.4, 1.2, '#6fae5c'); if (i % 4 === 1) { blob(c, x + 2, y - 1, 1.8, 1.6, i % 8 === 1 ? '#5a6fd6' : '#b47ad6'); px(c, x + 2, y - 1, '#ffffff'); } } }
-  const cx = 129, cy = 26; r(c, cx, cy, 11, 8, '#fffaf0'); px(c, cx + 5, cy - 1, k.pin);
-  if (se === 'spring') { blob(c, cx + 5, cy + 4, 2.4, 2.2, '#f2a0b4'); px(c, cx + 5, cy + 4, '#f2d36b'); r(c, cx + 5, cy + 6, 1, 2, '#5f9a52'); }
-  else if (se === 'summer') { blob(c, cx + 5, cy + 3, 2.6, 2.6, '#f2c14e'); blob(c, cx + 5, cy + 3, 1.2, 1.2, '#8a5a2a'); r(c, cx + 5, cy + 6, 1, 2, '#5f9a52'); }
-  else if (se === 'autumn') { poly(c, [[cx + 5, cy + 1], [cx + 8, cy + 4], [cx + 6, cy + 4], [cx + 5, cy + 7], [cx + 4, cy + 4], [cx + 2, cy + 4]], '#d9503c'); }
-  else { blob(c, cx + 5, cy + 5, 2.4, 2, '#dbe4ee'); blob(c, cx + 5, cy + 2, 1.8, 1.6, '#dbe4ee'); px(c, cx + 4, cy + 2, '#2b2b2b'); px(c, cx + 6, cy + 2, '#2b2b2b'); }
-  if (m === 1 || m === 2) for (const x of [142, 150]) { r(c, x, 13, 6, 18, '#fbf8f0'); r(c, x, 13, 6, 1, '#e2ddd0'); px(c, x + 2, 12, k.pin); r(c, x + 2, 15, 2, 1, '#2b2b2b'); r(c, x + 3, 16, 1, 4, '#2b2b2b'); r(c, x + 1, 21, 4, 1, '#2b2b2b'); r(c, x + 2, 23, 1, 3, '#2b2b2b'); r(c, x + 3, 25, 2, 1, '#2b2b2b'); px(c, x + 4, 28, '#d9503c'); }
 };
 
 // ---------- ออนเซ็น: ส้มยูซุลอยในบ่อแช่เท้า + น้ำแข็งย้อยชายคา (ธ.ค.–ก.พ.) · ธงน้ำแข็งไสที่แผงขนม (ก.ค.–ส.ค.) · พลับตากแห้งห้อยชายคาโรงอาบน้ำ (ต.ค.–ธ.ค.) ----------

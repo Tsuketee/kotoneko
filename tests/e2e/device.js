@@ -1046,7 +1046,6 @@ test('ของตามฤดูในฉาก: ของประจำช่
     ['shrine', '2026-06-28T12:00', 'day', '2026-06-10T12:00', 'day'], ['shrine', '2026-08-14T21:00', 'night', '2026-09-14T21:00', 'night'], ['shrine', '2026-11-10T12:00', 'day', '2026-12-10T12:00', 'day'],
     ['onsen', '2027-01-03T12:00', 'day', '2026-04-10T12:00', 'day'],
     ['onsen', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2026-11-10T12:00', 'day', '2026-06-10T12:00', 'day'],
-    ['classroom', '2026-04-08T12:00', 'day', '2026-05-08T12:00', 'day'], ['classroom', '2026-07-10T12:00', 'day', '2026-06-10T12:00', 'day'],
     ['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
   const r = await p.evaluate(cases => { const T = PixelCat._t, out = [];
     const draw = (id, d, td, live) => { const s = T.scenes[id], c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), ms = new Date(d).getTime(), sk = td === 'day' ? 'light' : td === 'night' ? 'dark' : td, A = { ms, td, sk, t: 0, P: false, d: new Date(ms) };
