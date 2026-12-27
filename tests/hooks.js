@@ -256,7 +256,7 @@ const prRepo = () => {
   let clock = 1767225600; const refs = new Set(), set = (ref, c) => { refs.add(ref); g(['update-ref', 'refs/remotes/origin/' + ref, c]); return c; };
   const commit = (ref, files, parent, from) => { const P = [parent].flat().filter(Boolean); g(['read-tree', from || P[0] || '--empty']); for (const [f, t] of Object.entries(files)) t === null ? g(['update-index', '--force-remove', f]) : g(['update-index', '--add', '--cacheinfo', '100644,' + g(['hash-object', '-w', '--stdin'], t) + ',' + f]); env.GIT_COMMITTER_DATE = env.GIT_AUTHOR_DATE = (clock += 60) + ' +0000'; return set(ref, g(['commit-tree', g(['write-tree']), ...P.flatMap(p => ['-p', p]), '-m', 'x'])); };
   const run = head => `gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=${head} -f base=main`, bash = command => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
-  const prs = (...cmds) => (stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), ...cmds.flatMap(c => typeof c === 'string' ? [bash(c), toolResult] : [c])]) }) || {}).reason || '';
+  const prs = (...cmds) => { const r = stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), ...cmds.flatMap(c => typeof c === 'string' ? [bash(c), toolResult] : [c])]) }); return r ? r.reason || JSON.stringify(r) : ''; };
   const input = head => { const f = path.join(tmp, '.git/pr.json'); fs.writeFileSync(f, JSON.stringify({ title: 'x', head, base: 'main' })); return `gh api -X POST repos/Tsuketee/kotoneko/pulls --input ${f}`; };
   return { g, set, commit, run, prs, input, open: head => prs(run(head)), drop: () => { for (const r of refs) g(['update-ref', '-d', 'refs/remotes/origin/' + r]); } };
 };
@@ -282,6 +282,7 @@ test('ก่อนจบ turn ที่เปิด PR: PR โค้ดไม่
   assert.match(prs(run('claude/re'), run('claude/re')), W, 'PR โค้ดแล้ว PR เอกสารบน branch เดียวกันใน turn เดียว (แบบ PR #106 → #107)');
   assert.match(prs(run('claude/re'), input('claude/re')), W, 'branch เดียวกัน เปิดคนละรูปแบบคำสั่ง'); assert.match(prs(run('claude/re') + '; ' + run('Tsuketee:claude/re')), W, 'branch เดียวกัน เปิดในคำสั่งเดียว');
   assert.strictEqual(prs(run('claude/re'), say('A1 … อนุมัติข้อไหนบ้างคะ'), run('claude/re')), '', 'เสนอรายการหลัง PR โค้ดแล้ว จึงเปิด PR เอกสาร');
+  const touch = 'sed -i s/1/2/ docs/corrections-log.md'; assert.strictEqual(prs(say('A1 … อนุมัติข้อไหนบ้างคะ'), prompt('อนุมัติ เปิด PR เลย'), run('claude/re'), touch, run('claude/re')), '', 'แก้ corrections-log ตามรายการที่อนุมัติแล้ว จึงเปิด PR เอกสารบน branch เดิม');
   const x1 = commit('claude/x', { 'x.js': 'let x;\n' }, m2), y1 = commit('claude/y', {}, [m2, x1], x1), x2 = commit('claude/x', { 'docs/X.md': 'ก\n' }, x1), m3 = commit('main', {}, [m2, x2], x2), y2 = commit('claude/y', {}, [y1, x2], x2); const m4 = commit('main', {}, [m3, y2], y2);
   assert.match(open('claude/x'), W, 'PR ที่มีโค้ด และ branch อื่นรวมส่วนเอกสารของมันเข้า main ตามมา');
   const ren = commit('claude/ren', { 'app.js': null, 'app.md': 'let a = 2;\n' }, m4); assert.match(open('claude/ren'), W, 'เปลี่ยนชื่อ .js เป็น .md ยังไม่ merge'); commit('main', {}, [m4, ren], ren); assert.match(open('claude/ren'), W, 'เปลี่ยนชื่อ .js เป็น .md merge แล้ว');

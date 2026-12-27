@@ -51,7 +51,7 @@ const prWithoutWrapup = file => {
   const owner = r => { const c = r.message && r.message.content; return r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result'))); };
   const start = rows.findLastIndex(owner);
   let listed = false, need = false; // listed = เสนอรายการให้เจ้าของแล้วหลังเปิด PR ครั้งก่อน · need = PR ของ turn นี้ยังไม่ได้สรุป
-  const seen = new Set(); // branch ที่เปิด PR แล้วใน turn นี้ · เปิดซ้ำ = ปลาย branch บอกไฟล์ของ PR ตัวแรกไม่ได้ จึงต้องสรุป
+  const seen = new Set(); // branch ที่เปิด PR แล้วใน turn นี้และยังไม่ได้สรุป · เปิดซ้ำ = ต้องสรุป
   rows.forEach((r, i) => {
     const c = r.message && r.message.content;
     if (r.type !== 'assistant' || !Array.isArray(c)) return;
@@ -61,7 +61,7 @@ const prWithoutWrapup = file => {
       const command = (x.input || {}).command || '';
       const prs = x.name === 'Bash' ? opensPR(command) : [];
       if (prs.length) { if (i < start) listed = false; else for (const h of prs.map(headOf)) { if (seen.has(h) || !docsOnly(h)) need = true; seen.add(h); } }
-      else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) need = false;
+      else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) { need = false; seen.clear(); }
     }
   });
   return need;
