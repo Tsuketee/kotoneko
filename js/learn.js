@@ -32,7 +32,7 @@ const LP_MAP='<div class="lpbox"><div class="lptrail" data-testid="learn-trail" 
 function renderPath(){const sts=Object.keys(DS).map(k=>[k,dsStat(k)]),due=sts.reduce((a,x)=>a+x[1].due,0),ln={...DN,d:'บทสนทนา',g:'ไวยากรณ์'}[M.last]||DN.k,k=lpKind(),app=document.getElementById('app'),hd=`<h1>เรียน</h1><div class="st">กำลังเรียนระดับ ${LEVELS[LV].n}${due?' · ถึงเวลาทบทวน '+due+' ข้อ':''}</div>`;
  if(!renderPath.on){renderPath.on=1;scrOn(lpRe)}
  if(k==='list'){app.innerHTML=`${hd}<div class="lpgos"><button class="big" onclick="resume()">${due>0?'ทบทวน '+due+' ข้อที่ถึงเวลา':'เรียนต่อ · '+ln} →</button>${planOpenHtml()}</div><h2>เส้นทางเรียน</h2>${pathHtml(sts)}`;lpKey=lpSig();return}
- if(k==='wide')app.innerHTML=`<div class="lpl lpw"><div class="lpside"><div class="lphd">${hd}</div>${lpHtml(due,true)}<div class="lplv${lpFold.l?' lpshut':''}" data-fold="l"><div class="lplh"><span>ระดับที่เรียน <b>${LEVELS[LV].n}</b></span>${lpFoldBtn('l')}</div>${pathHtml(sts)}</div></div>${LP_MAP}</div>`,app.querySelector('.lplv').addEventListener('click',e=>{if(lpFold.l&&e.target.closest('.path')){e.stopPropagation();lpFoldGo('l')}},true);
+ if(k==='wide')app.innerHTML=`<div class="lpl lpw"><div class="lpside"><div class="lphd">${hd}</div>${lpHtml(due,true)}<div class="lplv${lpFold.l?' lpshut':''}" data-fold="l"><div class="lplh"><span>ระดับที่เรียน <b>${LEVELS[LV].n}</b></span>${lpFoldBtn('l')}</div>${pathHtml(sts)}</div></div>${LP_MAP}</div>`,lpFoldSwipe(),app.querySelector('.lplv').addEventListener('click',e=>{if(lpFold.l&&e.target.closest('.path')){e.stopPropagation();lpFoldGo('l')}},true);
  else{app.innerHTML=`<div class="lpl lpv${lpUp?' lpup':''}"><div class="lphd">${hd}</div>${LP_MAP}<div class="lpsheet">${lpMini(due)}<div class="lpbody lpside" id="lpbody">${lpHtml(due)}${pathHtml(sts)}</div></div></div>`;lpGrab()}
  lpMap()}
 // iPad แนวตั้ง: แผ่นตารางเลื่อนขึ้นจากล่าง (เจ้าของเลือก 2026-12-26) หุบ = งานถัดไปกับปุ่มเริ่ม กาง = ตารางวันนี้และการ์ดระดับ · แตะ ปัดขึ้น/ลง หรือ Esc · test e2e.js "แผนที่แผ่นเลื่อนขึ้น"
@@ -50,6 +50,8 @@ const lpFoldBtn=k=>`<button type="button" class="lpfold" data-testid="${LP_FN[k]
 function lpFoldGo(k){const w=document.querySelector(`#app .lpw [data-fold="${k}"]`),g=w.querySelector('.lpfold'),mv=LP_MV[k],from=mv.at(w);w.getAnimations({subtree:true}).filter(a=>a.id==='lpfold').forEach(a=>{a.onfinish=null;a.cancel()});
  lpFold[k]=!lpFold[k];writeStr('kn_lpfold',Object.keys(lpFold).filter(x=>lpFold[x]).join('')||null);g.setAttribute('aria-expanded',!lpFold[k]);g.setAttribute('aria-label',lpFoldTx(k));
  w.classList.remove('lpmov');w.classList.toggle('lpshut',!!lpFold[k]);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)mv.go(w,from,!!lpFold[k])}
+// นิ้ว: ลากม้วนขึ้น/ลง · ปัดกองการ์ดไปขวา/ซ้าย (เกิน 24 px) · ทิศที่ไม่มีผลก็ไม่เปลี่ยนแท็บ · test e2e.js "หุบกาง"
+function lpFoldSwipe(){const go=(k,d,shut)=>Math.abs(d)>=24&&(shut!==!!lpFold[k]&&lpFoldGo(k),true);lpSwipe(document.querySelector('#app .lproll'),(dx,dy)=>go('p',dy,dy<0));lpSwipe(document.querySelector('#app .lplv'),dx=>go('l',dx,dx<0))}
 const lpMv=(e,kf,ms,easing)=>e.animate(kf,{id:'lpfold',duration:ms,easing});
 const LP_ROLL=[12,24]; // ความหนาของม้วน (px) ตอนคลี่สุด · ตอนม้วนเก็บหมด · ค่าเดียวกับ .lproll ใน css/style.css
 // ท่าหุบกาง: at = อ่านที่อยู่ตอนนี้ (รวมกลางอนิเมชัน) · go = เล่นจากที่อยู่นั้นไปท่าใหม่
@@ -63,9 +65,11 @@ const LP_MV={
  l:{at:w=>[...w.querySelectorAll('.path>.pc')].map(e=>e.getBoundingClientRect().left),
   go(w,x0){w.querySelectorAll('.path>.pc').forEach((e,i)=>{const d=x0[i]-e.getBoundingClientRect().left;if(d)lpMv(e,[{transform:`translateX(${d}px)`},{transform:'none'}],300+i*40,'cubic-bezier(.4,.1,.2,1)')})}}};
 // ลากแผ่น: ปัดขึ้นกาง ปัดลงหุบ (เกิน 24 px) · แตะเฉยๆ เป็นหน้าที่ของปุ่ม
-function lpGrab(){const m=document.querySelector('#app .lpmini');let t=-1e9;
- m.onpointerdown=e=>{const y=e.clientY,end=u=>{removeEventListener('pointerup',end);removeEventListener('pointercancel',end);const d=u.clientY-y;if(u.type==='pointercancel'||Math.abs(d)<24)return;t=u.timeStamp;lpSheet(d<0)};addEventListener('pointerup',end);addEventListener('pointercancel',end)};
- m.addEventListener('click',e=>{if(e.timeStamp-t<350){e.stopPropagation();e.preventDefault()}},true)}
+const lpGrab=()=>lpSwipe(document.querySelector('#app .lpmini'),(dx,dy)=>Math.abs(dy)>=24&&(lpSheet(dy<0),true));
+// ปัดบนชิ้น m: f(dx,dy) ตอนยกนิ้ว คืน true = เป็นการปัด ไม่นับเป็นแตะ · ชิ้นที่ใช้ต้องมี touch-action:none · ชิ้นที่ไม่ให้ปัดแล้วเปลี่ยนแท็บ ใส่ในรายการที่ swOk (js/core.js) ไม่รับ
+function lpSwipe(m,f){let t=-1e9;
+ m.onpointerdown=e=>{const x=e.clientX,y=e.clientY,end=u=>{removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(u.type!=='pointercancel'&&f(u.clientX-x,u.clientY-y))t=u.timeStamp};addEventListener('pointerup',end);addEventListener('pointercancel',end)};
+ m.addEventListener('click',e=>{if(e.timeStamp-t<350){e.stopImmediatePropagation();e.preventDefault()}},true)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lpUp&&tab==='learn'&&!document.querySelector('.cov')&&document.querySelector('#app .lpv')){lpSheet(false);document.querySelector('#app .lptg').focus()}});
 // จอเล็ก: แผนที่เดือนเป็นหน้าย่อยเต็มจอ (view='pm') เข้าจากปุ่มแผนที่ข้างปุ่มเรียนต่อ · จอใหญ่แผนที่อยู่ในหน้าเรียนเลย
 function planMapGo(){PL=null;tab='learn';view=lpKind()==='list'?'pm':'path';render();window.scrollTo(0,0)}
