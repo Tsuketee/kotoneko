@@ -917,11 +917,12 @@ test('หน้าเรียนตารางวันนี้: iPad แน�
     const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await p.clock.setFixedTime(new Date(day + 'T12:00:00'));
     await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor(); await p.locator('#nav button:has-text("เรียน")').click(); await p.waitForTimeout(300);
+    if (vp.width === 820) { await p.getByTestId('plan-sheet').click(); await p.waitForTimeout(400) }
     const g = await p.evaluate(() => { const pl = document.querySelector('[data-testid=learn-plan]'), tr = document.querySelector('[data-testid=learn-trail]'), nav = document.getElementById('nav').getBoundingClientRect().top;
       if (!pl) return { plan: false, path: !!document.querySelector('.path [data-testid=path-kana]') };
       const rows = [...pl.querySelectorAll('[data-testid^=plan-]')];
       return { plan: true, rows: rows.map(r => r.dataset.testid), done: rows.filter(r => r.classList.contains('ok')).map(r => r.dataset.testid), btns: rows.every(r => !!r.querySelector('button')),
-        prog: ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(document.querySelector(`[data-testid=${t}]`).innerText)), lv: document.querySelectorAll('.path .pc').length, cat: !!tr && !!tr.querySelector('.lpcat'),
+        prog: ['path-kana', 'path-n5'].map(t => /\d+\/\d+ จำได้แม่น/.test(document.querySelector(`[data-testid=${t}]`).innerText)), lv: [...document.querySelectorAll('.path .pc')].filter(e => e.offsetHeight).length, cat: !!tr && !!tr.querySelector('.lpcat'),
         gap: tr ? Math.round(nav - tr.getBoundingClientRect().bottom) : -1, scroll: document.documentElement.scrollHeight - innerHeight } });
     if (vp.width === 390) { assert.deepStrictEqual(g, { plan: false, path: true }, nm + ' รายการเดิม'); await p.context().close(); continue }
     await snap(p, 'หน้าเรียนตารางวันนี้');

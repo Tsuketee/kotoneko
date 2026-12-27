@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v298';
+const VERSION = 'v308';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -26,6 +26,7 @@ const FILES = [
   'js/data/grammar.js',
   'js/data/places.js',
   'js/data/chats.js',
+  'js/data/holidays.js',
   'js/data/cloud-config.js',
   'js/level.js',
   'js/core.js',
@@ -65,7 +66,7 @@ const FILES = [
   'js/trip.js',
   'js/onsen.js',
   'js/market.js',
-  'js/plan.js', 'js/planmap.js',
+  'js/plan.js', 'js/mapart.js', 'js/planmap.js',
   'js/grammar.js',
   'js/chatart.js',
   'js/chat.js',
@@ -75,6 +76,7 @@ const FILES = [
   'js/cloud-sync.js',
   'js/packs.js',
   'js/buy.js',
+  'js/update.js',
   'js/main.js',
   'manifest.webmanifest',
   'img/home.jpg',

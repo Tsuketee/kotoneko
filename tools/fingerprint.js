@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
 const STAMP = path.join('test-results', 'check-stamp.json');
+const REVIEW = path.join('test-results', 'review.json');   // ผล reviewer อิสระของ commit บนสุด (tools/review-done.js)
 const BASE = path.join('test-results', 'session-base.json');
 const TURN = path.join('test-results', 'turn-start.json');   // ข้อความล่าสุดของเจ้าของ + ลายนิ้วมือตอนเริ่ม turn (tools/hooks/prompt-start.js)
 
@@ -35,4 +36,4 @@ function writeJSON(root, rel, data) {
 const NOTES = ['docs/HANDOFF.md', 'docs/corrections-log.md'];
 const noteHashes = root => Object.fromEntries(NOTES.map(f => { const p = path.join(root, f); return [f, fs.existsSync(p) ? crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex') : '']; }));
 
-module.exports = { fingerprint, readJSON, writeJSON, STAMP, BASE, TURN, NOTES, noteHashes };
+module.exports = { fingerprint, readJSON, writeJSON, STAMP, BASE, TURN, NOTES, noteHashes, REVIEW };

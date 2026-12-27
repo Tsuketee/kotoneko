@@ -22,7 +22,7 @@ create policy "progress_insert_own" on public.progress for insert to authenticat
 create policy "progress_update_own" on public.progress for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "progress_delete_own" on public.progress for delete to authenticated using ((select auth.uid()) = user_id);
 
-revoke all on public.progress from anon;
+revoke all on public.progress from anon, authenticated;
 grant select, insert, update, delete on public.progress to authenticated;
 
 -- เวลาอัปเดตตั้งโดยเซิร์ฟเวอร์ทุกครั้ง (ไม่เชื่อเวลาจากเครื่องผู้ใช้)
@@ -115,7 +115,7 @@ create table if not exists public.purchases (
   session_id     text primary key,                                           -- cs_… ของ Stripe
   user_id        uuid references auth.users (id) on delete set null,         -- ลบบัญชีแล้วยังเก็บประวัติการเงินไว้
   level          text not null check (level ~ '^n[1-4]$'),
-  status         text not null,                                              -- paid / pending / failed / refunded / paid_no_user
+  status         text not null,                                              -- paid / pending / failed / refunded / disputed / paid_no_user
   payment_intent text,
   amount         bigint,                                                     -- หน่วยย่อยของสกุลเงิน (สตางค์)
   currency       text,
@@ -130,6 +130,38 @@ revoke all on public.purchases from anon, authenticated;
 drop trigger if exists purchases_touch on public.purchases;
 create trigger purchases_touch before update on public.purchases
   for each row execute function public.progress_touch();
+
+-- สถานะที่ใช้ได้ตรงกับ type Status ใน supabase/functions/stripe-webhook/index.ts (test: node tests/payment.mjs)
+alter table public.purchases drop constraint if exists purchases_status_check;
+alter table public.purchases add constraint purchases_status_check check (status in ('pending', 'failed', 'paid', 'paid_no_user', 'refunded', 'disputed'));
+
+-- คืนเงินแล้ว (refunded) และแพ้ข้อพิพาท (disputed) เป็นปลายทาง: เหตุการณ์จาก Stripe ที่มาซ้ำหรือมาช้าเปลี่ยนสถานะกลับไม่ได้ ไม่ว่าโค้ดฝั่งไหนจะเขียน
+create or replace function public.purchases_forward() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.status in ('refunded', 'disputed') and new.status <> old.status then
+    raise exception 'ใบ % ปิดแล้ว (%) เปลี่ยนสถานะเป็น % ไม่ได้', old.session_id, old.status, new.status using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists purchases_forward on public.purchases;
+create trigger purchases_forward before update of status on public.purchases
+  for each row execute function public.purchases_forward();
+
+-- คนที่จ่ายซ้ำ (บัญชีเดียวกัน ระดับเดียวกัน มากกว่าหนึ่งใบที่ยังไม่คืนเงิน): แสดงในหน้าผู้ดูแลของแอป · คนอื่นเรียกแล้วได้รายการว่าง
+create or replace function public.dup_purchases()
+returns table (user_id uuid, email text, level text, payment_intent text, amount bigint, currency text, livemode boolean, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select p.user_id, u.email::text, p.level, p.payment_intent, p.amount, p.currency, p.livemode, p.created_at
+  from (select q.*, count(*) over (partition by q.user_id, q.level, q.livemode) as n
+        from public.purchases q where q.status = 'paid' and q.user_id is not null) p
+  join auth.users u on u.id = p.user_id
+  where p.n > 1 and (select public.is_admin())
+  order by p.livemode desc, p.user_id, p.level, p.created_at;
+$$;
+revoke all on function public.dup_purchases() from public, anon;
+grant execute on function public.dup_purchases() to authenticated;
 
 -- refund_requests: คำขอคืนเงินพร้อมเหตุผลจากปุ่ม "ขอคืนเงิน" ในแอป (terms.html ข้อ 4)
 -- ผู้ใช้ส่งคำขอได้เฉพาะระดับที่ซื้อผ่าน Stripe ภายใน 7 วัน และอ่านได้เฉพาะของตัวเอง · ผู้ดูแลอ่านได้ทั้งหมด

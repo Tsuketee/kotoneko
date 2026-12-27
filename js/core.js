@@ -84,19 +84,19 @@ const icx=(k,s=18,c='')=>ic(P[k],s).replace('class="ic2"','class="ic2'+(c?' '+c:
 const IPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.4 3.6a1.4 1.4 0 0 1 2 2L7.4 16.6a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.9z"/><path d="M12 21c1.5 0 1.5-1.5 3-1.5s1.5 1.5 3 1.5 1.5-1.5 3-1.5"/></svg>',IER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>';
 function goTab(t){PL=null;if(t==='learn')view='path';if(t==='me')meView='menu';tab=t;render();window.scrollTo(0,0)} // แท็บเรียน = หน้ารวมเส้นทางเรียน แตะซ้ำตอนอยู่ในหมวดย่อยก็กลับหน้ารวม
 // ปัดซ้าย-ขวาเปลี่ยนแท็บแถบล่าง (เจ้าของเลือกแบบ ก เลื่อนตามกัน 2026-12-14 · ค่าใน docs/PET_PIXEL.md) · test e2e.js "ปัดเปลี่ยนแท็บ"
-// ไม่รับ: บนฉากแมว (canvas) · หน้าเรียนการ์ด/ควิซ/ฝึกเขียน · ช่องพิมพ์ · ตอนมีหน้าต่างเปิด · ปัดแนวตั้ง · กล่องที่เลื่อนแนวนอนได้ (แถบหมวดร้านบนโทรศัพท์)
+// ไม่รับ: บนฉากแมว (canvas) · หน้าเรียนการ์ด/ควิซ/ฝึกเขียน · ช่องพิมพ์ · ม้วนตารางและกองการ์ดระดับหน้าเรียน (ปัดแล้วหุบกาง) · ตอนมีหน้าต่างเปิด · ปัดแนวตั้ง · กล่องที่เลื่อนแนวนอนได้ (แถบหมวดร้านบนโทรศัพท์)
 const SW_TABS=['home','learn','stats','shop','me'];let swT=null,swBusy=0;
 const swBox=e=>{for(;e&&e.nodeType===1;e=e.parentElement)if(e.scrollWidth>e.clientWidth+1&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true;return false};
-const swOk=e=>!!(M.pet&&M.pet.name)&&SW_TABS.includes(tab)&&!(tab==='learn'&&view!=='path')&&!document.querySelector('.cov,.walpop')&&!(e.target.closest&&e.target.closest('canvas,input,textarea,select'))&&!swBox(e.target);
+const swOk=e=>!!(M.pet&&M.pet.name)&&SW_TABS.includes(tab)&&!(tab==='learn'&&view!=='path')&&!document.querySelector('.cov,.walpop')&&!(e.target.closest&&e.target.closest('canvas,input,textarea,select,.lproll,.lplv'))&&!swBox(e.target);
 addEventListener('touchstart',e=>{const t=e.touches[0];swT=e.touches.length===1&&swOk(e)?{x:t.clientX,y:t.clientY}:null},{passive:true});
 addEventListener('touchend',e=>{if(!swT)return;const t=e.changedTouches[0],dx=t.clientX-swT.x,dy=t.clientY-swT.y;swT=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)swGo(dx<0?1:-1)},{passive:true});
 function swGo(dir){const i=SW_TABS.indexOf(tab),j=i+dir;if(swBusy||i<0||j<0||j>=SW_TABS.length)return;
  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return goTab(SW_TABS[j]);
- const app=document.getElementById('app'),r=app.getBoundingClientRect(),old=app.cloneNode(true),W=innerWidth,cv=old.querySelectorAll('canvas');
+ const app=document.getElementById('app'),r=app.getBoundingClientRect(),old=app.cloneNode(true),W=innerWidth,cv=old.querySelectorAll('canvas'),roll=[...app.querySelectorAll('*')].flatMap((e,k)=>e.scrollTop?[[k,e.scrollTop]]:[]);
  app.querySelectorAll('canvas').forEach((c,k)=>{try{cv[k].getContext('2d').drawImage(c,0,0)}catch(err){console.warn('คัดลอกภาพหน้าเก่าไม่ได้',err)}});
  old.removeAttribute('id');old.querySelectorAll('[id],[data-testid]').forEach(e=>{e.removeAttribute('id');e.removeAttribute('data-testid')});
  Object.assign(old.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',margin:'0',maxWidth:'none'});
- const w=document.createElement('div');w.className='sw-old';w.setAttribute('aria-hidden','true');w.appendChild(old);document.body.appendChild(w);
+ const w=document.createElement('div');w.className='sw-old';w.setAttribute('aria-hidden','true');w.appendChild(old);document.body.appendChild(w);{const q=old.querySelectorAll('*');for(const [k,y] of roll)q[k].scrollTop=y}
  swBusy=1;goTab(SW_TABS[j]);app.classList.add('sw-anim');
  const o={duration:340,easing:'cubic-bezier(.65,0,.35,1)'},X=v=>({transform:`translate3d(${v}px,0,0)`}),a=app.animate([X(dir*W),X(0)],o);w.animate([X(0),X(-dir*W)],o);
  a.onfinish=a.oncancel=()=>{w.remove();app.classList.remove('sw-anim');swBusy=0}}

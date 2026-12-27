@@ -358,6 +358,47 @@ test('PR merge แล้ว: git push branch ที่ PR merge แล้วแ�
   for (const c of ['git fetch origin', 'gh api repos/o/r/pulls/60', 'echo git push']) assert.strictEqual(run(c, merged), null, c);
   fs.rmSync(bin, { recursive: true, force: true });
 });
+// ---------- ก่อน merge PR ที่มีโค้ด ต้องมีผลของ reviewer อิสระ (approval-gate.js · tools/review-done.js · B1 2026-12-27: PR #104 ข้ามขั้นนี้ · PR #108 reviewer พบ "ต้องแก้" 2 ข้อที่ check ผ่านแล้ว) ----------
+test('ก่อน merge PR: มีโค้ดแต่ยังไม่มีบันทึกผล reviewer อิสระของ commit บนสุด → ขออนุญาต บอกวิธีบันทึก · บันทึกของ commit เก่า → ยังขอ · บันทึกแล้ว / PR ที่มีแค่ .md / อ่าน PR / gh ใช้ไม่ได้ → ไม่ถาม', () => {
+  const d = repo(), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-gh-')), g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8', stdio: 'pipe' }).trim(), done = (...a) => spawnSync('node', [path.join(ROOT, 'tools/review-done.js'), ...a], { cwd: d, encoding: 'utf8' });
+  fs.writeFileSync(path.join(bin, 'gh'), '#!/usr/bin/env node\nconst a=process.argv.slice(2).join(" "),m=JSON.parse(process.env.FAKE_GH||"{}");const k=Object.keys(m).find(x=>a.includes(x));if(!k)process.exit(1);process.stdout.write(JSON.stringify(m[k]));\n', { mode: 0o755 });
+  const run = (command, fake, cwd = d) => { const r = spawnSync('node', [path.join(ROOT, 'tools/hooks/approval-gate.js')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd }), env: { ...process.env, CLAUDE_PROJECT_DIR: d, PATH: bin + path.delimiter + process.env.PATH, FAKE_GH: JSON.stringify(fake) }, encoding: 'utf8' }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout.trim() ? JSON.parse(r.stdout) : null; };
+  const old = g('rev-parse', 'HEAD'), pr = files => ({ 'repos/own/app/pulls/7/files': files.map(filename => ({ filename })), 'repos/own/app/pulls/7': { number: 7, state: 'open', merged_at: null, head: { sha: g('rev-parse', 'HEAD') } } }), code = () => pr(['js/a.js', 'README.md']), M = 'gh api -X PUT repos/own/app/pulls/7/merge -f merge_method=merge';
+  g('remote', 'add', 'origin', 'https://github.com/own/app'); fs.mkdirSync(path.join(d, 'x'));
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-parent-')); assert(askedWhy(run(`cd ${d} && gh pr merge 7`, code(), parent)), 'เปิดจากโฟลเดอร์แม่ที่ไม่ใช่ repo'); assert(askedWhy(run('gh pr merge 7', code(), parent)), 'หา repo ไม่ได้ = repo แอป');
+  for (const c of ['gh pr merge --squash', 'gh pr merge claude/งาน', 'gh api -X PUT repos/own/app/pulls/$N/merge', 'N=7; gh api -X PUT "repos/$R/pulls/$N/merge"']) assert.match(askedWhy(run(c, code())) || '', /เลข PR/, 'หาเลข PR ไม่ได้ต้องถาม: ' + c);
+  for (const c of ['gh pr merge 7 -R o/other', 'gh pr merge https://github.com/o/other/pull/7', 'gh api -X PUT repos/o/other/pulls/7/merge', 'gh pr merge --help']) assert.strictEqual(run(c, code()), null, 'repo อื่นไม่ตรวจ: ' + c);
+  for (const c of [M, 'gh api --method PUT /repos/own/app/pulls/7/merge', 'cd x; gh pr merge 7 --squash', 'gh api --method=PUT repos/own/app/pulls/7/merge', 'gh api -X PUT https://api.github.com/repos/own/app/pulls/7/merge', 'gh pr merge https://github.com/own/app/pull/7', 'gh -R own/app pr merge 7', 'GH_PAGER= gh pr merge 7', 'timeout 60 gh pr merge 7', '(cd x && gh pr merge 7)', 'r=$(gh api -X PUT repos/own/app/pulls/7/merge)', 'if true; then gh pr merge 7; fi', "# don't merge yet\ngh pr merge 7", 'gh pr merge \\\n  7']) { const why = askedWhy(run(c, code())); assert(why, c); assert.match(why, /reviewer อิสระ/, c); assert.match(why, /review-done\.js/, c); }
+  assert.strictEqual(done(old, '').status, 2, 'ต้องบอกผล'); assert.strictEqual(done('ไม่มี', 'ผ่าน').status, 2, 'commit ที่ตรวจต้องมีจริง'); assert(askedWhy(run(M, code())), 'บันทึกไม่สำเร็จ = ยังขอ');
+  const ok = done(old, 'ต้องแก้ 0 ควรแก้ 1 (แก้แล้ว)'); assert.strictEqual(ok.status, 0, ok.stderr); assert.strictEqual(run(M, code()), null, 'บันทึกแล้ว');
+  fs.writeFileSync(path.join(d, 'app.js'), 'let z = 1;\n'); g('add', 'app.js'); g('commit', '-qm', 'แก้ต่อ'); assert(askedWhy(run(M, code())), 'commit ใหม่หลังบันทึก'); const more = done(old, 'แก้ตาม reviewer แล้ว'); assert.match(more.stdout, /app\.js/, 'บอกไฟล์โค้ดที่เปลี่ยนหลัง reviewer ตรวจ'); assert.strictEqual(run(M, code()), null);
+  g('commit', '-q', '--allow-empty', '-m', 'x'); assert.strictEqual(run(M, pr(['docs/a.md'])), null, 'มีแค่เอกสาร'); for (const c of ['gh api repos/own/app/pulls/7/merge', 'gh api repos/own/app/pulls/7', 'echo gh pr merge 7']) assert.strictEqual(run(c, code()), null, c); assert.strictEqual(run(M, {}), null, 'gh ใช้ไม่ได้ ไม่ตัดสิน');
+  fs.rmSync(bin, { recursive: true, force: true });
+});
+// ---------- tools/bump.js: รวม main แล้วขึ้นเลขรุ่นทุกที่ในครั้งเดียว (B2 2026-12-27: เลขรุ่นชนกัน 5 ครั้งในวันเดียว) ----------
+test('bump: main ใช้เลขเดียวกันไปแล้ว → รวม main ตั้ง VERSION = ของ main + 1 และเปลี่ยนเลขของงานนี้ใน FEATURE_MAP/HANDOFF โดยไม่แตะเลขของงานอื่น · ชนที่ไฟล์อื่น → หยุดบอกชื่อไฟล์ แก้แล้วรันต่อได้ · แก้แค่เอกสาร → ใช้เลขของ main · มีไฟล์ค้าง → ไม่ทำ', () => {
+  const far = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-bump-')), d = path.join(far, 'here'), g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8', stdio: 'pipe' }).trim(), W = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); }, R = f => fs.readFileSync(path.join(d, f), 'utf8'), bump = () => spawnSync('node', [path.join(ROOT, 'tools/bump.js')], { cwd: d, encoding: 'utf8' });
+  const sw = v => `const VERSION = 'v${v}';\nconst FILES = ['./', 'js/a.js'];\n`, save = m => { g('add', '-A'); g('commit', '-qm', m); };
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(far, 'o.git')]); execFileSync('git', ['clone', '-q', path.join(far, 'o.git'), d], { stdio: 'pipe' });
+  g('config', 'user.name', 't'); g('config', 'user.email', 't@t'); g('checkout', '-qB', 'main'); W('sw.js', sw(10)); W('js/a.js', 'a\n'); W('index.html', 'x\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\n'); W('docs/HANDOFF.md', 'หัว\n1\n2\n3\n4\n'); save('ฐาน'); g('push', '-q', 'origin', 'main');
+  const start = (from, name) => { g('checkout', '-qf', '-B', name, from); }, base0 = g('rev-parse', 'HEAD');
+  g('checkout', '-qb', 'งาน'); W('sw.js', sw(11)); W('js/a.js', 'a\nงานนี้\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\nฟีเจอร์ของงานนี้ (v11)\n'); save('งานนี้');
+  g('checkout', '-q', 'main'); W('sw.js', sw(11)); W('index.html', 'y\n'); W('FEATURE_MAP.md', 'งานอื่น (v11)\nก\nข\nค\nง\nจ\nฉ\n'); save('งานอื่น'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
+  W('js/a.js', 'ค้าง\n'); assert.strictEqual(bump().status, 2, 'มีไฟล์ค้าง'); g('checkout', '--', 'js/a.js');
+  const r = bump(); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(R('sw.js'), /'v12'/); assert.match(R('FEATURE_MAP.md'), /^งานอื่น \(v11\)[\s\S]*ฟีเจอร์ของงานนี้ \(v12\)\n$/); assert.match(r.stdout, /v11 → v12/); save('รวม'); g('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); assert.match(bump().stdout, /ไม่ต้องเปลี่ยน/);
+  g('checkout', '-q', 'main'); W('sw.js', sw(12)); W('js/a.js', 'a\nคนอื่น\n'); save('ชน'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
+  const c = bump(); assert.strictEqual(c.status, 1, c.stdout + c.stderr); assert.match(c.stdout, /js\/a\.js/); assert.doesNotMatch(R('sw.js'), /<<<<|>>>>/); W('js/a.js', 'a\nคนอื่น\nงานนี้\n'); g('add', 'js/a.js'); const c2 = bump(); assert.strictEqual(c2.status, 0, c2.stdout + c2.stderr); assert.match(R('sw.js'), /'v13'/); assert.match(R('FEATURE_MAP.md'), /งานนี้ \(v13\)/); save('รวมสอง');
+  g('checkout', '-qb', 'เอกสาร', 'origin/main'); W('docs/x.md', 'x\n'); save('เอกสาร'); g('checkout', '-q', 'main'); W('sw.js', sw(14)); W('index.html', 'z\n'); save('ไป'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'เอกสาร'); assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v14'/);
+  // ฐานใหม่ต่อกรณี: H = HANDOFF ของ main ก่อนแตก branch · mainNow = สิ่งที่ main เปลี่ยนไประหว่างนั้น
+  const H = 'main = v10 หลัง PR #1\nก\nข\nค\nง\n', world = (branch, mainNow) => { g('checkout', '-qf', 'main'); g('reset', '-q', '--hard', base0); W('docs/HANDOFF.md', H); save('H'); start('main', 'w'); branch(); g('checkout', '-qf', 'main'); mainNow(); g('push', '-qf', 'origin', 'main'); g('checkout', '-qf', 'w'); }, HO = () => R('docs/HANDOFF.md');
+  world(() => { W('js/a.js', 'a\n2\n'); W('docs/HANDOFF.md', H.replace('main = v10', 'เว็บจริงคือ v10 แล้ว')); save('ยังไม่ขึ้นเลข'); }, () => {}); assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v11'/); assert.match(HO(), /^เว็บจริงคือ v10 แล้ว/, 'branch ที่ยังไม่เคยขึ้นเลข ไม่มีเลขของตัวเองให้เปลี่ยน');
+  const mine = t => () => { W('sw.js', sw(11)); W('js/a.js', 'a\n2\n'); W('docs/HANDOFF.md', H + t); save('งานเรา'); }, other = t => () => { W('sw.js', sw(11)); W('docs/HANDOFF.md', t + H.replace('v10 หลัง PR #1', 'v11 หลัง PR #2')); save('งานอื่น'); };
+  world(mine('- **งานเรา (เจ้าของ "ทำเลย" 2026-12-27 · v11)**\n'), other('- **งานอื่น (เจ้าของ "ทำเลย" 2026-12-27 · v11)**\n')); const s1 = bump(); assert.strictEqual(s1.status, 0, s1.stdout + s1.stderr); assert.match(HO(), /งานอื่น .* v11\)[\s\S]*main = v11 หลัง PR #2[\s\S]*งานเรา .* v12\)/, 'ข้อความรอบเลขเหมือนกัน'); assert.match(s1.stdout, /งานเรา.*v11 → v12/, 'พิมพ์จุดที่เปลี่ยนให้ดู'); assert(g('diff', '--cached', '--name-only').split('\n').includes('docs/HANDOFF.md'), 'พร้อมดูใน git diff --cached');
+  world(() => { mine('งานเรา A (v11)\n')(); W('sw.js', sw(12)); W('docs/HANDOFF.md', H + 'งานเรา A (v11)\nงานเรา B (v12)\n'); save('รุ่นสอง'); }, other('')); assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v12'/); assert.match(HO(), /งานเรา A \(v12\)\nงานเรา B \(v12\)/, 'หลายรุ่นใน branch เดียว');
+  world(mine('งานเรา (v11)\n'), () => { other('')(); W('sw.js', sw(13)); save('ไปอีก'); }); try { g('merge', 'origin/main'); } catch { W('sw.js', sw(13)); g('add', '-A'); g('commit', '-qm', 'รวมเอง'); } assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v14'/); assert.match(HO(), /งานเรา \(v14\)/, 'รวม main เองก่อนรัน');
+  world(() => { mine('')(); W('docs/HANDOFF.md', H.replace('main = v10 หลัง PR #1', 'main = v10 หลัง PR #1 · งานเรา v11')); save('หัวเดียวกัน'); }, other('')); assert.strictEqual(bump().status, 1); W('docs/HANDOFF.md', H.replace('main = v10 หลัง PR #1', 'main คือ v11 หลัง PR #2 · งานเรา v11')); g('add', '-A'); assert.strictEqual(bump().status, 0); assert.match(HO(), /main คือ v11 หลัง PR #2 · งานเรา v12/, 'แก้ชนในบรรทัดที่มีเลขของทั้งสองงาน');
+  fs.rmSync(far, { recursive: true, force: true });
+});
 // ---------- ก่อน git push ที่ branch ยังไม่รวม origin/main ล่าสุด (approval-gate.js · PreToolUse Bash) · 2026-12-24: push 4ff0a9f โดยไม่รวม main ที่เพิ่ม test เข้ามา CI ล้มที่ขั้น test-count ----------
 test('ก่อน git push: branch ยังไม่รวม origin/main ล่าสุด (รวม commit ที่เครื่องนี้ยังไม่ได้ fetch) → เตือน บอกจำนวน commit และวิธีรวม · รวมแล้ว / ไม่มี main บน origin / ติดต่อ origin ไม่ได้ / push main / ลบ branch / push tag / คำสั่งรวม main ก่อนในบรรทัดเดียวกัน → ไม่ถาม', () => {
   const far = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-far-')), here = path.join(far, 'here'), mate = path.join(far, 'mate'), bare = path.join(far, 'origin.git');
@@ -624,6 +665,15 @@ test('lint class-prefix: โมดูลใช้ class ที่ไม่มี
   assert(/js\/netshop\.js/.test(cfg) && /js\/shrine\.js/.test(cfg) && /class-prefix/.test(cfg), 'eslint.config.mjs ต้องเปิดกฎให้ js/netshop.js และ js/shrine.js');
 });
 
+test('lint body-class: ชื่อ class ที่แอปใส่ให้ body (เช่น ota-on) ใช้ซ้ำกับชิ้นส่วนในหน้าจอ → ไม่ผ่าน แม้คำนำหน้าถูกหรืออยู่ในนิพจน์ ${…} · คำสั่ง body.classList เอง ชื่ออื่น และ selector body.x → ผ่าน · กฎเปิดกับทุกไฟล์ของแอป', () => {
+  const { Linter } = require('eslint'), rule = require('../tools/eslint-body-class.js');
+  assert.deepStrictEqual(rule.bodyClasses(["document.body.classList.add('ota-on', 'zz-a'); o.classList.add('no')", "document.documentElement.classList.toggle(\"zz-b\", on)", '<body class="zz-c">']), ['ota-on', 'zz-a', 'zz-b', 'zz-c']);
+  const lint = code => new Linter({ configType: 'flat' }).verify(code, [{ files: ['**/*.js'], plugins: { kotoneko: { rules: { 'body-class': rule } } }, rules: { 'kotoneko/body-class': ['error', { names: ['ota-on'] }] } }], 'js/chatlib.js');
+  for (const bad of ["const a = `<b class=\"ota-cd ${o ? 'ota-on' : 'ota-lk'}\">x</b>`;", 'const a = `<b class="ota-cd ota-on">x</b>`;', "e.classList.add('ota-on');", "e.className = 'ota-cd ota-on';"]) { const r = lint(bad); assert.strictEqual(r.length, 1, bad + JSON.stringify(r)); assert.match(r[0].message, /ota-on/); assert.match(r[0].message, /body/) }
+  for (const ok of ["document.body.classList.add('ota-on'); document.body.classList.remove('ota-on');", "const a = `<b class=\"ota-cd ${o ? 'ota-cdo' : 'ota-on2'}\">x</b>`;", "document.querySelector('body.ota-on .ota-no');"]) assert.deepStrictEqual(lint(ok), [], ok);
+  const out = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', 'js/pet.js'], { cwd: ROOT, encoding: 'utf8', input: "function zzCard() { return '<b class=\"ota-on\">x</b>' }\n" }); assert.match(out.stdout, /kotoneko\/body-class/, 'eslint.config.mjs ต้องเปิดกฎกับไฟล์ที่ไม่ใช่เจ้าของชื่อด้วย\n' + out.stdout + out.stderr);
+});
+
 // ---------- tools/item-art.js: ตัวช่วยวาดของพิกเซล 32×32 (C3 2026-12-24) ----------
 test('item-art: วาดแครอทด้วยเครื่องมือได้พิกเซลเดียวกับรูป rcarrot ใน js/foodart.js ที่เจ้าของอนุมัติ · สีที่ไม่มีในชุดสีได้ตัวอักษรใหม่ไม่ชนตัวเดิม · ตัวอักษรหมด = error บอกจำนวนสี', () => {
   const { El, Ca, Un, L, paint, toArt } = require('../tools/item-art.js'), box = {};
@@ -659,6 +709,44 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   const ok = ["const B1 = matchMedia('(prefers-reduced-motion: reduce)');", "const B2 = () => matchMedia('(max-height:500px)').matches;", "matchMedia('(orientation:portrait)').addEventListener('change', B2);", "const B3 = matchMedia('(prefers-color-scheme: dark)').matches;"];
   const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', 'js/learn.js', '-f', 'json'], { cwd: ROOT, input: [...bad, ...ok].join('\n') + '\n', encoding: 'utf8' });
   const hit = JSON.parse(r.stdout)[0].messages.filter(m => /scrOn/.test(m.message)).map(m => m.line); assert.deepStrictEqual(hit, [1, 2, 3, 4], r.stdout.slice(0, 600));
+});
+
+// ---------- ESLint: บั๊กหลังบ้าน v305 (ข้อความ error กลายเป็น HTML · ถามเซิร์ฟเวอร์ไม่ได้ถูกตีความเป็น "ไม่มี") ----------
+const lintAs = (file, lines, re) => { const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', file, '-f', 'json'], { cwd: ROOT, input: lines.join('\n') + '\n', encoding: 'utf8' }); return JSON.parse(r.stdout)[0].messages.filter(m => re.test(m.message)).map(m => m.line) };
+test('lint toast: ใส่ข้อความ error ดิบใน toast() → ไม่ผ่าน ทั้งต่อข้อความ template และ || · ผ่าน esc() หรือข้อความตายตัว → ใช้ได้', () => {
+  const bad = ["const a1 = e => toast(e.message);", "const a2 = e => toast('ไม่สำเร็จ: ' + e.message);", "const a3 = e => toast(`ไม่สำเร็จ: ${e.message}`);", "const a4 = e => toast(e.message || 'ไม่สำเร็จ');", "const a5 = e => toast(e.status === 404 ? 'ไม่มี' : 'ไม่สำเร็จ: ' + e.message);"];
+  const ok = ["const b1 = e => toast('ไม่สำเร็จ: ' + esc(e.message));", "const b2 = e => toast(/expired/.test(e.message) ? 'หมดอายุ' : 'ไม่สำเร็จ');", "const b3 = e => toast(`ไม่สำเร็จ: ${esc(e.message)}`);"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /esc\(/), [1, 2, 3, 4, 5]);
+});
+test('lint ถามเซิร์ฟเวอร์ไม่ได้: catch ของ sb() ที่กลืน error แล้วไปต่อ → ไม่ผ่าน · ดู e.status โยนต่อ บอกผู้ใช้ หรือ keepOld() → ใช้ได้', () => {
+  const bad = ["const a1 = async () => { let v = false; try { v = (await sb('/x')) === true } catch (e) { console.warn('ถือว่าไม่ใช่', e) } return v };", "const a2 = async () => { let v = null; try { v = await sb('/x') } catch { v = [] } return v };", "const a3 = () => sb('/x').catch(() => null);"];
+  const ok = ["const b1 = async () => { let v = null; try { v = await sb('/x') } catch (e) { if (e.status !== 404) throw e } return v };", "const b2 = async () => { try { await sb('/x') } catch (e) { toast('ไม่สำเร็จ: ' + esc(e.message)) } };", "const b3 = async () => { try { PS = await sb('/x') } catch (e) { keepOld('อ่านไม่ได้', e) } };", "const b4 = s => { try { return JSON.parse(s) } catch { return null } };"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /keepOld/), [1, 2, 3]);
+});
+
+// ---------- tools/db-check.js: เทียบฐานข้อมูลจริงกับ schema.sql (C2 2026-12-27) ----------
+test('db-check: บอกชื่อสิ่งที่ของจริงยังไม่มี ไม่เหมือน และมีเกิน · ตรงกันทั้งหมด → ไม่มีรายการ · คำสั่งที่ใช้กับของจริงอ่านอย่างเดียว', () => {
+  const { diff } = require('../tools/db-check.js'), want = [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: '2' }, { k: 'index c', h: '3' }];
+  assert.deepStrictEqual(diff(want, want.slice().reverse()), []);
+  assert.deepStrictEqual(diff(want, [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: 'x' }, { k: 'ฟังก์ชัน z', h: '9' }]), ['ของจริงยังไม่มี: index c', 'ไม่เหมือน schema.sql: trigger b', 'มีแต่ในของจริง: ฟังก์ชัน z']);
+  const sql = fs.readFileSync(path.join(ROOT, 'tools/db-check.sql'), 'utf8').replace(/--.*/g, '').replace(/'[^']*'/g, "''"); assert.match(sql.trim(), /^select [^;]*;$/s); assert.doesNotMatch(sql, /\b(insert|update|delete|drop|alter|create|grant|revoke|truncate)\b/i);
+});
+
+// รัน schema.sql ใน Postgres จริง (ชั่วคราว) · CI ใช้ Postgres ที่มากับเครื่อง ubuntu
+test('db-check: ฐานข้อมูลต่างจาก schema.sql ทีละอย่าง (สิทธิ์ของฟังก์ชันชำระเงิน คอลัมน์ ชนิด not null default policy trigger RLS) → จับได้ทุกแบบ', () => {
+  const { diff, withDb } = require('../tools/db-check.js'), own = kind => `drop policy "progress_select_own" on public.progress; create policy "progress_select_own" on public.progress as ${kind} for select to authenticated using ((select auth.uid()) = user_id)`;
+  const Q = [['revoke insert on public.purchases from service_role', 'สิทธิ์ purchases service_role'], ['alter table public.purchases drop column currency', 'คอลัมน์ purchases.currency'], ['alter table public.purchases alter column amount type text', 'คอลัมน์ purchases.amount'], ['alter table public.purchases alter column livemode drop not null', 'คอลัมน์ purchases.livemode'], ['alter table public.refund_requests alter column email drop default', 'คอลัมน์ refund_requests.email'],
+    ['alter table public.purchases disable trigger purchases_forward', 'trigger purchases.purchases_forward'], [own('restrictive'), 'policy progress.progress_select_own'], ['grant execute on function public.dup_purchases() to anon', 'ฟังก์ชัน dup_purchases'], ['alter table public.purchases disable row level security', 'ตาราง purchases (RLS)'], ['grant truncate on public.progress to authenticated', 'สิทธิ์ progress authenticated']];
+  withDb(({ sql, rows, schema }) => { const want = rows(); schema(); assert.deepStrictEqual(diff(want, rows()), [], 'รันทับซ้ำต้องได้ผลเท่าเดิม');
+    for (const [q, hit] of Q) { sql('create database t template postgres'); sql(q, 't'); const d = diff(want, rows('t')); assert(d.some(x => x.includes(hit)), `${q} → ${d.join(' · ') || 'บอกว่าตรงกัน'}`); sql('drop database t'); } });
+});
+test('schema.sql ใน Postgres จริง: dup_purchases ให้ผู้ดูแลเห็นเฉพาะใบที่ซ้ำ คนอื่นได้รายการว่าง ไม่เข้าสู่ระบบเรียกไม่ได้ · ใบที่คืนเงินหรือแพ้ข้อพิพาทแล้วเปลี่ยนสถานะไม่ได้', () => {
+  const { withDb } = require('../tools/db-check.js'), id = n => `00000000-0000-4000-8000-00000000000${n}`, fail = (sql, q, re) => { try { sql(q) } catch (e) { return assert.match(e.stderr, re) } assert.fail('ต้องถูกปฏิเสธ: ' + q) };
+  withDb(({ sql }) => { sql(`insert into auth.users (id, email) values ('${id(1)}', 'a@b.co'), ('${id(2)}', 'c@d.co'), ('${id(9)}', 'admin@x.co'); insert into public.admins values ('${id(9)}');
+      insert into public.purchases (session_id, user_id, level, status, livemode) values ('a1', '${id(1)}', 'n4', 'paid', true), ('a2', '${id(1)}', 'n4', 'paid', true), ('a3', '${id(1)}', 'n3', 'paid', true), ('a4', '${id(1)}', 'n4', 'paid', false), ('b1', '${id(2)}', 'n4', 'paid', true), ('b2', '${id(2)}', 'n4', 'refunded', true), ('g1', null, 'n4', 'paid', true), ('g2', null, 'n4', 'paid', true);`);
+    const as = n => sql(`set request.uid = '${id(n)}'; set role authenticated; select email, level, livemode from public.dup_purchases();`); assert.strictEqual(as(9), 'a@b.co|n4|t\na@b.co|n4|t'); assert.strictEqual(as(1), '');
+    fail(sql, 'set role anon; select * from public.dup_purchases();', /permission denied/); fail(sql, `set request.uid = '${id(1)}'; set role authenticated; select * from public.purchases;`, /permission denied/);
+    sql("update public.purchases set status = 'disputed' where session_id = 'a2'"); assert.strictEqual(as(9), '', 'ปิดใบที่เกินแล้วรายการหาย'); for (const [s, to] of [['a2', 'paid'], ['a2', 'refunded'], ['b2', 'paid'], ['b2', 'disputed']]) fail(sql, `update public.purchases set status = '${to}' where session_id = '${s}'`, /เปลี่ยนสถานะเป็น/); fail(sql, "update public.purchases set status = 'weird' where session_id = 'b1'", /purchases_status_check/); });
 });
 
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
@@ -730,13 +818,24 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   test('proto-shots: ผืนผ้าใบใหม่ของต้นแบบน้อยกว่า 24 สี → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'pflat.js'), "function prFlat(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');g.fillStyle='#9a6a3e';g.fillRect(0,0,120,80);g.fillStyle='#7d532e';g.fillRect(0,40,120,4);document.body.appendChild(c)}");
     fs.writeFileSync(path.join(pd, 'prich.js'), "function prRich(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
-    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']]);
+    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']], { ref: ['room'] });
     assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-desk[\s\S]*2 สี/);
     fs.writeFileSync(path.join(pd, 'pmid.js'), "function prMid(){const c=document.createElement('canvas');c.className='pm-desk';c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<12;i++){g.fillStyle='hsl('+i*30+',60%,50%)';g.fillRect(i*10,0,10,80)}document.body.appendChild(c)}");
-    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']]); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
+    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']], { ref: ['room'] }); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
     assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
-    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']]);
+    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']], { ref: ['room'] });
     assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
+  // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
+  test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {
+    fs.writeFileSync(path.join(pd, 'pdraw.js'), "function prDraw(){const c=document.querySelector('#petcv').cloneNode();c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const V = { a: ['pdraw.js'] }, L = [['1-map', 'prDraw()']], no = shots('noref', V, L, { ref: undefined }); assert.notStrictEqual(no.r.status, 0, no.r.stdout); assert.match(no.r.stderr, /pdraw\.js[\s\S]*ref/); assert(!fs.existsSync(no.out) || !fs.readdirSync(no.out).length, 'หยุดก่อนถ่าย');
+    const bad = shots('badref', V, L, { ref: ['castle'] }); assert.notStrictEqual(bad.r.status, 0); assert.match(bad.r.stderr, /castle[\s\S]*station/);
+    const { out, r } = shots('ref', V, L, { ref: ['station', 'konbini'], viewport: { width: 820, height: 700 } }); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.deepStrictEqual(fs.readdirSync(out).sort(), ['a-1-map-คู่.png', 'a-1-map.png', 'ref-konbini.png', 'ref-station.png']);
+    const png = f => fs.readFileSync(path.join(out, f)), wide = f => png(f).readUInt32BE(16); assert(!png('ref-konbini.png').equals(png('ref-station.png')), 'ฉากอ้างอิงคนละที่'); assert(wide('a-1-map-คู่.png') > wide('a-1-map.png') + 300, 'ภาพคู่มีฉากจริงข้างต้นแบบ');
+    fs.writeFileSync(path.join(pd, 'pbare.js'), "function prBare(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const e = shots('bare', { a: ['pbare.js'] }, [['1-map', 'prBare()']], { seed: { onb: 1 }, ref: ['room'] }); assert.strictEqual(e.r.status, 0, 'seed ของต้นแบบไม่มีแมว ฉากอ้างอิงต้องยังถ่ายได้: ' + e.r.stdout + e.r.stderr); assert(fs.existsSync(path.join(e.out, 'ref-room.png')));
+    fs.writeFileSync(path.join(pd, 'ptext.js'), "function prText(){document.body.innerHTML='<p>ข้อความ</p>'}"); const t = shots('text', { a: ['ptext.js'] }, [['1-t', 'prText()']], { ref: undefined }); assert.strictEqual(t.r.status, 0, t.r.stdout + t.r.stderr); assert.deepStrictEqual(fs.readdirSync(t.out), ['a-1-t.png']);
   });
   test('proto-shots: clocks และ viewports หลายค่า → ถ่ายครบทุกแบบ × จอ × เวลาในรอบเดียว ชื่อไฟล์บอกจอและเวลา · ขนาดภาพและเวลาในหน้าตรงตามที่ตั้ง · เวลาผิดรูปแบบไม่ผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'ptime.js'), "function prTime(){document.body.innerHTML='<div style=\"position:fixed;inset:0;background:'+(new Date().getHours()>=18?'#112244':'#ffee88')+'\"></div>'}");
@@ -770,6 +869,23 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
     await b.close(); fs.rmSync(rec.dir, { recursive: true, force: true }); console.log(JSON.stringify(out)) })()`;
   const r = spawnSync('node', ['-e', src], { cwd: ROOT, encoding: 'utf8', timeout: 30000 }); assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout); assert.strictEqual(Object.keys(o).length, 8); for (const [k, v] of Object.entries(o)) assert.strictEqual(v, 'interval,raf,timeout', k);
+});
+
+// ---------- หน้าที่มี JavaScript error ทำให้ข้อนั้นล้มทันที (B2 เจ้าของอนุมัติ 2026-12-26 · เดิม hook Stop จับได้หลังรันครบทั้งชุดราว 16 นาที) ----------
+test('ชุดทดสอบ: ข้อที่ตรวจผ่านแต่หน้ามี JavaScript error → ไม่ผ่าน บอกข้อความ error · หน้าไม่มี error ผ่านตามเดิม · console error ธรรมดา (เน็ตจำลองตอบ 404) ไม่นับ', () => {
+  const d = path.join(tmp, 'js-err'), skip = ['node_modules', '.git', 'test-results', 'docs'], go = (suite, word) => { const r = spawnSync('node', [suite, word], { cwd: d, encoding: 'utf8', timeout: 60000 }); return [r.status, r.stdout + r.stderr]; };
+  fs.cpSync(ROOT, d, { recursive: true, filter: f => !skip.includes(path.relative(ROOT, f)) }); fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(d, 'node_modules'));
+  const main = path.join(d, 'js/main.js'), src = fs.readFileSync(main, 'utf8'), word = 'PWA: manifest'; // ข้อนี้ไม่ได้ตรวจ p.errors เอง
+  fs.writeFileSync(main, src + "\nconsole.error('เน็ตจำลอง 404');\n"); const [s0, o0] = go('tests/e2e.js', word); assert.strictEqual(s0, 0, o0); assert.match(o0, /✓ PWA: manifest/);
+  fs.writeFileSync(main, src + "\nsetTimeout(() => { throw new Error('ลองพัง') }, 0);\n"); const [s1, o1] = go('tests/e2e.js', word); assert.notStrictEqual(s1, 0, 'ต้องไม่ผ่าน: ' + o1); assert.match(o1, /✗ PWA: manifest[\s\S]*JavaScript error[\s\S]*ลองพัง/); assert(!/✓/.test(o1), 'ห้ามขึ้น ✓ ของข้อที่ไม่ผ่าน'); assert.match(o1, /ไม่ผ่าน 1\/1/);
+  assert.match(fs.readFileSync(path.join(d, 'test-results/e2e/summary.md'), 'utf8'), /❌ ไม่ผ่าน/); fs.rmSync(d, { recursive: true, force: true });
+});
+
+// ---------- ข้อมูลวันหยุดใกล้หมด (B3 เจ้าของอนุมัติ 2026-12-27 · ปฏิทินหยุดที่เดือนสุดท้ายของ js/data/holidays.js โดยไม่มีอะไรบอก) ----------
+test('วันหยุดใกล้หมด: เหลือข้อมูลไม่ถึง 3 เดือน → เตือน บอกเดือนสุดท้ายและไฟล์ที่ต้องเพิ่ม ไม่ทำให้ check ล้ม · บน GitHub ขึ้นเป็น annotation · เหลือพอ ไม่เตือน · npm run check เรียกใช้', () => {
+  const f = path.join(tmp, 'holi.js'), src = fs.readFileSync(path.join(ROOT, 'js/data/holidays.js'), 'utf8'), go = (file, day, env = {}) => { const r = spawnSync('node', [path.join(ROOT, 'tests/check-holidays.js'), file, day], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
+  fs.writeFileSync(f, src.replace(/\n2027-0[4-9][\s\S]*(?=`\.split)/, '')); assert.doesNotMatch(go(f, '2026-12-20'), /⚠️/); assert.match(go(f, '2027-01-02'), /⚠️[\s\S]*2027-03[\s\S]*js\/data\/holidays\.js/); assert.match(go(f, '2027-01-02', { GITHUB_ACTIONS: 'true' }), /::warning/); assert.match(go(f, '2027-06-01'), /⚠️/);
+  assert.doesNotMatch(go(path.join(ROOT, 'js/data/holidays.js'), '2027-09-30'), /⚠️/); assert.match(go(path.join(ROOT, 'js/data/holidays.js'), '2027-10-01'), /⚠️/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8'), /check-holidays\.js/);
 });
 
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------

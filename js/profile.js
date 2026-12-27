@@ -100,7 +100,7 @@ function menuHtml(){const p=M.pet,sp=SPC[p.sp||0],cat=(p.sp||0)===0&&!!window.Pi
 <h2>ช่วยเหลือและข้อมูล</h2><div class="mng mnhp">${mnRow('info','แนะนำแอป','about.html')}${mnRow('sparkle','ลิขสิทธิ์และเครดิต',"goMe('credits')")}${mnRow('shield','นโยบายความเป็นส่วนตัว','privacy.html')}${mnRow('doc','ข้อกำหนดการใช้งาน','terms.html')}</div>
 <div class="mnv" id="mnv"></div>${inn?`<button class="mno" onclick="cloudLogout()">${icx('logout',20)} ออกจากระบบ</button>`:''}</div></div>`}
 // เวอร์ชันอ่านจากชื่อแคชของ service worker (ไม่ต้องจำเลขไว้สองที่) · ไม่มี service worker ก็ไม่แสดง
-function mnVer(){try{if(!window.caches)return;caches.keys().then(k=>{const v=(k.find(x=>/^kotoneko-v\d+$/.test(x))||'').slice(9),e=document.getElementById('mnv');if(v&&e)e.textContent='เวอร์ชัน '+v}).catch(()=>{})}catch(err){console.warn('อ่านเลขเวอร์ชันจากแคชไม่ได้',err)}}
+function mnVer(){try{if(!window.caches)return;caches.keys().then(k=>{const L=k.filter(x=>/^kotoneko-v\d+$/.test(x)),v=((updOn?L.pop():L[0])||'').slice(9),e=document.getElementById('mnv');if(v&&e)e.textContent=updOn?'มีรุ่นใหม่ '+v+' · อัปเดตได้ที่ ซิงก์ข้อมูล':'เวอร์ชัน '+v}).catch(()=>{})}catch(err){console.warn('อ่านเลขเวอร์ชันจากแคชไม่ได้',err)}}
 // หน้า "เพลงและเสียงอ่าน" (ตัวเล่นและค่าตั้งอยู่ js/sound.js)
 function soundHtml(){const on=sndOn(),r=sndRate(),vs=sndVoices(),cur=sndVoice(),best=vs.length?Math.max(...vs.map(v=>sndQ(v)[0])):-9;
  const seg=(lab,items)=>`<span class="seg2" role="group" aria-label="${lab}">${items.map(([id,t,pr,go])=>`<button data-testid="${id}" aria-pressed="${pr}" onclick="${go}">${t}</button>`).join('')}</span>`;
@@ -115,4 +115,4 @@ ${best<3?`<div class="st" data-testid="snd-hint" style="margin:8px 4px 0">${vs.l
 function meHtml(){if(meView==='menu')return menuHtml();if(meView==='card')return profHtml();
  const T={acct:'บัญชีและซิงก์',backup:'สำรองข้อมูล',credits:'ลิขสิทธิ์และเครดิต',sound:'เพลงและเสียงอ่าน'},b={sound:soundHtml,acct:()=>cloudHtml().replace(/^<h2>[^<]*<\/h2>/,'')||'<div class="st">ยังไม่ได้ตั้งค่าการซิงก์</div>',backup:backupHtml,credits:()=>creditsHtml().replace(/^<h2>[^<]*<\/h2>/,'').replace('<details class="card" id="credits"','<details open class="card" id="credits"')}[meView];
  if(!b){meView='card';return profHtml()}
- return `<div class="top"><button class="bk" onclick="goMe('menu')" aria-label="กลับเมนู">‹</button><b>${T[meView]}</b></div>${b()}`}
+ return `<div class="top"><button class="bk" onclick="goMe('menu')" aria-label="กลับเมนู">‹</button><b>${T[meView]}</b></div>${meView==='acct'?updHtml():''}${b()}`}
