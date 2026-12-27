@@ -26,6 +26,8 @@ function added(a, b) {
   const L = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1)); for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   const out = new Set(); let i = 0, j = 0; while (j < b.length) if (i < a.length && a[i] === b[j]) { i++; j++; } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.add(j++); return { out, same: L[0][0] };
 }
+// เลขรุ่นที่ PR #n นำเข้า main จริง (จาก commit "Merge pull request #n") · ยังไม่ merge = 0
+const prs = new Map((git('log', '--format=%H %s', 'origin/main') || '').split('\n').map(l => /^(\w+) Merge pull request #(\d+) /.exec(l)).filter(Boolean).map(m => [m[2], m[1]])), prVer = n => prs.has(n) ? at(prs.get(n)) : 0;
 // เปลี่ยนเฉพาะเลขของงานนี้ที่ main ใช้ไปแล้ว ในคำที่งานนี้เพิ่ม: บรรทัดที่ main ไม่มี เทียบกับบรรทัดของ main ที่คล้ายที่สุด (เลขที่อยู่ใน main อยู่แล้วเป็นของงานอื่น)
 const old = [...own].filter(v => v !== next && v <= mv), RE = new RegExp(`\\bv(${old.join('|') || 'x'})\\b`, 'g'), words = l => l.split(/(\s+)/), log = [], kept = [], docs = DOCS.filter(f => fs.existsSync(f));
 if (old.length) for (const f of docs) {
@@ -33,9 +35,9 @@ if (old.length) for (const f of docs) {
   const out = t.split('\n').map(l => {
     if (has.has(l) || l.search(RE) < 0) return l;
     const w = words(l), best = gone.map(g => added(g, w)).sort((a, b) => b.same - a.same)[0], near = best && best.same > w.length / 4 ? best.out : null;
-    let at = 0; const res = w.map((x, i) => { const pos = at; at += x.length; return near && !near.has(i) ? x : x.replace(RE, (v, _, k) => {
-      const phrase = l.slice(0, pos + k).split(/[·;|]/).pop(); if (!/PR #\d+/.test(phrase)) return 'v' + next; kept.push(`${f}: …${l.slice(0, pos + k).slice(-60)}${v}`); return v; }); }).join(''); if (res !== l) { const k = l.search(RE); log.push(`${f}: …${l.slice(Math.max(0, k - 60), k)}${l.slice(k).match(/^v\d+/)[0]} → v${next}`); } return res;
+    let len = 0; const res = w.map((x, i) => { const pos = len; len += x.length; return near && !near.has(i) ? x : x.replace(RE, (v, _, k) => {
+      const phrase = l.slice(0, pos + k).split(/[·;|]/).pop() + l.slice(pos + k).split(/[·;|]/)[0]; if (![...phrase.matchAll(/PR #(\d+)/g)].some(m => prVer(m[1]) === +v.slice(1))) return 'v' + next; kept.push(`${f}: …${l.slice(0, pos + k).slice(-60)}${v}`); return v; }); }).join(''); if (res !== l) { const k = l.search(RE); log.push(`${f}: …${l.slice(Math.max(0, k - 60), k)}${l.slice(k).match(/^v\d+/)[0]} → v${next}`); } return res;
   }).join('\n'); if (out !== t) fs.writeFileSync(f, out);
 }
-git('add', 'sw.js', ...docs); const SKIP = kept.length ? `\n  ไม่ได้เปลี่ยน เพราะพูดถึง PR อื่น (เลขของงานนี้ให้แก้เอง):${kept.map(x => '\n  ' + x).join('')}` : '';
+git('add', 'sw.js', ...docs); const SKIP = kept.length ? `\n  ไม่ได้เปลี่ยน เพราะเป็นเลขของ PR ที่ merge แล้วในวลีเดียวกัน (ถ้าเป็นเลขของงานนี้ให้แก้เอง):${kept.map(x => '\n  ' + x).join('')}` : '';
 console.log(ver(git('show', 'HEAD:sw.js')) === next && !merging() && !log.length ? `✓ รวม main แล้ว VERSION v${next} ใช้ได้ ไม่ต้องเปลี่ยน${SKIP}` : `✓ VERSION v${mine} → v${next} (main = v${mv}) · เปลี่ยนเลขในเอกสาร ${log.length} บรรทัด${log.map(x => '\n  ' + x).join('')}${SKIP}\n  ดู git diff --cached แล้ว commit จากนั้นรัน npm run check`);
