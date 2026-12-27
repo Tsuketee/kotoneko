@@ -178,6 +178,14 @@ test('เอกสารกฎหมาย: ใส่อีเมลติดต
   assert(sql.includes("delete from auth.users where id = (select auth.uid())"));
 });
 
+test('เอกสารกฎหมาย: ตรงกับสิ่งที่ระบบทำจริง: ผู้ดูแลดูสถิติรายบัญชีได้ ถามก่อนย้ายความคืบหน้า แพ้ข้อพิพาทแล้วสิทธิ์ถูกยกเลิก', async (b, base) => {
+  const has = f => fs.existsSync(path.join(ROOT, f)), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), p = await fresh(b, base), text = async f => { await p.goto(base + f); return p.locator('main.doc').innerText() };
+  const pv = await text('privacy.html');
+  if (has('supabase/reports.sql')) assert(pv.split('\n').some(x => ['ผู้ดูแลแอป', 'รายบัญชี', 'อีเมล', 'จำนวนข้อที่ตอบ', 'ตอบผิดบ่อย', 'ไม่ส่งต่อ'].every(w => x.includes(w))), 'privacy.html ต้องบอกในข้อเดียวว่าผู้ดูแลดูอะไรได้และใช้ทำอะไร');
+  if (/cloudMoveAsk/.test(read('js/cloud-sync.js'))) assert(/ถามก่อน.*ย้าย/.test(pv), 'privacy.html ต้องบอกว่าถามก่อนย้าย');
+  if (/charge\.dispute\.closed/.test(read('supabase/functions/stripe-webhook/index.ts'))) assert(/โต้แย้งรายการ.*สิทธิ์.*ยกเลิก/.test(await text('terms.html')), 'terms.html ต้องบอกผลของข้อพิพาท');
+});
+
 test('เอกสารกฎหมาย: หน้าแนะนำแอปและข้อกำหนดบอกว่าไม่เกี่ยวข้องกับผู้จัดสอบ JLPT (Japan Foundation · JEES)', async (b, base) => {
   const p = await fresh(b, base);
   for (const [f, sel] of [['about.html', '.ab'], ['terms.html', 'main.doc']]) {
