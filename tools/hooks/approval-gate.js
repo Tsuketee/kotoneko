@@ -14,7 +14,7 @@
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const { readJSON, TURN, STAMP, fingerprint } = require('../fingerprint.js');
+const { readJSON, TURN, STAMP, REVIEW, fingerprint } = require('../fingerprint.js');
 const { noEdit, dataAllowed, askAnswers, isData } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -102,7 +102,7 @@ function behindMain(p) {
   const tip = (git(p.dir, 'ls-remote', 'origin', 'refs/heads/main') || '').split(/\s/)[0]; if (!tip) return '';
   if (git(p.dir, 'cat-file', '-e', tip + '^{commit}') === null && git(p.dir, 'fetch', '-q', 'origin', 'main') === null) return '';
   const n = git(p.dir, 'rev-list', '--count', p.src + '..' + tip); if (!n || n === '0') return '';
-  return `branch ${p.branch} ยังไม่รวม origin/main ล่าสุด (ขาด ${n} commit) CI เทียบ VERSION และจำนวน test กับ main จึงล้มได้แม้เครื่องนี้ผ่าน · รวมก่อน: git fetch origin main && git merge --no-edit origin/main แล้วรัน npm run check ใหม่ · push ทั้งอย่างนี้ต้องให้เจ้าของอนุญาต`;
+  return `branch ${p.branch} ยังไม่รวม origin/main ล่าสุด (ขาด ${n} commit) CI เทียบ VERSION และจำนวน test กับ main จึงล้มได้แม้เครื่องนี้ผ่าน · รวมก่อน: node tools/bump.js (หรือ git fetch origin main && git merge --no-edit origin/main) แล้วรัน npm run check ใหม่ · push ทั้งอย่างนี้ต้องให้เจ้าของอนุญาต`;
 }
 // commit ในคำสั่งนี้มีแค่ไฟล์ .md แน่นอน: ของที่ stage ไว้เป็น .md ล้วน และทุก git add ระบุไฟล์ .md ทีละไฟล์
 // add ทั้งโฟลเดอร์หรือ commit -a ใช้ได้เมื่อทั้งคำสั่งมีแต่ git/cd และไฟล์ที่ค้างทั้งหมดเป็น .md (คำสั่งอื่นอาจแก้โค้ดก่อน commit)
@@ -134,6 +134,26 @@ function mergedEdit(words) {
   const pr = ghJSON(ep.replace(/^\//, ''));
   return pr && pr.merged_at ? `PR #${pr.number} merge แล้ว (${pr.merged_at}) แก้ชื่อ/คำอธิบายตอนนี้ไม่เปลี่ยนสิ่งที่เข้า main และทำให้บันทึกของ PR ไม่ตรงกับที่ merge จริง · ${MERGED_FIX}` : '';
 }
+// คำสั่ง merge PR ในข้อความเชลล์ (gh pr merge · gh api แบบ PUT …/pulls/N/merge) แม้มีตัวแปรนำหน้า timeout วงเล็บ $( ) หรืออยู่ใน if: คืน [{ args, dir, api }]
+const GH_AT = /(?:^|[\n;&|(`]|\b(?:then|do|else)\s)\s*(?:[A-Za-z_]\w*=(?![$]\()\S*\s+|(?:timeout|time|env|command|nohup)\s+(?:-\S+\s+|\d\S*\s+)*)*gh\s+([^\n;&|)`]*)/g;
+function merges(cmd, cwd) {
+  const text = cmd.replace(/\\\n/g, ' ').replace(/(^|\s)#[^\n]*/g, '$1'), out = [];
+  for (const m of text.matchAll(GH_AT)) {
+    const args = m[1].replace(/["']/g, '').trim(), pr = /^(?:(?:-R|--repo)[= ]\S+\s+)?pr\s+merge\b/.test(args), api = /^api\b/.test(args) && /(?:-X\s*|--method[= ])PUT\b/i.test(args) && /pulls\/[^\s/]+\/merge\b/.test(args);
+    if (!pr && !api || /(^|\s)(--help|-h)\b/.test(args)) continue;
+    const cd = [...text.slice(0, m.index + m[0].length).matchAll(/(?:^|[\n;&|(])\s*cd\s+["']?([^\s"';&|)]+)/g)].pop(); out.push({ args, api, dir: cd ? path.resolve(cwd, cd[1]) : cwd });
+  }
+  return out;
+}
+// PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
+function unreviewed({ args, api, dir }) {
+  const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), url = /github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/.exec(args), ep = /repos\/([^/\s]+\/[^/\s]+)\/pulls\/([^/\s]+)\/merge/.exec(args), flag = /(?:-R|--repo)[= ](\S+)/.exec(args);
+  const named = api ? ep && !ep[1].includes('$') && ep[1] : url ? url[1] : flag ? flag[1] : slug(fs.existsSync(dir) ? ghRepo(dir) : null), at = named || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
+  const num = api ? ep && ep[2] : url ? url[2] : (/pr\s+merge\s+(?:-\S+\s+)*(\d+)(?=\s|$)/.exec(args) || [])[1], HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
+  if (!/^\d+$/.test(num || '')) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
+  const ref = `repos/${at}/pulls/${num}`, files = at && ghJSON(ref + '/files?per_page=100'), pr = at && ghJSON(ref); if (!pr || !pr.head || !Array.isArray(files) || files.length < 100 && files.every(f => f.filename.endsWith('.md'))) return '';
+  const rv = readJSON(ROOT, REVIEW); return rv && rv.head === pr.head.sha ? '' : `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;
+}
 const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
 
 // คำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (อ่านอย่างเดียว เช่น cat grep sed -n node --check ไม่นับ)
@@ -145,6 +165,7 @@ if (input.tool_name === 'Bash') {
   const cwd = input.cwd || ROOT;
   const cmd = String(ti.command || ''), turn0 = readJSON(ROOT, TURN);
   if (writesData(cmd) && turn0 && !dataAllowed(turn0.prompt, askAnswers(input.transcript_path))) ask('คำสั่งนี้เขียนไฟล์ข้อมูลใน js/data/ แต่ข้อความล่าสุดของเจ้าของไม่ได้อนุมัติให้แก้ข้อมูล · ต้องให้เจ้าของกดอนุญาต (แก้ข้อมูลด้วย Edit/Write จะเห็นได้ชัดกว่า)');
+  for (const m of merges(cmd, cwd)) { const why = unreviewed(m); if (why) ask(why); }
   let merged = false;
   for (const words of segments(String(ti.command || ''))) {
     merged = merged || mergesMain(words);
