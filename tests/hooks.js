@@ -658,7 +658,7 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   const hit = JSON.parse(r.stdout)[0].messages.filter(m => /scrOn/.test(m.message)).map(m => m.line); assert.deepStrictEqual(hit, [1, 2, 3, 4], r.stdout.slice(0, 600));
 });
 
-// ---------- ESLint: บั๊กหลังบ้าน v304 (ข้อความ error กลายเป็น HTML · ถามเซิร์ฟเวอร์ไม่ได้ถูกตีความเป็น "ไม่มี") ----------
+// ---------- ESLint: บั๊กหลังบ้าน v305 (ข้อความ error กลายเป็น HTML · ถามเซิร์ฟเวอร์ไม่ได้ถูกตีความเป็น "ไม่มี") ----------
 const lintAs = (file, lines, re) => { const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', file, '-f', 'json'], { cwd: ROOT, input: lines.join('\n') + '\n', encoding: 'utf8' }); return JSON.parse(r.stdout)[0].messages.filter(m => re.test(m.message)).map(m => m.line) };
 test('lint toast: ใส่ข้อความ error ดิบใน toast() → ไม่ผ่าน ทั้งต่อข้อความ template และ || · ผ่าน esc() หรือข้อความตายตัว → ใช้ได้', () => {
   const bad = ["const a1 = e => toast(e.message);", "const a2 = e => toast('ไม่สำเร็จ: ' + e.message);", "const a3 = e => toast(`ไม่สำเร็จ: ${e.message}`);", "const a4 = e => toast(e.message || 'ไม่สำเร็จ');", "const a5 = e => toast(e.status === 404 ? 'ไม่มี' : 'ไม่สำเร็จ: ' + e.message);"];
@@ -801,6 +801,13 @@ test('ชุดทดสอบ: ข้อที่ตรวจผ่านแต
   fs.writeFileSync(main, src + "\nconsole.error('เน็ตจำลอง 404');\n"); const [s0, o0] = go('tests/e2e.js', word); assert.strictEqual(s0, 0, o0); assert.match(o0, /✓ PWA: manifest/);
   fs.writeFileSync(main, src + "\nsetTimeout(() => { throw new Error('ลองพัง') }, 0);\n"); const [s1, o1] = go('tests/e2e.js', word); assert.notStrictEqual(s1, 0, 'ต้องไม่ผ่าน: ' + o1); assert.match(o1, /✗ PWA: manifest[\s\S]*JavaScript error[\s\S]*ลองพัง/); assert(!/✓/.test(o1), 'ห้ามขึ้น ✓ ของข้อที่ไม่ผ่าน'); assert.match(o1, /ไม่ผ่าน 1\/1/);
   assert.match(fs.readFileSync(path.join(d, 'test-results/e2e/summary.md'), 'utf8'), /❌ ไม่ผ่าน/); fs.rmSync(d, { recursive: true, force: true });
+});
+
+// ---------- ข้อมูลวันหยุดใกล้หมด (B3 เจ้าของอนุมัติ 2026-12-27 · ปฏิทินหยุดที่เดือนสุดท้ายของ js/data/holidays.js โดยไม่มีอะไรบอก) ----------
+test('วันหยุดใกล้หมด: เหลือข้อมูลไม่ถึง 3 เดือน → เตือน บอกเดือนสุดท้ายและไฟล์ที่ต้องเพิ่ม ไม่ทำให้ check ล้ม · บน GitHub ขึ้นเป็น annotation · เหลือพอ ไม่เตือน · npm run check เรียกใช้', () => {
+  const f = path.join(tmp, 'holi.js'), src = fs.readFileSync(path.join(ROOT, 'js/data/holidays.js'), 'utf8'), go = (file, day, env = {}) => { const r = spawnSync('node', [path.join(ROOT, 'tests/check-holidays.js'), file, day], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
+  fs.writeFileSync(f, src.replace(/\n2027-0[4-9][\s\S]*(?=`\.split)/, '')); assert.doesNotMatch(go(f, '2026-12-20'), /⚠️/); assert.match(go(f, '2027-01-02'), /⚠️[\s\S]*2027-03[\s\S]*js\/data\/holidays\.js/); assert.match(go(f, '2027-01-02', { GITHUB_ACTIONS: 'true' }), /::warning/); assert.match(go(f, '2027-06-01'), /⚠️/);
+  assert.doesNotMatch(go(path.join(ROOT, 'js/data/holidays.js'), '2027-09-30'), /⚠️/); assert.match(go(path.join(ROOT, 'js/data/holidays.js'), '2027-10-01'), /⚠️/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8'), /check-holidays\.js/);
 });
 
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------
