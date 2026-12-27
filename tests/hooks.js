@@ -336,6 +336,7 @@ test('ก่อนรัน git stash (ไม่ระบุคำสั่ง�
 });
 // 2026-12-18: git stash -q -- js/town.js ผ่านไปโดยไม่ถาม เพราะชื่อไฟล์ถูกอ่านเป็นคำสั่งย่อย (2026-12-27 · B3)
 test('ก่อนรัน git stash -- <ไฟล์> (ไม่มีคำว่า push): มีไฟล์ค้าง → ขออนุญาต · ไม่มีไฟล์ค้าง → ไม่ถาม · apply/drop/branch → ไม่ถาม', () => {
+  fs.writeFileSync(path.join(gDirty, 'a.js'), '2\n');
   for (const c of ['git stash -- a.js', 'git stash -q -- a.js', 'git stash -u -- a.js b.js', 'git stash -m x', 'git stash -m "งาน" -- a.js', 'git stash push -- a.js']) { assert(askedWhy(bash(c, gDirty)), c); assert.strictEqual(bash(c, gClean), null, 'ไม่มีไฟล์ค้าง: ' + c); }
   for (const c of ['git stash apply', 'git stash drop stash@{0}', 'git stash branch x', 'git stash show -p -- a.js']) assert.strictEqual(bash(c, gDirty), null, c);
 });
