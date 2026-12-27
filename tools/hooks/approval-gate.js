@@ -145,14 +145,15 @@ function merges(cmd, cwd) {
   }
   return out;
 }
-// PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
+// PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด หรือโค้ดเปลี่ยนหลังตรวจ (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
 function unreviewed({ args, api, dir }) {
   const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), url = /github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/.exec(args), ep = /repos\/([^/\s]+\/[^/\s]+)\/pulls\/([^/\s]+)\/merge/.exec(args), flag = /(?:-R|--repo)[= ](\S+)/.exec(args);
   const named = api ? ep && !ep[1].includes('$') && ep[1] : url ? url[1] : flag ? flag[1] : slug(fs.existsSync(dir) ? ghRepo(dir) : null), at = named || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
   const num = api ? ep && ep[2] : url ? url[2] : (/pr\s+merge\s+(?:-\S+\s+)*(\d+)(?=\s|$)/.exec(args) || [])[1], HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
   if (!/^\d+$/.test(num || '')) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
   const ref = `repos/${at}/pulls/${num}`, files = at && ghJSON(ref + '/files?per_page=100'), pr = at && ghJSON(ref); if (!pr || !pr.head || !Array.isArray(files) || files.length < 100 && files.every(f => f.filename.endsWith('.md'))) return '';
-  const rv = readJSON(ROOT, REVIEW); return rv && rv.head === pr.head.sha ? '' : `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;
+  const rv = readJSON(ROOT, REVIEW); if (rv && rv.head === pr.head.sha) return (rv.later || []).length ? `PR #${pr.number}: โค้ดเปลี่ยนหลัง reviewer ตรวจ (${String(rv.seen).slice(0, 7)}): ${rv.later.join(' ')} · ให้ตรวจรอบสองที่ commit บนสุดแล้วบันทึก: node tools/review-done.js HEAD "<ผล>" · จะ merge เลยต้องให้เจ้าของอนุญาต` : '';
+  return `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;
 }
 const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
 

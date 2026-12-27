@@ -7,6 +7,10 @@ const ROOT = path.join(__dirname, '..');
 const { fingerprint, writeJSON, STAMP, BASE } = require('../tools/fingerprint.js');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-hooks-'));
+// ไม่อ่านค่า git ของเครื่อง (ชื่อผู้ใช้ branch เริ่มต้น ฯลฯ) ผลจึงเหมือนกันทุกเครื่องและบน CI · ข้อที่ commit ต้องตั้งชื่อผู้ใช้เอง
+const GITCFG = path.join(os.tmpdir(), path.basename(tmp) + '.gitconfig'); fs.writeFileSync(GITCFG, '[user]\n\tuseConfigOnly = true\n');
+for (const k of ['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'EMAIL']) delete process.env[k];
+Object.assign(process.env, { GIT_CONFIG_GLOBAL: GITCFG, GIT_CONFIG_NOSYSTEM: '1' });
 const git = (...a) => execFileSync('git', a, { cwd: tmp, stdio: 'pipe' });
 git('init', '-q');
 fs.writeFileSync(path.join(tmp, '.gitignore'), 'node_modules/\n');
@@ -24,6 +28,9 @@ const check = passed => writeJSON(tmp, STAMP, { ...fingerprint(tmp), at: 'ทด
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
 
+test('ชุดทดสอบไม่อ่านค่า git ของเครื่อง: commit โดยไม่ตั้งชื่อผู้ใช้เองต้องล้มในทุกเครื่องเหมือนบน CI (B3 2026-12-27: test ผ่านในเครื่องแต่ล้มบน CI)', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-ident-')); execFileSync('git', ['init', '-q', d]); const c = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'x'], { cwd: d, encoding: 'utf8' }); assert.notStrictEqual(c.status, 0, 'ใช้ชื่อผู้ใช้ git ของเครื่อง'); fs.rmSync(d, { recursive: true, force: true });
+});
 test('ไม่มีบันทึกอะไรเลยและยังไม่ได้แก้: บล็อก (ไม่รู้ว่าตรวจแล้วหรือยัง)', () => {
   assert.strictEqual(stop().decision, 'block');
 });
@@ -368,7 +375,13 @@ test('ก่อน merge PR: มีโค้ดแต่ยังไม่มี
   for (const c of [M, 'gh api --method PUT /repos/own/app/pulls/7/merge', 'cd x; gh pr merge 7 --squash', 'gh api --method=PUT repos/own/app/pulls/7/merge', 'gh api -X PUT https://api.github.com/repos/own/app/pulls/7/merge', 'gh pr merge https://github.com/own/app/pull/7', 'gh -R own/app pr merge 7', 'GH_PAGER= gh pr merge 7', 'timeout 60 gh pr merge 7', '(cd x && gh pr merge 7)', 'r=$(gh api -X PUT repos/own/app/pulls/7/merge)', 'if true; then gh pr merge 7; fi', "# don't merge yet\ngh pr merge 7", 'gh pr merge \\\n  7']) { const why = askedWhy(run(c, code())); assert(why, c); assert.match(why, /reviewer อิสระ/, c); assert.match(why, /review-done\.js/, c); }
   assert.strictEqual(done(old, '').status, 2, 'ต้องบอกผล'); assert.strictEqual(done('ไม่มี', 'ผ่าน').status, 2, 'commit ที่ตรวจต้องมีจริง'); assert(askedWhy(run(M, code())), 'บันทึกไม่สำเร็จ = ยังขอ');
   const ok = done(old, 'ต้องแก้ 0 ควรแก้ 1 (แก้แล้ว)'); assert.strictEqual(ok.status, 0, ok.stderr); assert.strictEqual(run(M, code()), null, 'บันทึกแล้ว');
-  fs.writeFileSync(path.join(d, 'app.js'), 'let z = 1;\n'); g('add', 'app.js'); g('commit', '-qm', 'แก้ต่อ'); assert(askedWhy(run(M, code())), 'commit ใหม่หลังบันทึก'); const more = done(old, 'แก้ตาม reviewer แล้ว'); assert.match(more.stdout, /app\.js/, 'บอกไฟล์โค้ดที่เปลี่ยนหลัง reviewer ตรวจ'); assert.strictEqual(run(M, code()), null);
+  fs.writeFileSync(path.join(d, 'app.js'), 'let z = 1;\n'); g('add', 'app.js'); g('commit', '-qm', 'แก้ต่อ'); assert(askedWhy(run(M, code())), 'commit ใหม่หลังบันทึก'); const more = done(old, 'แก้ตาม reviewer แล้ว'); assert.match(more.stdout, /app\.js/, 'บอกไฟล์โค้ดที่เปลี่ยนหลัง reviewer ตรวจ');
+  const chg = askedWhy(run(M, code())) || ''; assert.match(chg, /app\.js/, 'โค้ดเปลี่ยนหลัง reviewer ตรวจ ต้องถามและบอกชื่อไฟล์ (B4)'); assert.match(chg, /เปลี่ยนหลัง reviewer ตรวจ/); assert.strictEqual(done('HEAD', 'ตรวจรอบสองแล้ว').status, 0); assert.strictEqual(run(M, code()), null, 'ตรวจซ้ำที่ commit บนสุดแล้ว');
+  // รวม main และขึ้นเลขรุ่นหลังตรวจ: ไฟล์ของคนอื่นและบรรทัด VERSION ไม่นับ · งานของ branch เองที่เปลี่ยนตอนรวมยังนับ
+  const W = (f, t) => fs.writeFileSync(path.join(d, f), t), save = m => { g('add', '-A'); g('commit', '-qm', m); }, up = () => g('update-ref', 'refs/remotes/origin/main', 'main'), B = 'ก\nข\nค\nง\nจ\nฉ\nช\nซ\nฌ\nญ\n';
+  g('checkout', '-qB', 'main'); W('sw.js', "const VERSION = 'v1';\n"); W('b.js', B); save('ฐาน'); up(); g('checkout', '-qb', 'งาน'); W('sw.js', "const VERSION = 'v2';\n"); W('b.js', B + 'งานนี้\n'); save('งานนี้'); const seen = g('rev-parse', 'HEAD');
+  g('checkout', '-q', 'main'); W('b.js', 'คนอื่น\n' + B); W('o.js', 'คนอื่น\n'); save('คนอื่น'); up(); g('checkout', '-q', 'งาน'); g('merge', '-q', '--no-edit', 'main'); W('sw.js', "const VERSION = 'v3';\n"); W('อ่าน.md', 'x\n'); save('ขึ้นเลข');
+  assert.doesNotMatch(done(seen, 'ผ่าน').stdout, /เปลี่ยนหลัง/); assert.strictEqual(run(M, code()), null, 'รวม main กับขึ้นเลขรุ่นไม่ใช่โค้ดใหม่'); W('b.js', 'คนอื่น\n' + B + 'งานนี้ แก้ต่อ\n'); save('แก้'); done(seen, 'ผ่าน'); const own = askedWhy(run(M, code())) || ''; assert.match(own, /b\.js/); assert.doesNotMatch(own, /o\.js|sw\.js/);
   g('commit', '-q', '--allow-empty', '-m', 'x'); assert.strictEqual(run(M, pr(['docs/a.md'])), null, 'มีแค่เอกสาร'); for (const c of ['gh api repos/own/app/pulls/7/merge', 'gh api repos/own/app/pulls/7', 'echo gh pr merge 7']) assert.strictEqual(run(c, code()), null, c); assert.strictEqual(run(M, {}), null, 'gh ใช้ไม่ได้ ไม่ตัดสิน');
   fs.rmSync(bin, { recursive: true, force: true });
 });
@@ -969,5 +982,5 @@ test('e2e ล้มแล้วบอกค่าจริง: log มีค่�
 });
 
 fs.rmSync(fmDir, { recursive: true, force: true });
-fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
+fs.rmSync(GITCFG, { force: true }); fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);
