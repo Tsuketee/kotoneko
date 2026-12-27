@@ -790,6 +790,13 @@ test('ชุดทดสอบ: ข้อที่ตรวจผ่านแต
   assert.match(fs.readFileSync(path.join(d, 'test-results/e2e/summary.md'), 'utf8'), /❌ ไม่ผ่าน/); fs.rmSync(d, { recursive: true, force: true });
 });
 
+// ---------- ข้อมูลวันหยุดใกล้หมด (B3 เจ้าของอนุมัติ 2026-12-27 · ปฏิทินหยุดที่เดือนสุดท้ายของ js/data/holidays.js โดยไม่มีอะไรบอก) ----------
+test('วันหยุดใกล้หมด: เหลือข้อมูลไม่ถึง 3 เดือน → เตือน บอกเดือนสุดท้ายและไฟล์ที่ต้องเพิ่ม ไม่ทำให้ check ล้ม · บน GitHub ขึ้นเป็น annotation · เหลือพอ ไม่เตือน · npm run check เรียกใช้', () => {
+  const f = path.join(tmp, 'holi.js'), src = fs.readFileSync(path.join(ROOT, 'js/data/holidays.js'), 'utf8'), go = (file, day, env = {}) => { const r = spawnSync('node', [path.join(ROOT, 'tests/check-holidays.js'), file, day], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
+  fs.writeFileSync(f, src.replace(/\n2027-0[4-9][\s\S]*(?=`\.split)/, '')); assert.doesNotMatch(go(f, '2026-12-20'), /⚠️/); assert.match(go(f, '2027-01-02'), /⚠️[\s\S]*2027-03[\s\S]*js\/data\/holidays\.js/); assert.match(go(f, '2027-01-02', { GITHUB_ACTIONS: 'true' }), /::warning/); assert.match(go(f, '2027-06-01'), /⚠️/);
+  assert.doesNotMatch(go(path.join(ROOT, 'js/data/holidays.js'), '2027-09-30'), /⚠️/); assert.match(go(path.join(ROOT, 'js/data/holidays.js'), '2027-10-01'), /⚠️/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8'), /check-holidays\.js/);
+});
+
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------
 {
   const bd = path.join(tmp, 'buyer'), run = (...a) => spawnSync('node', [path.join(ROOT, 'tools/buyer-walk.js'), ...a], { encoding: 'utf8', timeout: 60000 });

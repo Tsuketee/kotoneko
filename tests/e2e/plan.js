@@ -262,3 +262,28 @@ test('แผนที่ไม่เด้งกลับเอง: ฟอนต
     const over = await p.evaluate(() => { const m = document.querySelector('.lpmap').getBoundingClientRect(), c = document.querySelector('.lpbg'), k = m.width / c.width, q = m.height / c.height; return PlanArt.last.spots.flatMap(s => [...document.querySelectorAll('.lpday,.lpwk')].filter(e => { const r = e.getBoundingClientRect(); return Math.min(r.right - m.left, (s.x + s.w) * k) - Math.max(r.left - m.left, s.x * k) > 0 && Math.min(r.bottom - m.top, (s.y + s.h) * q) - Math.max(r.top - m.top, s.y * q) > 0 }).map(e => s.id + ' ' + e.innerText)) }); assert.deepStrictEqual(over, [], nm + 'ป้ายทับอาคารหลังฟอนต์มา'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   }));
 });
+
+// เจ้าของ 2026-12-27 "ขอเพิ่มปุ่มซ่อน 2 อันนี้ในภาพหน่อย ทำเป็นอนิเมชั่นหุบกางนะ" (ตารางเรียนวันนี้ · การ์ดระดับ ใน iPad แนวนอน)
+test('หุบกางแผงหน้าเรียนแนวนอน: ปุ่มของตารางเรียนและการ์ดระดับหุบแยกกัน แผนที่ใต้แผงแตะได้ · กางกลับครบเท่าเดิม · จำไว้หลังเปิดแอปใหม่ · แผงไม่ทับกันและไม่ล้น · แนวตั้งไม่มีปุ่มนี้', async (b, base) => {
+  await Promise.all([[1194, 834], [1024, 768], [1133, 744], [1366, 1024]].map(async ([width, height]) => {
+    const p = await open(b, base, '2026-12-23', { viewport: { width, height } }), nm = `${width}×${height} `, P = p.getByTestId('plan-fold'), L = p.getByTestId('levels-fold'), row = p.getByTestId('plan-main'), card = p.getByTestId('path-n5'); await learn(p);
+    const box = async () => ({ plan: await p.getByTestId('learn-plan').boundingBox(), lv: await L.boundingBox(), nav: await p.locator('#nav').boundingBox(), row: await row.boundingBox(), card: await card.boundingBox() }), a = await box();
+    assert(a.plan.y + a.plan.height <= a.lv.y + 1 && a.card.y + a.card.height <= a.nav.y, nm + 'แผงไม่ทับกัน ไม่ล้น ' + JSON.stringify(a)); for (const g of [P, L]) { const r = await g.boundingBox(); assert(r.width >= 44 && r.height >= 44, nm + 'ปุ่มแตะง่าย ' + JSON.stringify(r)); assert.strictEqual(await g.getAttribute('aria-expanded'), 'true') }
+    const under = r => p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('[data-testid=learn-trail]'), [r.x + r.width / 2, r.y + r.height / 2]); assert(!(await under(a.row)) && !(await under(a.card)));
+    await P.click(); assert(!(await row.isVisible()) && await card.isVisible(), nm + 'หุบเฉพาะตาราง'); assert(await under(a.row), nm + 'แตะแผนที่ใต้ตารางได้'); assert.strictEqual(await P.getAttribute('aria-expanded'), 'false'); assert.match(await p.getByTestId('learn-plan').innerText(), /ตารางเรียนวันนี้[\s\S]*เสร็จ \d+\/\d+/);
+    await L.click(); assert(!(await card.isVisible()) && await under(a.card), nm + 'หุบการ์ดระดับ'); const s = await box(); assert(s.plan.height <= 70 && s.lv.y > a.lv.y && s.lv.y + s.lv.height <= s.nav.y, nm + JSON.stringify(s)); await snap(p, `หุบ-${width}`);
+    await p.getByTestId('nav-home').click(); await learn(p); assert(!(await row.isVisible()) && !(await card.isVisible()), nm + 'สลับแท็บแล้วยังหุบ');
+    if (width === 1194) { await p.reload(); await p.getByTestId('nav-learn').click(); assert(!(await row.isVisible()) && !(await card.isVisible()), 'เปิดแอปใหม่ยังหุบ') }
+    await P.click(); await L.click(); assert.deepStrictEqual(await box(), a, nm + 'กางแล้วเท่าเดิม'); await snap(p, `กาง-${width}`);
+    if (width === 1194) { await p.setViewportSize({ width: 834, height: 1194 }); await p.getByTestId('plan-sheet').waitFor(); assert.strictEqual(await P.count() + await L.count(), 0, 'แนวตั้งใช้แผ่นเลื่อน') } assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
+
+test('หุบกางแผงหน้าเรียนแนวนอน: มีอนิเมชัน ความสูงค่อยๆ เปลี่ยนไม่กระโดด จบใน 0.4 วิ · แตะซ้ำกลางทางย้อนกลับจากจุดเดิม · แผนที่ไม่ขยับ', async (b, base) => {
+  const p = await open(b, base, '2026-12-23', { reduce: false }); await learn(p); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1500));
+  const roll = await p.evaluate(async () => { const t = document.querySelector('[data-testid=learn-trail]'), y = t.scrollTop, out = {};
+    for (const [id, sel] of [['plan-fold', '[data-testid=learn-plan] .lprows'], ['levels-fold', '.lplv .path']]) { const g = document.querySelector(`[data-testid=${id}]`), e = document.querySelector(sel), h = () => e.getBoundingClientRect().height, H = h(), seek = f => { const a = e.getAnimations().find(a => a.playState !== 'finished'); a.pause(); a.currentTime = a.effect.getComputedTiming().duration * f; return h() }, ms = () => e.getAnimations()[0].effect.getComputedTiming().duration;
+      g.click(); const d = ms(), shut = [0, .25, .5, .75, .99].map(seek), mid = seek(.5); g.click(); const from = seek(0), end = seek(.999); e.getAnimations().forEach(a => a.finish()); await new Promise(r => queueMicrotask(r)); out[id] = { H, d, shut, mid, from, end, back: h() } } return { out, moved: t.scrollTop - y } });
+  for (const [id, r] of Object.entries(roll.out)) { const n = id + ' ' + JSON.stringify(r); assert(r.H > 60 && r.d >= 150 && r.d <= 400, n); assert(Math.abs(r.shut[0] - r.H) < 2 && r.shut[4] < 12, n); r.shut.slice(1).forEach((h, i) => assert(h < r.shut[i], 'ลดลงทุกช่วง ' + n)); assert(Math.abs(r.from - r.mid) < 3 && Math.abs(r.end - r.H) < 3 && Math.abs(r.back - r.H) < 1, 'ย้อนจากจุดเดิม ' + n) }
+  assert.strictEqual(roll.moved, 0); assert.deepStrictEqual(p.errors, []);
+});
