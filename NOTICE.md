@@ -49,6 +49,9 @@
 ## บทแชท おたより (`js/data/chats.js`) และภาพตัวละคร (`js/chatart.js`)
 บรรทัดหลักมาจากบทสนทนาของแอปเอง (`js/data/content.js`) ประโยคใหม่ 74 ประโยค AI ร่าง ผู้รู้ภาษาญี่ปุ่นตรวจครบ 2026-12-24 (รายการและผล `docs/chat-review.md`) แนวคิดแชทกับตัวละครได้แรงบันดาลใจจากระบบแชทในเกม แต่ชื่อ ไอคอน ตัวละคร ข้อความ และหน้าตาทำขึ้นเองทั้งหมด หน้าตัวละครทั้งหมด (รวมพนักงานร้าน ลูกค้า たなか คุณแม่) วาดเองด้วยพิกเซล ไม่ได้คัดลอกภาพหรือข้อความจากเกมหรือสื่ออื่น
 
+## วันหยุดและวันสำคัญ (`js/data/holidays.js`)
+วันที่เป็นข้อเท็จจริง ตรวจเทียบกับชุดข้อมูลเปิด `@holiday-jp/holiday_jp` และ `holidays` (PyPI) ทั้งสองใช้สัญญา MIT และประกาศวันหยุดธนาคารของไทย · คำแปลและชื่อสั้นเขียนเอง · รายละเอียด `docs/split/calendar.md`
+
 ## ฟอนต์ (`fonts/`)
 - **Mali** (หัวข้อ ปุ่ม ชื่อ) © 2018 The Mali Project Authors (https://github.com/cadsondemak/Mali) และ **Anuphan** (เนื้อหา) © 2019 The Anuphan Project Authors (https://github.com/cadsondemak/Anuphan) ทั้งสองใช้สัญญาอนุญาต SIL Open Font License 1.1 (ใช้เชิงพาณิชย์และแจกจ่ายพร้อมแอปได้) ข้อความสัญญาอยู่ใน `fonts/OFL-Mali.txt` และ `fonts/OFL-Anuphan.txt`
 - ไฟล์ woff2 แบ่งชุดอักษรไทย/ละติน มาจากแพ็กเกจ Fontsource (`@fontsource/mali`, `@fontsource/anuphan` 5.3.0) ไม่ได้แก้ไขตัวอักษร

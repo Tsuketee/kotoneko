@@ -243,13 +243,14 @@ test('แชท: เปิดอนิเมชันปกติ ข้อค�
   assert(g.over && g.end <= 1, JSON.stringify(g)); assert(Math.min(...g.cr) >= 4.5, 'contrast ' + Math.min(...g.cr)); assert.deepStrictEqual(p.errors, []);
 });
 
-test('แชท: ทุกเรื่องคุยจบได้ในแอปทั้งลองตอบผิดทุกข้อ · เรื่องใหม่ของคนเดิมต่อท้ายเรื่องเก่าพร้อมวันที่ · ข้อความไม่ล้นกรอบ · ปุ่มไปเจอกันเปิดบทถูก (โทรศัพท์)', async (b, base) => {
+for (const part of [0, 1]) test(`แชท: ทุกเรื่องคุยจบได้ในแอปทั้งลองตอบผิดทุกข้อ · เรื่องใหม่ของคนเดิมต่อท้ายเรื่องเก่าพร้อมวันที่ · ข้อความไม่ล้นกรอบ · ปุ่มไปเจอกันเปิดบทถูก (โทรศัพท์ · ${part ? 'ครึ่งหลัง' : 'ครึ่งแรก'})`, async (b, base) => {
   const p0 = await open(b, base, PHONE), T = await doneT(p0), ids = Object.keys(T), who = await p0.evaluate(() => Object.fromEntries(CHATS.map(c => [c.id, [c.p, c.end.d || '']]))); await p0.context().close();
   const run = async id => { const i = ids.indexOf(id), q = ids.slice(0, i + 1).map((k, j) => [k, `2026-12-${String(10 + j)}`]), t = Object.fromEntries(ids.slice(0, i).map(k => [k, T[k]])), p = await open(b, base, PHONE, META(chat(q, { t }))); await p.getByTestId('ota-open').click(); await talk(p, who[id][0], true);
     const g = await p.evaluate(() => { const l = document.querySelector('.ota-log'), W = l.clientWidth; return { sx: l.scrollWidth - W, out: [...l.querySelectorAll('.ota-b,.ota-note')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText), days: l.querySelectorAll('.ota-day').length, notes: l.querySelectorAll('.ota-note').length } }), same = q.filter(x => who[x[0]][0] === who[id][0]).length;
     assert(g.sx <= 0 && !g.out.length && g.days === same && g.notes >= 2, id + ' ' + JSON.stringify(g)); await snap(p, 'ota-story-' + id);
     if (who[id][1]) { await p.getByTestId('ota-end').click(); await p.getByTestId('ota-photo').waitFor(); assert.strictEqual(await p.evaluate(() => D[OTA.lib.i].l + '-' + D[OTA.lib.i].p), who[id][1], id) } assert.deepStrictEqual(p.errors, [], id); await p.context().close() };
-  for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(run));
+  const half = Math.ceil(ids.length / 2), mine = part ? ids.slice(half) : ids.slice(0, half);
+  for (let i = 0; i < mine.length; i += 3) await Promise.all(mine.slice(i, i + 3).map(run));
 });
 
 test('แชท: ภาพหน้าแมวในแชทเห็นหัวครบทั้งใบ (หู แก้ม คาง) ไม่มีเศษหางติดมา ทุกลายขน · ใส่หมวกและแว่นก็เห็นหน้าครบ', async (b, base) => {

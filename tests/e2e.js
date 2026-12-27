@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const { recorder, summary, slowNote, errLines, ROOT } = require('./artifacts');
 const { runShards, mine, jobs } = require('./shard');
 const { server, tests, setRec } = require('./e2e/harness');
-const FILES = ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'cat-soft', 'shiba-soft', 'rabbit-soft', 'soft-kinds', 'walk', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'device', 'clean', 'wide', 'rotate', 'chat', 'plan'];
+const FILES = ['data', 'main', 'progress', 'pet', 'cat', 'cat-room', 'carry', 'species', 'cat-soft', 'shiba-soft', 'rabbit-soft', 'soft-kinds', 'walk', 'shop', 'shop-room', 'acc', 'konbini', 'shrine', 'station', 'onsen', 'market', 'places', 'sound', 'cloud', 'packs', 'backend', 'device', 'clean', 'wide', 'rotate', 'chat', 'plan', 'update'];
 const fs = require('fs'), lost = fs.readdirSync(__dirname + '/e2e').filter(f => f.endsWith('.js') && f !== 'harness.js' && !FILES.includes(f.slice(0, -3)) && /(^|[\s;)])test\(/m.test(fs.readFileSync(`${__dirname}/e2e/${f}`, 'utf8'))); // ไฟล์ตัวช่วยที่ไม่มีข้อทดสอบไม่ต้องอยู่ในรายการ
 if (lost.length) { console.error(`ไฟล์ทดสอบที่ยังไม่ถูกโหลด ข้อข้างในจะไม่ถูกรัน: ${lost.join(' ')} · เพิ่มชื่อใน FILES ของ tests/e2e.js`); process.exit(1); }
 for (const f of FILES) require('./e2e/' + f);
@@ -24,10 +24,11 @@ else (async () => {
   const run = only ? tests.filter(([n]) => n.includes(only)) : mine(tests, shard); // node tests/e2e.js <คำในชื่อข้อ> = รันเฉพาะข้อที่ชื่อมีคำนั้น
   for (const [name, fn] of run) {
     rec.begin(String(tests.findIndex(t => t[0] === name) + 1).padStart(2, '0'), name);
-    let ok = true, err;
-    try { await Promise.race([fn(browser, base), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 30 วินาที')), 30000))]); console.log('  ✓', name); }
-    catch (e) { ok = false; err = e; fail++; console.log('  ✗', [name, ...errLines(e)].join('\n      ')); }
-    await rec.end(ok, err);
+    let err;
+    try { await Promise.race([fn(browser, base), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 30 วินาที')), 30000))]); }
+    catch (e) { err = e || new Error('ล้มโดยไม่มีข้อความ'); }
+    err = await rec.end(err);
+    if (err) { fail++; console.log('  ✗', [name, ...errLines(err)].join('\n      ')); } else console.log('  ✓', name);
   }
   rec.finish();
   await browser.close(); server.close();

@@ -16,3 +16,4 @@ document.addEventListener('touchmove', e => { if ((e.touches.length > 1 || tmLoc
 kbCheck();nsArm();render();
 cloudStart();
 packStart();
+updStart();

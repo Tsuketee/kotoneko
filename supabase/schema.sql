@@ -22,7 +22,7 @@ create policy "progress_insert_own" on public.progress for insert to authenticat
 create policy "progress_update_own" on public.progress for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "progress_delete_own" on public.progress for delete to authenticated using ((select auth.uid()) = user_id);
 
-revoke all on public.progress from anon;
+revoke all on public.progress from anon, authenticated;
 grant select, insert, update, delete on public.progress to authenticated;
 
 -- เวลาอัปเดตตั้งโดยเซิร์ฟเวอร์ทุกครั้ง (ไม่เชื่อเวลาจากเครื่องผู้ใช้)
@@ -130,6 +130,24 @@ revoke all on public.purchases from anon, authenticated;
 drop trigger if exists purchases_touch on public.purchases;
 create trigger purchases_touch before update on public.purchases
   for each row execute function public.progress_touch();
+
+-- สถานะที่ใช้ได้ตรงกับ type Status ใน supabase/functions/stripe-webhook/index.ts (test: node tests/payment.mjs)
+alter table public.purchases drop constraint if exists purchases_status_check;
+alter table public.purchases add constraint purchases_status_check check (status in ('pending', 'failed', 'paid', 'paid_no_user', 'refunded'));
+
+-- คืนเงินแล้วเป็นปลายทาง: เหตุการณ์จาก Stripe ที่มาซ้ำหรือมาช้าเปลี่ยนสถานะกลับไม่ได้ ไม่ว่าโค้ดฝั่งไหนจะเขียน
+create or replace function public.purchases_forward() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.status = 'refunded' and new.status <> 'refunded' then
+    raise exception 'ใบ % คืนเงินแล้ว เปลี่ยนสถานะเป็น % ไม่ได้', old.session_id, new.status using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists purchases_forward on public.purchases;
+create trigger purchases_forward before update of status on public.purchases
+  for each row execute function public.purchases_forward();
 
 -- refund_requests: คำขอคืนเงินพร้อมเหตุผลจากปุ่ม "ขอคืนเงิน" ในแอป (terms.html ข้อ 4)
 -- ผู้ใช้ส่งคำขอได้เฉพาะระดับที่ซื้อผ่าน Stripe ภายใน 7 วัน และอ่านได้เฉพาะของตัวเอง · ผู้ดูแลอ่านได้ทั้งหมด

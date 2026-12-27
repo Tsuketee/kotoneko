@@ -11,24 +11,29 @@ function sumOf(d) {
 }
 // full=true: ซิงก์ครบ (ดึงของใหม่จากคลาวด์ได้ ซึ่งต้องโหลดหน้าใหม่) ใช้ตอนเปิดแอป กลับเข้าแอป และกดซิงก์เอง
 // full=false: ส่งขึ้นอย่างเดียว ใช้ระหว่างเรียนและตอนสลับออกจากแอป ไม่รบกวนหน้าจอ
+let cloudBusyFull = false;
 function cloudSync(full = true, opt = {}) {
   if (!cloudOn() || !cloudIn() || !navigator.onLine) return Promise.resolve('skip');
-  if (cloudBusy) return cloudBusy;
-  cloudBusy = cloudRun(full, opt).catch(e => { if (opt.loud) toast('ซิงก์ไม่สำเร็จ: ' + e.message); return 'error' }).finally(() => { cloudBusy = null; if (tab === 'me' && !document.querySelector('.cov') && !opt.quiet) render() });
+  if (cloudBusy) return full && !cloudBusyFull ? cloudBusy.then(() => cloudSync(true, opt)) : cloudBusy; // ขอซิงก์ครบระหว่างส่งขึ้นอย่างเดียว: ต่อคิว
+  cloudBusyFull = full;
+  cloudBusy = cloudRun(full, opt).catch(e => { if (opt.loud) toast('ซิงก์ไม่สำเร็จ: ' + esc(e.message)); return 'error' }).finally(() => { cloudBusy = null; if (tab === 'me' && !document.querySelector('.cov') && !opt.quiet) render() });
   return cloudBusy;
 }
 async function cloudRun(full, opt) {
   await cloudToken();
   const local = snapshot(), lh = chash(local);
-  const dirty = CS.hash ? lh !== CS.hash : hasPet(local); // เครื่องที่ยังไม่เคยซิงก์: มีข้อมูลก็ถือว่ามีของใหม่
+  let dirty = CS.hash ? lh !== CS.hash : hasPet(local); // เครื่องที่ยังไม่เคยซิงก์: มีข้อมูลก็ถือว่ามีของใหม่
   if (!full && !dirty) return 'clean';
   const rows = await sb('/rest/v1/progress?select=data,rev,updated_at&user_id=eq.' + CS.uid);
   const row = rows && rows[0];
   if (!row) {
     if (!hasPet(local)) { done(null, lh); return 'empty' }
+    CS.sent = lh; csave();
     const r = await sb('/rest/v1/progress', { method: 'POST', body: { user_id: CS.uid, data: local, rev: 1 }, prefer: 'return=representation', keepalive: opt.keepalive });
     done(r[0].rev, lh); return 'pushed';
   }
+  // รุ่นบนคลาวด์คือก้อนที่เครื่องนี้ส่งไปเอง (sent) แต่ไม่ได้รับคำตอบ: นับต่อจากรุ่นนั้น ไม่ใช่ของเครื่องอื่น
+  if (row.rev !== CS.rev && CS.sent && chash(row.data) === CS.sent) { CS.rev = row.rev; CS.hash = CS.sent; dirty = lh !== CS.hash }
   if (row.rev === CS.rev) {
     if (!dirty) { done(row.rev, lh); return 'clean' }
     return push(local, lh, row.rev, opt);
@@ -38,11 +43,12 @@ async function cloudRun(full, opt) {
   if (chash(snapshot()) !== lh) return cloudRun(full, opt); // ตอบข้อเพิ่มระหว่างรอเซิร์ฟเวอร์: เริ่มเทียบใหม่ ไม่เขียนทับ
   if (!dirty || chash(row.data) === lh) return pull(row);
   return new Promise(res => cloudAsk(local, row, async pick => {
-    try { res(pick === 'cloud' ? pull(row) : await push(local, lh, row.rev, opt)) } catch (e) { toast('ซิงก์ไม่สำเร็จ: ' + e.message); res('error') }
+    try { res(pick === 'cloud' ? pull(row) : await push(local, lh, row.rev, opt)) } catch (e) { toast('ซิงก์ไม่สำเร็จ: ' + esc(e.message)); res('error') }
   }));
 }
 function done(rev, hash) { CS.rev = rev; CS.hash = hash; CS.last = Date.now(); csave() }
 async function push(local, lh, rev, opt) {
+  CS.sent = lh; csave();
   const r = await sb('/rest/v1/progress?user_id=eq.' + CS.uid + '&rev=eq.' + rev, { method: 'PATCH', body: { data: local, rev: rev + 1 }, prefer: 'return=representation', keepalive: opt.keepalive });
   if (!r || !r.length) { CS.rev = -1; csave(); throw new Error('มีเครื่องอื่นอัปเดตพร้อมกัน ลองซิงก์อีกครั้งนะคะ') }
   done(r[0].rev, lh); return 'pushed';

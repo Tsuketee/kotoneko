@@ -431,11 +431,11 @@ test('09-shop', 'ร้านออนไลน์: รับภารกิจ�
   let fail = 0;
   for (const t of run) {
     rec.begin(t.id, t.name);
-    let ok = true, err;
+    let err;
     try { await Promise.race([t.fn(browser), new Promise((_, j) => setTimeout(() => j(new Error('หมดเวลา 60 วินาที')), 60000))]); }
-    catch (e) { ok = false; err = e; fail++; }
-    await rec.end(ok, err);
-    console.log(ok ? '  ✓' : '  ✗', t.id, [t.name, ...(ok ? [] : errLines(err))].join('\n      '));
+    catch (e) { err = e || new Error('ล้มโดยไม่มีข้อความ'); }
+    err = await rec.end(err);
+    if (err) { fail++; console.log('  ✗', t.id, [t.name, ...errLines(err)].join('\n      ')); } else console.log('  ✓', t.id, t.name);
   }
   rec.finish();
   await browser.close(); if (server) server.close();

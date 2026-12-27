@@ -7,6 +7,8 @@
 //   ภาพอนิเมชัน: { name, anim: 'โค้ดเริ่ม', done: 'นิพจน์ที่จริงเมื่อจบ', max: จำนวนเฟรมสูงสุด (ค่าเริ่มต้น 90 = 3 วิ), tail: ms หลังจบ (ค่าเริ่มต้น 300), clip: 'selector' }
 //     หยุดนาฬิกาของหน้า (Date, performance.now, setTimeout, requestAnimationFrame และอนิเมชัน CSS) แล้วเดินทีละ 1/30 วิ ถ่ายหน้าจอแอปจริงทุกเฟรม
 //     ได้ <แบบ>-<ชื่อภาพ>.anim.html ไฟล์เดียวเปิดได้เลย (ปกติ ½ ¼ · เล่นวน · ทีละเฟรม · แถบเลื่อน) · ไม่มี done = บันทึกครบ max เฟรม · done ไม่จริงภายใน max = exit 1
+//   ref = ['station', …] ฉากจริงของแอปที่ภาพต้นแบบต้องเข้าชุดด้วย (id สถานที่) · ต้นแบบที่วาดภาพเอง (getContext หรือ ImageData ในไฟล์) ต้องมี ไม่งั้น exit 1 ก่อนถ่าย
+//     ได้ ref-<id>[-<เวลา>].png ภาพฉากจริง และ <แบบ>-<ชื่อภาพ>…-คู่.png ต้นแบบวางข้างฉากจริงทุกภาพ (corrections-log "ความสวยและอารมณ์ของที่นั้น")
 //   ไฟล์ต้นแบบที่มี requestAnimationFrame หรือ @keyframes ต้องมีภาพอนิเมชันอย่างน้อยหนึ่งภาพ ไม่งั้น exit 1 ก่อนถ่าย (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง")
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..'), FPS = 30, DT = Math.round(1000 / FPS);
@@ -26,6 +28,14 @@ const moving = [...new Set(Object.values(spec.variants).flat())].map(f => {
   return why.length ? `${f} (${why.join(', ')})` : null }).filter(Boolean);
 if (moving.length && !shots.some(s => s.anim)) {
   console.error(`ไม่ผ่าน: ต้นแบบมีอนิเมชันแต่ยังไม่มีหน้าเล่น: ${moving.join(' · ')}\n  เพิ่มภาพอนิเมชันใน shots เช่น { name: '3-pick', anim: "pick(0)", done: 'window.pickDone', max: 60 } แล้วส่งไฟล์ .anim.html ให้เจ้าของดูคู่กับภาพนิ่ง`);
+  process.exit(1);
+}
+
+// หน้าแรกที่มีแมวและฉากพร้อมถ่ายเสมอ ไม่ขึ้นกับ seed ของต้นแบบ
+const HOME = { goal: 20, days: {}, pet: { name: 'ฉากจริง', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
+const draws = [...new Set(Object.values(spec.variants).flat())].filter(f => /getContext\s*\(|ImageData\s*\(/.test(fs.readFileSync(path.resolve(dir, f), 'utf8'))), refs = Array.isArray(spec.ref) ? spec.ref : [];
+if (draws.length && !refs.length) {
+  console.error(`ไม่ผ่าน: ต้นแบบวาดภาพเองแต่ spec ไม่บอกฉากของแอปที่ต้องเข้าชุดด้วย: ${draws.join(' · ')}\n  เพิ่ม ref ใน spec เช่น ref: ['station', 'konbini'] (id สถานที่ใน js/data/places.js) เครื่องมือจะถ่ายฉากจริงมาวางคู่กับต้นแบบทุกภาพ`);
   process.exit(1);
 }
 
@@ -96,6 +106,19 @@ draw();requestAnimationFrame(loop);
   await new Promise(r => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`, b = await chromium.launch(); fs.mkdirSync(out, { recursive: true });
   let bad = 0;
+  const real = {}; if (draws.length) for (const [cn, clock] of clocks) {
+    const p = await (await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: 'block', reducedMotion: 'reduce' })).newPage(); await p.addInitScript(([seed, store]) => { localStorage.setItem('kn_meta', JSON.stringify(seed)); for (const k in store || {}) localStorage.setItem(k, JSON.stringify(store[k])) }, [HOME, spec.store]);
+    if (clock) await p.clock.setFixedTime(new Date(clock)); await p.goto(base); await p.waitForTimeout(500);
+    const all = await p.evaluate(() => PLACES.filter(q => q.map).map(q => q.id)), miss = refs.filter(r => !all.includes(r)); if (miss.length) { console.error(`ไม่ผ่าน: ref ไม่มีในแอป: ${miss.join(' ')} · มี: ${all.join(' ')}`); process.exit(1); }
+    real[cn] = []; for (const id of refs) { await p.evaluate(id => { M.place = { at: id, got: [id] }; goTab('home') }, id); await hold(p, CAT); await p.waitForTimeout(500);
+      const url = await p.evaluate(() => document.querySelector('#petcv').toDataURL()), box = await p.locator('#petcv').boundingBox(), q = await p.context().newPage(); await q.setViewportSize({ width: Math.round(box.width), height: Math.round(box.height) }); await q.setContent(`<body style="margin:0"><img src="${url}" style="display:block;width:100vw;height:100vh;image-rendering:pixelated">`);
+      const png = await q.screenshot({ path: path.join(out, `ref-${id}${cn ? '-' + cn : ''}.png`) }); real[cn].push([id, png.toString('base64')]); await q.close(); }
+    await p.context().close();
+  }
+  // ต้นแบบซ้าย ฉากจริงของแอปเรียงลงมาทางขวา สูงเท่าต้นแบบ
+  const pair = async (file, vp, cn) => { const p = await b.newPage({ viewport: { width: vp.width + 520, height: Math.max(vp.height, 300) } }), img = fs.readFileSync(file).toString('base64');
+    await p.setContent(`<body style="margin:0;display:flex;background:#fff6e6;font:14px sans-serif"><img src="data:image/png;base64,${img}" style="width:${vp.width}px;align-self:flex-start"><div style="padding:10px;display:grid;gap:10px;align-content:start;width:500px">${real[cn].map(([id, d]) => `<figure style="margin:0"><img src="data:image/png;base64,${d}" style="width:100%"><figcaption>ฉากจริง ${id}</figcaption></figure>`).join('')}</div>`);
+    await p.screenshot({ path: file.replace(/\.png$/, '-คู่.png'), fullPage: true }); await p.close(); };
   for (const [v, files] of Object.entries(spec.variants)) for (const [vn, viewport] of views) for (const [cn, clock] of clocks) {
     const tag = [vn, cn].filter(Boolean).map(x => '-' + x).join(''), ctx = await b.newContext({ viewport, serviceWorkers: 'block' }), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
@@ -112,7 +135,7 @@ draw();requestAnimationFrame(loop);
         fs.writeFileSync(path.join(out, `${v}-${s.name}${tag}.anim.html`), player(`แบบ ${v} · ${s.name}${tag}`, r)); n++; continue;
       }
       try { await p.evaluate(s.code); } catch (e) { errs.push(`${s.name}: ${e.message.split('\n')[0]} (ไฟล์ต้นแบบประกาศชื่อซ้ำกับแอปหรือยังไม่ได้นิยามฟังก์ชันนี้?)`); continue; }
-      if (CAT) await hold(p, CAT); await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `${v}-${s.name}${tag}.png`), animations: 'disabled' }); n++;
+      if (CAT) await hold(p, CAT); await p.waitForTimeout(500); const shot = path.join(out, `${v}-${s.name}${tag}.png`); await p.screenshot({ path: shot, animations: 'disabled' }); n++; if (draws.some(f => files.includes(f))) await pair(shot, viewport, cn);
       // ภาพพิกเซลต้องมีรายละเอียด (corrections-log "ต้นแบบหน้าจอที่เลียนของจริง…" ครบ 4 ครั้ง · B1 B2 2026-12-18): ผืนผ้าใบใหม่ของต้นแบบที่เห็นบนจอ ≥ 2,000 จุด ต้องมีอย่างน้อย 24 สี
       // ผืนใหม่ = class ของผืน (หรือของกล่องแม่ ถ้าผืนไม่มี class) ไม่มีใน css/style.css ของแอป · ผืนเดิมของแอป (ฉากแมว ทางเดิน แผนที่) ไม่นับ
       const flat = await p.evaluate(() => { const sh = [...document.styleSheets].find(x => /css\/style\.css/.test(x.href || '')), known = new Set();

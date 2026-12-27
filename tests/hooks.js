@@ -667,6 +667,19 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   const hit = JSON.parse(r.stdout)[0].messages.filter(m => /scrOn/.test(m.message)).map(m => m.line); assert.deepStrictEqual(hit, [1, 2, 3, 4], r.stdout.slice(0, 600));
 });
 
+// ---------- ESLint: บั๊กหลังบ้าน v305 (ข้อความ error กลายเป็น HTML · ถามเซิร์ฟเวอร์ไม่ได้ถูกตีความเป็น "ไม่มี") ----------
+const lintAs = (file, lines, re) => { const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', file, '-f', 'json'], { cwd: ROOT, input: lines.join('\n') + '\n', encoding: 'utf8' }); return JSON.parse(r.stdout)[0].messages.filter(m => re.test(m.message)).map(m => m.line) };
+test('lint toast: ใส่ข้อความ error ดิบใน toast() → ไม่ผ่าน ทั้งต่อข้อความ template และ || · ผ่าน esc() หรือข้อความตายตัว → ใช้ได้', () => {
+  const bad = ["const a1 = e => toast(e.message);", "const a2 = e => toast('ไม่สำเร็จ: ' + e.message);", "const a3 = e => toast(`ไม่สำเร็จ: ${e.message}`);", "const a4 = e => toast(e.message || 'ไม่สำเร็จ');", "const a5 = e => toast(e.status === 404 ? 'ไม่มี' : 'ไม่สำเร็จ: ' + e.message);"];
+  const ok = ["const b1 = e => toast('ไม่สำเร็จ: ' + esc(e.message));", "const b2 = e => toast(/expired/.test(e.message) ? 'หมดอายุ' : 'ไม่สำเร็จ');", "const b3 = e => toast(`ไม่สำเร็จ: ${esc(e.message)}`);"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /esc\(/), [1, 2, 3, 4, 5]);
+});
+test('lint ถามเซิร์ฟเวอร์ไม่ได้: catch ของ sb() ที่กลืน error แล้วไปต่อ → ไม่ผ่าน · ดู e.status โยนต่อ บอกผู้ใช้ หรือ keepOld() → ใช้ได้', () => {
+  const bad = ["const a1 = async () => { let v = false; try { v = (await sb('/x')) === true } catch (e) { console.warn('ถือว่าไม่ใช่', e) } return v };", "const a2 = async () => { let v = null; try { v = await sb('/x') } catch { v = [] } return v };", "const a3 = () => sb('/x').catch(() => null);"];
+  const ok = ["const b1 = async () => { let v = null; try { v = await sb('/x') } catch (e) { if (e.status !== 404) throw e } return v };", "const b2 = async () => { try { await sb('/x') } catch (e) { toast('ไม่สำเร็จ: ' + esc(e.message)) } };", "const b3 = async () => { try { PS = await sb('/x') } catch (e) { keepOld('อ่านไม่ได้', e) } };", "const b4 = s => { try { return JSON.parse(s) } catch { return null } };"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /keepOld/), [1, 2, 3]);
+});
+
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
@@ -736,13 +749,24 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   test('proto-shots: ผืนผ้าใบใหม่ของต้นแบบน้อยกว่า 24 สี → ไม่ผ่าน "ภาพเรียบเกินไป" บอกชื่อภาพ · ผืนที่มีรายละเอียดผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'pflat.js'), "function prFlat(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');g.fillStyle='#9a6a3e';g.fillRect(0,0,120,80);g.fillStyle='#7d532e';g.fillRect(0,40,120,4);document.body.appendChild(c)}");
     fs.writeFileSync(path.join(pd, 'prich.js'), "function prRich(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
-    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']]);
+    const f = shots('flat', { a: ['pflat.js'] }, [['1-desk', 'prFlat()']], { ref: ['room'] });
     assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-desk[\s\S]*2 สี/);
     fs.writeFileSync(path.join(pd, 'pmid.js'), "function prMid(){const c=document.createElement('canvas');c.className='pm-desk';c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<12;i++){g.fillStyle='hsl('+i*30+',60%,50%)';g.fillRect(i*10,0,10,80)}document.body.appendChild(c)}");
-    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']]); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
+    const m = shots('mid', { a: ['pmid.js'] }, [['1-desk', 'prMid()']], { ref: ['room'] }); // ผืนใหม่ของต้นแบบ 12 สี (เกณฑ์ 24) ไม่ผ่าน · ผืนเดิมของแอป (ฉากแมว 14–23 สีบางผืน) ไม่ถูกนับ (B2 2026-12-18)
     assert.notStrictEqual(m.r.status, 0, m.r.stdout); assert.match(m.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.pm-desk[\s\S]*12 สี/);
-    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']]);
+    const g = shots('rich', { a: ['prich.js'] }, [['1-desk', 'prRich()']], { ref: ['room'] });
     assert.strictEqual(g.r.status, 0, g.r.stdout + g.r.stderr);
+  });
+  // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
+  test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {
+    fs.writeFileSync(path.join(pd, 'pdraw.js'), "function prDraw(){const c=document.querySelector('#petcv').cloneNode();c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const V = { a: ['pdraw.js'] }, L = [['1-map', 'prDraw()']], no = shots('noref', V, L, { ref: undefined }); assert.notStrictEqual(no.r.status, 0, no.r.stdout); assert.match(no.r.stderr, /pdraw\.js[\s\S]*ref/); assert(!fs.existsSync(no.out) || !fs.readdirSync(no.out).length, 'หยุดก่อนถ่าย');
+    const bad = shots('badref', V, L, { ref: ['castle'] }); assert.notStrictEqual(bad.r.status, 0); assert.match(bad.r.stderr, /castle[\s\S]*station/);
+    const { out, r } = shots('ref', V, L, { ref: ['station', 'konbini'], viewport: { width: 820, height: 700 } }); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.deepStrictEqual(fs.readdirSync(out).sort(), ['a-1-map-คู่.png', 'a-1-map.png', 'ref-konbini.png', 'ref-station.png']);
+    const png = f => fs.readFileSync(path.join(out, f)), wide = f => png(f).readUInt32BE(16); assert(!png('ref-konbini.png').equals(png('ref-station.png')), 'ฉากอ้างอิงคนละที่'); assert(wide('a-1-map-คู่.png') > wide('a-1-map.png') + 300, 'ภาพคู่มีฉากจริงข้างต้นแบบ');
+    fs.writeFileSync(path.join(pd, 'pbare.js'), "function prBare(){const c=document.createElement('canvas');c.width=120;c.height=80;c.style.cssText='position:fixed;left:0;top:0;z-index:9999';const g=c.getContext('2d');for(let i=0;i<40;i++){g.fillStyle='hsl('+i*9+',60%,50%)';g.fillRect(i*3,0,3,80)}document.body.appendChild(c)}");
+    const e = shots('bare', { a: ['pbare.js'] }, [['1-map', 'prBare()']], { seed: { onb: 1 }, ref: ['room'] }); assert.strictEqual(e.r.status, 0, 'seed ของต้นแบบไม่มีแมว ฉากอ้างอิงต้องยังถ่ายได้: ' + e.r.stdout + e.r.stderr); assert(fs.existsSync(path.join(e.out, 'ref-room.png')));
+    fs.writeFileSync(path.join(pd, 'ptext.js'), "function prText(){document.body.innerHTML='<p>ข้อความ</p>'}"); const t = shots('text', { a: ['ptext.js'] }, [['1-t', 'prText()']], { ref: undefined }); assert.strictEqual(t.r.status, 0, t.r.stdout + t.r.stderr); assert.deepStrictEqual(fs.readdirSync(t.out), ['a-1-t.png']);
   });
   test('proto-shots: clocks และ viewports หลายค่า → ถ่ายครบทุกแบบ × จอ × เวลาในรอบเดียว ชื่อไฟล์บอกจอและเวลา · ขนาดภาพและเวลาในหน้าตรงตามที่ตั้ง · เวลาผิดรูปแบบไม่ผ่าน', () => {
     fs.writeFileSync(path.join(pd, 'ptime.js'), "function prTime(){document.body.innerHTML='<div style=\"position:fixed;inset:0;background:'+(new Date().getHours()>=18?'#112244':'#ffee88')+'\"></div>'}");
@@ -776,6 +800,23 @@ test('นาฬิกาจำลอง: error ใน setTimeout setInterval req
     await b.close(); fs.rmSync(rec.dir, { recursive: true, force: true }); console.log(JSON.stringify(out)) })()`;
   const r = spawnSync('node', ['-e', src], { cwd: ROOT, encoding: 'utf8', timeout: 30000 }); assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout); assert.strictEqual(Object.keys(o).length, 8); for (const [k, v] of Object.entries(o)) assert.strictEqual(v, 'interval,raf,timeout', k);
+});
+
+// ---------- หน้าที่มี JavaScript error ทำให้ข้อนั้นล้มทันที (B2 เจ้าของอนุมัติ 2026-12-26 · เดิม hook Stop จับได้หลังรันครบทั้งชุดราว 16 นาที) ----------
+test('ชุดทดสอบ: ข้อที่ตรวจผ่านแต่หน้ามี JavaScript error → ไม่ผ่าน บอกข้อความ error · หน้าไม่มี error ผ่านตามเดิม · console error ธรรมดา (เน็ตจำลองตอบ 404) ไม่นับ', () => {
+  const d = path.join(tmp, 'js-err'), skip = ['node_modules', '.git', 'test-results', 'docs'], go = (suite, word) => { const r = spawnSync('node', [suite, word], { cwd: d, encoding: 'utf8', timeout: 60000 }); return [r.status, r.stdout + r.stderr]; };
+  fs.cpSync(ROOT, d, { recursive: true, filter: f => !skip.includes(path.relative(ROOT, f)) }); fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(d, 'node_modules'));
+  const main = path.join(d, 'js/main.js'), src = fs.readFileSync(main, 'utf8'), word = 'PWA: manifest'; // ข้อนี้ไม่ได้ตรวจ p.errors เอง
+  fs.writeFileSync(main, src + "\nconsole.error('เน็ตจำลอง 404');\n"); const [s0, o0] = go('tests/e2e.js', word); assert.strictEqual(s0, 0, o0); assert.match(o0, /✓ PWA: manifest/);
+  fs.writeFileSync(main, src + "\nsetTimeout(() => { throw new Error('ลองพัง') }, 0);\n"); const [s1, o1] = go('tests/e2e.js', word); assert.notStrictEqual(s1, 0, 'ต้องไม่ผ่าน: ' + o1); assert.match(o1, /✗ PWA: manifest[\s\S]*JavaScript error[\s\S]*ลองพัง/); assert(!/✓/.test(o1), 'ห้ามขึ้น ✓ ของข้อที่ไม่ผ่าน'); assert.match(o1, /ไม่ผ่าน 1\/1/);
+  assert.match(fs.readFileSync(path.join(d, 'test-results/e2e/summary.md'), 'utf8'), /❌ ไม่ผ่าน/); fs.rmSync(d, { recursive: true, force: true });
+});
+
+// ---------- ข้อมูลวันหยุดใกล้หมด (B3 เจ้าของอนุมัติ 2026-12-27 · ปฏิทินหยุดที่เดือนสุดท้ายของ js/data/holidays.js โดยไม่มีอะไรบอก) ----------
+test('วันหยุดใกล้หมด: เหลือข้อมูลไม่ถึง 3 เดือน → เตือน บอกเดือนสุดท้ายและไฟล์ที่ต้องเพิ่ม ไม่ทำให้ check ล้ม · บน GitHub ขึ้นเป็น annotation · เหลือพอ ไม่เตือน · npm run check เรียกใช้', () => {
+  const f = path.join(tmp, 'holi.js'), src = fs.readFileSync(path.join(ROOT, 'js/data/holidays.js'), 'utf8'), go = (file, day, env = {}) => { const r = spawnSync('node', [path.join(ROOT, 'tests/check-holidays.js'), file, day], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
+  fs.writeFileSync(f, src.replace(/\n2027-0[4-9][\s\S]*(?=`\.split)/, '')); assert.doesNotMatch(go(f, '2026-12-20'), /⚠️/); assert.match(go(f, '2027-01-02'), /⚠️[\s\S]*2027-03[\s\S]*js\/data\/holidays\.js/); assert.match(go(f, '2027-01-02', { GITHUB_ACTIONS: 'true' }), /::warning/); assert.match(go(f, '2027-06-01'), /⚠️/);
+  assert.doesNotMatch(go(path.join(ROOT, 'js/data/holidays.js'), '2027-09-30'), /⚠️/); assert.match(go(path.join(ROOT, 'js/data/holidays.js'), '2027-10-01'), /⚠️/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8'), /check-holidays\.js/);
 });
 
 // ---------- tools/buyer-walk.js เดินเส้นทางผู้ซื้อก่อนเปิดขาย (C6 เจ้าของอนุมัติ 2026-12-23) ----------

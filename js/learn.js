@@ -32,7 +32,7 @@ const LP_MAP='<div class="lpbox"><div class="lptrail" data-testid="learn-trail" 
 function renderPath(){const sts=Object.keys(DS).map(k=>[k,dsStat(k)]),due=sts.reduce((a,x)=>a+x[1].due,0),ln={...DN,d:'บทสนทนา',g:'ไวยากรณ์'}[M.last]||DN.k,k=lpKind(),app=document.getElementById('app'),hd=`<h1>เรียน</h1><div class="st">กำลังเรียนระดับ ${LEVELS[LV].n}${due?' · ถึงเวลาทบทวน '+due+' ข้อ':''}</div>`;
  if(!renderPath.on){renderPath.on=1;scrOn(lpRe)}
  if(k==='list'){app.innerHTML=`${hd}<div class="lpgos"><button class="big" onclick="resume()">${due>0?'ทบทวน '+due+' ข้อที่ถึงเวลา':'เรียนต่อ · '+ln} →</button>${planOpenHtml()}</div><h2>เส้นทางเรียน</h2>${pathHtml(sts)}`;lpKey=lpSig();return}
- if(k==='wide')app.innerHTML=`<div class="lpl lpw"><div class="lpside"><div class="lphd">${hd}</div>${lpHtml(due)}${pathHtml(sts)}</div>${LP_MAP}</div>`;
+ if(k==='wide')app.innerHTML=`<div class="lpl lpw"><div class="lpside"><div class="lphd">${hd}</div>${lpHtml(due,true)}<div class="lplv${lpFold.l?' lpshut':''}" data-fold="l"><div class="lplh"><span>ระดับที่เรียน <b>${LEVELS[LV].n}</b></span>${lpFoldBtn('l')}</div>${pathHtml(sts)}</div></div>${LP_MAP}</div>`,lpFoldSwipe(),app.querySelector('.lplv').addEventListener('click',e=>{if(lpFold.l&&e.target.closest('.path')){e.stopPropagation();lpFoldGo('l')}},true);
  else{app.innerHTML=`<div class="lpl lpv${lpUp?' lpup':''}"><div class="lphd">${hd}</div>${LP_MAP}<div class="lpsheet">${lpMini(due)}<div class="lpbody lpside" id="lpbody">${lpHtml(due)}${pathHtml(sts)}</div></div></div>`;lpGrab()}
  lpMap()}
 // iPad แนวตั้ง: แผ่นตารางเลื่อนขึ้นจากล่าง (เจ้าของเลือก 2026-12-26) หุบ = งานถัดไปกับปุ่มเริ่ม กาง = ตารางวันนี้และการ์ดระดับ · แตะ ปัดขึ้น/ลง หรือ Esc · test e2e.js "แผนที่แผ่นเลื่อนขึ้น"
@@ -44,10 +44,32 @@ function lpSheet(up){const v=document.querySelector('#app .lpv'),t=v&&v.querySel
  const keep=v.querySelector('.lpnow').hidden,a=s.getBoundingClientRect().top;lpUp=up;v.classList.toggle('lpup',up);const g=v.querySelector('.lptg');g.setAttribute('aria-expanded',up);g.setAttribute('aria-label',LP_TG[+up]);const d=a-s.getBoundingClientRect().top;
  const done=()=>{if(t.isConnected&&t.onscroll)t.onscroll()};
  if(keep)pmBack(t,true);if(matchMedia('(prefers-reduced-motion: reduce)').matches)done();else s.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=done}
+// iPad แนวนอน: หุบ/กางตารางเรียน (p ม้วนเก็บแบบกระดาษเควส) และการ์ดระดับ (l หุบเป็นกองซ้อน กางไปทางขวา) แยกกัน (เจ้าของขอ 2026-12-27) · จำในเครื่องนี้ kn_lpfold ไม่ซิงก์ · test e2e.js "หุบกาง"
+const lpFold=Object.fromEntries([...(readStr('kn_lpfold')||'')].map(k=>[k,true])),LP_FN={p:['fold-plan','ตารางเรียนวันนี้'],l:['fold-levels','การ์ดระดับ']},lpFoldTx=k=>(lpFold[k]?'กาง':'หุบ')+LP_FN[k][1];
+const lpFoldBtn=k=>`<button type="button" class="lpfold" data-testid="${LP_FN[k][0]}" aria-expanded="${!lpFold[k]}" aria-label="${lpFoldTx(k)}" onclick="lpFoldGo('${k}')"></button>`;
+function lpFoldGo(k){const w=document.querySelector(`#app .lpw [data-fold="${k}"]`),g=w.querySelector('.lpfold'),mv=LP_MV[k],from=mv.at(w);w.getAnimations({subtree:true}).filter(a=>a.id==='lpfold').forEach(a=>{a.onfinish=null;a.cancel()});
+ lpFold[k]=!lpFold[k];writeStr('kn_lpfold',Object.keys(lpFold).filter(x=>lpFold[x]).join('')||null);g.setAttribute('aria-expanded',!lpFold[k]);g.setAttribute('aria-label',lpFoldTx(k));
+ w.classList.remove('lpmov');w.classList.toggle('lpshut',!!lpFold[k]);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)mv.go(w,from,!!lpFold[k])}
+// นิ้ว: ลากม้วนขึ้น/ลง · ปัดกองการ์ดไปขวา/ซ้าย (เกิน 24 px) · ทิศที่ไม่มีผลก็ไม่เปลี่ยนแท็บ · test e2e.js "หุบกาง"
+function lpFoldSwipe(){const go=(k,d,shut)=>Math.abs(d)>=24&&(shut!==!!lpFold[k]&&lpFoldGo(k),true);lpSwipe(document.querySelector('#app .lproll'),(dx,dy)=>go('p',dy,dy<0));lpSwipe(document.querySelector('#app .lplv'),dx=>go('l',dx,dx<0))}
+const lpMv=(e,kf,ms,easing)=>e.animate(kf,{id:'lpfold',duration:ms,easing});
+const LP_ROLL=[12,24]; // ความหนาของม้วน (px) ตอนคลี่สุด · ตอนม้วนเก็บหมด · ค่าเดียวกับ .lproll ใน css/style.css
+// ท่าหุบกาง: at = อ่านที่อยู่ตอนนี้ (รวมกลางอนิเมชัน) · go = เล่นจากที่อยู่นั้นไปท่าใหม่
+const LP_MV={
+ // ม้วนกระดาษ: รายการอยู่กับที่ ม้วนไล่ทับขึ้นไป หนาขึ้นตามพื้นที่กระดาษที่ม้วนแล้ว (พื้นที่หน้าตัดม้วน = ความยาว × ความหนากระดาษ) ลายบนม้วนหมุนตามระยะที่ม้วน
+ p:{at:w=>w.classList.contains('lpshut')&&!w.classList.contains('lpmov')?0:w.querySelector('.lprows').getBoundingClientRect().height,
+  go(w,h0,shut){const r=w.querySelector('.lprows'),o=w.querySelector('.lproll'),[a,b]=LP_ROLL;w.classList.remove('lpshut');const H=r.getBoundingClientRect().height,h1=shut?0:H;w.classList.toggle('lpshut',shut);w.classList.add('lpmov');
+   const F=[...Array(13)].map((_,i)=>h0+(h1-h0)*i/12),ms=400,ez='cubic-bezier(.45,.05,.35,1)';lpMv(o,F.map(h=>({height:Math.sqrt(a*a+(b*b-a*a)*(1-h/H))+'px'})),ms,ez);lpMv(o.firstChild,F.map(h=>({backgroundPosition:`0 0,0 ${(h-H).toFixed(1)}px`})),ms,ez);
+   lpMv(r,F.map(h=>({height:h+'px',overflow:'hidden'})),ms,ez).onfinish=()=>w.classList.remove('lpmov')}},
+ // กองการ์ด: ท่ากองอยู่ใน css (.lplv.lpshut) · เลื่อนแต่ละใบจากที่เดิมไปที่ใหม่ ใบไกลใช้เวลานานกว่านิดหนึ่ง
+ l:{at:w=>[...w.querySelectorAll('.path>.pc')].map(e=>e.getBoundingClientRect().left),
+  go(w,x0){w.querySelectorAll('.path>.pc').forEach((e,i)=>{const d=x0[i]-e.getBoundingClientRect().left;if(d)lpMv(e,[{transform:`translateX(${d}px)`},{transform:'none'}],300+i*40,'cubic-bezier(.4,.1,.2,1)')})}}};
 // ลากแผ่น: ปัดขึ้นกาง ปัดลงหุบ (เกิน 24 px) · แตะเฉยๆ เป็นหน้าที่ของปุ่ม
-function lpGrab(){const m=document.querySelector('#app .lpmini');let t=-1e9;
- m.onpointerdown=e=>{const y=e.clientY,end=u=>{removeEventListener('pointerup',end);removeEventListener('pointercancel',end);const d=u.clientY-y;if(u.type==='pointercancel'||Math.abs(d)<24)return;t=u.timeStamp;lpSheet(d<0)};addEventListener('pointerup',end);addEventListener('pointercancel',end)};
- m.addEventListener('click',e=>{if(e.timeStamp-t<350){e.stopPropagation();e.preventDefault()}},true)}
+const lpGrab=()=>lpSwipe(document.querySelector('#app .lpmini'),(dx,dy)=>Math.abs(dy)>=24&&(lpSheet(dy<0),true));
+// ปัดบนชิ้น m: f(dx,dy) ตอนยกนิ้ว คืน true = เป็นการปัด ไม่นับเป็นแตะ · ชิ้นที่ใช้ต้องมี touch-action:none · ชิ้นที่ไม่ให้ปัดแล้วเปลี่ยนแท็บ ใส่ในรายการที่ swOk (js/core.js) ไม่รับ
+function lpSwipe(m,f){let t=-1e9;
+ m.onpointerdown=e=>{const x=e.clientX,y=e.clientY,end=u=>{removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(u.type!=='pointercancel'&&f(u.clientX-x,u.clientY-y))t=u.timeStamp};addEventListener('pointerup',end);addEventListener('pointercancel',end)};
+ m.addEventListener('click',e=>{if(e.timeStamp-t<350){e.stopImmediatePropagation();e.preventDefault()}},true)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lpUp&&tab==='learn'&&!document.querySelector('.cov')&&document.querySelector('#app .lpv')){lpSheet(false);document.querySelector('#app .lptg').focus()}});
 // จอเล็ก: แผนที่เดือนเป็นหน้าย่อยเต็มจอ (view='pm') เข้าจากปุ่มแผนที่ข้างปุ่มเรียนต่อ · จอใหญ่แผนที่อยู่ในหน้าเรียนเลย
 function planMapGo(){PL=null;tab='learn';view=lpKind()==='list'?'pm':'path';render();window.scrollTo(0,0)}
@@ -65,8 +87,8 @@ function lpMap(){const t=document.querySelector('#app .lptrail'),k=lpKind(),room
 const LP_SUB={rev:'นับคำตอบที่ถูกวันนี้',neu:'คำศัพท์และคันจิใหม่ตามเส้นทาง',dlg:'บทสนทนาถัดไปของระดับ'};
 function lpPlan(due){pens();const d=M.pet.d,m0=planOf(planToday())[0],L=[{id:'main',n:m0.v,s:'งานหลักวัน'+new Date().toLocaleDateString('th-TH',{weekday:'long'}).replace('วัน',''),p:m0.ok?1:m0.n/m0.t,c:(m0.ok?m0.t:m0.n)+'/'+m0.t,ok:m0.ok,go:'planGo()',b:'เริ่ม'},{id:'due',n:due?'ทบทวนคำที่ถึงเวลา':'ไม่มีคำค้างทบทวน',s:'ทุกหมวด · ตอบถูกแล้วเว้นระยะทบทวน',p:due?0:1,c:due?'เหลือ '+due+' ข้อ':'ครบแล้ว',ok:!due,go:'resume()',b:'ทบทวน'}];
  pall().filter(m=>m.id!=='omi'&&m.id!=='care').forEach(m=>{const t=m.t(),v=Math.min(d[m.id]||0,t);L.push({id:m.id,n:m.n,s:LP_SUB[m.id]||'ภารกิจพิเศษวันนี้',p:v/t,c:v+'/'+t,ok:!!d.done[m.id]||v>=t,go:m.go,b:'เริ่ม'})});return L}
-function lpHtml(due){const L=lpPlan(due);
- return `<section class="lpplan" data-testid="learn-plan" aria-label="ตารางเรียนวันนี้">${lpHead(L)}<div class="lprows">${L.map(x=>`<div class="lprow${x.ok?' ok':''}${x.id==='main'?' lpmain':''}" data-testid="plan-${x.id}"><span class="lpck" aria-hidden="true">${x.ok?icx('check',16):''}</span><span class="lpn"><b>${x.n}</b><small>${x.s}</small></span><span class="lppg"><span class="bar"><i style="width:${x.p*100}%"></i></span><small>${x.c}</small></span><button type="button" onclick="${x.go}">${x.ok?'ทำแล้ว':x.b}</button></div>`).join('')}</div></section>`}
+function lpHtml(due,fold){const L=lpPlan(due);
+ return `<section class="lpplan${fold&&lpFold.p?' lpshut':''}" data-fold="p" data-testid="learn-plan" aria-label="ตารางเรียนวันนี้">${fold?`<div class="lplh">${lpHead(L)}${lpFoldBtn('p')}</div>`:lpHead(L)}<div class="lprows">${L.map(x=>`<div class="lprow${x.ok?' ok':''}${x.id==='main'?' lpmain':''}" data-testid="plan-${x.id}"><span class="lpck" aria-hidden="true">${x.ok?icx('check',16):''}</span><span class="lpn"><b>${x.n}</b><small>${x.s}</small></span><span class="lppg"><span class="bar"><i style="width:${x.p*100}%"></i></span><small>${x.c}</small></span><button type="button" onclick="${x.go}">${x.ok?'ทำแล้ว':x.b}</button></div>`).join('')}</div>${fold?'<div class="lproll" aria-hidden="true" onclick="lpFoldGo(\'p\')"><i></i></div>':''}</section>`}
 function gsec(){const s=gstat();return `<div class="pc" data-testid="section-g" onclick="openDs('g')"><div class="pb"><b>ไวยากรณ์</b><div class="st">${s.lr}/${s.t} บทจำได้แม่น${s.due?' · ทบทวน '+s.due:''}</div><div class="bar"><i style="width:${s.t?s.lr/s.t*100:0}%"></i></div></div><div class="pg2">法</div></div>`}
 function renderLv(){const m=Object.fromEntries(Object.keys(DS).map(k=>[k,dsStat(k)])),L=['k','w','v'],t=L.reduce((a,k)=>a+m[k].t,0),l=L.reduce((a,k)=>a+m[k].lr,0);
  const sec=(k,s,g)=>`<div class="pc" data-testid="section-${k}" onclick="openDs('${k}')"><div class="pb"><b>${k==='d'?'บทสนทนา':DS[k].n}</b><div class="st">${k==='d'?otbOn()?`อ่านแล้ว ${otbN()} จาก ${D.length} บท · อยู่ในมือถือ`:D.length+' บทสนทนา':m[k].lr+'/'+m[k].t+' จำได้แม่น'+(m[k].due?' · ทบทวน '+m[k].due:'')}</div>${k==='d'?'':`<div class="bar"><i style="width:${m[k].t?m[k].lr/m[k].t*100:0}%"></i></div>`}</div><div class="pg2">${g}</div></div>`;
