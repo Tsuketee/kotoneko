@@ -1,5 +1,5 @@
 // หลังบ้าน: จังหวะที่เน็ตหรือเซิร์ฟเวอร์ไม่เป็นใจ (คำตอบขาด token ถูกปฏิเสธ สองแท็บ สองเครื่อง) ต้องไม่ถูกตีความเป็น "ไม่มีข้อมูล" "ไม่มีสิทธิ์" หรือ "ออกจากระบบ"
-const { assert, fs, path, ROOT, test, mockCloud, cloudPage, login, learnHub, FAKE_PACK } = require('./harness');
+const { assert, fs, path, ROOT, test, mockCloud, cloudPage, login, cloudMove, learnHub, FAKE_PACK } = require('./harness');
 const SB = 'https://sb.test', PRICE = { amount: 24900, currency: 'thb' };
 // เข้าสู่ระบบด้วยอีเมลแล้วรอซิงก์และตรวจสิทธิ์รอบแรกจบ
 const signIn = async (b, base, db) => { const p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); return p; };
@@ -13,7 +13,7 @@ test('หลังบ้าน: เข้าด้วย Google แล้วต�
   const db = mockCloud(); db.google = true; db.ent = ['n4']; db.packs.n4 = FAKE_PACK; db.price = PRICE;
   const p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct'));
   await Promise.all([p.waitForURL(u => /\?code=gc1$/.test(u)), p.locator('.sgg').click()]);
-  await p.waitForSelector('.toast:has-text("เข้าสู่ระบบแล้วค่ะ")'); await p.waitForFunction(() => cloudIn() && !cloudBusy);
+  await p.waitForSelector('.toast:has-text("เข้าสู่ระบบแล้วค่ะ")'); await cloudMove(p); await p.waitForFunction(() => cloudIn() && !cloudBusy);
   await p.waitForFunction(() => PS.t, null, { timeout: 4000 }).catch(() => { throw new Error('เข้าด้วย Google แล้วไม่ได้ตรวจสิทธิ์') });
   assert.deepStrictEqual(await p.evaluate(() => [PS.ent, Object.keys(PS.price)]), [['n4'], ['n3']]);
   assert((await learnHub(p)).includes('ปลดล็อกแล้ว')); assert.deepStrictEqual(p.errors, []);

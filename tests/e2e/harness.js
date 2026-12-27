@@ -141,9 +141,16 @@ async function cloudPage(browser, base, db, opts) {
   await p.goto(base);
   return p;
 }
-async function login(p, code = '123456') {
+async function login(p, code = '123456', move = true) {
   await p.fill('#cem', 'a@b.co'); await p.locator('button:text-is("ส่งรหัส")').click();
   await p.waitForSelector('#ccd'); await p.fill('#ccd', code); await p.locator('button:text-is("ยืนยัน")').click();
+  if (move) await cloudMove(p);
+}
+// บัญชียังว่างและเครื่องมีความคืบหน้า แอปถามก่อนย้าย: รอจนถามหรือเข้าสู่ระบบจบ แล้วตอบแบบผู้ใช้ (move = false = ให้ข้อนั้นตอบเอง)
+const MOVE = '[data-testid="cloud-move"]';
+async function cloudMove(p, yes = true) {
+  const h = await p.waitForFunction(sel => document.querySelector(sel) ? 'ask' : typeof CU !== 'undefined' && typeof PS !== 'undefined' && !CU.busy && !cloudBusy && 'done', MOVE);
+  if (await h.jsonValue() === 'ask') await p.locator(`${MOVE} button[data-p="${yes ? 'yes' : 'no'}"]`).click();
 }
 
 const FAKE_PACK = {
@@ -196,4 +203,4 @@ const rig = async p => p.evaluate(RIG);
 const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };

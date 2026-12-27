@@ -28,6 +28,13 @@ async function cloudRun(full, opt) {
   const row = rows && rows[0];
   if (!row) {
     if (!hasPet(local)) { done(null, lh); return 'empty' }
+    // เครื่องนี้ไม่เคยซิงก์กับบัญชีนี้: ความคืบหน้าอาจเป็นของคนอื่นที่ใช้เครื่องเดียวกัน ถามก่อน (CS.move = ตอบว่าย้ายแล้ว)
+    if (!CS.hash && !CS.move) {
+      if (!full) return 'later';
+      const uid = CS.uid, yes = await cloudMoveAsk(local); if (CS.uid !== uid) return 'skip';
+      if (!yes) return cloudDecline();
+      CS.move = true; csave(); return cloudRun(full, opt);
+    }
     CS.sent = lh; csave();
     const r = await sb('/rest/v1/progress', { method: 'POST', body: { user_id: CS.uid, data: local, rev: 1 }, prefer: 'return=representation', keepalive: opt.keepalive });
     done(r[0].rev, lh); return 'pushed';
@@ -60,10 +67,22 @@ function pull(row) {
   location.reload();
   return 'pulled';
 }
+const cloudBox = (t, s, extra) => `<div class="cbx"><b>${t}</b><div>จำได้แม่น ${s.lr} ข้อ</div><div>ตอบไปทั้งหมด ${s.tot} ข้อ</div><div class="st">${extra}</div></div>`;
+// บัญชียังว่างแต่เครื่องมีความคืบหน้า: true = ย้ายมาบัญชีนี้ · false = ไม่ย้าย
+function cloudMoveAsk(local) {
+  const s = sumOf(local);
+  return new Promise(res => {
+    const o = openDlg(`<h2 style="margin-top:0">ย้ายความคืบหน้ามาบัญชีนี้ไหมคะ</h2><div class="st" style="line-height:1.7">บัญชี <b>${esc(CS.email)}</b> ยังไม่มีความคืบหน้า แต่เครื่องนี้มีอยู่แล้ว</div><div class="cbs">${cloudBox('เครื่องนี้ · ' + esc(s.pet), s, 'เรียนล่าสุด ' + (s.last || '-'))}</div><div class="st" style="line-height:1.7;margin-top:8px">ถ้าเป็นความคืบหน้าของคนอื่น เลือก "ไม่ย้าย" แอปจะออกจากบัญชีนี้ให้ และความคืบหน้ายังอยู่ในเครื่องครบ</div><div class="btns"><button data-p="yes">ย้ายมาบัญชีนี้</button><button data-p="no" class="g">ไม่ย้าย</button></div>`, { tid: 'cloud-move', label: 'ย้ายความคืบหน้ามาบัญชีนี้ไหม', close: false, stack: true });
+    o.querySelectorAll('button').forEach(x => x.onclick = () => { o.remove(); res(x.dataset.p === 'yes') });
+  });
+}
+async function cloudDecline() {
+  const at = CS.at; cloudForget(); toast('ไม่ได้ย้าย และออกจากบัญชีนี้แล้วค่ะ ความคืบหน้าในเครื่องยังอยู่ครบ');
+  await cloudBye(at); return 'declined';
+}
 // หน้าต่างให้เลือกเมื่อทั้งสองฝั่งมีของใหม่
 function cloudAsk(local, row, cb) {
   const a = sumOf(local), b = sumOf(row.data), dt = s => s ? new Date(s).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
-  const box = (t, s, extra) => `<div class="cbx"><b>${t}</b><div>จำได้แม่น ${s.lr} ข้อ</div><div>ตอบไปทั้งหมด ${s.tot} ข้อ</div><div class="st">${extra}</div></div>`;
-  const o = openDlg(`<h2 style="margin-top:0">ความคืบหน้าไม่ตรงกัน</h2><div class="st">เครื่องนี้และคลาวด์มีข้อมูลใหม่ทั้งคู่ เลือกฝั่งที่จะเก็บไว้ อีกฝั่งจะถูกแทนที่</div><div class="cbs">${box('เครื่องนี้', a, 'เรียนล่าสุด ' + (a.last || '-'))}${box('บนคลาวด์', b, 'อัปเดต ' + dt(row.updated_at))}</div><div class="btns"><button data-p="local">ใช้ของเครื่องนี้</button><button data-p="cloud" class="g">ใช้ของคลาวด์</button></div>`, { close: false, stack: true }); if (!o) return;
+  const o = openDlg(`<h2 style="margin-top:0">ความคืบหน้าไม่ตรงกัน</h2><div class="st">เครื่องนี้และคลาวด์มีข้อมูลใหม่ทั้งคู่ เลือกฝั่งที่จะเก็บไว้ อีกฝั่งจะถูกแทนที่</div><div class="cbs">${cloudBox('เครื่องนี้', a, 'เรียนล่าสุด ' + (a.last || '-'))}${cloudBox('บนคลาวด์', b, 'อัปเดต ' + dt(row.updated_at))}</div><div class="btns"><button data-p="local">ใช้ของเครื่องนี้</button><button data-p="cloud" class="g">ใช้ของคลาวด์</button></div>`, { close: false, stack: true }); if (!o) return;
   o.querySelectorAll('button').forEach(x => x.onclick = () => { o.remove(); cb(x.dataset.p) });
 }
