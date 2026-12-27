@@ -32,7 +32,7 @@ test('ความคืบหน้า: การ์ดสะสมตราร
     assert.deepStrictEqual([cells[14].now, cells[13].now], ['date', null], name + ' วันนี้ (15) มีกรอบเน้น');
     assert.deepStrictEqual(cells.filter(c => c.fut).map(c => c.d), [...Array(16)].map((_, i) => i + 16), name + ' วันที่ยังมาไม่ถึงเป็นช่องว่าง');
     const minSide = vp.width < 600 ? 30 : 48;
-    assert(cells.every(c => Math.abs(c.w - c.h) <= 2 && c.w >= minSide && c.b <= navTop + 1), `${name} ช่องตราเป็นสี่เหลี่ยมจัตุรัสอย่างน้อย ${minSide}px และอยู่เหนือแถบล่าง ${JSON.stringify(cells.map(c => [c.w, c.h, c.b]).slice(-3))}`);
+    assert(cells.every(c => c.w >= minSide && c.h >= minSide && c.b <= navTop + 1), `${name} ช่องวันอย่างน้อย ${minSide}px และอยู่เหนือแถบล่าง ${JSON.stringify(cells.map(c => [c.w, c.h, c.b]).slice(-3))}`);
     assert.match(await p.getByTestId('stamp-sum').innerText(), /ได้ตรา\s*7\s*\/\s*31[\s\S]*181\s*ข้อ/, name + ' สรุปเดือน: จำนวนตราและจำนวนข้อทั้งเดือน');
     if (vp.width >= 700) {
       const [h, s] = await Promise.all([p.locator('#app h1').boundingBox(), p.locator('.pgs').boundingBox()]);
@@ -40,7 +40,6 @@ test('ความคืบหน้า: การ์ดสะสมตราร
     }
     await snap(p, 'การ์ดสะสมตรา-' + name);
     if (vp.width === 1180) {
-      assert(await p.getByTestId('stamp-next').isDisabled(), 'เดือนปัจจุบันไปเดือนถัดไปไม่ได้');
       await p.getByTestId('stamp-prev').click();
       assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'พฤศจิกายน 2569');
       const nov = await p.getByTestId('stamp-day').evaluateAll(els => [els.length, getComputedStyle(els[0]).gridColumnStart, els.filter(e => e.hasAttribute('data-ok')).map(e => +e.dataset.d), els.filter(e => e.hasAttribute('data-fut') || e.getAttribute('aria-current')).length]);
@@ -54,13 +53,40 @@ test('ความคืบหน้า: การ์ดสะสมตราร
       assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'กุมภาพันธ์ 2569');
       assert.strictEqual(await p.getByTestId('stamp-day').count(), 28);
       assert(await p.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight), 'เดือน 28 วันก็พอดีจอ');
-      await p.evaluate(() => { M.pet.rv = '2026-12-10'; M.days = { '2026-12-12': 3 }; stcGo(-99); });
+      await p.evaluate(() => { M.pet.rv = '2026-12-10'; M.days = { '2026-12-12': 3 }; stcMo = 0; render(); });
       const miss = await p.getByTestId('stamp-day').evaluateAll(els => els.filter(e => e.hasAttribute('data-miss')).map(e => +e.dataset.d));
       assert.deepStrictEqual(miss, [10, 11, 13, 14], 'ลายขีด "วันที่ขาด" เฉพาะวันที่ผ่านมาแล้วตั้งแต่วันเริ่มใช้แอป · วันก่อนเริ่มและวันนี้ (ยังทำได้) ไม่ขีด');
     }
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
   }
+});
+
+// ปฏิทินเต็มการ์ด วันล่วงหน้าถึง ธ.ค. 2570 วันหยุดญี่ปุ่นและไทย (เจ้าของเลือกแบบ ก 2026-12-26 · รายการและแหล่งที่มา docs/split/calendar.md)
+test('ปฏิทินวันหยุด: ข้อมูลครบตามรายการที่อนุมัติ · วันหยุดญี่ปุ่นปี 2027 ครบ 17 วัน · วันหยุดธนาคารไทยปี 2570 ครบ 18 วัน · วันที่มีจริง ไม่ซ้ำ คำอ่านเป็นคานะ', async (b, base) => {
+  const p = await fresh(b, base), H = await p.evaluate(() => HOLI.map(h => ({ ...h }))), days = f => [...new Set(H.filter(f).map(h => h.d))].sort(), y = '2027-';
+  assert.deepStrictEqual(days(h => h.c === 'j' && h.t !== 'e'), ['01-01', '01-11', '02-11', '02-23', '03-21', '03-22', '04-29', '05-03', '05-04', '05-05', '07-19', '08-11', '09-20', '09-23', '10-11', '11-03', '11-23'].map(d => y + d));
+  const bank = ['01-01', '02-22', '04-06', '04-13', '04-14', '04-15', '05-03', '05-04', '05-20', '06-03', '07-19', '07-28', '08-12', '10-13', '10-25', '12-06', '12-10', '12-31'].map(d => y + d), th = days(h => h.c === 't' && h.t !== 'e');
+  assert.deepStrictEqual(bank.filter(d => !th.includes(d)), [], 'วันหยุดธนาคาร 18 วันต้องอยู่ครบ'); assert.deepStrictEqual(th.filter(d => d > '2027' && !bank.includes(d)), ['02-21', '05-01', '05-10', '07-18', '10-23', '12-05'].map(d => y + d), 'วันที่นอกเหนือจากธนาคาร = วันจริงที่ตรงเสาร์อาทิตย์และวันพืชมงคล');
+  assert.deepStrictEqual(days(h => h.d < '2027'), ['05', '07', '10', '16', '25', '31'].map(d => '2026-12-' + d)); assert.deepStrictEqual(days(h => h.c === 't' && h.t === 'e'), ['01-09', '01-16', '02-06', '11-13'].map(d => y + d));
+  for (const h of H) { const t = new Date(h.d + 'T12:00:00'); assert(t.toISOString().startsWith(h.d) && 'jt'.includes(h.c) && 'hse'.includes(h.t) && h.s && /[ก-๙]/.test(h.n), JSON.stringify(h)); if (h.c === 'j') assert(h.j && (/^[ぁ-んァ-ヶー]+$/.test(h.y || '') || !/[一-龯]/.test(h.j)), 'คำอ่าน ' + JSON.stringify(h)); if (h.t === 's') assert(![0, 6].includes(t.getDay()), 'วันชดเชยต้องเป็นวันทำงาน ' + h.d) }
+  const k = H.map(h => h.d + h.c); assert.strictEqual(new Set(k).size, k.length, 'วันเดียวกันประเทศเดียวกันมีรายการเดียว'); assert.deepStrictEqual(H.map(h => h.d), H.map(h => h.d).sort(), 'เรียงตามวันที่'); assert.deepStrictEqual(p.errors, []);
+});
+
+for (const [group, sizes] of Object.entries({ 'iPad': [[744, 1133], [834, 1194], [1194, 834], [1024, 768]], 'iPhone': [[390, 844], [375, 667], [844, 390]] })) test(`ปฏิทินวันหยุด ${group}: ช่องวันขยายเต็มการ์ด ไปล่วงหน้าได้ถึง ธ.ค. 2570 ทุกเดือนพอดีจอ ชื่อวันไม่ถูกตัด · แตะวันหยุดเห็นชื่อเต็ม คำอ่าน คำแปล แตะซ้ำกลับเป็นคำอธิบายสี`, async (b, base) => {
+  await Promise.all(sizes.map(async ([width, height]) => {
+    const p = await newPage(b, { viewport: { width, height }, clock: new Date('2026-12-26T20:00:00').getTime() }), nm = `${width}×${height} `, big = width >= 700 && height > 500, scroll = height <= 720 && !big;
+    await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, { ...SEED, days: { '2026-12-16': 25, '2026-12-19': 2, '2026-12-22': 22 } }); await p.goto(base); await p.getByTestId('nav-stats').click();
+    const see = () => p.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }, card = document.querySelector('.stc-card'), c = R(card), D = [...document.querySelectorAll('[data-testid=stamp-day]')].map(R), ft = R(document.querySelector('[data-testid=stamp-info]')), cs = getComputedStyle(card);
+      return { mon: document.querySelector('[data-testid=stamp-month]').textContent, gapL: Math.min(...D.map(r => r[0])) - c[0] - parseFloat(cs.paddingLeft), gapR: c[2] - Math.max(...D.map(r => r[2])) - parseFloat(cs.paddingRight), gapB: ft[1] - Math.max(...D.map(r => r[3])), ftIn: c[3] - ft[3], h: Math.min(...D.map(r => r[3] - r[1])), n: D.length, fit: document.scrollingElement.scrollHeight <= innerHeight,
+        cut: [...document.querySelectorAll('[data-testid=stamp-day] em')].filter(e => getComputedStyle(e).textIndent === '0px' && (e.scrollWidth > e.clientWidth || e.getBoundingClientRect().bottom > e.closest('[data-testid=stamp-day]').getBoundingClientRect().bottom)).map(e => e.textContent), hit: [...document.querySelectorAll('[data-testid=stamp-day]')].filter(e => { const i = e.querySelector('i').getBoundingClientRect(), m = e.querySelector('em'), q = m && m.getBoundingClientRect(); return q && q.top < i.bottom - 4 && q.left < i.right }).map(e => e.dataset.d) } });
+    const mons = []; for (let i = 0; i < 13; i++) { const v = await see(); mons.push(v.mon); assert(Math.abs(v.gapL) <= 4 && Math.abs(v.gapR) <= 4 && v.gapB <= 12, nm + 'ช่องวันต้องเต็มการ์ด ' + JSON.stringify(v)); assert(v.ftIn >= 0 && v.h >= (big ? 44 : 30), nm + JSON.stringify(v)); if (!scroll) assert(v.fit, nm + v.mon + ' ต้องพอดีจอ'); assert.deepStrictEqual([v.cut, v.hit], [[], []], nm + v.mon + ' ชื่อวันถูกตัดหรือทับเลขวันที่'); if (i < 12) await p.getByTestId('stamp-next').click() }
+    assert.deepStrictEqual([mons[0], mons[1], mons[12]], ['ธันวาคม 2569', 'มกราคม 2570', 'ธันวาคม 2570']); assert(await p.getByTestId('stamp-next').isDisabled(), nm + 'ไม่ไปเดือนที่ยังไม่มีข้อมูลวันหยุด');
+    for (let i = 0; i < 7; i++) await p.getByTestId('stamp-prev').click(); assert.strictEqual(await p.getByTestId('stamp-month').innerText(), 'พฤษภาคม 2570'); assert.match(await p.getByTestId('stamp-sum').innerText(), /วันหยุด\s*ญี่ปุ่น\s*3\s*·\s*ไทย\s*5/);
+    const d3 = p.locator('[data-testid=stamp-day][data-d="3"]'), info = p.getByTestId('stamp-info'), old = await info.innerText(); assert.match(old, /ญี่ปุ่น[\s\S]*ไทย[\s\S]*วันหยุด/); if (big) assert.match(await d3.innerText(), /憲法記念日[\s\S]*ชดเชย/); await d3.scrollIntoViewIfNeeded(); await d3.click();
+    assert.match(await info.innerText(), /憲法記念日[\s\S]*けんぽうきねんび[\s\S]*วันรัฐธรรมนูญ[\s\S]*ชดเชยวันแรงงานแห่งชาติ/); await snap(p, `may-${width}`); await d3.click(); assert.strictEqual(await info.innerText(), old, nm + 'แตะซ้ำกลับเป็นคำอธิบาย');
+    await p.evaluate(() => { stcMo = 0; render() }); await snap(p, `dec-${width}`); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
 });
 
 // เจ้าของสั่ง 2026-12-15 "ทำแท็บเรียนกับโปรไฟล์ให้พอดีจอ" (ต่อจากคำสั่ง 2026-12-14 ทุกแท็บในแถบล่างพอดีจอ)
