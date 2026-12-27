@@ -244,6 +244,15 @@ test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได
   const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
   assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
 });
+test('ก่อนจบ turn ที่เปิด PR: สรุปครบ 4 หัวข้อและบอกว่าไม่มีรายการใหม่ให้อนุมัติ → จบได้ · ขาดหัวข้อใดหัวข้อหนึ่ง หรือไม่บอกว่าไม่มีรายการ → ยังบล็อก · ไม่นับเป็นการเสนอรายการของ PR ถัดไป (B5 2026-12-27)', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const row = (...content) => ({ type: 'assistant', message: { role: 'assistant', content } }), run = command => row({ type: 'tool_use', name: 'Bash', input: { command } }), say = text => row({ type: 'text', text });
+  const PR = run('gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md'), end = (last, ...rows) => stop({ last_assistant_message: last, transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, ...rows]) });
+  const HEADS = ['corrections-log: ไม่บวกจำนวน', 'กฎอัตโนมัติ: ไม่มีแถวใหม่', 'SKILL.md: ไม่มี', 'CLAUDE.md: ไม่มีบรรทัดที่ลบได้'], NONE = 'ไม่มีรายการใหม่ให้อนุมัติ', full = [NONE, ...HEADS].join('\n');
+  assert.strictEqual(end(full), null, 'ครบทุกหัวข้อ'); assert.strictEqual(end('ยินดีค่ะ', say(full)), null, 'สรุปไว้ในข้อความก่อนหน้าของ turn เดียวกัน');
+  for (const h of [NONE, ...HEADS]) { const r = end([NONE, ...HEADS].filter(x => x !== h).join('\n')); assert.strictEqual(r && r.decision, 'block', 'ขาด: ' + h); }
+  const next = stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, say(full), prompt('เปิด PR ถัดไป'), PR, toolResult, run('git add docs/corrections-log.md'), toolResult]) }); assert.strictEqual(next && next.decision, 'block', 'แตะ corrections-log โดยไม่เคยเสนอรายการ');
+});
 test('ก่อนจบ turn ที่เปิด PR: ข้อความตัวอย่างการเปิด PR ในไฟล์ที่กำลังแก้ (heredoc) หรือในเครื่องหมายคำพูด ไม่ใช่การเปิดจริง → ไม่บล็อก · เปิดจริงทุกรูปแบบยังบล็อก', () => {
   hook('session-base.js'); turnStart('แก้ hook'); check(true);
   const CMD = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main';
