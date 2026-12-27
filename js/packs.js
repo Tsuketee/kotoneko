@@ -3,7 +3,7 @@
 //   price:{ระดับ:{amount,currency}} (ระดับที่เปิดขายแล้ว), buy:{l,t} (กำลังไปจ่ายเงิน)}
 // การซื้อ: Edge Function 'checkout' สร้างหน้าชำระเงิน Stripe → 'stripe-webhook' เพิ่มสิทธิ์ใน entitlements (ดู docs/PAYMENT.md)
 const PSK = 'kn_packs';
-let PS = readJSON(PSK, {}), RR = null;
+let PS = readJSON(PSK, {}), RR = null, PDUP = null; // PDUP = ใบของคนที่จ่ายซ้ำ (ผู้ดูแลเท่านั้น ไม่ลง localStorage)
 const psave = () => writeJSON(PSK, PS);
 const PAID = ['n4', 'n3'];  // ระดับเสียเงินที่มีแพ็กเนื้อหาแล้ว
 function packLocal(l) { const p = readJSON(PACKK(l), null); return p && p.level === l ? p : null }
@@ -66,9 +66,10 @@ async function packCheck() {
     for (const l of PAID) if (!ent.includes(l)) { try { const r = await sb(FN, { method: 'POST', body: { action: 'price', level: l } }); if (r && r.amount > 0) price[l] = { amount: r.amount, currency: r.currency } } catch (e) { console.warn('อ่านราคา ' + l + ' ไม่ได้', e); if (e.status !== 404 && was[l]) price[l] = was[l] } }
     // คำขอคืนเงิน: ผู้ใช้เห็นของตัวเอง ผู้ดูแลเห็นทั้งหมด (เก็บในหน่วยความจำเท่านั้น ไม่ลง localStorage) · 404 = ไม่มีตาราง (ยังไม่รัน schema ใหม่) · ถามไม่ได้ด้วยเหตุอื่น = ใช้รายการเดิม
     let rr = null; try { rr = await sb('/rest/v1/refund_requests?select=id,user_id,email,level,reason,detail,status,created_at&order=created_at.desc&limit=200') } catch (e) { console.warn('อ่านคำขอคืนเงินไม่ได้', e); if (e.status !== 404) rr = RR }
+    let dup = null; if (admin) try { dup = await sb('/rest/v1/rpc/dup_purchases', { method: 'POST', body: {} }) } catch (e) { console.warn('อ่านรายการจ่ายซ้ำไม่ได้', e); if (e.status !== 404) dup = PDUP }
     if (CS.uid !== uid) return; // ออกจากระบบหรือเปลี่ยนบัญชีระหว่างรอ: คำตอบนี้เป็นของบัญชีเดิม
-    const before = JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR]);
-    RR = rr;
+    const before = JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR, PDUP]);
+    RR = rr; PDUP = dup;
     PS = { ent, src, ver, admin, price, buy: PS.buy, t: Date.now() };
     if (PS.buy && (ent.includes(PS.buy.l) || Date.now() - PS.buy.t > 864e5)) delete PS.buy;
     psave();
@@ -81,13 +82,13 @@ async function packCheck() {
         try { await packFetch(l); if (LV === l) toast('อัปเดตเนื้อหา ' + LEVELS[l].n + ' แล้ว จะใช้เมื่อเปิดแอปครั้งถัดไปค่ะ') } catch (e) { console.warn('ดาวน์โหลดแพ็ก ' + l + ' รุ่นใหม่ไม่ได้ จะลองใหม่ครั้งหน้า', e) }
       }
     }
-    if (before !== JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR]) && ((tab === 'learn' && view === 'path') || tab === 'me') && !document.querySelector('.cov')) render();
+    if (before !== JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR, PDUP]) && ((tab === 'learn' && view === 'path') || tab === 'me') && !document.querySelector('.cov')) render();
   } catch (e) { keepOld('ตรวจสิทธิ์และแพ็กจากเซิร์ฟเวอร์ไม่ได้', e) }
 }
 // ออกจากระบบ / ลบบัญชี / การเข้าสู่ระบบหมดอายุ: แพ็กผูกกับบัญชี จึงลบออกจากเครื่องและกลับไป N5
 function packsClear() {
   Object.keys(LEVELS).forEach(l => writeStr(PACKK(l), null));
-  PS = {}; RR = null; writeStr(PSK, null);
+  PS = {}; RR = PDUP = null; writeStr(PSK, null);
   if (LV !== 'n5') lvGo('n5', 'ออกจากระบบแล้ว กลับมาที่ N5 ค่ะ');
 }
 CLOUD_HOOKS.forget.push(packsClear);
@@ -100,16 +101,25 @@ const packAcctHtml = () => refundHtml() + packAdminHtml();
 function packAdminHtml() {
   if (!PS.admin) return '';
   const v = Object.entries(PS.ver || {}).map(([l, n]) => (LEVELS[l] ? LEVELS[l].n : l) + ' v' + n).join(' · ') || 'ยังไม่มีแพ็กบนเซิร์ฟเวอร์';
-  return `<div class="st" style="margin-top:14px;border-top:1px solid var(--bd);padding-top:12px"><b>ผู้ดูแล</b> · แพ็กบนเซิร์ฟเวอร์: ${v}</div><div class="btns" style="margin-top:8px"><button onclick="document.getElementById('pku').click()">อัปโหลดแพ็กเนื้อหา</button></div><input id="pku" type="file" accept="application/json,.json" style="display:none" onchange="packUpload(this)">${dbgPlacesHtml()}${refundAdminHtml()}`;
+  return `<div class="st" style="margin-top:14px;border-top:1px solid var(--bd);padding-top:12px"><b>ผู้ดูแล</b> · แพ็กบนเซิร์ฟเวอร์: ${v}</div><div class="btns" style="margin-top:8px"><button onclick="document.getElementById('pku').click()">อัปโหลดแพ็กเนื้อหา</button></div><input id="pku" type="file" accept="application/json,.json" style="display:none" onchange="packUpload(this)">${dbgPlacesHtml()}${dupAdminHtml()}${refundAdminHtml()}`;
+}
+const adDay = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+// คนที่จ่ายซ้ำ: ใบแรกคือใบที่ใช้อยู่ ใบต่อๆ มาคือใบที่ต้องคืนเงิน (คืนใน Stripe แล้ว webhook ปิดใบให้ รายการหายเอง สิทธิ์ยังอยู่)
+function dupAdminHtml() {
+  const box = h => `<div data-testid="adm-dup" class="st" style="margin-top:12px">${h}</div>`, by = {};
+  if (!Array.isArray(PDUP)) return box('คนที่จ่ายซ้ำ: ฐานข้อมูลยังไม่มีฟังก์ชัน dup_purchases (รัน supabase/schema.sql ใหม่ 1 ครั้ง)');
+  PDUP.forEach(r => { const k = [r.user_id, r.level, r.livemode]; (by[k] = by[k] || []).push(r) });
+  const L = Object.values(by); if (!L.length) return box('<b>คนที่จ่ายซ้ำ: ไม่มี</b>');
+  const pay = r => `${adDay(r.created_at)} · ${esc(money(r.amount, r.currency))}`, link = r => /^pi_\w+$/.test(r.payment_intent) ? ` · <a href="https://dashboard.stripe.com/${r.livemode ? '' : 'test/'}payments/${r.payment_intent}" target="_blank" rel="noopener" style="color:var(--ac)">เปิดใบนี้ใน Stripe</a>` : '';
+  return box(`<b>คนที่จ่ายซ้ำ (${L.length})</b> · คืนเงินใบที่เกินใน Stripe แล้วรายการจะหายเอง สิทธิ์เรียนยังอยู่` + L.map(g => `<div style="margin-top:6px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px"><b>${esc(g[0].email || '-')}</b> · ${(LEVELS[g[0].level] || { n: esc(g[0].level) }).n}${g[0].livemode ? '' : ' · โหมดทดสอบ'}<br>ใช้อยู่: ${pay(g[0])}${g.slice(1).map(r => `<br>ต้องคืน: ${pay(r)}${link(r)}`).join('')}</div>`).join(''));
 }
 // คำขอคืนเงินทั้งหมด: รายการที่รอคืน + สรุปเหตุผล (คืนเงินจริงทำใน Stripe แล้ว webhook เปลี่ยนสถานะให้เอง)
 function refundAdminHtml() {
   if (!Array.isArray(RR)) return '<div class="st" style="margin-top:10px">คำขอคืนเงิน: ยังไม่มีตาราง refund_requests (รัน supabase/schema.sql ใหม่ 1 ครั้ง)</div>';
-  const day = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
   const pend = RR.filter(r => r.status === 'pending'), cnt = {};
   RR.forEach(r => cnt[r.reason] = (cnt[r.reason] || 0) + 1);
   const sum = RF.filter(([k]) => cnt[k]).sort((a, b) => cnt[b[0]] - cnt[a[0]]).map(([k, t]) => `${t} <b>${cnt[k]}</b>`).join('<br>');
-  const list = pend.map(r => `<div class="st" style="margin-top:6px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px">${day(r.created_at)} · <b>${esc(r.email || '-')}</b> · ${(LEVELS[r.level] || { n: r.level }).n}<br>เหตุผล: ${esc(rfLabel(r.reason))}${r.detail ? '<br>“' + esc(r.detail) + '”' : ''}</div>`).join('');
+  const list = pend.map(r => `<div class="st" style="margin-top:6px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px">${adDay(r.created_at)} · <b>${esc(r.email || '-')}</b> · ${(LEVELS[r.level] || { n: r.level }).n}<br>เหตุผล: ${esc(rfLabel(r.reason))}${r.detail ? '<br>“' + esc(r.detail) + '”' : ''}</div>`).join('');
   return `<div class="st" style="margin-top:12px"><b>คำขอคืนเงินที่รอดำเนินการ (${pend.length})</b>${pend.length ? ' · คืนเงินใน Stripe → Payments แล้วสถานะจะเปลี่ยนเอง' : ''}</div>${list}<div class="st" style="margin-top:10px"><b>สรุปเหตุผลทั้งหมด (${RR.length} คำขอ)</b><br>${sum || 'ยังไม่มีคำขอ'}</div>`;
 }
 

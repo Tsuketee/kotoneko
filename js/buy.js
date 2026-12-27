@@ -45,8 +45,10 @@ async function refundSend(l, reason, detail, o) {
 const FN = '/functions/v1/checkout';
 const ZERO_DEC = ['jpy', 'krw', 'vnd'];   // สกุลเงินที่ Stripe ไม่มีหน่วยย่อย
 function buyPrice(l) {
-  const p = (PS.price || {})[l]; if (!p) return '';
-  const c = String(p.currency || 'thb').toUpperCase(), a = ZERO_DEC.includes(p.currency) ? p.amount : p.amount / 100;
+  const p = (PS.price || {})[l]; return p ? money(p.amount, p.currency) : '';
+}
+function money(amount, currency) {
+  const c = String(currency || 'thb').toUpperCase(), a = ZERO_DEC.includes(currency) ? amount : amount / 100;
   try { return new Intl.NumberFormat('th-TH', { style: 'currency', currency: c, maximumFractionDigits: a % 1 ? 2 : 0 }).format(a) } catch { return a + ' ' + c }
 }
 // จำนวนเนื้อหาของแพ็ก (ตรงกับหน้าขาย about.html · test e2e.js "ซื้อ: หน้าต่างบอกคืนเงิน")

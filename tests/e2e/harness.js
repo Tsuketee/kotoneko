@@ -85,6 +85,7 @@ function mockCloud() {
     // ----- เนื้อหาเสียเงิน -----
     const authed = !!sidOf(q);
     if (u.pathname.startsWith('/rest/v1/') && u.pathname !== '/rest/v1/progress' && u.pathname !== '/rest/v1/rpc/delete_my_account' && !authed) return json(route, 401, { message: 'JWT expired' });
+    if (u.pathname === '/rest/v1/rpc/dup_purchases') return db.dup ? json(route, 200, db.admin ? db.dup : []) : db.dupDown ? json(route, 503, { message: 'upstream timeout' }) : json(route, 404, { code: 'PGRST202', message: 'Could not find the function' });
     if (u.pathname === '/rest/v1/rpc/is_admin') return db.adminDown ? json(route, 503, { message: 'upstream timeout' }) : json(route, 200, !!db.admin);
     // RLS: ผู้ใช้เห็นเฉพาะแถวของตัวเอง ผู้ดูแลเห็นของทุกคน (db.others) แล้วจึงกรองตาม user_id=eq. ที่แอปส่งมา
     if (u.pathname === '/rest/v1/entitlements') {

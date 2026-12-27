@@ -287,6 +287,25 @@ test('ซื้อ: Edge Function และ schema ปลอดภัย (ไม
     assert(!/sk_(live|test)_[0-9A-Za-z]{10,}|whsec_[0-9A-Za-z]{10,}/.test(t), 'พบคีย์ลับในโค้ด');
 });
 
+test('ผู้ดูแล: เห็นคนที่จ่ายซ้ำ บอกใบที่ต้องคืนเงินพร้อมลิงก์ไปใบนั้นใน Stripe · คืนแล้วหายเอง · ผู้ใช้ทั่วไปไม่เห็นและไม่ถาม', async (b, base) => {
+  const db = mockCloud(); db.admin = true; const pay = (user_id, email, pi, day, x = {}) => ({ user_id, email, level: 'n4', payment_intent: pi, amount: 24900, currency: 'thb', livemode: true, created_at: `2027-01-0${day}T03:00:00Z`, ...x });
+  db.dup = [pay('u8', '<img src=x data-evil>@y.co', 'pi_A1', 3), pay('u8', '<img src=x data-evil>@y.co', 'pi_A2', 4), pay('u9', 'z@y.co', 'pi_B1', 5, { livemode: false }), pay('u9', 'z@y.co', 'pi_B2', 6, { livemode: false }), pay('u9', 'z@y.co', 'javascript:alert(1)', 7, { livemode: false })];
+  const p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy);
+  const d = p.getByTestId('adm-dup'), t = await d.innerText(); assert(t.includes('คนที่จ่ายซ้ำ (2)') && t.includes('<img src=x data-evil>@y.co') && t.includes('฿249') && /โหมดทดสอบ/.test(t), t); assert.strictEqual(await p.locator('[data-evil]').count(), 0, 'อีเมลต้องเป็นตัวหนังสือ');
+  assert.deepStrictEqual(await d.locator('a').evaluateAll(L => L.map(a => [a.href, a.target, a.rel])), [['https://dashboard.stripe.com/payments/pi_A2', '_blank', 'noopener'], ['https://dashboard.stripe.com/test/payments/pi_B2', '_blank', 'noopener']], 'ลิงก์เฉพาะใบที่เกิน (ใบแรกคือใบที่ใช้อยู่) และเลขใบที่ผิดรูปไม่เป็นลิงก์'); await snap(p, 'dup-820');
+  db.dup = null; db.dupDown = true; await p.evaluate(() => packCheck()); assert.strictEqual(await d.locator('a').count(), 2, 'ถามไม่ได้ชั่วคราว ใช้รายการเดิม');
+  db.dupDown = false; await p.evaluate(async () => { await packCheck(); render() }); assert.match(await d.innerText(), /schema\.sql/, 'ฐานข้อมูลยังไม่มีฟังก์ชัน');
+  db.dup = []; await p.evaluate(async () => { await packCheck(); render() }); assert.match(await d.innerText(), /คนที่จ่ายซ้ำ: ไม่มี/);
+  const d2 = mockCloud(); d2.dup = db.dup; const q = await cloudPage(b, base, d2); await q.evaluate(() => goMe('acct')); await login(q); await q.waitForFunction(() => PS.t && !cloudBusy);
+  assert.deepStrictEqual([await q.getByTestId('adm-dup').count(), d2.calls.filter(c => /dup_purchases/.test(c)).length], [0, 0]); assert.deepStrictEqual([...p.errors.filter(e => !/404|503/.test(e)), ...q.errors.filter(e => !/404/.test(e))], []);
+});
+
+test('schema.sql: รายการคนที่จ่ายซ้ำตอบเฉพาะผู้ดูแล ผู้ที่ไม่ได้เข้าสู่ระบบเรียกไม่ได้', async () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase/schema.sql'), 'utf8'), f = /create or replace function public\.dup_purchases\(\)[\s\S]*?\$\$;/.exec(sql); assert(f, 'ยังไม่มีฟังก์ชัน');
+  assert(/security definer/.test(f[0]) && /set search_path = ''/.test(f[0]) && /\(select public\.is_admin\(\)\)/.test(f[0]) && /status = 'paid'/.test(f[0]), f[0]);
+  assert(sql.includes('revoke all on function public.dup_purchases() from public, anon;') && sql.includes('grant execute on function public.dup_purchases() to authenticated;'));
+});
+
 test('schema.sql: แพ็กอ่านได้เฉพาะผู้มีสิทธิ์ เขียนได้เฉพาะผู้ดูแล และแอปเพิ่มสิทธิ์เองไม่ได้', async () => {
   const sql = fs.readFileSync(path.join(ROOT, 'supabase/schema.sql'), 'utf8');
   assert(/content_packs_select_entitled[\s\S]*is_admin\(\)\) or exists \([\s\S]*public\.entitlements e where e\.user_id = \(select auth\.uid\(\)\) and e\.level = content_packs\.level/.test(sql));

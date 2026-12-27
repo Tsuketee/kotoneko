@@ -149,6 +149,20 @@ drop trigger if exists purchases_forward on public.purchases;
 create trigger purchases_forward before update of status on public.purchases
   for each row execute function public.purchases_forward();
 
+-- คนที่จ่ายซ้ำ (บัญชีเดียวกัน ระดับเดียวกัน มากกว่าหนึ่งใบที่ยังไม่คืนเงิน): แสดงในหน้าผู้ดูแลของแอป · คนอื่นเรียกแล้วได้รายการว่าง
+create or replace function public.dup_purchases()
+returns table (user_id uuid, email text, level text, payment_intent text, amount bigint, currency text, livemode boolean, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select p.user_id, u.email::text, p.level, p.payment_intent, p.amount, p.currency, p.livemode, p.created_at
+  from (select q.*, count(*) over (partition by q.user_id, q.level, q.livemode) as n
+        from public.purchases q where q.status = 'paid' and q.user_id is not null) p
+  join auth.users u on u.id = p.user_id
+  where p.n > 1 and (select public.is_admin())
+  order by p.livemode desc, p.user_id, p.level, p.created_at;
+$$;
+revoke all on function public.dup_purchases() from public, anon;
+grant execute on function public.dup_purchases() to authenticated;
+
 -- refund_requests: คำขอคืนเงินพร้อมเหตุผลจากปุ่ม "ขอคืนเงิน" ในแอป (terms.html ข้อ 4)
 -- ผู้ใช้ส่งคำขอได้เฉพาะระดับที่ซื้อผ่าน Stripe ภายใน 7 วัน และอ่านได้เฉพาะของตัวเอง · ผู้ดูแลอ่านได้ทั้งหมด
 -- user_id / email / status ตั้งโดยฐานข้อมูล แอปกำหนดเองไม่ได้ · คืนเงินใน Stripe แล้ว webhook จะเปลี่ยนสถานะเป็น refunded ให้เอง
