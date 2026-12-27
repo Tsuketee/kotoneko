@@ -69,6 +69,15 @@ function fireflies(c, A) { const t = A.ms; for (let i = 0; i < 16; i++) { const 
 // ใบไม้ผลิ กลีบซากุระ · ใบไม้ร่วง ใบเมเปิล · หนาว หิมะเฉพาะวันที่หิมะตก · o.bug = หน้าร้อนกลางคืนมีหิ่งห้อย (ที่ที่มีน้ำ)
 function drift(c, A, o = {}) { if (!A.P) return; if (A.se === 'spring' || A.se === 'autumn') petals(c, A, A.se === 'spring'); if (A.se === 'winter' && A.snow) snowfall(c, A); if (o.bug && A.se === 'summer' && A.td === 'night') fireflies(c, A); }
 
+// กระดิ่งลมแก้วแกว่งตามลม: L = [[x, สีแก้ว, สีลาย], …] แขวนที่แถว y · lit = ย้อมสีตามแสงตรงนั้น (litBy)
+function chimes(c, lit, A, L, y) { const t = A.P ? A.ms / 1000 : 0; L.forEach(([x, g, p], i) => { const s = Math.sin(t * 1.7 + i * 1.3) * 1.5 + Math.sin(t * .6 + i) * .8, P = (X, Y, w, h, col, k) => { c.fillStyle = lit(x, y + 6, hx(col), k); c.fillRect(Math.round(X), y + Y, w, h); }; P(x, 0, 1, 3, '#5a4a42'); P(x - 1, 3, 3, 1, g, 1.1); P(x - 2, 4, 5, 2, g, 1.05); P(x - 2, 4, 1, 1, '#ffffff', 1.15); P(x - 2, 6, 5, 1, p); P(x + s * .3, 7, 1, 2, '#f2e6cc'); P(x - 1 + s * .7, 9, 3, 2, '#fffaf0', 1.05); P(x - 1 + s, 11, 3, 3, '#fffaf0', 1.05); P(x + s, 12, 1, 1, p); }); }
+
+// ---------- ในอาคาร: ฟ้านอกหน้าต่าง 4 ขั้นบน → ล่าง และช่องแสงหน้าต่างบนพื้น ----------
+const SKYW = { day: { spring: ['#79bcec', '#a6d6f4', '#d2ecf9', '#f3f6ee'], summer: ['#4a9fe2', '#7fc2f0', '#b6e0f6', '#e6f6f8'], autumn: ['#66abdf', '#97caec', '#c6e2f0', '#f8eedb'], winter: ['#8ab8de', '#b0d0e9', '#d3e6f2', '#f5f2ec'] }, dawn: ['#7d79c0', '#b590ca', '#eaa9bf', '#ffd2ae'], dusk: ['#4c458c', '#9c5799', '#ea7a7e', '#ffc06c'], night: ['#0c1437', '#16265a', '#263f7c', '#4767a4'] };
+// quad = จุดนี้อยู่ตรงไหนในสี่เหลี่ยมเบ้ [u, v] 0–1 (นอกช่อง = null) · pane = อยู่ในบานกระจก ไม่ใช่เงากรอบกลาง
+const quad = (TL, TR, BR, BL) => (x, y) => { const v = (y - TL[1]) / (BL[1] - TL[1]); if (v < 0 || v > 1) return null; const a = lerp(TL[0], BL[0], v), u = (x - a) / (lerp(TR[0], BR[0], v) - a); return u < 0 || u > 1 ? null : [u, v]; };
+const pane = (q, gap) => q && Math.abs(q[0] - .5) >= gap && Math.abs(q[1] - .48) >= gap * .9 ? 1 : 0;
+
 // ---------- ตัวช่วยประกอบฉาก ----------
 // เส้นขอบเข้มรอบทรง · ของที่มีหิมะ (wi) ขอบหิมะเป็นฟ้าอ่อน ไม่จมหายบนพื้นขาว
 const snowy = c => (c & 255) > 200 && (c >> 16) > 150 ? 0x8fa9d2 : mul(c, .52), OL = (L, wi) => L.outline(.52, wi ? snowy : null);
@@ -82,5 +91,5 @@ const pools = (s, col, al, L) => { const c = s.v.getContext('2d'); c.save(); c.t
 const dapple = (E, sd = 61) => (x, y) => { let k = 0; for (const [cx, cy, rx, ry, a = 1] of E) k = Math.max(k, ss(1, .35, Math.hypot((x - cx) / rx, (y - cy) / ry)) * a); if (k <= 0) return 0; const n = vn(x / 8 + y / 11, y / 3.6, sd) * .58 + vn(x / 3.4, y / 1.9, sd + 1) * .42; return ss(.5 - k * .16, .56 - k * .16, n) * Math.min(1, k * 1.7) * .4; };
 // หิมะบนขอบบนของทรง ลึกราว dep แถว
 const snowTop = (L, dep = 2.2, sd = 2) => L.each((x, y) => { for (let d = 1; d <= 4; d++) if (L.g(x, y - d) < 0) return d <= dep * (.55 + .8 * vn(x / 3, 1, sd)) ? SNOW[clamp(Math.floor((.95 - d * .12) * 5 + (bay(x, y) - .5) * .7), 0, 4)] : null; return null; });
-PixelWorld.kit = { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, GINKGO, PINE, SKY, CLOUDC, HAZE, OUT, TINT, tint, paintSky, setter, ridges, moonXY, drawMoon, clouds, birds, petals, drift, wrap, OL, layer, litBy, pools, dapple, snowTop, X1 };
+PixelWorld.kit = { SKYW, quad, pane, SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, GINKGO, PINE, SKY, CLOUDC, HAZE, OUT, TINT, tint, paintSky, setter, ridges, moonXY, drawMoon, clouds, birds, petals, drift, chimes, wrap, OL, layer, litBy, pools, dapple, snowTop, X1 };
 })();

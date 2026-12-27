@@ -1,7 +1,7 @@
 // e2e: ฉากผืนเดียว (js/world.js + js/world-<ที่>.js · เจ้าของเลือก 2026-12-27 docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก") · รันผ่าน node tests/e2e.js "ฉากผืนเดียว"
 const { assert, test, fresh, rig } = require('./harness');
-// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร · lit = มีไฟทั้งฉากตอนกลางคืน (ในอาคาร และใต้หลังคาชานชาลา)
-const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] }, tokyo: { ev: [] } };
+// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร ช่องกระจกที่เห็นข้างนอกในกรอบ iPhone [[x0, y0, x1, y1], …] · lit = มีไฟทั้งฉากตอนกลางคืน (ในอาคาร และใต้หลังคาชานชาลา)
+const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: [[95, 11, 128, 36]], lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] }, tokyo: { ev: [] }, cafe: { in: [[5, 16, 41, 34]], lit: 1, ev: [['2026-12-10T12:00', '2027-02-10T12:00'], ['2027-01-10T12:00', '2027-02-10T12:00']] } };
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], TODS = ['dawn', 'day', 'dusk', 'night'];
 // ตัวช่วยในหน้า: วาดฉาก pl ลงผืน w×h ที่มุม (x, y) · layers = ชั้นที่วาด · full = คิดเต็มผืนไม่จำกัดกรอบ
 const kit = p => p.evaluate(() => { const K = PixelWorld, DAY = { spring: [2026, 3, 15], summer: [2026, 6, 15], autumn: [2026, 9, 15], winter: [2027, 0, 15] }, HR = { dawn: 6, day: 10, dusk: 17, night: 21 };
@@ -66,7 +66,7 @@ test('ฉากผืนเดียว room: โคม กล่อง คอ�
 
 test('ฉากผืนเดียว: หิมะตกเฉพาะวันที่หิมะตกในหน้าหนาว (ในห้องเห็นเฉพาะในกระจกหน้าต่าง) · ฤดูอื่นไม่มีหิมะ', async (b, base) => {
   const p = await fresh(b, base); await kit(p);
-  const r = await p.evaluate(PL => { const { ctxOf, shotOf } = window, F = [0, 0, 160, 90]; return PL.map(pl => { const n = se => { const A = ctxOf(pl, 'day', se, { P: true, dt: 4321 }), z = shotOf(pl, { ...A, snow: 0 }, F); let k = 0, o = 0; shotOf(pl, { ...A, snow: 1 }, F).forEach((v, i) => { if (v !== z[i]) { k++; const x = i % 160, y = i / 160 | 0; if (x < 95 || x > 128 || y < 11 || y > 36) o++ } }); return [k, o] }; return { pl, wi: n('winter'), other: ['spring', 'summer', 'autumn'].map(se => n(se)[0]) } }) }, Object.keys(WORLD));
+  const r = await p.evaluate(PL => { const { ctxOf, shotOf } = window, F = [0, 0, 160, 90]; return PL.map(([pl, glass]) => { const n = se => { const A = ctxOf(pl, 'day', se, { P: true, dt: 4321 }), z = shotOf(pl, { ...A, snow: 0 }, F); let k = 0, o = 0; shotOf(pl, { ...A, snow: 1 }, F).forEach((v, i) => { if (v !== z[i]) { k++; const x = i % 160, y = i / 160 | 0; if (!glass.some(([a, b, q, w]) => x >= a && y >= b && x <= q && y <= w)) o++ } }); return [k, o] }; return { pl, wi: n('winter'), other: ['spring', 'summer', 'autumn'].map(se => n(se)[0]) } }) }, Object.entries(WORLD).map(([pl, w]) => [pl, w.in || []]));
   for (const q of r) { assert(q.wi[0] > 5, q.pl + ' วันที่หิมะตกต้องเห็นหิมะ ' + JSON.stringify(q)); assert.deepStrictEqual(q.other, [0, 0, 0], q.pl + ' หิมะนอกหน้าหนาว'); if (WORLD[q.pl].in) assert.strictEqual(q.wi[1], 0, q.pl + ' หิมะตกในอาคาร ' + JSON.stringify(q)) }
   assert.deepStrictEqual(p.errors, []);
 });

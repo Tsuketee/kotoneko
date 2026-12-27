@@ -3,7 +3,7 @@
 // A.has = ของที่อยู่ในห้องตอนนี้ { lamp box tower rug plant poster } (js/pixelcat.js homeHas) วาดรวมในภาพ รับแสงและทอดเงาชุดเดียวกัน · A.toy = ของที่ขยับ (ดารุมะ ไม้ตกแมว ลูกบอล) วาดสดย้อมด้วยแสงตรงนั้น
 // ตำแหน่งของที่สัตว์ใช้ (คอนโด กล่อง ไม้ตกแมว ดารุมะ พรม) กำหนดใน TOY DEC BOX ของ js/pixelcat.js · เครื่องวาด js/world.js
 (() => {
-const { V, X0, Y0, W, clamp, lerp, ss, bay, hx, mix, mul, ramp, quant, tone, rng, hash, vn, fbm, env, vol, curve, Lay, Comp, Light, bake, reflect, newCv, shot, blit, made, moon } = PixelWorld, { tint, moonXY, OL, layer, litBy, pools } = PixelWorld.kit;
+const { V, X0, Y0, W, clamp, lerp, ss, bay, hx, mix, mul, ramp, quant, tone, rng, hash, vn, fbm, env, vol, curve, Lay, Comp, Light, bake, reflect, newCv, shot, blit, made, moon } = PixelWorld, { tint, moonXY, SKYW, quad, pane, OL, layer, litBy, pools } = PixelWorld.kit;
 const FY = 71, GL = { x0: 95, x1: 129, y0: 11, y1: 37 }; // FY แถวที่ผนังจบพื้น · GL ช่องกระจก (เสากลาง x 111–112 คานกลาง y 23–24)
 const inGlass = (x, y) => x >= GL.x0 && x < GL.x1 && y >= GL.y0 && y < GL.y1 && !(x === 111 || x === 112) && !(y === 23 || y === 24);
 
@@ -12,7 +12,6 @@ const WALL = ramp('#e2cbab', '#eedac0', '#f7e8d3', '#fdf2e2', '#fffbf3'), WOOD =
 const LEAF = ramp('#1f4a34', '#34693f', '#53914a', '#80b95c', '#b7dd80'), CLAY = ramp('#7d3f2c', '#a85a3c', '#cf7d53', '#eaa57a', '#f9cfa6'), WHT = ramp('#a59aa8', '#cbc2c8', '#e8e1e0', '#fbf7f0', '#ffffff'), CARD = ramp('#7d5830', '#b08047', '#d0a062', '#e6c186', '#f6deb0');
 const BOOK = [ramp('#7c2f35', '#b24a48', '#dd7a68', '#f6b39c'), ramp('#24466e', '#3f6fa3', '#6e9fce', '#b0d0ea'), ramp('#8a6322', '#c0913a', '#e6bd62', '#f9e2a2'), ramp('#2f5d48', '#4d8a62', '#80b687', '#bfdfb4'), ramp('#543d74', '#7d62a3', '#ad93cd', '#d9c8ea'), ramp('#6e4030', '#9b6244', '#c98f63', '#ecc397'), ramp('#44505f', '#6b7c8d', '#9fb0be', '#d5dfe6')];
 const CURT = { spring: ramp('#c98892', '#e2a7a6', '#f2c4ba', '#fbdcd0', '#fff0e6'), summer: ramp('#7ba9b8', '#9dc6cf', '#bfdfe2', '#dcf0ee', '#f4fcf8'), autumn: ramp('#a9643f', '#c98451', '#e0a76f', '#f0c795', '#fbe3bf'), winter: ramp('#8d3f45', '#b25a58', '#cf7d72', '#e6a692', '#f7d0bb') };
-const SKYW = { day: { spring: ['#79bcec', '#a6d6f4', '#d2ecf9', '#f3f6ee'], summer: ['#4a9fe2', '#7fc2f0', '#b6e0f6', '#e6f6f8'], autumn: ['#66abdf', '#97caec', '#c6e2f0', '#f8eedb'], winter: ['#8ab8de', '#b0d0e9', '#d3e6f2', '#f5f2ec'] }, dawn: ['#7d79c0', '#b590ca', '#eaa9bf', '#ffd2ae'], dusk: ['#4c458c', '#9c5799', '#ea7a7e', '#ffc06c'], night: ['#0c1437', '#16265a', '#263f7c', '#4767a4'] };
 const VIEW = { day: { f1: '#9db8dd', f2: '#7b97c8', sn: '#ffffff', hill: { spring: '#a9cfa0', summer: '#86bd86', autumn: '#d3b277', winter: '#dfe8f0' }, roof: '#8c6f74', roof2: '#b08a80', wl: '#f3e7d6' }, dawn: { f1: '#c59ac0', f2: '#8f80b6', sn: '#ffe3dc', hill: '#b79ab0', roof: '#7d6186', roof2: '#a17a94', wl: '#e6c4c4' }, dusk: { f1: '#a86f9b', f2: '#6d5592', sn: '#ffd0bb', hill: '#8a5a80', roof: '#4d3a66', roof2: '#6d4a72', wl: '#b77a80' }, night: { f1: '#3b5389', f2: '#29406f', sn: '#b9cbec', hill: '#1b2f58', roof: '#141f42', roof2: '#1d2b54', wl: '#24345e' } };
 // แสงนุ่มในห้อง (เจ้าของเลือก 2026-12-27): a แสงรอบตัว · rim สีขอบรับแสง · sh สีในเงา · win สีแสงหน้าต่าง · wa แสงฟุ้งรอบหน้าต่าง · fa แดดบนพื้น · lamp ไฟอันด้ง · pend โคมแขวน
 const LT = {
@@ -28,8 +27,6 @@ const sunSkew = (td, d) => td === 'dawn' ? -17 : td === 'dusk' ? 17 : td === 'ni
 const moonGlow = M => M && M.up && M.lit > .04 ? { a: clamp(M.ha * 2.6, -14, 14), al: +(.02 + .11 * M.lit).toFixed(3) } : null;
 // ค่าที่ทำให้ภาพเปลี่ยน: { a ความเอียง, k ความแรง 0–1 } ปัดเป็นขั้น (แดดชั่วโมงละขั้น)
 const beamOf = (td, ms, M) => { if (td !== 'night') { const d = new Date(ms); d.setMinutes(30); return { a: +sunSkew(td, d).toFixed(1), k: 1 }; } const g = moonGlow(M); return g ? { a: Math.round(g.a), k: Math.round(M.lit * 6) / 6 } : { a: -4, k: 0 }; };
-const quad = (TL, TR, BR, BL) => (x, y) => { const v = (y - TL[1]) / (BL[1] - TL[1]); if (v < 0 || v > 1) return null; const a = lerp(TL[0], BL[0], v), u = (x - a) / (lerp(TR[0], BR[0], v) - a); return u < 0 || u > 1 ? null : [u, v]; };
-const pane = (q, gap) => q && Math.abs(q[0] - .5) >= gap && Math.abs(q[1] - .48) >= gap * .9 ? 1 : 0;
 
 // ---------- วิวนอกหน้าต่าง: ฟ้า ฟูจิ เนิน หลังคาบ้าน กิ่งไม้ตามฤดูใกล้กระจก ----------
 function view(L, td, se) { const S = (td === 'day' ? SKYW.day[se] : SKYW[td]).map(hx), Q = VIEW[td], hill = hx(typeof Q.hill === 'string' ? Q.hill : Q.hill[se]), nt = td === 'night', E = 255, sn = se === 'winter';

@@ -47,17 +47,6 @@ function konbini(c, p, G) { const { n, top } = G;
   if (n > 16) { const d = 177; rect(c, d, 38, 16, 12, p.frame2); rect(c, d + 1, 39, 14, 10, p.case); rect(c, d + 1, 44, 14, 1, p.case2); [[d + 4, 42, '#c98f45'], [d + 10, 42, '#f0a6b8'], [d + 4, 47, '#7a4a2e'], [d + 10, 47, '#c98f45']].forEach(([x, y, q]) => { blob(c, x, y, 2.6, 1.8, q); px(c, x, y, p.case); }); } }
 
 // ---------- สวน: กอไผ่หลังรั้ว เจดีย์ห้าชั้นคู่กับฟูจิ พุ่มอาซาเลียวาดจบทรง ----------
-// ---------- คาเฟ่: ซ้ายประตูกระจกมีกระดิ่ง · ขวาเคาน์เตอร์ต่อ เครื่องชงเอสเปรสโซ โต๊ะกลมวาดจบทรง ----------
-function cafe(c, p, G) { const { n, top } = G; if (top) { rect(c, 0, -top, SW, top, p.wall); rect(c, 94, -top, 1, top, p.trim); }
-  for (let x = -n; x < SW + n; x++) { if (md(x, 10) === 9) rect(c, x, -top, 1, x < 0 || x >= SW ? 51 + top : top, p.wall2); if ((x < 0 || x >= SW) && md(x, 20) === 19) rect(c, x, 53, 1, 16, p.wains2); } beam(c, G, p.frame, p.trim); rect(c, 0, 51, SW, 1, p.trim);
-  floorRows(71, 5, G, (y, i, h) => { for (let x = -n; x < SW + n; x++) if (y >= SH || x < 0 || x >= SW) rect(c, x, y, 1, h, (md(Math.floor(x / 8), 2) + i) & 1 ? p.floor2 : p.floor); });
-  rect(c, SW, 48, n, 3, p.ctop); rect(c, SW, 48, n, 1, p.ctop2); rect(c, SW, 51, n, 18, p.cfront); for (let x = SW; x < SW + n; x++) if (md(x, 13) === 4) rect(c, x, 52, 1, 16, p.cfront2); rect(c, SW, 51, n, 1, p.cfront2); rect(c, SW, 68, n, 3, p.cfront2); rect(c, SW, 71, n, 1, p.floor2);
-  if (n >= 9) { rect(c, -26, 7, 25, 64, p.frame); rect(c, -26, 7, 25, 1, p.trim); rect(c, -2, 7, 1, 64, p.frame2); rect(c, -23, 11, 19, 38, p.sky); rect(c, -23, 32, 19, 17, p.sky2); rect(c, -23, 34, 9, 15, p.bldg); rect(c, -13, 29, 9, 20, p.bldg2); [[-21, 37], [-17, 37], [-11, 32], [-7, 32], [-11, 38], [-7, 38]].forEach(([x, y]) => rect(c, x, y, 3, 3, p.bwin)); if (p.sn) { rect(c, -23, 34, 9, 1, p.sn); rect(c, -13, 29, 9, 1, p.sn); }
-    rect(c, -14, 11, 1, 38, p.frame); rect(c, -23, 49, 19, 2, p.frame2); rect(c, -21, 54, 15, 13, p.frame2); rect(c, -20, 55, 13, 11, p.trim); rect(c, -6, 44, 2, 7, p.metal); [0, 1, 2, 3].forEach(i => px(c, -10 + i * 2, 14 + (i & 1), p.tin)); rect(c, -10, 12, 8, 1, p.tin); rect(c, -12, 20, 7, 5, p.bed3); rect(c, -11, 21, 5, 1, p.beans); rect(c, -11, 23, 3, 1, p.beans);
-    [17, 30].forEach(y => { rect(c, 162, y, n, 2, p.shelf); rect(c, 162, y, n, 1, p.shelfH); rect(c, 162, y + 2, n, 1, p.wall2); }); [[164, p.kraft], [170, p.kraft2], [176, p.kraft], [182, p.tin2]].forEach(([x, q]) => { rect(c, x, 9, 5, 8, q); rect(c, x + 1, 12, 3, 3, p.bed3); px(c, x + 2, 13, p.beans); }); [[164, p.cup], [169, p.mug3], [174, p.cup], [179, p.potR]].forEach(([x, q]) => { rect(c, x, 26, 4, 4, q); px(c, x + 4, 27, q); });
-    rect(c, 163, 36, 16, 12, p.metal2); rect(c, 163, 36, 16, 3, p.metal); rect(c, 164, 40, 14, 5, p.cup2); [166, 172].forEach(x => { rect(c, x, 40, 4, 2, p.metal2); rect(c, x + 1, 42, 2, 1, p.beans); rect(c, x, 45, 3, 3, p.cup); }); [[165, 34], [169, 34], [173, 34]].forEach(([x, y]) => rect(c, x, y, 3, 2, p.cup)); px(c, 177, 38, p.lamp); }
-  outlined(c, G, p.line, g => { rect(g, 160, 63, 4, 3, p.table); rect(g, 160, 66, 3, 1, p.table2); }); }
-
 // ---------- ห้องเรียน: ซ้ายหน้าต่างบานถัดไป · ขวาช่องเก็บของต่อ ตู้ไม้กวาด ----------
 function classroom(c, p, G) { const { n, top } = G; if (top) rect(c, 0, -top, SW, top, p.wall); for (let y = 4; y > -top; y -= 8) if (y < 0) for (let x = -n; x < SW + n; x++) if (md(x, 8) === (md(y, 16) === 4 ? 2 : 6)) px(c, x, y, p.wall2);
   cols(n, x => { for (let y = 4; y < 50; y += 8) if (md(x, 8) === (y % 16 === 4 ? 2 : 6)) px(c, x, y, p.wall2); if (md(x, 16) === 15) rect(c, x, 53, 1, 16, p.wains2); }); beam(c, G, p.boardF, p.trim);
@@ -99,7 +88,7 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
+  konbini: { own: 1, bg: konbini }, classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   market: { bg: market },
 };

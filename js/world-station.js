@@ -3,7 +3,7 @@
 // รถไฟสามตู้วิ่งผ่านทุก 120 วิ (ไม่จอด) กลางคืนไฟหน้าต่างกวาดบนชานชาลา · กรอบแตะ SPOTS.station ใน js/pixelcat.js ต้องตรงกับซุ้มข้าวกล่อง ตู้ตั๋ว โต๊ะปั๊มตรา
 // เครื่องวาด js/world.js · ของร่วม js/world-out.js · คำตัดสินของเจ้าของ docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก"
 (() => {
-const { V, X0, Y0, X1, Y1, W, clamp, ss, bay, hx, mix, mul, ramp, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, addGlow, reflect, newCv, shot, blit, made } = PixelWorld, { SNOW, BARK, SAKURA, GREEN, MAPLE, GINKGO, HAZE, OUT, tint, paintSky, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, snowTop } = PixelWorld.kit;
+const { V, X0, Y0, X1, Y1, W, clamp, ss, bay, hx, mix, mul, ramp, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, addGlow, reflect, newCv, shot, blit, made } = PixelWorld, { SNOW, BARK, SAKURA, GREEN, MAPLE, GINKGO, HAZE, OUT, tint, paintSky, ridges, drawMoon, clouds, birds, drift, chimes, OL, layer, litBy, pools, snowTop } = PixelWorld.kit;
 const ED = 70; // แถวขอบชานชาลาฝั่งเรา (รางและฝั่งตรงข้ามอยู่เหนือแถวนี้)
 
 // ---------- ชุดสี ----------
@@ -190,12 +190,11 @@ function clock(c, G, A) { const m = A.d.getMinutes(), h = A.d.getHours() % 12 + 
 function air(c, A) { if (!A.P) return; const t = A.ms / 1000; for (let i = 0; i < 6; i++) { const p = (t * .22 + i / 6) % 1; c.fillStyle = `rgba(255,255,255,${(Math.sin(p * Math.PI) * .36).toFixed(2)})`; c.fillRect(Math.floor(50 + Math.sin(p * 6 + i) * 1.6 + i % 2), Math.floor(57 - p * 13), 1, p > .5 ? 1 : 2); } if (A.se === 'summer' && A.td === 'night') for (let i = 0; i < 5; i++) { const a = t * (2.1 + i * .37) + i * 1.9, r = 4 + 3 * Math.sin(t * .9 + i * 2); c.fillStyle = i & 1 ? '#fff6d8' : '#e6d6b0'; c.fillRect(Math.floor(71.5 + Math.cos(a) * r * 1.5), Math.floor(14 + Math.sin(a * 1.3) * r), 1, 1); } }
 // กระดิ่งลมใต้ชายคา (ก.ค.–ส.ค.): ครอบแก้ว ลูกตุ้ม กระดาษแกว่งตามลม
 const BELL = [[4, '#8fd0ef', '#ff8a6a'], [72, '#ffb0c4', '#6fae52'], [87, '#9fe0d0', '#f2b134'], [163, '#c9b4f2', '#ff8a6a'], [174, '#8fd0ef', '#f7adc2'], [185, '#ffd98a', '#4a8fd0'], [207, '#ffb0c4', '#6fae52']];
-function furin(c, G, A) { if (A.ev !== 'furin') return; const t = A.P ? A.ms / 1000 : 0; BELL.forEach(([x, g, p], i) => { const s = Math.sin(t * 1.7 + i * 1.3) * 1.5 + Math.sin(t * .6 + i) * .8, P = (X, Y, w, h, col, k) => { c.fillStyle = G.lit(x, 12, hx(col), k); c.fillRect(Math.round(X), Y, w, h); }; P(x, 6, 1, 3, '#5a4a42'); P(x - 1, 9, 3, 1, g, 1.1); P(x - 2, 10, 5, 2, g, 1.05); P(x - 2, 10, 1, 1, '#ffffff', 1.15); P(x - 2, 12, 5, 1, p); P(x + s * .3, 13, 1, 2, '#f2e6cc'); P(x - 1 + s * .7, 15, 3, 2, '#fffaf0', 1.05); P(x - 1 + s, 17, 3, 3, '#fffaf0', 1.05); P(x + s, 18, 1, 1, p); }); }
 // นกกระจอกบนสันหลังคา (เห็นในกรอบสูงและกว้าง) ตอนกลางวัน
 function sparrows(c, A) { if (A.td === 'night') return; const tn = tint(A.td), [b, w, k] = ['#8a5f42', '#f3e6d2', '#2c2830'].map(tn), t = A.P ? A.ms / 1000 : 0, y0 = A.se === 'winter' ? -27 : -24; [[-30, 1], [32, 1], [38, -1], [45, 1], [104, -1], [190, 1], [196, -1]].forEach(([x, d], i) => { const hop = A.P && (t * .5 + i * .37) % 3 < .12 ? 1 : 0, X = x + (A.P ? Math.floor(((t * .2 + i * .61) % 4)) % 2 : 0), Y = y0 - hop, R = (a, e, W2, H2, col) => { c.fillStyle = col; c.fillRect(X + (d > 0 ? a : 3 - a - W2 + 1), Y + e, W2, H2); }; R(0, 0, 3, 2, b); R(1, -1, 2, 1, b); R(2, 0, 1, 1, w); R(3, -1, 1, 1, k); R(-1, 0, 1, 1, b); R(1, 2, 1, 1, k); }); }
 const CLOUDS = [[100, -34, 76, 24, 1, 3], [-34, -36, 60, 17, .8, 7], [28, -14, 44, 13, .66, 5], [186, 4, 54, 16, .9, 11]], BIG = [[60, -22, 90, 46, .7, 21], [-46, -30, 60, 22, .8, 7], [176, -26, 70, 30, .8, 31]];
 PixelWorld.scenes.station = { trainX, TRAIN_T,
   ev: A => { const m = new Date(A.ms).getMonth(); return A.se === 'summer' && (m === 6 || m === 7) ? 'furin' : ''; },
-  back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [79, 16, 72, 86, 9], 4.6); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1, 3) : A.se === 'summer' ? BIG : CLOUDS, DIR[A.td]); blit(c, G.all); train(c, G, A); led(c, A); sparrows(c, A); air(c, A); furin(c, G, A); },
+  back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [79, 16, 72, 86, 9], 4.6); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1, 3) : A.se === 'summer' ? BIG : CLOUDS, DIR[A.td]); blit(c, G.all); train(c, G, A); led(c, A); sparrows(c, A); air(c, A); if (A.ev === 'furin') chimes(c, G.lit, A, BELL, 6); },
   items: A => get(A).items, fg: A => get(A).fg, front(c, A) { clock(c, get(A), A); drift(c, A); } };
 })();
