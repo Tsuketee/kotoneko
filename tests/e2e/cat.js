@@ -48,7 +48,7 @@ test('แมวพิกเซล: แตะแมวทุกแบบไม่
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('แมวพิกเซล: หน้าหลักวาดฉากห้อง, เหตุการณ์เรียกท่าอารมณ์, แตะแยกโซนและมาตรวัดความทน, เปลี่ยนท่าไม่ค้าง, กระต่ายยังเป็นอิโมจิ', async (b, base) => {
+test('แมวพิกเซล: หน้าหลักวาดฉากห้อง, เหตุการณ์เรียกท่าอารมณ์, แตะแยกโซนและมาตรวัดความทน, เปลี่ยนท่าไม่ค้าง, นิสัยกำหนดพฤติกรรม', async (b, base) => {
   const p = await fresh(b, base);
   await p.evaluate(() => { PixelCat._t.setJit(false); PixelCat._t.setNow(new Date('2026-11-22T12:00:00').getTime()); });
   await p.waitForTimeout(300);
@@ -152,6 +152,13 @@ test('แมวพิกเซล: หน้าหลักวาดฉากห
   assert(per[0].zoom > per[4].zoom * 2, 'พลังล้นต้องวิ่งพล่านบ่อยกว่าขี้เซา ' + PJ); assert(per[4].nap > per[0].nap * 1.4, 'ขี้เซาต้องงีบนานกว่า ' + PJ);
   assert(per[3].come > per[2].come * 1.5, 'ปากแข็งต้องเดินมาหาเองบ่อยกว่าขี้อาย ' + PJ); assert(per[2].hide > per[0].hide * 1.3, 'ขี้อายต้องไปแอบหลังของบ่อยกว่า ' + PJ);
   assert(per[3].pets < per[0].pets && per[0].pets < per[4].pets, 'ความทนลูบต้องต่างกันตามนิสัย ' + PJ);
+  assert.deepStrictEqual(p.errors, []);
+});
+
+test('แมวพิกเซล: หน้าหลักทักทายตามเวลาที่หายไป, ฉากครบทุกสถานที่, กล่องคำพูด, แสงตามเวลาจริง, กระต่ายยังเป็นอิโมจิ', async (b, base) => {
+  const p = await fresh(b, base);
+  await p.evaluate(() => { PixelCat._t.setJit(false); PixelCat._t.setNow(new Date('2026-11-22T12:00:00').getTime()); M.pet.bond = 200; render(); });
+  await p.waitForTimeout(300);
   // ทักทายตามเวลาที่หายไป: ไม่ถึง 30 นาทีไม่ทำอะไร · 30 นาที–4 ชม. หลับอยู่ปล่อยหลับ · 4 ชม.ขึ้นไป ตื่นแล้วเดินหางตั้งมา ดีใจ + ฟอง ニャー
   const gr = await p.evaluate(() => { PixelCat._t.setRand(1); const { step, cat } = PixelCat._t, r = {};
     Object.assign(cat, { mode: 'sit', x: 10, t: 0, dur: 1e9, then: null }); PixelCat.greet(10 * 60e3); r.short = cat.mode;
