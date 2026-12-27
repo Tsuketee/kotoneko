@@ -115,7 +115,7 @@ create table if not exists public.purchases (
   session_id     text primary key,                                           -- cs_… ของ Stripe
   user_id        uuid references auth.users (id) on delete set null,         -- ลบบัญชีแล้วยังเก็บประวัติการเงินไว้
   level          text not null check (level ~ '^n[1-4]$'),
-  status         text not null,                                              -- paid / pending / failed / refunded / paid_no_user
+  status         text not null,                                              -- paid / pending / failed / refunded / disputed / paid_no_user
   payment_intent text,
   amount         bigint,                                                     -- หน่วยย่อยของสกุลเงิน (สตางค์)
   currency       text,
@@ -133,14 +133,14 @@ create trigger purchases_touch before update on public.purchases
 
 -- สถานะที่ใช้ได้ตรงกับ type Status ใน supabase/functions/stripe-webhook/index.ts (test: node tests/payment.mjs)
 alter table public.purchases drop constraint if exists purchases_status_check;
-alter table public.purchases add constraint purchases_status_check check (status in ('pending', 'failed', 'paid', 'paid_no_user', 'refunded'));
+alter table public.purchases add constraint purchases_status_check check (status in ('pending', 'failed', 'paid', 'paid_no_user', 'refunded', 'disputed'));
 
--- คืนเงินแล้วเป็นปลายทาง: เหตุการณ์จาก Stripe ที่มาซ้ำหรือมาช้าเปลี่ยนสถานะกลับไม่ได้ ไม่ว่าโค้ดฝั่งไหนจะเขียน
+-- คืนเงินแล้ว (refunded) และแพ้ข้อพิพาท (disputed) เป็นปลายทาง: เหตุการณ์จาก Stripe ที่มาซ้ำหรือมาช้าเปลี่ยนสถานะกลับไม่ได้ ไม่ว่าโค้ดฝั่งไหนจะเขียน
 create or replace function public.purchases_forward() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if old.status = 'refunded' and new.status <> 'refunded' then
-    raise exception 'ใบ % คืนเงินแล้ว เปลี่ยนสถานะเป็น % ไม่ได้', old.session_id, new.status using errcode = '23514';
+  if old.status in ('refunded', 'disputed') and new.status <> old.status then
+    raise exception 'ใบ % ปิดแล้ว (%) เปลี่ยนสถานะเป็น % ไม่ได้', old.session_id, old.status, new.status using errcode = '23514';
   end if;
   return new;
 end $$;

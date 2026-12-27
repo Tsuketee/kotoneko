@@ -7,22 +7,25 @@
 //   checkout.session.async_payment_succeeded จ่ายแบบยืนยันทีหลังสำเร็จ → ให้สิทธิ์
 //   checkout.session.async_payment_failed    จ่ายแบบยืนยันทีหลังไม่สำเร็จ → บันทึกไว้เฉยๆ
 //   charge.refunded                          คืนเงินเต็มจำนวน → ถอนสิทธิ์ที่ได้จาก Stripe (ถ้าไม่เหลือใบอื่นของระดับนั้นที่ยังจ่ายอยู่)
+//   charge.dispute.closed                    ข้อพิพาทบัตรปิดแล้ว: แพ้ (lost) → ถอนสิทธิ์แบบเดียวกับคืนเงิน · ชนะหรือแค่สอบถาม → ไม่ทำอะไร
 // Stripe ส่งเหตุการณ์ซ้ำและสลับลำดับได้: สถานะของแต่ละใบจึงเดินหน้าอย่างเดียวตาม FROM · ตอบ 500 = Stripe ส่งซ้ำภายหลัง
 // ความลับ: STRIPE_WEBHOOK_SECRET (whsec_…) · SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY มีให้อัตโนมัติ
 
 type Env = Record<string, string | undefined>;
-// ฟิลด์ที่ใช้จาก Stripe (Checkout Session / Charge) ทุกฟิลด์ไม่บังคับ เพราะเนื้อหามาจากภายนอก ค่าที่ใช้ตัดสินสิทธิ์ตรวจด้วย UUID/LEVEL ก่อนเสมอ
+// ฟิลด์ที่ใช้จาก Stripe (Checkout Session / Charge / Dispute) ทุกฟิลด์ไม่บังคับ เพราะเนื้อหามาจากภายนอก ค่าที่ใช้ตัดสินสิทธิ์ตรวจด้วย UUID/LEVEL ก่อนเสมอ
 type Session = {
   id?: string; mode?: string; payment_status?: string; client_reference_id?: string | null;
   metadata?: Record<string, string> | null; payment_intent?: string | { id: string } | null;
   amount_total?: number | null; currency?: string | null; livemode?: boolean;
 };
 type Charge = { refunded?: boolean; payment_intent?: string | { id: string } | null; metadata?: Record<string, string> | null };
-type StripeEvent = { type?: string; data?: { object?: Session & Charge } };
+type Dispute = { status?: string; payment_intent?: string | { id: string } | null };
+type StripeEvent = { type?: string; data?: { object?: Session & Charge & Dispute } };
 type Purchase = { session_id: string; user_id: string | null; level: string; livemode: boolean };
-type Status = 'pending' | 'failed' | 'paid' | 'paid_no_user';
-// สถานะเดิมที่เปลี่ยนเป็นสถานะใหม่ได้ · refunded เป็นปลายทาง ไม่มีทางออก
-const FROM: Record<Status, string[]> = { pending: [], failed: ['pending'], paid: ['pending', 'failed'], paid_no_user: ['pending', 'failed'] };
+type Status = 'pending' | 'failed' | 'paid' | 'paid_no_user' | 'refunded' | 'disputed';
+// สถานะเดิมที่เปลี่ยนเป็นสถานะใหม่ได้ · refunded (คืนเงิน) และ disputed (แพ้ข้อพิพาท) เป็นปลายทาง ไม่มีทางออก
+const OPEN: Status[] = ['pending', 'failed', 'paid', 'paid_no_user'];
+const FROM: Record<Status, Status[]> = { pending: [], failed: ['pending'], paid: ['pending', 'failed'], paid_no_user: ['pending', 'failed'], refunded: OPEN, disputed: OPEN };
 class DbError extends Error { status: number; code?: string; constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code } }
 const noUser = (e: unknown) => e instanceof DbError && e.code === '23503';   // ผู้ใช้ลบบัญชีไปแล้ว (foreign key ไป auth.users)
 const LEVEL = /^n[1-4]$/, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,8 +75,8 @@ export function makeHandler(env: Env, fx: typeof fetch = fetch) {
   async function paid(s: Session) {
     const user = String(s.client_reference_id || (s.metadata && s.metadata.user_id) || ''), level = String((s.metadata && s.metadata.level) || '');
     if (!UUID.test(user) || !LEVEL.test(level)) { console.warn('ข้าม session ที่ไม่ได้สร้างจากแอป', s.id); return 'ignored' }
-    const was = await db('purchases?select=status&session_id=eq.' + encodeURIComponent(String(s.id)), 'GET') as { status: string }[];
-    if (was[0]?.status === 'refunded') return 'refunded';
+    const was = await db('purchases?select=status&session_id=eq.' + encodeURIComponent(String(s.id)), 'GET') as { status: Status }[];
+    if (was[0] && !OPEN.includes(was[0].status)) return was[0].status;
     try {
       await db('entitlements', 'POST', { user_id: user, level, source: 'stripe' }, 'resolution=ignore-duplicates,return=minimal');
       await record(s, 'paid', user, level);
@@ -85,15 +88,22 @@ export function makeHandler(env: Env, fx: typeof fetch = fetch) {
   }
   async function refunded(c: Charge) {
     if (!c.refunded || typeof c.payment_intent !== 'string') return 'partial';   // คืนเงินบางส่วน: ไม่ถอนสิทธิ์
-    const rows = await db('purchases?select=session_id,user_id,level,livemode&payment_intent=eq.' + encodeURIComponent(c.payment_intent), 'GET') as Purchase[];
-    if (!rows.length) {
-      // metadata ของใบที่ซื้อในแอปถูกคัดลอกมาที่ charge (docs.stripe.com/metadata): เป็นของแอปแต่ยังไม่มีใบ = แจ้งจ่ายเงินยังมาไม่ถึง
-      if (c.metadata && UUID.test(c.metadata.user_id || '') && LEVEL.test(c.metadata.level || '')) throw new Error('คืนเงินมาก่อนบันทึกการซื้อ ' + c.payment_intent);
-      return 'unknown';
-    }
+    const r = await moneyBack(c.payment_intent, 'refunded');
+    // metadata ของใบที่ซื้อในแอปถูกคัดลอกมาที่ charge (docs.stripe.com/metadata): เป็นของแอปแต่ยังไม่มีใบ = แจ้งจ่ายเงินยังมาไม่ถึง
+    if (r === 'unknown' && c.metadata && UUID.test(c.metadata.user_id || '') && LEVEL.test(c.metadata.level || '')) throw new Error('คืนเงินมาก่อนบันทึกการซื้อ ' + c.payment_intent);
+    return r;
+  }
+  async function disputeClosed(d: Dispute) {
+    if (d.status !== 'lost') return 'kept';
+    return typeof d.payment_intent === 'string' ? await moneyBack(d.payment_intent, 'disputed') : 'unknown';
+  }
+  // เงินกลับไปหาผู้ซื้อแล้ว: ปิดใบ แล้วถอนสิทธิ์ถ้าไม่เหลือใบอื่นของระดับนั้นที่ยังจ่ายอยู่
+  async function moneyBack(pi: string, status: 'refunded' | 'disputed') {
+    const rows = await db('purchases?select=session_id,user_id,level,livemode&payment_intent=eq.' + encodeURIComponent(pi), 'GET') as Purchase[];
+    if (!rows.length) return 'unknown';
     let r = 'revoked';
     for (const p of rows) {
-      await db('purchases?session_id=eq.' + encodeURIComponent(p.session_id), 'PATCH', { status: 'refunded' });
+      await db(`purchases?session_id=eq.${encodeURIComponent(p.session_id)}&status=in.(${FROM[status].join(',')})`, 'PATCH', { status });
       if (!p.user_id) continue;
       const mine = `user_id=eq.${p.user_id}&level=eq.${p.level}`;
       const left = await db(`purchases?select=session_id&${mine}&status=eq.paid&livemode=eq.${p.livemode}`, 'GET') as unknown[];
@@ -111,7 +121,7 @@ export function makeHandler(env: Env, fx: typeof fetch = fetch) {
     const body = await req.text();
     if (!(await verify(body, req.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET || ''))) return new Response('bad signature', { status: 400 });
     let ev: StripeEvent; try { ev = JSON.parse(body) } catch { return new Response('bad json', { status: 400 }) }
-    const o: Session & Charge = (ev.data && ev.data.object) || {};
+    const o: Session & Charge & Dispute = (ev.data && ev.data.object) || {};
     try {
       let r = 'ignored';
       if (ev.type === 'checkout.session.completed' && o.mode === 'payment') {
@@ -120,6 +130,7 @@ export function makeHandler(env: Env, fx: typeof fetch = fetch) {
       } else if (ev.type === 'checkout.session.async_payment_succeeded') r = await paid(o);
       else if (ev.type === 'checkout.session.async_payment_failed' && LEVEL.test(levelOf(o))) r = await unpaid(o, 'failed');
       else if (ev.type === 'charge.refunded') r = await refunded(o);
+      else if (ev.type === 'charge.dispute.closed') r = await disputeClosed(o);
       return new Response(JSON.stringify({ ok: true, r }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (e) {
       console.error(e);   // ตอบ 500 ให้ Stripe ส่งซ้ำภายหลัง (ทุกขั้นตอนทำซ้ำได้ปลอดภัย)
