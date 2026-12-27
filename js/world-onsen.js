@@ -3,7 +3,7 @@
 // ถังไม้ของชิบะ (x 84–128) และกระบะทรายของกระต่าย (x 81–131) วางทับฉากแถว 67–85 โดยไฟล์ของตัวนั้นเอง
 // ของตามเดือน (ev): yuzu ส้มยูซุลอยน้ำกับน้ำแข็งย้อย ธ.ค.–ก.พ. · kori ธงน้ำแข็งไส ก.ค.–ส.ค. · kaki พลับตาก ต.ค.–ธ.ค. · เครื่องวาด js/world.js · ของร่วม js/world-out.js
 (() => {
-const { X0, Y1, W, N, clamp, lerp, ss, hx, mix, mul, ramp, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, reflect, newCv, shot, blit, made } = PixelWorld, { SNOW, STONE, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, paintSky, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop } = PixelWorld.kit;
+const { X0, Y1, W, N, clamp, lerp, ss, hx, mix, mul, ramp, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, reflect, shot, blit, made } = PixelWorld, { SNOW, STONE, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, paintSky, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop, puffs, steam, paper } = PixelWorld.kit;
 const md = (a, n) => ((a % n) + n) % n, MOS = ramp('#3d5a3c', '#557546', '#73944f', '#97b266');
 
 // ---------- ชุดสี ----------
@@ -18,8 +18,6 @@ function tiles(L, y0, y1, xa, xb, o = {}) { for (let y = y0; y <= y1; y++) { con
 const ridge = (L, a, b, y, h = 3) => L.r(a, y, b - a, h, (x, Y) => TIL[Y === y ? 4 : Y === y + h - 1 ? 0 : md(x, 5) === 0 ? 1 : 2]);
 // บานกระดาษเรืองแสง: ซี่ไม้ถี่ มีเงาแมวได้
 const shoji = (L, x, y, w, h, e, cat) => { L.r(x - 1, y - 1, w + 2, h + 2, WD[1]); L.r(x, y, w, h, (X, Y) => md(X - x, 4) === 3 || md(Y - y, 5) === 4 ? WD[2] : hx(e > 40 ? (Y - y < h * .4 ? '#ffe9b0' : '#ffd78a') : '#f3e9d6'), e); if (cat && e > 40) { const cx = x + (w >> 1), b = y + h; L.ell(cx, b - 2.6, 3.4, 3.4, hx('#7a4a34'), e * .55); L.ell(cx - 1, b - 6.4, 2.4, 2.1, hx('#7a4a34'), e * .55); L.p(cx - 3, b - 9, hx('#7a4a34'), e * .5); L.p(cx, b - 9, hx('#7a4a34'), e * .5); L.r(cx + 3, b - 6, 1, 4, hx('#7a4a34'), e * .5); } };
-const paper = (L, x, y, e, r = 3.4, red) => { L.r(x, y - 2, 1, 2, INK[0]); L.r(x - 1, y, 3, 1, INK[1]); L.ell(x + .5, y + r + 1, r, r + .6, (X, Y, u) => mix(red ? (Y % 3 === 0 ? '#c23a28' : '#ec5f46') : (Y % 3 === 0 ? '#f0c98a' : '#fff1cc'), '#8a3a24', u > .55 ? .28 : 0), e); L.r(x - 1, y + r * 2 + 1.6, 3, 1, INK[1]); };
-
 // ---------- ไกล: หมู่เรือนพักบนไหล่เขา มีควันไอน้ำ ----------
 const rise = x => 44 * ss(84, 176, x) + 10 * ss(210, 260, x);
 function hillside(C, td, se) { const wi = se === 'winter', k = pick(td), F = WOODS[se];
@@ -138,16 +136,13 @@ function build(td, se, ev) { Object.assign(env, { sun: SUN[td], td, se }); const
   return { sky, far: shot(M), land, puff: puffs(td), lit: litBy(B), noren: layer(noren, L, o), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => corners(Q, se), L, o) }; }
 
 // ---------- วาดสด ----------
-// ก้อนไอน้ำสามขนาด ขอบเป็นจุดสลับ (สร้างครั้งเดียวต่อช่วงวัน)
-function puffs(td) { const c = hx({ day: '#ffffff', dawn: '#ffeef0', dusk: '#ffe4cc', night: '#cfdcf6' }[td]); return [4, 6.5, 9].map((r, k) => { const n = Math.ceil(r * 2) + 2, v = newCv(n, n), g = v.getContext('2d'), I = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot((x + .5 - n / 2) / r, (y + .5 - n / 2) / (r * .82)) + (vn(x / 3, y / 3, k + 40) - .5) * .5, a = d < .45 ? .62 : d < .75 ? .42 : d < 1 ? .22 : 0; if (a) I.data.set([c >> 16, c >> 8 & 255, c & 255, a * 255], (y * n + x) * 4); } g.putImageData(I, 0, 0); return { v, n }; }); }
-// จุดปล่อยไอ: [x, y, จำนวน, สูงลอยถึง, ขนาดเริ่ม, รอบ (วิ), แรง]
+// จุดปล่อยไอ (steam ใน js/world-out.js)
 const VENTS = [[49, -19, 11, 42, 0, 15, .62], [70, 57, 4, 20, 0, 7, .5], [98, 57, 4, 22, 0, 7.6, .52], [123, 58, 3, 12, 0, 5, .4], [106, 25, 7, 18, 0, 13, .3]], POOLV = [[-40, 112], [-24, 106], [-8, 118], [8, 108], [24, 114], [-16, 126], [14, 124], [34, 110]];
-function steam(c, G, A, L, k = 1) { const t = A.P ? A.ms / 1000 : 2.4, w = A.se === 'winter' ? 1.3 : 1; for (const [i, [x, y, n, h, s, T, a]] of L.entries()) for (let j = 0; j < n; j++) { const p = (t / T + j / n + i * .37) % 1, S = G.puff[clamp(s + Math.floor(p * 2.6), 0, 2)]; c.globalAlpha = Math.min(1, Math.sin(Math.min(1, p * 1.5 + .12) * Math.PI * .5) * (1 - p) * a * w * k * 1.6); c.drawImage(S.v, Math.round(x + Math.sin(p * 5 + i * 2 + j) * 3 + p * 5 - S.n / 2), Math.round(y - p * h - S.n / 2)); } c.globalAlpha = 1; }
 function live(c, G, A) { const t = A.P ? A.ms / 1000 : 0, lit = G.lit; { const s = G.noren, sw = A.P ? Math.round(Math.sin(t * 1.3) * .8) : 0; c.drawImage(s.v, 11 - s.x, 32 - s.y, 28, 14, 11, 32, 28, 14); c.drawImage(s.v, 11 - s.x, 46 - s.y, 28, 5, 11 + sw, 46, 28, 5); }
   // น้ำไหลจากกระบอกไผ่ ประกายน้ำในบ่อ ถ่านแดงในเตา
   c.fillStyle = lit(99, 55, WAT[4], 1.1); for (let y = 52; y < 58; y++) if (!A.P || (y + (t * 9 | 0)) % 3) c.fillRect(99, y, 1, 1); c.fillStyle = lit(-33, 98, WAT[4], 1.2); for (let y = 94; y < 105; y++) if (!A.P || (y + (t * 11 | 0)) % 4) c.fillRect(-34 + (y & 1), y, 2, 1);
   const K = { day: '#f2fffb', dawn: '#ffeade', dusk: '#ffd9a0', night: '#bff6ee' }[A.td]; for (let i = 0; i < 26; i++) { const T = 2.4 + hash(i, 1, 51) * 3, q = (t + hash(i, 2, 51) * 9) / T, p = q % 1, f = Math.sin(p * Math.PI); if (f < .3) continue; const x = Math.floor(-54 + hash(i, Math.floor(q), 53) * 94), y = Math.floor(101 + hash(i, Math.floor(q), 52) * 30), w = Math.round((2 + (y - 100) / 8) * f); if (!inBath(x, y, -5) || !inBath(x + w, y, -5)) continue; c.globalAlpha = f * .75; c.fillStyle = K; c.fillRect(x, y, w, 1); } c.globalAlpha = 1; floats(c, A, lit, t);
-  if (A.P && (t * 3 | 0) % 2) { c.fillStyle = '#ffd07a'; c.fillRect(139 + (t * 2 | 0) % 6, 59, 1, 1); } steam(c, G, A, VENTS); }
+  if (A.P && (t * 3 | 0) % 2) { c.fillStyle = '#ffd07a'; c.fillRect(139 + (t * 2 | 0) % 6, 59, 1, 1); } steam(c, G.puff, A, VENTS); }
 // ของลอยในบ่อกลางแจ้งตามฤดู: กลีบซากุระ · ขันไม้ · ใบเมเปิล · ส้มยูซุ
 function floats(c, A, lit, t) { const se = A.se, P = (x, y, w, h, col) => { c.fillStyle = lit(x, y, hx(col), 1.02); c.fillRect(Math.round(x), Math.round(y), w, h); }, n = { spring: 34, summer: 1, autumn: 20, winter: 11 }[se]; for (let i = 0; i < n; i++) { const a = hash(i, 2, 61) * 6.28, r = Math.sqrt(hash(i, 3, 61)) * .84, x = BATH.cx + Math.cos(a) * r * BATH.rx + Math.sin(t * .22 + i) * 2, y = BATH.cy - 1 + Math.sin(a) * r * BATH.ry * .86 + Math.sin(t * .31 + i * 2) * .7; if (!inBath(x, y, -4)) continue;
   if (se === 'spring') P(x, y, 1 + (i & 1), 1, ['#ffd3e0', '#fff0f4', '#f7a9c2'][i % 3]); else if (se === 'autumn') { P(x, y, 3, 1, ['#f0642e', '#ffb347', '#c83a2c'][i % 3]); P(x + 1, y - 1, 1, 2, ['#ffb347', '#ffd968', '#f0642e'][i % 3]); } else if (se === 'winter') { P(x - 1, y - 2, 3, 4, '#f6c63c'); P(x - 2, y - 1, 5, 2, '#f6c63c'); P(x - 1, y - 2, 2, 1, '#fff0a8'); P(x - 1, y + 2, 3, 1, '#4aa3ac'); } }
@@ -158,7 +153,7 @@ PixelWorld.scenes.onsen = {
   ev: A => { const m = new Date(A.ms).getMonth() + 1; return [m >= 10 ? 'kaki' : '', m === 12 || m <= 2 ? 'yuzu' : '', m === 7 || m === 8 ? 'kori' : ''].filter(Boolean).join('+'); },
   back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [92, 2, 66, 128, 30]); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1) : CLOUDS, SUN[A.td]); blit(c, G.far); blit(c, G.land); live(c, G, A); },
   items: A => get(A).items, fg: A => get(A).fg,
-  front(c, A) { const G = get(A); steam(c, G, A, POOLV.map(([x, y], i) => [x, y, 3, 26 + (i % 3) * 7, 1, 7 + i * .7, .72])); drift(c, A, { bug: 1 }); },
+  front(c, A) { const G = get(A); steam(c, G.puff, A, POOLV.map(([x, y], i) => [x, y, 3, 26 + (i % 3) * 7, 1, 7 + i * .7, .72])); drift(c, A, { bug: 1 }); },
   // บ่อกลางแจ้ง: กันไม่ให้สัตว์เดินลงน้ำ
   blocks: () => POOL };
 })();

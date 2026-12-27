@@ -1039,7 +1039,7 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, CLCOL, CLSEA, JNCOL, JNSEA, ONSCOL, ONSSEA, TKYCOL, TKYSEA } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { SEA, MKCOL, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, KBCOL, KBSEA, CLCOL, CLSEA, JNCOL, JNSEA, ONSCOL, ONSSEA, TKYCOL, TKYSEA } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
 const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,bed:null,poi:[6,31,70,90,99,122,126]},
@@ -1049,7 +1049,7 @@ const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  classroom:{pal:CLCOL,sea:CLSEA,bed:null,poi:[33,54,108,124,130]},
  shrine:{pal:JNCOL,sea:JNSEA,bed:null,poi:[10,34,54,108,128,140]},
  onsen:{pal:ONSCOL,sea:ONSSEA,bed:null,poi:[26,44,70,96,118,140]},
- market:{pal:MKCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,bg:mkBg,live:mkLive,fg:mkFg,tick:mkTick,bed:null,poi:[8,48,70,74,122]},
+ market:{pal:MKCOL,sea:TSEA,air:clouds,bed:null,poi:[12,48,74,96,124,140]},
  tokyo:{pal:TKYCOL,sea:TKYSEA,bed:null,poi:[40,73,98,129]}};
 // ของตามฤดู/เวลา (js/scenes-season.js): ผืนต่อของฉากสูง (เฉพาะที่ที่ยังไม่ย้ายไปฉากผืนเดียว) · deco วาดท้าย live
 // ฉากผืนเดียว (js/world-<ที่>.js): ภาพทั้งกรอบมาจาก PixelWorld.scenes · ที่นี่เก็บแค่สี (แผนที่และหน้าอื่นใช้) เบาะนอน และจุดที่สัตว์เดินไปดม · ของขยับตลอด วาดใหม่ทุก 90 ms เมื่อเปิดอนิเมชัน ไม่งั้นนาทีละครั้ง (เข็มนาฬิกา)
@@ -1414,7 +1414,7 @@ cat.tol=0;cat.cool=0;cat.lv=0;
 // ของที่แตะได้ในฉาก (ศาลเจ้า): กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก · แมวบังของ = แตะแมว (ในกรอบตัวแมวคืนค่า null)
 const SPOTS={tokyo:{crepe:[2,26,38,48],shop:[47,36,52,38],tower:[99,0,28,60],post:[134,54,15,23]},shrine:{luck:[24,50,22,24],ema:[100,41,21,33],kuji:[46,45,14,29],oma:[121,42,17,32]},station:{ben:[22,33,40,47],tix:[100,45,17,35],stamp:[121,48,21,32]},
  onsen:{pet:[110,36,25,31],milk:[149,41,11,26],dango:[135,49,13,19],foot:[57,46,52,24],tix:[41,45,12,21]},konbini:{snack:[22,48,22,23],light:[45,9,20,62],cold:[65,9,42,62],reg:[139,25,17,27]},
- market:{rice:[2,38,37,34],fish:[40,36,42,32],veg:[116,38,44,34]}};
+ market:{rice:[1,39,36,37],fish:[40,41,29,37],veg:[102,40,57,37]}};
 // กรอบแตะแมว: เฉพาะพิกเซลของภาพแมวเฟรมที่วาดอยู่ ณ ตำแหน่งแมวตอนนี้ (cat.x) เผื่อขอบ HIT px · ช่องว่างข้างหู ใต้คาง ข้างหาง = แตะของในฉากข้างหลัง
 const HIT=2,MSK={};function onCat(x,y){if(!cur)return false;const key=[cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle,S.sp].join('|');let m=MSK[key];
  if(!m){const g=frame(cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle);m=MSK[key]=new Uint8Array(W*H);for(let y0=0;y0<H;y0++)for(let x0=0;x0<W;x0++)if(g[y0][x0])for(let j=-HIT;j<=HIT;j++)for(let i=-HIT;i<=HIT;i++){const u=x0+i,v=y0+j;if(u>=0&&v>=0&&u<W&&v<H)m[v*W+u]=1}}

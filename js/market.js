@@ -1,5 +1,5 @@
 // ตลาดเช้า あさいち หน้าสถานี (คำตัดสินใน docs/PET_PIXEL.md)
-// แตะแผงในฉาก (กรอบ SPOTS.market ใน js/pixelcat.js · ฉาก mkBg mkLive ใน js/scenes.js · ปุ่ม ? ใน js/place.js): แผงข้าว · แผงปลาย่าง · แผงผักผลไม้
+// แตะแผงในฉาก (กรอบ SPOTS.market ใน js/pixelcat.js · ฉาก js/world-market.js · ปุ่ม ? ใน js/place.js): แผงข้าว · แผงปลาย่าง · แผงผักผลไม้
 // ข้าวโรยปลาโอแห้ง/ปลาย่าง: ราคาในแมพ = FOOD ช่อง me (js/koban.js) ออกจากหมวดของเดิมในร้านออนไลน์เมื่อปลดล็อกตลาดเช้า (kbMapOpen)
 // เปิด MKT_OPEN:00–MKT_CLOSE:00 ตามนาฬิกาเครื่อง · นอกเวลาแผงคลุมผ้าในฉาก ซื้อไม่ได้ · ของตามฤดูวันละ 3 อย่าง ดูอย่างเดียว (ไว้ใช้กับฟีเจอร์ทำอาหาร)
 const MKT_OPEN = 5, MKT_CLOSE = 12;
@@ -21,7 +21,7 @@ function mktToday(ms = Date.now()) {
   for (let i = L.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; }
   return L.slice(0, 3).map(([k, jp, th, sh, c]) => ({ k, jp, th, sh, c }));
 }
-// ---------- วาดพิกเซล (ใช้ทั้งในฉาก js/scenes.js และภาพในหน้าต่าง) ----------
+// ---------- วาดพิกเซลของภาพในหน้าต่าง (ในฉาก js/world-market.js วาดเองจากทรงและสีของ MKT_VEG ชุดเดียวกัน) ----------
 const mktR = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
 const mktD = (c, x, y, col) => { c.fillStyle = col; c.fillRect(Math.floor(x), Math.floor(y), 1, 1); };
 const mktB = (c, cx, cy, rx, ry, col) => { c.fillStyle = col; for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1) c.fillRect(x, y, 1, 1); };

@@ -43,9 +43,8 @@ const OTA_PIC = {};
 function otaPhoto(c, key) {
   const now = new Date(), id = key + dstr(now);
   if (!OTA_PIC[id]) {
-    const [place, n] = key.split(':'), T = PixelCat._t, t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : 12).getTime(), P = place === 'station', still = PixelCat.still(place, { ms: P ? t0 - t0 % PixelWorld.scenes.station.TRAIN_T + 850 : t0, td: n ? 'night' : 'day', P }); if (still) return c.getContext('2d').drawImage(OTA_PIC[id] = still, 0, 0); // ฉากผืนเดียว (js/world.js)
-    const s = T.scenes[place], sk = n ? 'dark' : 'light', pal = T.palOf(place, sk), v = OTA_PIC[id] = document.createElement('canvas'), g = v.getContext('2d'), mk = place === 'market', d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : mk ? 7 : 12), A = { t: 1780, ms: mk ? +d : 1780, d, P: true, td: n ? 'night' : 'day', sk }; v.width = 160; v.height = 90;
-    for (const k of ['far', 'air', 'mid', 'back', 'bg', 'live', 'fg', 'front']) if (s[k]) { const w = document.createElement('canvas'); w.width = 160; w.height = 90; s[k](w.getContext('2d'), pal, A); g.drawImage(w, 0, 0) }
+    const [place, n] = key.split(':'), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : place === 'market' ? 7 : 12).getTime(), P = place === 'station';
+    OTA_PIC[id] = PixelCat.still(place, { ms: P ? t0 - t0 % PixelWorld.scenes.station.TRAIN_T + 850 : t0, td: n ? 'night' : 'day', P });
   }
   c.getContext('2d').drawImage(OTA_PIC[id], 0, 0);
 }
