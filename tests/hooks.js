@@ -658,6 +658,19 @@ test('lint แนวจอ: เก็บ matchMedia เรื่องแนว�
   const hit = JSON.parse(r.stdout)[0].messages.filter(m => /scrOn/.test(m.message)).map(m => m.line); assert.deepStrictEqual(hit, [1, 2, 3, 4], r.stdout.slice(0, 600));
 });
 
+// ---------- ESLint: บั๊กหลังบ้าน v305 (ข้อความ error กลายเป็น HTML · ถามเซิร์ฟเวอร์ไม่ได้ถูกตีความเป็น "ไม่มี") ----------
+const lintAs = (file, lines, re) => { const r = spawnSync('npx', ['eslint', '--stdin', '--stdin-filename', file, '-f', 'json'], { cwd: ROOT, input: lines.join('\n') + '\n', encoding: 'utf8' }); return JSON.parse(r.stdout)[0].messages.filter(m => re.test(m.message)).map(m => m.line) };
+test('lint toast: ใส่ข้อความ error ดิบใน toast() → ไม่ผ่าน ทั้งต่อข้อความ template และ || · ผ่าน esc() หรือข้อความตายตัว → ใช้ได้', () => {
+  const bad = ["const a1 = e => toast(e.message);", "const a2 = e => toast('ไม่สำเร็จ: ' + e.message);", "const a3 = e => toast(`ไม่สำเร็จ: ${e.message}`);", "const a4 = e => toast(e.message || 'ไม่สำเร็จ');", "const a5 = e => toast(e.status === 404 ? 'ไม่มี' : 'ไม่สำเร็จ: ' + e.message);"];
+  const ok = ["const b1 = e => toast('ไม่สำเร็จ: ' + esc(e.message));", "const b2 = e => toast(/expired/.test(e.message) ? 'หมดอายุ' : 'ไม่สำเร็จ');", "const b3 = e => toast(`ไม่สำเร็จ: ${esc(e.message)}`);"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /esc\(/), [1, 2, 3, 4, 5]);
+});
+test('lint ถามเซิร์ฟเวอร์ไม่ได้: catch ของ sb() ที่กลืน error แล้วไปต่อ → ไม่ผ่าน · ดู e.status โยนต่อ บอกผู้ใช้ หรือ keepOld() → ใช้ได้', () => {
+  const bad = ["const a1 = async () => { let v = false; try { v = (await sb('/x')) === true } catch (e) { console.warn('ถือว่าไม่ใช่', e) } return v };", "const a2 = async () => { let v = null; try { v = await sb('/x') } catch { v = [] } return v };", "const a3 = () => sb('/x').catch(() => null);"];
+  const ok = ["const b1 = async () => { let v = null; try { v = await sb('/x') } catch (e) { if (e.status !== 404) throw e } return v };", "const b2 = async () => { try { await sb('/x') } catch (e) { toast('ไม่สำเร็จ: ' + esc(e.message)) } };", "const b3 = async () => { try { PS = await sb('/x') } catch (e) { keepOld('อ่านไม่ได้', e) } };", "const b4 = s => { try { return JSON.parse(s) } catch { return null } };"];
+  assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /keepOld/), [1, 2, 3]);
+});
+
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
