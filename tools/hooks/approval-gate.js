@@ -14,7 +14,7 @@
 // ตอบ permissionDecision "ask" (เจ้าของกดอนุญาตได้) · การแก้ไฟล์: ไม่มี test-results/turn-start.json = ไม่ตัดสิน · การแก้ผ่าน Bash ตรวจซ้ำที่ stop-check.js
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const { readJSON, TURN, STAMP, fingerprint } = require('../fingerprint.js');
+const { readJSON, TURN, STAMP, REVIEW, fingerprint } = require('../fingerprint.js');
 const { noEdit, dataAllowed, askAnswers, isData } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -134,6 +134,15 @@ function mergedEdit(words) {
   const pr = ghJSON(ep.replace(/^\//, ''));
   return pr && pr.merged_at ? `PR #${pr.number} merge แล้ว (${pr.merged_at}) แก้ชื่อ/คำอธิบายตอนนี้ไม่เปลี่ยนสิ่งที่เข้า main และทำให้บันทึกของ PR ไม่ตรงกับที่ merge จริง · ${MERGED_FIX}` : '';
 }
+// merge PR ที่มีโค้ด (gh api -X PUT …/pulls/N/merge · gh pr merge N) โดยไม่มีผล reviewer อิสระของ commit บนสุด (tools/review-done.js) คืนเหตุผล · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
+function unreviewed(words, dir) {
+  if (words[0] !== 'gh') return '';
+  const a = words.slice(1), mi = a.findIndex(x => x === '-X' || x === '--method'), put = mi >= 0 && /^put$/i.test(a[mi + 1] || '') || a.includes('-XPUT'), ep = a.map(x => /^\/?(repos\/[^/]+\/[^/]+\/pulls\/\d+)\/merge$/.exec(x)).find(Boolean), g = ghRepo(dir);
+  const num = a[0] === 'pr' && a[1] === 'merge' && a.slice(2).find(x => /^\d+$/.test(x)), at = a[0] === 'api' && put && ep ? ep[1] : num ? `repos/${g ? g.owner + '/' + g.name : 'o/r'}/pulls/${num}` : ''; if (!at) return '';
+  const files = ghJSON(at + '/files?per_page=100'), pr = ghJSON(at); if (!pr || !pr.head || !Array.isArray(files) || files.length < 100 && files.every(f => f.filename.endsWith('.md'))) return '';
+  const rv = readJSON(ROOT, REVIEW); if (rv && rv.head === pr.head.sha) return '';
+  return `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต`;
+}
 const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
 
 // คำสั่งเชลล์ที่เขียนไฟล์ใน js/data/ (อ่านอย่างเดียว เช่น cat grep sed -n node --check ไม่นับ)
@@ -157,6 +166,8 @@ if (input.tool_name === 'Bash') {
     }
     const p = pushOf(words, cwd), pm = p ? mergedPush(p) : mergedEdit(words);
     if (pm) ask(pm);
+    const rv = unreviewed(words, cwd);
+    if (rv) ask(rv);
     const late = p && !merged ? behindMain(p) : '';
     if (late) ask(late);
     const why = overwrites(words, cwd);
