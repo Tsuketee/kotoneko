@@ -134,23 +134,46 @@ function mergedEdit(words) {
   const pr = ghJSON(ep.replace(/^\//, ''));
   return pr && pr.merged_at ? `PR #${pr.number} merge แล้ว (${pr.merged_at}) แก้ชื่อ/คำอธิบายตอนนี้ไม่เปลี่ยนสิ่งที่เข้า main และทำให้บันทึกของ PR ไม่ตรงกับที่ merge จริง · ${MERGED_FIX}` : '';
 }
-// คำสั่ง merge PR ในข้อความเชลล์ (gh pr merge · gh api แบบ PUT …/pulls/N/merge) แม้มีตัวแปรนำหน้า timeout วงเล็บ $( ) หรืออยู่ใน if: คืน [{ args, dir, api }]
-const GH_AT = /(?:^|[\n;&|(`]|\b(?:then|do|else)\s)\s*(?:[A-Za-z_]\w*=(?![$]\()\S*\s+|(?:timeout|time|env|command|nohup)\s+(?:-\S+\s+|\d\S*\s+)*)*gh\s+([^\n;&|)`]*)/g;
+// แยกข้อความเชลล์เป็นคำสั่ง (อาร์เรย์ของคำ) โดยรู้จักเครื่องหมายคำพูด comment วงเล็บ $( ) และ heredoc · คำสั่งใน "$( )" bash -c "…" และ bash <<EOF แยกต่อให้ด้วย
+function commands(text, depth = 0) {
+  const out = [], docs = []; let words = [], w = '', has = false, sub = [];
+  const word = () => { if (has) words.push(w); w = ''; has = false; }, end = () => { word(); if (words.length) out.push(words); words = []; sub.forEach(t => out.push(...commands(t, depth + 1))); sub = []; };
+  if (depth > 5) return out;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\\') { if (text[++i] !== '\n') { w += text[i] || ''; has = true; } }
+    else if (c === "'") { const e = text.indexOf("'", i + 1), z = e < 0 ? text.length : e; w += text.slice(i + 1, z); has = true; i = z; }
+    else if (c === '"') { let t = ''; for (i++; i < text.length && text[i] !== '"'; i++) { if (text[i] === '\\' && /["\\$`\n]/.test(text[i + 1] || '')) i++; else if (text[i] === '$' && text[i + 1] === '(') { let n = 0, k = i + 1; do { if (text[k] === '(') n++; if (text[k] === ')') n--; k++; } while (n && k < text.length); sub.push(text.slice(i + 2, k - 1)); t += text.slice(i, k); i = k - 1; continue; } t += text[i] || ''; } w += t; has = true; }
+    else if (c === '#' && !has) { while (i + 1 < text.length && text[i + 1] !== '\n') i++; }
+    else if (c === '<' && text[i + 1] === '<' && text[i + 2] !== '<') { const m = /^<<(-?)\s*(['"]?)([^\s'";&|<>()]+)\2/.exec(text.slice(i, i + 200)); word(); if (m) { docs.push({ tag: m[3], tab: m[1], shell: /^(.*\/)?(ba|z|da)?sh$/.test(words[0] || '') }); i += m[0].length - 1; } else i++; }
+    else if (c === '\n' && docs.length) { end(); for (const h of docs.splice(0)) { const from = i + 1; let at = from, body = text.length, next = text.length; while (at < text.length) { const nl = text.indexOf('\n', at), e = nl < 0 ? text.length : nl, line = text.slice(at, e); if ((h.tab ? line.replace(/^\t+/, '') : line) === h.tag) { body = at; next = e; break; } at = e + 1; } if (h.shell) out.push(...commands(text.slice(from, body), depth + 1)); i = next; } }
+    else if (/[;\n&|()`]/.test(c)) end();
+    else if (/\s/.test(c)) word();
+    else { w += c; has = true; }
+  }
+  end();
+  return out.flatMap(a => { const k = a.findIndex(x => /^(.*\/)?((ba|z|da)?sh|eval)$/.test(x)), s = k < 0 ? -1 : a[k] === 'eval' ? k + 1 : a.findIndex((x, n) => n > k && /^-\w*c$/.test(x)) + 1; return s > 0 && a[s] ? [a, ...commands(a[s], depth + 1)] : [a]; });
+}
+// คำสั่ง merge PR (gh pr merge · gh api แบบ PUT …/pulls/N/merge หรือ …/ccr/auto_merge) ไม่ว่ามีอะไรนำหน้า ยกเว้นคำสั่งที่แค่พิมพ์หรือค้นข้อความ: คืน [{ repo, num, dir }] · repo ว่าง = repo ของโฟลเดอร์ · num ว่าง = หาไม่ได้
+const TEXT_ONLY = /^(.*\/)?(echo|printf|grep|rg|cat|sed|awk|git|node|python3?|test|\[)$/, TAKES = /^(-R|--repo|-b|--body|-F|--body-file|-t|--subject|-A|--author-email|--match-head-commit)$/;
 function merges(cmd, cwd) {
-  const text = cmd.replace(/\\\n/g, ' ').replace(/(^|\s)#[^\n]*/g, '$1'), out = [];
-  for (const m of text.matchAll(GH_AT)) {
-    const args = m[1].replace(/["']/g, '').trim(), pr = /^(?:(?:-R|--repo)[= ]\S+\s+)?pr\s+merge\b/.test(args), api = /^api\b/.test(args) && /(?:-X\s*|--method[= ])PUT\b/i.test(args) && /pulls\/[^\s/]+\/merge\b/.test(args);
-    if (!pr && !api || /(^|\s)(--help|-h)\b/.test(args)) continue;
-    const cd = [...text.slice(0, m.index + m[0].length).matchAll(/(?:^|[\n;&|(])\s*cd\s+["']?([^\s"';&|)]+)/g)].pop(); out.push({ args, api, dir: cd ? path.resolve(cwd, cd[1]) : cwd });
+  const out = []; let dir = cwd;
+  for (const all of commands(cmd)) {
+    const a = all.slice(all.findIndex(x => !/^([A-Za-z_]\w*=.*|if|elif|then|else|while|until|do|!|\{|time)$/s.test(x))); if (a[0] === 'cd' && a[1]) dir = path.resolve(dir, a[1]);
+    const g = a.findIndex(x => /^(.*\/)?gh$/.test(x)); if (g < 0 || TEXT_ONLY.test(a[0])) continue;
+    const args = a.slice(g + 1), pos = []; let repo = '', method = '', help = false;
+    for (let i = 0; i < args.length; i++) { const x = args[i], v = /^(?:-R|--repo)=?(.+)$/.exec(x), m = /^(?:-X|--method)=?(.+)$/.exec(x); if (x === '-X' || x === '--method') method = args[++i] || ''; else if (TAKES.test(x)) { if (/^(-R|--repo)$/.test(x)) repo = args[i + 1] || ''; i++; } else if (v) repo = v[1]; else if (m) method = m[1]; else if (x === '-h' || x === '--help') help = true; else if (!x.startsWith('-')) pos.push(x); }
+    if (help) continue;
+    if (pos[0] === 'pr' && pos[1] === 'merge') { const u = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(pos[2] || ''); out.push({ dir, repo: u ? u[1] : repo, num: u ? u[2] : /^\d+$/.test(pos[2] || '') ? pos[2] : '' }); }
+    const ep = pos[0] === 'api' && /^put$/i.test(method) && pos.map(x => /(?:repos\/([^/]+\/[^/]+)\/)?pulls\/([^/]+)\/(?:merge|ccr\/auto_merge)$/.exec(x)).find(Boolean); if (ep) out.push({ dir, repo: /[${]/.test(ep[1] || '$') ? '' : ep[1], num: /^\d+$/.test(ep[2]) ? ep[2] : '' });
   }
   return out;
 }
 // PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด หรือโค้ดเปลี่ยนหลังตรวจ (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
-function unreviewed({ args, api, dir }) {
-  const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), url = /github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/.exec(args), ep = /repos\/([^/\s]+\/[^/\s]+)\/pulls\/([^/\s]+)\/merge/.exec(args), flag = /(?:-R|--repo)[= ](\S+)/.exec(args);
-  const named = api ? ep && !ep[1].includes('$') && ep[1] : url ? url[1] : flag ? flag[1] : slug(fs.existsSync(dir) ? ghRepo(dir) : null), at = named || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
-  const num = api ? ep && ep[2] : url ? url[2] : (/pr\s+merge\s+(?:-\S+\s+)*(\d+)(?=\s|$)/.exec(args) || [])[1], HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
-  if (!/^\d+$/.test(num || '')) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
+function unreviewed({ repo, num, dir }) {
+  const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), at = repo || slug(fs.existsSync(dir) ? ghRepo(dir) : null) || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
+  const HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
+  if (!num) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
   const ref = `repos/${at}/pulls/${num}`, files = at && ghJSON(ref + '/files?per_page=100'), pr = at && ghJSON(ref); if (!pr || !pr.head || !Array.isArray(files) || files.length < 100 && files.every(f => f.filename.endsWith('.md'))) return '';
   const rv = readJSON(ROOT, REVIEW); if (rv && rv.head === pr.head.sha) return (rv.later || []).length ? `PR #${pr.number}: โค้ดเปลี่ยนหลัง reviewer ตรวจ (${String(rv.seen).slice(0, 7)}): ${rv.later.join(' ')} · ให้ตรวจรอบสองที่ commit บนสุดแล้วบันทึก: node tools/review-done.js HEAD "<ผล>" · จะ merge เลยต้องให้เจ้าของอนุญาต` : '';
   return `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;

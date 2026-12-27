@@ -27,14 +27,15 @@ function added(a, b) {
   const out = new Set(); let i = 0, j = 0; while (j < b.length) if (i < a.length && a[i] === b[j]) { i++; j++; } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.add(j++); return { out, same: L[0][0] };
 }
 // เปลี่ยนเฉพาะเลขของงานนี้ที่ main ใช้ไปแล้ว ในคำที่งานนี้เพิ่ม: บรรทัดที่ main ไม่มี เทียบกับบรรทัดของ main ที่คล้ายที่สุด (เลขที่อยู่ใน main อยู่แล้วเป็นของงานอื่น)
-const old = [...own].filter(v => v !== next && v <= mv), RE = new RegExp(`\\bv(${old.join('|') || 'x'})\\b`, 'g'), words = l => l.split(/(\s+)/), log = [], docs = DOCS.filter(f => fs.existsSync(f));
+const old = [...own].filter(v => v !== next && v <= mv), RE = new RegExp(`\\bv(${old.join('|') || 'x'})\\b`, 'g'), words = l => l.split(/(\s+)/), log = [], kept = [], docs = DOCS.filter(f => fs.existsSync(f));
 if (old.length) for (const f of docs) {
   const t = fs.readFileSync(f, 'utf8'), base = (git('show', 'origin/main:' + f) || '').split('\n'), has = new Set(base), now = new Set(t.split('\n')), gone = base.filter(l => !now.has(l)).map(words);
   const out = t.split('\n').map(l => {
     if (has.has(l) || l.search(RE) < 0) return l;
     const w = words(l), best = gone.map(g => added(g, w)).sort((a, b) => b.same - a.same)[0], near = best && best.same > w.length / 4 ? best.out : null;
-    const res = w.map((x, i) => near && !near.has(i) ? x : x.replace(RE, 'v' + next)).join(''); if (res !== l) { const k = l.search(RE); log.push(`${f}: …${l.slice(Math.max(0, k - 60), k)}${l.slice(k).match(/^v\d+/)[0]} → v${next}`); } return res;
+    let at = 0; const res = w.map((x, i) => { const pos = at; at += x.length; return near && !near.has(i) ? x : x.replace(RE, (v, _, k) => {
+      const phrase = l.slice(0, pos + k).split(/[·;|]/).pop(); if (!/PR #\d+/.test(phrase)) return 'v' + next; kept.push(`${f}: …${l.slice(0, pos + k).slice(-60)}${v}`); return v; }); }).join(''); if (res !== l) { const k = l.search(RE); log.push(`${f}: …${l.slice(Math.max(0, k - 60), k)}${l.slice(k).match(/^v\d+/)[0]} → v${next}`); } return res;
   }).join('\n'); if (out !== t) fs.writeFileSync(f, out);
 }
-git('add', 'sw.js', ...docs);
-console.log(ver(git('show', 'HEAD:sw.js')) === next && !merging() && !log.length ? `✓ รวม main แล้ว VERSION v${next} ใช้ได้ ไม่ต้องเปลี่ยน` : `✓ VERSION v${mine} → v${next} (main = v${mv}) · เปลี่ยนเลขในเอกสาร ${log.length} บรรทัด${log.map(x => '\n  ' + x).join('')}\n  ดู git diff --cached แล้ว commit จากนั้นรัน npm run check`);
+git('add', 'sw.js', ...docs); const SKIP = kept.length ? `\n  ไม่ได้เปลี่ยน เพราะพูดถึง PR อื่น (เลขของงานนี้ให้แก้เอง):${kept.map(x => '\n  ' + x).join('')}` : '';
+console.log(ver(git('show', 'HEAD:sw.js')) === next && !merging() && !log.length ? `✓ รวม main แล้ว VERSION v${next} ใช้ได้ ไม่ต้องเปลี่ยน${SKIP}` : `✓ VERSION v${mine} → v${next} (main = v${mv}) · เปลี่ยนเลขในเอกสาร ${log.length} บรรทัด${log.map(x => '\n  ' + x).join('')}${SKIP}\n  ดู git diff --cached แล้ว commit จากนั้นรัน npm run check`);
