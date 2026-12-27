@@ -44,10 +44,13 @@ function fake() {
       const was = rows.find(r => KEY[table](r) === KEY[table](body));
       if (!was) { rows.push(body); return res(201) }
       if (prefer.includes('ignore-duplicates')) return res(201);
-      if (prefer.includes('merge-duplicates')) { Object.assign(was, body); return res(201) }
+      if (prefer.includes('merge-duplicates')) { if (table === 'purchases' && was.status === 'refunded' && body.status !== 'refunded') return res(400, { code: '23514', message: 'purchases_forward' }); Object.assign(was, body); return res(201) }
       return res(409, { code: '23505', message: 'duplicate key' });
     }
-    if (rows && m === 'PATCH') { rows.filter(hit).forEach(r => Object.assign(r, body)); return res(204) }
+    if (rows && m === 'PATCH') {
+      if (table === 'purchases' && rows.some(r => hit(r) && r.status === 'refunded' && (body.status || 'refunded') !== 'refunded')) return res(400, { code: '23514', message: 'purchases_forward' }); // trigger ใน schema.sql
+      rows.filter(hit).forEach(r => Object.assign(r, body)); return res(204);
+    }
     if (rows && m === 'DELETE') { const keep = rows.filter(r => !hit(r)); rows.splice(0, rows.length, ...keep); return res(204) }
     return res(404, { message: 'not mocked ' + m + ' ' + u.pathname });
   };
@@ -253,6 +256,13 @@ test('checkout: ระบบบัญชีล่มหรือรับไม�
     assert.strictEqual((await post(h, { action: 'checkout', level: 'n4' }, { Authorization: 'Bearer good' })).status, 502, 'HTTP ' + st);
     assert.strictEqual(s.sessions.length, 0);
   }
+});
+
+test('schema.sql: purchases รับเฉพาะสถานะที่ webhook ใช้ และใบที่คืนเงินแล้วเปลี่ยนสถานะกลับไม่ได้', async () => {
+  const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8'), sql = read('schema.sql'), q = t => [...t.matchAll(/'(\w+)'/g)].map(m => m[1]).sort();
+  const used = [...q(/^type Status = (.+);$/m.exec(read('functions/stripe-webhook/index.ts'))[1]), 'refunded'].sort(), allow = /add constraint purchases_status_check check \(status in \(([^)]+)\)\)/.exec(sql);
+  assert(allow, 'purchases.status ยังรับค่าอะไรก็ได้'); assert.deepStrictEqual(q(allow[1]), used, 'สถานะในฐานข้อมูลต้องตรงกับใน webhook');
+  assert.match(sql, /if old\.status = 'refunded' and new\.status <> 'refunded' then\s+raise exception/); assert.match(sql, /create trigger purchases_forward before update of status on public\.purchases/);
 });
 
 test('ความลับไม่อยู่ใน repo: ไม่มีคีย์ Stripe จริงในไฟล์ที่ commit', async () => {

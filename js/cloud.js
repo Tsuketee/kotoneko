@@ -23,7 +23,7 @@ async function cloudAuthCfg() {
     OAP.forEach(k => { n[k] = !!x[k] });
     const ch = JSON.stringify(n) !== JSON.stringify(CA); CA = n; writeJSON(AK, n);
     if (ch && !cloudIn() && !document.querySelector('.cov') && (cloudOb || (tab === 'me' && meView === 'acct'))) render();
-  } catch (e) { console.warn('อ่านการตั้งค่าผู้ให้บริการเข้าสู่ระบบไม่ได้ ใช้ค่าเดิม', e) }
+  } catch (e) { keepOld('อ่านการตั้งค่าผู้ให้บริการเข้าสู่ระบบไม่ได้', e) }
 }
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function cloudOAuth(pv) {
@@ -58,6 +58,8 @@ async function cloudOAuthBack() {
 }
 
 // ---------- เรียก API ----------
+// ถามเซิร์ฟเวอร์ไม่ได้ = ใช้ข้อมูลเดิมต่อ ไม่ถือว่า "ไม่มี"
+const keepOld = (what, e) => console.warn(what + ' ใช้ข้อมูลเดิม', e);
 const cloudUrl = path => CLOUD.url.replace(/\/$/, '') + path;
 // คำตอบว่าง = null · คำตอบขาดกลางทาง (เน็ตหลุด หมดเวลา) = error ไม่ใช่ "ไม่มีข้อมูล" · 401 ทั้งที่ยังไม่ถึงเวลาหมดอายุ (นาฬิกาเครื่องถูกปรับ) = ต่ออายุแล้วลองใหม่ครั้งเดียว · test e2e.js "หลังบ้าน:"
 async function sb(path, o = {}) {

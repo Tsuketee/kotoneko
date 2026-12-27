@@ -14,7 +14,7 @@
 - **N3 ใช้วิธีเดียวกันทุกอย่าง** สร้างสินค้า `Kotoneko N3` แล้วใส่ Price ID ในความลับ `STRIPE_PRICE_N3` (ไม่ต้องแก้โค้ด) ข้างล่างใช้ N4 เป็นตัวอย่าง
 - **ความลับทั้งหมด** (Stripe secret key, webhook signing secret) อยู่ใน Supabase → Edge Functions → Secrets เท่านั้น ห้ามวางในแชท โค้ด หรือ commit
 - ซื้อครั้งเดียว (`mode: payment`) ผูกกับบัญชี · คืนเงินเต็มจำนวนใน Stripe = ถอนสิทธิ์อัตโนมัติ (เฉพาะสิทธิ์ที่ได้จาก Stripe ไม่แตะสิทธิ์ที่ให้เองแบบ `manual`) · จ่ายซ้ำสองใบแล้วคืนใบเดียว สิทธิ์ยังอยู่ จนกว่าจะคืนครบทุกใบของระดับนั้น
-- Stripe ส่ง webhook ซ้ำและสลับลำดับได้: สถานะใน `purchases` เดินหน้าอย่างเดียว (`pending` → `failed`/`paid` → `refunded`) เหตุการณ์ที่มาช้าไม่ย้อนสถานะ และใบที่คืนเงินแล้วไม่ได้สิทธิ์กลับ
+- Stripe ส่ง webhook ซ้ำและสลับลำดับได้: สถานะใน `purchases` เดินหน้าอย่างเดียว (`pending` → `failed`/`paid` → `refunded`) เหตุการณ์ที่มาช้าไม่ย้อนสถานะ และใบที่คืนเงินแล้วไม่ได้สิทธิ์กลับ · ฐานข้อมูลบังคับซ้ำอีกชั้น: รับเฉพาะ 5 สถานะที่ webhook ใช้ (`purchases_status_check`) และเปลี่ยนใบที่ `refunded` กลับไม่ได้ (trigger `purchases_forward`) เพิ่มสถานะใหม่ใน webhook ต้องเพิ่มใน `schema.sql` ด้วย (`tests/payment.mjs` ตรวจว่าตรงกัน)
 
 ไฟล์: `supabase/functions/checkout/index.ts` · `supabase/functions/stripe-webhook/index.ts` · ตาราง `purchases` ใน `supabase/schema.sql` · ฝั่งแอปอยู่ท้าย `js/packs.js` · ทดสอบด้วย `node tests/payment.mjs`
 

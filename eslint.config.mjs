@@ -31,6 +31,12 @@ const NO_RAND_IMPL = f => f === 'js/rand.js' ? [] : [
 const SCR_Q = '[arguments.0.value=/orientation|width|height|aspect-ratio/]', SCR_MSG = 'ห้ามเก็บแนวจอหรือขนาดจอจาก matchMedia ไว้ใช้ภายหลัง ใช้ scrTall() scrWide() และ scrOn() ใน js/core.js แทน';
 const NO_STALE_SCREEN = ['[callee.name="matchMedia"]', '[callee.property.name="matchMedia"]'].flatMap(c => [`VariableDeclarator > CallExpression.init${c}${SCR_Q}`, `AssignmentExpression > CallExpression.right${c}${SCR_Q}`,
   `Program > VariableDeclaration > VariableDeclarator > MemberExpression.init[property.name="matches"] > CallExpression${c}${SCR_Q}`]).map(selector => ({ selector, message: SCR_MSG }));
+// ข้อความ error มาจากเซิร์ฟเวอร์หรือไฟล์ที่ผู้ใช้เลือก และ toast() แสดงเป็น HTML · test: node tests/hooks.js "lint toast"
+const RAW_MSG = 'MemberExpression[property.name="message"]', TOAST = 'CallExpression[callee.name="toast"]';
+const NO_RAW_TOAST = [`${TOAST} > ${RAW_MSG}`, `${TOAST} :matches(BinaryExpression, TemplateLiteral, LogicalExpression, ConditionalExpression) > ${RAW_MSG}`].map(selector => ({ selector, message: 'toast() แสดงเป็น HTML ให้ครอบข้อความ error ด้วย esc()' }));
+// "ถามเซิร์ฟเวอร์ไม่ได้" ไม่ใช่ "ไม่มี": catch ของ sb() ต้องดู e.status โยนต่อ บอกผู้ใช้ (toast · CU.err) หรือเรียก keepOld() · test: node tests/hooks.js "lint ถามเซิร์ฟเวอร์"
+const SB = 'CallExpression[callee.name="sb"]', ASKED = ['MemberExpression[property.name="status"]', 'ThrowStatement', 'CallExpression[callee.name=/^(toast|keepOld)$/]', 'AssignmentExpression[left.object.name="CU"][left.property.name="err"]'];
+const NO_ASSUME_NONE = [`TryStatement:has(${SB}) > CatchClause${ASKED.map(q => `:not(:has(${q}))`).join('')}`, `CallExpression[callee.property.name="catch"][callee.object.callee.name="sb"]`].map(selector => ({ selector, message: 'ถามเซิร์ฟเวอร์ไม่ได้ ไม่เท่ากับ "ไม่มี": ดู e.status (404 = ไม่มี) โยนต่อ บอกผู้ใช้ หรือเรียก keepOld() ถ้าใช้ข้อมูลเดิม' }));
 const NO_WINDOW_STORAGE = ['localStorage', 'sessionStorage', 'indexedDB'].map(property => ({ object: 'window', property, message: NO_STORAGE[0].message }));
 
 // ไฟล์ของแอปตามลำดับใน index.html และชื่อระดับบนสุดที่แต่ละไฟล์ประกาศ (const/function = readonly · let/var = writable)
@@ -68,7 +74,7 @@ export default tseslint.config(
         ...(STORAGE_LAYER.includes(f) ? [] : NO_STORAGE),
         ...(API_LAYER.includes(f) ? [] : NO_NET)])],
       'no-restricted-properties': ['error', ...(STORAGE_LAYER.includes(f) ? [] : NO_WINDOW_STORAGE), ...NO_RANDOM(f)],
-      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f), ...NO_RAND_IMPL(f), ...NO_STALE_SCREEN],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(f), ...NO_RAND_IMPL(f), ...NO_STALE_SCREEN, ...NO_RAW_TOAST, ...NO_ASSUME_NONE],
     },
   })),
   // ไฟล์ใน js/ ที่ยังไม่อยู่ใน index.html (เช่นไฟล์ใหม่) ใช้กฎเดียวกับแอป เห็นชื่อ global ของทุกไฟล์ และห้ามแตะที่เก็บข้อมูล/เน็ตเหมือนไฟล์ทั่วไป
@@ -83,7 +89,7 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-restricted-globals': ['error', ...NO_STORAGE, ...NO_NET],
       'no-restricted-properties': ['error', ...NO_WINDOW_STORAGE],
-      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(''), ...NO_RAND_IMPL('')],
+      'no-restricted-syntax': ['error', ...NO_NAME_REGEX(''), ...NO_RAND_IMPL(''), ...NO_RAW_TOAST, ...NO_ASSUME_NONE],
     },
   },
   {

@@ -82,7 +82,7 @@ async function packCheck() {
       }
     }
     if (before !== JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR]) && ((tab === 'learn' && view === 'path') || tab === 'me') && !document.querySelector('.cov')) render();
-  } catch (e) { console.warn('ตรวจสิทธิ์และแพ็กจากเซิร์ฟเวอร์ไม่ได้ ใช้ข้อมูลเดิม', e) }
+  } catch (e) { keepOld('ตรวจสิทธิ์และแพ็กจากเซิร์ฟเวอร์ไม่ได้', e) }
 }
 // ออกจากระบบ / ลบบัญชี / การเข้าสู่ระบบหมดอายุ: แพ็กผูกกับบัญชี จึงลบออกจากเครื่องและกลับไป N5
 function packsClear() {
