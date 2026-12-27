@@ -23,7 +23,7 @@ async function cloudAuthCfg() {
     OAP.forEach(k => { n[k] = !!x[k] });
     const ch = JSON.stringify(n) !== JSON.stringify(CA); CA = n; writeJSON(AK, n);
     if (ch && !cloudIn() && !document.querySelector('.cov') && (cloudOb || (tab === 'me' && meView === 'acct'))) render();
-  } catch (e) { console.warn('อ่านการตั้งค่าผู้ให้บริการเข้าสู่ระบบไม่ได้ ใช้ค่าเดิม', e) }
+  } catch (e) { keepOld('อ่านการตั้งค่าผู้ให้บริการเข้าสู่ระบบไม่ได้', e) }
 }
 const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function cloudOAuth(pv) {
@@ -31,7 +31,7 @@ async function cloudOAuth(pv) {
   CU = { ...CU, busy: true, err: '' }; render();
   const v = b64u(crypto.getRandomValues(new Uint8Array(32))), ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
   if (!writeJSON(PKK, { v, pv, t: Date.now(), ob: cloudOb })) { CU = { ...CU, busy: false, err: 'เข้าสู่ระบบด้วย Google ไม่ได้ในโหมดนี้ ลองใช้รหัสทางอีเมลแทนนะคะ' }; return render() }
-  location.href = CLOUD.url.replace(/\/$/, '') + '/auth/v1/authorize?' + new URLSearchParams({ provider: pv, redirect_to: location.origin + location.pathname, code_challenge: ch, code_challenge_method: 's256' });
+  location.href = cloudUrl('/auth/v1/authorize?') + new URLSearchParams({ provider: pv, redirect_to: location.origin + location.pathname, code_challenge: ch, code_challenge_method: 's256' });
 }
 // ขากลับจากหน้า Google: ลบ ?code ออกจากแถบที่อยู่ก่อน แลกเป็น session แล้วซิงก์ (เหมือนเข้าสู่ระบบด้วยอีเมล) · ชื่อจากบัญชีใช้เป็นชื่อเจ้าของถ้ายังไม่ได้ตั้ง
 async function cloudOAuthBack() {
@@ -52,19 +52,27 @@ async function cloudOAuthBack() {
     if (r === 'empty' && cloudOb) { cloudOb = false; toast('ยังไม่มีข้อมูลบนคลาวด์ เริ่มตั้งค่าใหม่ได้เลยค่ะ') }
     const um = (j.user && j.user.user_metadata) || {}, nm = cleanName(um.full_name || um.name, 20);
     if (nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
+    cloudVerified();
   } catch (e) { CU.busy = false; toast('เข้าสู่ระบบไม่สำเร็จ: ' + esc(e.message)); render() }
   return true;
 }
 
 // ---------- เรียก API ----------
-async function sb(path, { method = 'GET', body, auth = true, prefer, keepalive } = {}) {
+// ถามเซิร์ฟเวอร์ไม่ได้ = ใช้ข้อมูลเดิมต่อ ไม่ถือว่า "ไม่มี"
+const keepOld = (what, e) => console.warn(what + ' ใช้ข้อมูลเดิม', e);
+const cloudUrl = path => CLOUD.url.replace(/\/$/, '') + path;
+// คำตอบว่าง = null · คำตอบขาดกลางทาง (เน็ตหลุด หมดเวลา) = error ไม่ใช่ "ไม่มีข้อมูล" · 401 ทั้งที่ยังไม่ถึงเวลาหมดอายุ (นาฬิกาเครื่องถูกปรับ) = ต่ออายุแล้วลองใหม่ครั้งเดียว · test e2e.js "หลังบ้าน:"
+async function sb(path, o = {}) {
+  const { method = 'GET', auth = true, prefer, keepalive, ms = 15000 } = o, at = CS.at, body = o.body === undefined ? undefined : JSON.stringify(o.body);
   const h = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
-  if (auth) h.Authorization = 'Bearer ' + CS.at;
+  if (auth) h.Authorization = 'Bearer ' + at;
   if (prefer) h.Prefer = prefer;
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   try {
-    const r = await fetch(CLOUD.url.replace(/\/$/, '') + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: ac.signal, keepalive: !!keepalive && (body === undefined || JSON.stringify(body).length < 60000) });
-    let j = null; try { j = await r.json() } catch (e) { console.warn('คำตอบจากเซิร์ฟเวอร์ไม่ใช่ JSON', r.status, e) }
+    const r = await fetch(cloudUrl(path), { method, headers: h, body, signal: ac.signal, keepalive: !!keepalive && (!body || new Blob([body]).size < 60000) }); // เบราว์เซอร์รับ keepalive ไม่เกิน 64 KB (นับเป็นไบต์)
+    const x = await r.text(); let j = null;
+    try { if (x) j = JSON.parse(x) } catch (e) { if (r.ok) throw new Error('ได้รับข้อมูลไม่ครบ ลองใหม่อีกครั้งนะคะ', { cause: e }); console.warn('คำตอบจากเซิร์ฟเวอร์ไม่ใช่ JSON', r.status, e) }
+    if (r.status === 401 && auth && !o.again) { if (CS.at === at) CS.exp = 0; await cloudToken(); return sb(path, { ...o, again: true }) }
     if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); e.status = r.status; e.code = j && (j.error_code || j.code); throw e }
     return j;
   } finally { clearTimeout(t) }
@@ -77,15 +85,24 @@ function cloudSetSession(j) {
 }
 // ซิงก์กับตรวจสิทธิ์เริ่มพร้อมกันตอนเปิดแอป: ต่ออายุครั้งเดียวใช้ร่วมกัน · 408/429 (เซิร์ฟเวอร์ช้า/ขอถี่ไป) ไม่ใช่การเข้าสู่ระบบหมดอายุ · test e2e.js "ซิงก์: ต่ออายุ"
 let cloudTok = null;
+// refresh token ใช้ได้ครั้งเดียว: แท็บอื่นต่ออายุไปแล้วให้ใช้ของแท็บนั้น ส่งตัวเก่าไป Supabase จะปิดการเข้าสู่ระบบทั้งหมดของเครื่องนี้
+// รับเฉพาะ token: rev/hash ของแท็บนี้คู่กับความคืบหน้าในหน่วยความจำของแท็บนี้ (test e2e.js "หลังบ้าน: เรียนในแท็บหนึ่ง")
+function cloudAdopt(s) { if (s.uid === CS.uid && s.rt !== CS.rt && s.exp > CS.exp) { CS.at = s.at; CS.rt = s.rt; CS.exp = s.exp } }
 async function cloudToken() {
+  if (!cloudIn()) throw new Error('ยังไม่ได้เข้าสู่ระบบ');
+  cloudAdopt(readJSON(CK, {}));
   if (CS.at && CS.exp - 60000 > Date.now()) return;
   if (!cloudTok) cloudTok = cloudRefresh().finally(() => { cloudTok = null });
   return cloudTok;
 }
 async function cloudRefresh() {
-  try { cloudSetSession(await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: CS.rt }, auth: false })) }
-  catch (e) {
-    if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { cloudForget(); toast('การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่นะคะ'); if (tab === 'me') render() }
+  const { rt, uid } = CS;
+  try {
+    const j = await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: rt }, auth: false });
+    if (CS.uid !== uid) throw new Error('ออกจากระบบไปแล้วระหว่างต่ออายุ');
+    cloudSetSession(j);
+  } catch (e) {
+    if (CS.rt === rt && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { cloudForget(); toast('การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่นะคะ'); if (tab === 'me') render() }
     throw e;
   }
 }
@@ -99,9 +116,10 @@ async function cloudSend() {
   catch (e) { CU.err = e.status === 429 ? 'ขอรหัสถี่เกินไป รอสักครู่แล้วลองใหม่นะคะ' : 'ส่งรหัสไม่สำเร็จ: ' + e.message }
   CU.busy = false; render();
 }
-// ไฟล์ที่โหลดหลัง cloud.js (เช่น js/packs.js) ลงทะเบียนงานที่ต้องทำต่อ: forget = หลังลืมสถานะเข้าสู่ระบบ · verified = หลังกดยืนยันรหัสอีเมล (เรียกเฉพาะเมื่อเข้าสู่ระบบอยู่)
+// ไฟล์ที่โหลดหลัง cloud.js (เช่น js/packs.js) ลงทะเบียนงานที่ต้องทำต่อ: forget = หลังลืมสถานะเข้าสู่ระบบ · verified = หลังเข้าสู่ระบบสำเร็จทุกวิธี (รหัสอีเมล Google หรือจากอีกแท็บ)
 const CLOUD_HOOKS = { forget: [], verified: [] };
-async function cloudVerify() { await cloudVerifyCode(); if (cloudIn()) CLOUD_HOOKS.verified.forEach(f => f()) }
+const cloudVerified = () => { if (cloudIn()) CLOUD_HOOKS.verified.forEach(f => f()) };
+async function cloudVerify() { await cloudVerifyCode(); cloudVerified() }
 async function cloudVerifyCode() {
   const el = document.getElementById('ccd'), token = el ? el.value.replace(/\D/g, '') : '';
   if (token.length < 6) { CU.err = 'กรอกรหัสตัวเลขจากอีเมลให้ครบนะคะ'; return render() }
@@ -117,11 +135,14 @@ async function cloudVerifyCode() {
   render();
 }
 function cloudForget() { CS = {}; csave(); CLOUD_HOOKS.forget.forEach(f => f()) }
+// ปิดการเข้าสู่ระบบบนเซิร์ฟเวอร์เฉพาะเครื่องนี้ (ไม่ใส่ scope = ออกทุกเครื่อง) · keepalive: หน้าอาจกำลังโหลดใหม่เพื่อกลับ N5
+async function cloudBye(at) {
+  try { await fetch(cloudUrl('/auth/v1/logout?scope=local'), { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + at }, keepalive: true }) } catch (e) { console.warn('แจ้งเซิร์ฟเวอร์ว่าออกจากระบบไม่ได้ (ในเครื่องออกแล้ว)', e) }
+}
 async function cloudLogout() {
   if (!confirm('ออกจากระบบ? ความคืบหน้ายังอยู่ในเครื่องนี้ แต่จะไม่ซิงก์จนกว่าจะเข้าสู่ระบบอีกครั้ง')) return;
   await cloudSync(false, { quiet: true });
-  const at = CS.at; cloudForget(); render();
-  try { await fetch(CLOUD.url.replace(/\/$/, '') + '/auth/v1/logout', { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + at } }) } catch (e) { console.warn('แจ้งเซิร์ฟเวอร์ว่าออกจากระบบไม่ได้ (ในเครื่องออกแล้ว)', e) }
+  const at = CS.at; cloudForget(); render(); await cloudBye(at);
 }
 // ลบบัญชี: เรียกฟังก์ชัน delete_my_account (ดู supabase/schema.sql) ข้อมูลในเครื่องนี้ไม่ถูกลบ
 let cloudDeleting = false;
@@ -136,8 +157,7 @@ async function cloudDelete(o) {
     if (cloudBusy) await cloudBusy.catch(() => {}); // รอซิงก์ที่ค้างอยู่ให้จบก่อน
     await cloudToken();
     await sb('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} });
-    const at = CS.at; cloudForget();
-    try { await fetch(CLOUD.url.replace(/\/$/, '') + '/auth/v1/logout', { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + at } }) } catch (e) { console.warn('แจ้งเซิร์ฟเวอร์ว่าออกจากระบบไม่ได้ (ในเครื่องออกแล้ว)', e) }
+    const at = CS.at; cloudForget(); await cloudBye(at);
     o.remove(); CU = { step: 'email', email: '', busy: false, err: '' };
     toast('ลบบัญชีแล้วค่ะ'); render();
   } catch (e) {
@@ -163,13 +183,17 @@ function cloudFormInner() {
   if (CU.step === 'code') return `<div class="st">ส่งรหัสไปที่ <b>${esc(CU.email)}</b> แล้ว กรอกรหัสตัวเลขจากอีเมล</div><input id="ccd" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="รหัสจากอีเมล" style="${INP};margin-top:10px;letter-spacing:4px;text-align:center" onkeydown="if(event.key==='Enter')cloudVerify()">${err}<div class="btns" style="margin-top:10px"><button${dis} onclick="cloudVerify()">${CU.busy ? 'กำลังตรวจ…' : 'ยืนยัน'}</button></div><button class="lk" onclick="cloudBack()">เปลี่ยนอีเมล / ส่งรหัสใหม่</button>`;
   return `<div class="st">ใช้อีเมลเข้าสู่ระบบ เราจะส่งรหัสไปให้ ไม่ต้องตั้งรหัสผ่าน</div><input id="cem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="อีเมล" value="${esc(CU.email)}" style="${INP};margin-top:10px" onkeydown="if(event.key==='Enter')cloudSend()">${err}<div class="btns" style="margin-top:10px"><button${dis} onclick="cloudSend()">${CU.busy ? 'กำลังส่ง…' : 'ส่งรหัส'}</button></div>${back}`;
 }
+async function cloudNow() {
+  const r = await cloudSync(true, { loud: true });
+  if (r === 'skip') toast('ออฟไลน์อยู่ จะซิงก์ให้เองเมื่อต่อเน็ตแล้วค่ะ'); else if (r === 'pushed' || r === 'clean' || r === 'empty') toast('ซิงก์แล้วค่ะ');
+}
 function cloudHtml() {
   if (!cloudOn()) return '';
   let b;
   if (!cloudIn()) b = (cloudPv().length && CU.step === 'email' ? '' : `<div class="st" style="margin-bottom:6px">เข้าสู่ระบบเพื่อเก็บความคืบหน้าไว้บนคลาวด์ และใช้ต่อบนเครื่องอื่นได้</div>`) + cloudFormHtml(); // หน้าเลือกวิธีมีคำอธิบายในตัวแล้ว
   else {
     const last = CS.last ? new Date(CS.last).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ยังไม่เคย';
-    b = `<div class="mi" style="padding:0"><span class="mt" style="flex:1"><b>${esc(CS.email)}</b><div class="st">ซิงก์ล่าสุด: ${last}${navigator.onLine ? '' : ' · ออฟไลน์อยู่'}</div></span></div><div class="btns"><button${cloudBusy ? ' disabled' : ''} onclick="cloudSync(true,{loud:true}).then(r=>{if(r==='pushed'||r==='clean'||r==='empty')toast('ซิงก์แล้วค่ะ')})">${cloudBusy ? 'กำลังซิงก์…' : 'ซิงก์ตอนนี้'}</button><button class="g" onclick="cloudLogout()">ออกจากระบบ</button></div><button class="lk" style="color:var(--err)" onclick="cloudDelAsk()">ลบบัญชี</button>${typeof packAcctHtml === 'function' ? packAcctHtml() : ''}`;
+    b = `<div class="mi" style="padding:0"><span class="mt" style="flex:1"><b>${esc(CS.email)}</b><div class="st">ซิงก์ล่าสุด: ${last}${navigator.onLine ? '' : ' · ออฟไลน์อยู่'}</div></span></div><div class="btns"><button${cloudBusy ? ' disabled' : ''} onclick="cloudNow()">${cloudBusy ? 'กำลังซิงก์…' : 'ซิงก์ตอนนี้'}</button><button class="g" onclick="cloudLogout()">ออกจากระบบ</button></div><button class="lk" style="color:var(--err)" onclick="cloudDelAsk()">ลบบัญชี</button>${typeof packAcctHtml === 'function' ? packAcctHtml() : ''}`;
   }
   return `<h2>บัญชีและซิงก์</h2><div class="card" id="cloud" style="min-height:0;text-align:left;padding:14px">${b}</div>`;
 }
@@ -183,6 +207,13 @@ const cloudObLink = () => cloudOn() ? `<button class="lk" onclick="cloudOb=true;
 async function cloudStart() {
   if (readStr('kn_pulled', true)) { writeStr('kn_pulled', null, true); toast('ดึงความคืบหน้าล่าสุดจากคลาวด์แล้วค่ะ') }
   if (!cloudOn()) return;
+  addEventListener('storage', e => { // เข้า ออก หรือต่ออายุจากอีกแท็บ: ทุกแท็บใช้สถานะเดียวกัน
+    if (e.key !== CK && e.key !== null) return;
+    const s = readJSON(CK, {}), was = cloudIn(); if (was && s.uid === CS.uid) return cloudAdopt(s);
+    CS = s; delete CS.rev; delete CS.hash;
+    if (was) CLOUD_HOOKS.forget.forEach(f => f()); else cloudVerified();
+    if (tab === 'me' && !document.querySelector('.cov')) render();
+  });
   if (!(await cloudOAuthBack())) cloudSync(true, { quiet: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') cloudSync(false, { keepalive: true, quiet: true });

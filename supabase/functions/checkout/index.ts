@@ -72,6 +72,7 @@ export function makeHandler(env: Env, fx: typeof fetch = fetch) {
       if (!/^Bearer \S+$/.test(auth)) return json(401, { error: 'login' });
       const sbUrl = (env.SUPABASE_URL || '').replace(/\/$/, '');
       const ur = await fx(sbUrl + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: auth } });
+      if (ur.status >= 500 || ur.status === 429) throw new Error('auth: HTTP ' + ur.status);   // ระบบบัญชีล่ม ไม่ใช่ token หมดอายุ
       if (!ur.ok) return json(401, { error: 'login' });
       const user = await ur.json();
       if (!user || !user.id) return json(401, { error: 'login' });

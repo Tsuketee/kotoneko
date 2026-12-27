@@ -28,7 +28,7 @@ TypeScript มองไฟล์ที่ไม่มี import/export เป็
 | 2 แกนกลาง | `level.js` `core.js` `stats.js` | 7 | 58 | `S` `M` `DS` ใช้ทุกไฟล์ |
 | 3 หน้าเรียน | `shop.js` `dialogue.js` `grammar.js` `write.js` `learn.js` | 19 | 265 | `learn.js` มี SRS (`srsNext`) ควรมี type ชัดที่สุด |
 | 4 สัตว์เลี้ยง/โปรไฟล์ | `place.js` `profile.js` `pet.js` | 37 | 220 | |
-| 5 คลาวด์/ซื้อ | `cloud.js` `packs.js` | 26 | 235 | กำหนด type ให้ข้อมูลจาก Supabase และแพ็ก |
+| 5 คลาวด์/ซื้อ | `cloud.js` `packs.js` | 26 | 235 | กำหนด type ให้ข้อมูลจาก Supabase และแพ็ก · ให้ `sb()` คืน type ที่แยก "ไม่มี" (404) ออกจาก "ถามไม่ได้" (ตอนนี้กฎ lint ใน `eslint.config.mjs` `NO_ASSUME_NONE` บังคับที่ `catch` แทน) |
 | 6 แผนที่ | `town.js` | 26 | 359 | |
 | 7 แมวพิกเซล | `pixelcat.js` (302 KB) | 31 | 1,499 | ใหญ่สุด ทำท้ายสุด อาจแบ่งเป็นหลาย PR · มีจุดบวก number กับ boolean 2 ที่ (`:951` `:1104`) ควรดูว่าตั้งใจหรือไม่ |
 

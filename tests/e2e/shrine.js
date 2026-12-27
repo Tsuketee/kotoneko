@@ -292,7 +292,7 @@ test('ศาลเจ้า: คัตซีนเซียมซี ลาง�
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ศาลเจ้า: คัตซีนเซียมซี แตะข้ามได้ จ่ายครั้งเดียว · ลายธรรมดาไม่มีลาง · เซียมซีวันนี้ 大吉 มีลาง 吉 ไม่มี', async (b, base) => {
+test('ศาลเจ้า: คัตซีนเซียมซี แตะข้ามได้ จ่ายครั้งเดียว · ลายธรรมดาไม่มีลาง', async (b, base) => {
   // ลายธรรมดาไม่มีลาง · แตะคัตซีน = ข้ามไปผลทันที จ่ายครั้งเดียว
   const q = await open(b, base, { meta: rich(1000), rand: 0 });
   await tap(q, 'kuji'); await q.getByTestId('shr-kuji-go').click();
@@ -305,6 +305,10 @@ test('ศาลเจ้า: คัตซีนเซียมซี แตะ�
   assert.strictEqual(await q.getByTestId('shr-anim').count(), 0);
   assert.strictEqual((await q.getByTestId('shr-reveal-name').innerText()).trim(), 'ส้มลายเสือ');
   assert.strictEqual(await bal(q), 850, 'จ่าย 150 ครั้งเดียว');
+  assert.deepStrictEqual(q.errors, []);
+});
+
+test('ศาลเจ้า: คัตซีนเซียมซีวันนี้ 大吉 มีลาง 吉 ไม่มี · แตะข้ามแล้วเห็นใบเซียมซี', async (b, base) => {
   // เซียมซีวันนี้: 大吉 มีลาง · 吉 ไม่มี · แตะข้ามแล้วเห็นใบเซียมซี
   for (const [r, jp, rare] of [[0.05, '大吉', '1'], [0.3, '吉', '0']]) {
     const d = await open(b, base, { rand: r });
@@ -318,7 +322,6 @@ test('ศาลเจ้า: คัตซีนเซียมซี แตะ�
     assert.strictEqual(await d.getByTestId('shr-slip-luck').innerText(), jp);
     assert.deepStrictEqual(d.errors, []);
   }
-  assert.deepStrictEqual(q.errors, []);
 });
 
 test('ศาลเจ้า: คัตซีนเซียมซี ฉากและแมวกวักชุดมิโกะ (ทรงแมวพิกเซลตัวจริงของแอป ลายสามสี) · ช็อต 1 ลานศาลเจ้าครบ (โทริอิ ซันโด โคมหิน โคมะอินุ หอไหว้ กระดิ่ง ตู้ไซเซ็น แผงเอมะ ราวผูกเซียมซี ต้นไม้ศักดิ์สิทธิ์ ชิเมนาวะ ธงโนโบริ) · แมวใส่เสื้อขาว ฮากามะแดง ชิฮายะ ทาเคนากะ ถือกระดิ่งคางุระ', async (b, base) => {
