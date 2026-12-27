@@ -87,6 +87,11 @@ test('ฉากผืนเดียว room: แดดบนพื้นเล�
   assert(r.set.x - r.rise.x > 12, 'แสงจันทร์เอียงตามตำแหน่งดวง ' + JSON.stringify(r)); assert(r.full.w > r.thin.w * 1.8 && r.thin.w > 0 && r.neu.w === 0, 'แสงจันทร์ตามเฟส ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []);
 });
 
+test('ฉากผืนเดียว room: สัตว์เดินไปนอนอาบแดดตรงแดดของเวลาในฉาก (เช้าซ้าย เที่ยงกลาง บ่ายขวา) ไม่ขึ้นกับนาฬิกาของเครื่องเมื่อตรึงเวลาฉากไว้', async (b, base) => {
+  const p = await fresh(b, base); const r = await p.evaluate(() => { const T = PixelCat._t, x = [8, 12, 16].map(h => { T.setTod('day'); T.setNow(+new Date(2026, 6, 15, h)); return T.baskX() }); T.setNow(null); T.setTod(null); return x });
+  assert(r[0] < r[1] - 4 && r[1] < r[2] - 4, 'จุดอาบแดดต้องเลื่อนตามเวลาของฉาก ' + r); assert.deepStrictEqual(p.errors, []);
+});
+
 test('ฉากผืนเดียว station: รถไฟวิ่งผ่านหลังม้านั่ง ไม่ทับซุ้มข้าวกล่อง ตู้ตั๋ว โต๊ะปั๊มตรา · กลางคืนแสงหน้าต่างรถตกบนขอบชานชาลา · รูปสถานีในแชทมีรถไฟ', async (b, base) => {
   const p = await fresh(b, base); await kit(p);
   const r = await p.evaluate(() => { const { ctxOf, shotOf } = window, F = [0, 0, 160, 90], { trainX, TRAIN_T } = PixelWorld.scenes.station, out = {}, at = (td, off) => { const A = ctxOf('station', td, 'winter', { P: true, at: td === 'day' ? '2027-01-15T10:00' : '2027-01-15T21:00' }); return { ...A, snow: 0, ms: A.ms - A.ms % TRAIN_T + off } }, count = (a, z, [x, y, w, h]) => { let n = 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (a[j * 160 + i] !== z[j * 160 + i]) n++; return n };
