@@ -201,6 +201,11 @@ test('ความปลอดภัย: ล้างชื่อด้วย cl
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('โครงสร้าง: tools/icon.html และ tools/og.html โหลดไฟล์วาดฉากชุดเดียวกับ index.html ตามลำดับเดียวกัน (rand · world* · scenes* · petwalk · pixelcat)', async () => {
+  const load = f => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/<script src="(?:\.\.\/)?(js\/[^"]+)"/g)].map(m => m[1]).filter(s => /^js\/(rand|world|scenes|petwalk|pixelcat)[\w-]*\.js$/.test(s)), app = load('index.html');
+  assert(app.length >= 8, 'index.html: ' + app); for (const f of ['tools/icon.html', 'tools/og.html']) assert.deepStrictEqual(load(f), app, f + ' โหลดไฟล์วาดฉากไม่ครบหรือสลับลำดับ (เทียบกับ index.html)');
+});
+
 test('ไอคอน: tools/icon.html เปิดได้ไม่มี error และสร้างไอคอนตรงกับไฟล์ใน icons/ ทุกไฟล์ (node tools/make-icons.js ใช้ได้)', async (b, base) => {
   const p = await fresh(b, base);
   await p.goto(base + 'tools/icon.html');
