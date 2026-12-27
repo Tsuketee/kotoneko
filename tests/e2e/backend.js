@@ -59,7 +59,7 @@ test('หลังบ้าน: ออกจากระบบระหว่า
   const left = () => p.evaluate(() => [localStorage.getItem('kn_packs'), localStorage.getItem('kn_pack_n4'), cloudIn(), LV]);
   const rr = await hold(p, '/rest/v1/refund_requests**'); await p.evaluate(() => { window.w = packCheck() }); await rr.seen;
   await p.evaluate(() => cloudForget()); rr.go(); await p.evaluate(() => window.w); assert.deepStrictEqual(await left(), [null, null, false, 'n5'], 'ตรวจสิทธิ์ค้างอยู่');
-  await p.evaluate(() => render()); await login(p); await p.waitForFunction(() => typeof cloudBusy !== 'undefined' && PS.t && !cloudBusy);
+  await p.evaluate(() => render()); await Promise.all([p.waitForNavigation(), login(p)]); await p.waitForFunction(() => PS.t && !cloudBusy); // ดึงความคืบหน้าจากคลาวด์แล้วหน้าโหลดใหม่
   const pk = await hold(p, '/rest/v1/content_packs?select=version,data**'); await p.evaluate(() => { window.w = packFetch('n4').catch(e => e.message) }); await pk.seen;
   await p.evaluate(() => cloudForget()); pk.go(); await p.evaluate(() => window.w); assert.deepStrictEqual(await left(), [null, null, false, 'n5'], 'ดาวน์โหลดแพ็กค้างอยู่');
 });
@@ -90,7 +90,7 @@ test('หลังบ้าน: เรียนในแท็บหนึ่ง
   assert.strictEqual(await p.evaluate(() => { M.days['2026-01-02'] = 7; saveM(); CS.exp = 0; return cloudSync(true, { quiet: true }) }), 'pushed'); assert.strictEqual(db.row.data.kn_meta.days['2026-01-02'], 7);
   await p.evaluate(() => { CS.exp = 0; return cloudToken() }); await q.waitForFunction(rt => CS.rt === rt, await p.evaluate(() => CS.rt)); // token ใหม่มาพร้อม rev ใหม่ใน kn_cloud
   await Promise.all([q.waitForNavigation({ timeout: 5000 }).catch(() => { throw new Error('แท็บเก่าไม่โหลดความคืบหน้าใหม่') }), q.evaluate(() => { cloudSync(true, { quiet: true }) })]);
-  await q.waitForFunction(() => typeof cloudBusy !== 'undefined' && PS.t && !cloudBusy); await q.evaluate(() => { saveM(); return cloudSync(true, { quiet: true }) });
+  await q.waitForFunction(() => PS.t && !cloudBusy); await q.evaluate(() => { saveM(); return cloudSync(true, { quiet: true }) });
   assert.strictEqual(db.row.data.kn_meta.days['2026-01-02'], 7, 'ข้อที่เรียนในอีกแท็บต้องไม่หาย');
 });
 
