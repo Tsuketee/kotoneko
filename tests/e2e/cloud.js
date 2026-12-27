@@ -1,5 +1,5 @@
 // e2e: บัญชี ซิงก์คลาวด์ (Supabase จำลอง) และหน้าเอกสาร · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
-const { assert, fs, path, ROOT, SEED, test, snap, fresh, mockCloud, cloudPage, login, cloudMove } = require('./harness');
+const { assert, fs, path, ROOT, SEED, test, snap, fresh, mockCloud, until, cloudPage, login, cloudMove } = require('./harness');
 
 test('ซิงก์: ไม่ได้ตั้งค่าคลาวด์ ซ่อนส่วนบัญชีทั้งหมด และ sw ไม่แคชคำขอข้ามโดเมน', async (b, base) => {
   const ctx = await b.newContext({ viewport: { width: 820, height: 1100 }, serviceWorkers: 'block' });
@@ -100,7 +100,7 @@ test('ซิงก์: ตอบย้ายให้บัญชีหนึ่
 test('ซิงก์: ตอบไม่ย้ายจากหน้าต่างที่ขึ้นตอนซิงก์เงียบ หน้าบัญชีกลับเป็นยังไม่เข้าสู่ระบบ · เซิร์ฟเวอร์ไม่ตอบเรื่องออกจากระบบ หน้าจอไม่ค้าง เข้าใหม่ได้ทันที', async (b, base) => {
   const db = mockCloud(), p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor(); await p.reload(); await p.getByTestId('cloud-move').waitFor();
   await p.evaluate(() => { tab = 'me'; meView = 'acct'; render() }); let hung = 0; await p.context().route('https://sb.test/auth/v1/logout**', (r, q) => q.method() === 'OPTIONS' ? r.fallback() : void hung++); // เซิร์ฟเวอร์รับแล้วเงียบ
-  await p.locator('[data-testid="cloud-move"] button[data-p="no"]').click(); await p.waitForFunction(() => !cloudIn() && !cloudBusy, null, { timeout: 4000 }); assert.strictEqual(hung, 1);
+  await p.locator('[data-testid="cloud-move"] button[data-p="no"]').click(); await p.waitForFunction(() => !cloudIn() && !cloudBusy, null, { timeout: 4000 }); await until(() => hung); assert.strictEqual(hung, 1);
   assert.strictEqual(await p.locator('button:text-is("ออกจากระบบ")').count(), 0, 'หน้าบัญชียังแสดงว่าเข้าสู่ระบบอยู่'); await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
 });
 

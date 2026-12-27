@@ -45,7 +45,7 @@ const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] }); // ใส
 // เซิร์ฟเวอร์จำลองใช้ร่วมกันหลายเครื่อง (หลาย browser context) เพื่อทดสอบการซิงก์ข้ามเครื่อง
 function mockCloud() {
   const db = { row: null, calls: [], n: 0, live: {}, ent: [], others: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0 };
-  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, prefer', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' };
   const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   // db.live = การเข้าสู่ระบบแต่ละครั้ง (หนึ่ง session ต่อเครื่อง) ตามกติกาของ Supabase Auth: refresh token ใช้ได้ครั้งเดียว ตัวก่อนหน้าหนึ่งรุ่นได้ตัวปัจจุบันกลับไป
   // เก่ากว่านั้น = session ถูกปิด · ออกจากระบบแบบไม่ใส่ scope=local = ปิดทุก session (supabase.com/docs/guides/auth/sessions · /signout)
@@ -127,12 +127,23 @@ function mockCloud() {
     }
     return json(route, 404, { message: 'not mocked' });
   };
+  // เปิดเป็นเซิร์ฟเวอร์ HTTP จริงในเครื่อง (ใช้กับคำขอที่ส่งตอนหน้ากำลังโหลดใหม่) แล้วคืนที่อยู่ของแอปที่ชี้มาเซิร์ฟเวอร์นี้ · db.gate(q) = กักคำขอไว้จนกว่า promise ที่คืนจะจบ
+  db.listen = async () => {
+    const serve = f => new Promise(r => { const s = http.createServer(f); s.unref(); s.listen(0, 'localhost', () => r(`http://localhost:${s.address().port}/`)) });
+    const url = await serve((q, r) => { let b = ''; q.setEncoding('utf8'); q.on('data', c => { b += c }); q.on('end', async () => {
+      if (db.gate) await db.gate(q);
+      handler({ request: () => ({ url: () => 'https://sb.test' + q.url, method: () => q.method, headers: () => q.headers, postData: () => b || null }), fulfill: o => { r.writeHead(o.status, o.headers); r.end(o.body) }, abort: () => r.destroy() }) }) });
+    const app = await serve((q, r) => q.url === '/js/data/cloud-config.js' ? r.writeHead(200, { 'Content-Type': 'text/javascript' }).end(`const CLOUD={url:'${url}',key:'anon'};`) : server.emit('request', q, r));
+    db.attach = async () => {}; return app;
+  };
   db.attach = async p => {
     await p.context().route('**/js/data/cloud-config.js', r => r.fulfill({ contentType: 'text/javascript', body: "const CLOUD={url:'https://sb.test',key:'anon'};" }));
     await p.context().route('https://sb.test/**', handler);
   };
   return db;
 }
+// รอจนเงื่อนไขฝั่ง node เป็นจริง (เช่นคำขอมาถึงเซิร์ฟเวอร์จำลอง) คืนผลครั้งสุดท้าย
+async function until(f, ms = 5000) { const end = Date.now() + ms; while (!f() && Date.now() < end) await new Promise(r => setTimeout(r, 25)); return f() }
 async function cloudPage(browser, base, db, opts) {
   const ctx = await browser.newContext({ viewport: { width: 820, height: 1100 }, serviceWorkers: 'block' });
   const p = await ctx.newPage(); p.errors = [];
@@ -204,4 +215,4 @@ const rig = async p => p.evaluate(RIG);
 const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, until, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
