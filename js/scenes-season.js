@@ -42,14 +42,6 @@ function stars(c, top, n, sd = 7) { const R = rng(sd); for (let i = 0; i < n; i+
 function bird(c, x, y, col, f = 0) { if (f) { px(c, x - 2, y + 1, col); px(c, x - 1, y, col); px(c, x, y + 1, col); px(c, x + 1, y, col); px(c, x + 2, y + 1, col); } else { px(c, x - 2, y - 1, col); px(c, x - 1, y, col); px(c, x, y + 1, col); px(c, x + 1, y, col); px(c, x + 2, y - 1, col); } }
 
 // พื้นต่อลงล่าง: ลายเดิมของฉาก แล้วขยายตามระยะ (ใกล้ตา = ช่อง/เส้นห่างขึ้น) · gy = แถวฉาก 90 ในผืนต่อ
-// สวน: กรวดคราดเป็นเส้นประคู่ทุก 4 แถว (ต่อจากแถว 87–88 ของฉาก) ใกล้ตาเส้นยาวและห่างขึ้น
-function gravel(c, pal, gy, bot, sd = 3) { if (MODE) return; 
-  r(c, 0, gy, SW, bot, pal.gravel); const R = rng(sd); let y = gy + 1;
-  while (y < gy + bot) { const s = 1 + (y - gy) / bot * .9, per = Math.round(28 * s), dl = Math.round(5 * s), ph = Math.floor(R() * per);
-    for (let row = 0; row < 2; row++) for (let x = -per + ((ph + row * Math.round(per / 2)) % per); x < SW; x += per) { r(c, x, y + row, dl, 1, pal.gravel2); r(c, x + dl + 4, y + row, Math.round(dl * 1.6), 1, pal.gravel2); }
-    y += 4 + Math.floor((y - gy) / bot * 3); }
-  for (let i = 0; i < bot * 3; i++) px(c, Math.floor(R() * SW), gy + 1 + Math.floor(R() * (bot - 1)), R() < .5 ? pal.gravel2 : mix(pal.gravel, '#ffffff', .4));
-}
 // ศาลเจ้า: แผ่นหินปู ร่องตั้งทุก 12 (x ≡ 5) แถวสูง 5 (แถวขอบบน gravel · ถัดลงมา stone3) ใกล้ตาแผ่นสูงขึ้นและร่องกางออกจากกลางภาพ
 function paving(c, pal, gy, bot) { if (MODE) return; 
   r(c, 0, gy, SW, bot, pal.path); let hgt = 5, row = 0; // แถวฉาก 86 = ขอบบนของแผ่นแถวสุดท้าย · ผืนต่อเริ่มที่แผ่นนั้นแถวที่ 4
@@ -82,13 +74,6 @@ function snowCap(c, pal, x, y, w) { if (!pal.sn) return; r(c, x, y - 1, w, 2, pa
 function fallen(c, pal, gy, bot, n, sd = 5, w) { if (MODE === ITEMS) return; if (MODE === OVER && !w) return wideDo(c, () => fallen(c, pal, gy, bot + BELOW, Math.round(n * SW / 160), sd, 1)); const se = season(), R = rng(sd); const cols = se === 'spring' ? [pal.mp1 || '#f5c4d3', pal.mp3 || '#fde3ec', pal.flower || '#f2a0b4'] : se === 'autumn' ? (night() ? ['#7a3a2a', '#8a5a2a', '#6e4a22'] : ['#d9503c', '#e8873a', '#f2c14e', '#b8452f']) : null; if (!cols) return;
   for (let i = 0; i < n; i++) { const x = Math.floor(R() * SW), y = gy + 2 + Math.floor(R() * (bot - 3)), col = cols[i % cols.length]; px(c, x, y, col); if (se === 'autumn' && R() < .5) { px(c, x + 1, y, col); px(c, x, y + 1, sh(col, .85)); } } }
 
-// สวน: พุ่มอะซาเลียมุมขวาล่างของฉาก (x 127–160) ถูกตัดตรงที่แถว 89 → วาดท้องพุ่มโค้งลงมา 4 แถว + เงา
-function gardenBush(c, pal, gy) { if (MODE) return; 
-  blob(c, 146, gy + 4, 20, 2.5, 'rgba(60,70,40,.18)');
-  for (let i = 0; i < 4; i++) { const x0 = 128 + [1, 3, 6, 10][i]; r(c, x0, gy + i, SW - x0, 1, i < 2 ? pal.az0 : sh(pal.az0, .85)); }
-  [[134, 0], [141, 1], [150, 0], [156, 1]].forEach(([x, y]) => r(c, x, gy + y, 3, 1, pal.az1));
-}
-
 const SPR = (c, x, y, rows, cols) => rows.forEach((row, yy) => [...row].forEach((ch, xx) => { if (cols[ch]) px(c, x + xx, y + yy, cols[ch]); }));
 const swallow = (c, x, y) => SPR(c, x, y, ['a.....a', '.a...a.', '..aba..', '...a...', '..a.a..'], { a: night() ? '#1b2234' : '#26304a', b: '#e8e2d8' });
 const dragonfly = (c, x, y) => SPR(c, x, y, ['.ww.ww.', 'rrrrrrh', '.ww.ww.'], { w: 'rgba(235,245,252,.85)', r: '#d9503c', h: '#8a2a22' });
@@ -111,40 +96,14 @@ function seasonSky(c, pal, top) { if (MODE) return;
   else { r(c, 0, 0, SW, Math.round(top * .45), mix(pal.cloud2, '#b9c4d0', .4)); for (let x = 0; x < SW; x += 6) blob(c, x + 3, Math.round(top * .45), 5, 2.4, mix(pal.cloud2, '#c9d2dc', .3)); for (let i = 0; i < 46; i++) { const x = Math.floor(R() * SW), y = Math.floor(R() * top); px(c, x, y, '#ffffff'); if (i % 5 === 0) { px(c, x - 1, y, 'rgba(255,255,255,.6)'); px(c, x + 1, y, 'rgba(255,255,255,.6)'); } } }
 }
 // ของประจำฤดูที่ใช้หลายที่
-const dandelion = (c, x, y) => { line(c, x, y + 3, x - 2, y + 1, '#5f9a52'); line(c, x, y + 3, x + 3, y + 2, '#4f8a46'); r(c, x, y, 1, 3, '#6fae5c'); r(c, x - 1, y - 2, 3, 2, '#f2c14e'); px(c, x, y - 3, '#f7d35c'); px(c, x, y - 1, '#d9a333'); };
-const tsukushi = (c, x, y) => { r(c, x, y, 1, 5, '#c9b07a'); px(c, x - 1, y + 2, '#8a6a3a'); px(c, x + 1, y + 1, '#8a6a3a'); r(c, x, y - 3, 1, 3, '#a8875a'); px(c, x, y - 4, '#c9a06a'); };
 const leafPile = (c, x, y, w, h, nt) => { if (MODE === ITEMS) return; const cols = nt ? ['#6a3226', '#7a4a22', '#5e3a1e'] : ['#d9503c', '#e8873a', '#f2c14e', '#b8452f']; const R = rng(x + y); for (let i = 0; i < w * h * 1.4; i++) { const a = R() * Math.PI, rr = Math.sqrt(R()); const xx = x + Math.cos(a) * w * rr, yy = y - Math.sin(a) * h * rr; px(c, Math.round(xx), Math.round(yy), cols[i % cols.length]); } };
 const snowman = (c, x, y, pal) => { const S = pal.sn || '#fbfcfe', S2 = pal.sn2 || '#dbe4ee'; blob(c, x, y + 1, 9, 2, 'rgba(70,90,120,.18)'); blob(c, x, y - 5, 7, 6, S2); blob(c, x - .5, y - 5.5, 6.4, 5.4, S); blob(c, x, y - 15, 5, 4.6, S2); blob(c, x - .5, y - 15.4, 4.4, 4, S); r(c, x - 4, y - 21, 8, 3, '#d9503c'); r(c, x - 3, y - 23, 6, 2, '#a8382a'); px(c, x - 2, y - 16, '#2b2b2b'); px(c, x + 1, y - 16, '#2b2b2b'); r(c, x, y - 14, 2, 1, '#f08a3a'); r(c, x - 5, y - 11, 10, 2, '#3f6fb0'); r(c, x + 2, y - 10, 2, 4, '#3f6fb0'); px(c, x, y - 7, '#2b2b2b'); px(c, x, y - 4, '#2b2b2b'); line(c, x - 6, y - 8, x - 11, y - 12, '#7a5a40'); line(c, x + 6, y - 8, x + 11, y - 13, '#7a5a40'); };
-const snowBunny = (c, x, y, pal) => { const S = pal.sn || '#fbfcfe', S2 = pal.sn2 || '#dbe4ee'; blob(c, x, y, 6, 3, S2); blob(c, x, y - .5, 5.5, 2.6, S); px(c, x - 3, y - 1, '#d9503c'); poly(c, [[x - 2, y - 2], [x - 5, y - 7], [x - 1, y - 3]], '#4f8a46'); poly(c, [[x, y - 2], [x + 1, y - 8], [x + 2, y - 3]], '#5f9a52'); };
 const tsukimi = (c, x, y, w) => { r(c, x - 1, y, 16, 2, w.wd2); r(c, x, y + 2, 14, 5, w.wd); r(c, x + 4, y + 3, 6, 3, w.wd2); r(c, x + 1, y - 1, 12, 1, w.wd3); [[0, 4], [0, 7], [0, 10], [-2, 5.5], [-2, 8.5], [-4, 7]].forEach(([dy, dx]) => { blob(c, x + dx, y - 2 + dy, 1.6, 1.4, w.dg); px(c, x + dx - 1, y - 3 + dy, '#ffffff'); });
   const vx = x + 20; r(c, vx, y - 4, 6, 10, w.vase); r(c, vx + 1, y - 4, 2, 10, w.vase2); r(c, vx - 1, y - 5, 8, 1, w.vase2); for (let i = 0; i < 4; i++) { const a = -2.2 + i * .35; line(c, vx + 3, y - 5, vx + 3 + Math.cos(a) * 14, y - 5 + Math.sin(a) * 14, w.sus); blob(c, vx + 3 + Math.cos(a) * 14, y - 5 + Math.sin(a) * 14, 1.6, 1.2, w.sus2); } };
 const kadomatsu = (c, x, y) => { const g = '#5f9a52', g2 = '#3f7040', g3 = '#b8d48a'; [[0, 18], [4, 22], [8, 15]].forEach(([dx, h]) => { r(c, x + dx, y - h, 4, h, g); r(c, x + dx, y - h, 1, h, g3); r(c, x + dx + 3, y - h, 1, h, g2); poly(c, [[x + dx, y - h], [x + dx + 4, y - h - 3], [x + dx + 4, y - h + 1]], '#e8f0c8'); });
   for (let i = 0; i < 6; i++) blob(c, x + 6 + Math.cos(i) * 7, y - 6 + Math.sin(i) * 2, 3, 1.6, i % 2 ? '#3d6b4a' : '#56895a'); r(c, x - 2, y - 5, 16, 6, '#d9c08a'); for (let xx = x - 1; xx < x + 14; xx += 3) r(c, xx, y - 5, 1, 6, '#b89c62'); r(c, x - 2, y - 3, 16, 1, '#8a6a3a'); px(c, x + 2, y - 7, '#d9503c'); px(c, x + 3, y - 7, '#d9503c'); };
 
 const EXT = {}, DECO = {};
-// ---------- สวน ----------
-EXT.garden = (c, pal, top, bot) => {
-  const gy = top + 90, se = season(), nt = night(); seasonSky(c, pal, top); gravel(c, pal, gy, bot); gardenBush(c, pal, gy);
-  const w = C({ wd: '#b08754', wd2: '#8a6440', wd3: '#dcb888', dg: '#fbf6ea', vase: '#5a6a8a', vase2: '#3f4c66', sus: '#c9b07a', sus2: '#ecdcae', tub: '#8aa0b0', tub2: '#5f7484', wat: '#a6d6ea', mel: '#3f7a3a', mel2: '#7fb35a', smoke: 'rgba(240,240,240,.6)', pig: '#5f7a4a', ag: '#5a6fd6', ag2: '#b47ad6', agL: '#5f9a52' });
-  if (se === 'spring') { const R = rng(17), pk = [pal.mp1 || '#f5c4d3', pal.mp3 || '#fde3ec', pal.flower || '#f2a0b4', pal.mp2 || '#e9a8bd'];
-    if (MODE !== ITEMS) for (const [cx, cy, rw, rh, n] of [[22, gy + bot - 6, 22, 5, 120], [82, gy + 18, 14, 3, 40], [138, gy + bot - 4, 18, 4, 80]]) for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()); px(c, Math.round(cx + Math.cos(a) * rw * d), Math.round(cy + Math.sin(a) * rh * d), pk[i % 4]); }
-    fallen(c, pal, gy, bot, 60, 3);
-    // ดอกนะโนะฮะนะ (ผักกาดเหลือง) กอใหญ่ชิดขอบซ้าย
-    for (let i = 0; i < 9; i++) { const x = 2 + i * 3 + (i % 2), h = 10 + (i * 5) % 7, y = gy + 4 + (i % 3) * 2; line(c, x, y + h, x + (i % 2 ? 1 : -1), y, '#5f9a52'); blob(c, x, y - 1, 1.8, 1.6, '#f2d34e'); px(c, x - 1, y - 2, '#fbe98a'); px(c, x + 1, y, '#d9a333'); if (i % 3 === 0) { px(c, x - 1, y + 4, '#7fb35a'); px(c, x + 1, y + 6, '#7fb35a'); } }
-    [[38, gy + 10], [44, gy + 16], [118, gy + 16], [148, gy + 22], [104, gy + 30], [60, gy + 31]].forEach(([x, y]) => dandelion(c, x, y)); [[34, gy + 18], [36, gy + 19], [126, gy + 24], [128, gy + 23], [130, gy + 25]].forEach(([x, y]) => tsukushi(c, x, y));
-    blob(c, 112, gy + 24, 2, 2, 'rgba(255,255,255,.9)'); for (let i = 0; i < 6; i++) px(c, 112 + Math.round(Math.cos(i) * 3), gy + 24 + Math.round(Math.sin(i) * 3), '#ffffff'); r(c, 112, gy + 26, 1, 5, '#6fae5c');
-    SPR(c, 70, gy + 9, ['..gg..', '.gGgg.', 'gggggb', '.yggy.', '..y.y.'], { g: '#9cb04a', G: '#2b2b2b', b: '#c9a06a', y: '#8a6a3a' });
-    SPR(c, 92, gy + 6, ['w.w', '.b.', 'w.w'], { w: '#fff6c8', b: '#5a4a3a' }); }
-  else if (se === 'summer') { const tx = 120, ty = gy + 14; blob(c, tx + 10, ty + 8, 14, 2, pal.shade); r(c, tx, ty, 22, 8, w.tub2); r(c, tx + 1, ty, 20, 6, w.tub); r(c, tx + 2, ty + 1, 18, 2, w.wat); blob(c, tx + 11, ty + 1, 6, 4, w.mel); for (let i = -4; i < 5; i += 2) r(c, tx + 11 + i, ty - 2, 1, 5, w.mel2);
-    for (let i = 0; i < 3; i++) { r(c, 12 + i * 6, gy + 4, 1, 18, '#a8875a'); } for (let i = 0; i < 10; i++) { const x = 10 + (i * 7) % 16, y = gy + 4 + i * 2; blob(c, x, y, 1.6, 1.4, w.agL); if (i % 3 === 0) blob(c, x + 2, y - 1, 2, 2, i % 2 ? w.ag : w.ag2); } r(c, 8, gy + 22, 16, 6, '#b8452f'); }
-  else if (se === 'autumn') { leafPile(c, 24, gy + 16, 18, 7, nt); leafPile(c, 132, gy + 30, 14, 5, nt); fallen(c, pal, gy, bot, 60, 6); for (let i = 0; i < 5; i++) { blob(c, 60 + i * 9, gy + 32 + (i % 2) * 3, 1.4, 1.2, '#8a5a2a'); px(c, 60 + i * 9, gy + 30 + (i % 2) * 3, '#5e4630'); }
-    const tw = C({ wd: '#b08754', wd2: '#8a6440', wd3: '#dcb888', dg: '#fbf6ea', vase: '#5a6a8a', vase2: '#3f4c66', sus: '#c9b07a', sus2: '#ecdcae' }); if (nt) blob(c, 116, gy + 12, 24, 8, 'rgba(255,240,190,.10)'); tsukimi(c, 104, gy + 14, tw); }
-  else { const S2 = pal.sn2 || '#dbe4ee', snow = snowCover(c, pal, gy, bot, { base: .42, grow: .55, sd: 23 });
-    // รอยเท้าแมวเดินออกจากฉาก
-    for (let i = 0; i < 7; i++) { const x = 78 + (i % 2) * 5 - i * 2, y = gy + 7 + i * 4; if (!snow || !snow(x, y)) continue; px(c, x, y, S2); px(c, x + 1, y, S2); px(c, x - 1, y - 1, S2); px(c, x + 2, y - 1, S2); px(c, x, y + 1, mix(S2, '#9fb0c6', .4)); }
-    snowman(c, 134, gy + bot - 4, pal); snowBunny(c, 30, gy + 26, pal); snowBunny(c, 46, gy + 29, pal); }
-};
-
 // ---------- ศาลเจ้า ----------
 EXT.shrine = (c, pal, top, bot) => {
   const gy = top + 90, se = season(), nt = night(); seasonSky(c, pal, top); paving(c, pal, gy, bot);
@@ -382,18 +341,6 @@ const furin = (c, x, y, col, tz) => { const g = C({ gl: '#d8eef6', gl2: '#a9d0e2
 const icicles = (c, x0, x1, y, sd, hm = 4) => { const R = rng(sd); for (let x = x0; x < x1; x += 2 + Math.floor(R() * 3)) { const h = 1 + Math.floor(R() * hm); r(c, x, y, 1, h, night() ? '#9fb0c8' : '#e6f4fc'); px(c, x, y, night() ? '#c3cddc' : '#ffffff'); } };
 const lantern = (c, x, y, lit) => { const k = C({ red: '#d9503c', red2: '#a8382a', cap: '#3a3434' }); if (lit) blob(c, x + 2.5, y + 4, 6, 5, 'rgba(255,190,100,.22)'); r(c, x + 2, y - 2, 1, 2, k.cap); r(c, x, y, 6, 1, k.cap); r(c, x - 1, y + 1, 8, 6, lit ? '#ffcf7a' : k.red); r(c, x - 1, y + 2, 8, 1, lit ? '#f0a84a' : k.red2); r(c, x - 1, y + 5, 8, 1, lit ? '#f0a84a' : k.red2); r(c, x, y + 7, 6, 1, k.cap); if (lit) r(c, x + 1, y + 3, 4, 2, '#fff2c8'); };
 
-// ---------- สวน: เชือกยูกิซึริบนสน (พ.ย.–มี.ค.) · ไฮเดรนเยียริมรั้ว (มิ.ย.–ส.ค.) · หิ่งห้อยหน้าร้อนกลางคืน · ฟางพันโคนสน (โคโมมากิ พ.ย.–มี.ค.) ----------
-DECO.garden = (c, k, A) => {
-  const m = month(), nt = night();
-  if (m >= 11 || m <= 3) { const rope = C({ r: '#e0c88e', r2: '#b89c62', pole: '#7a5a40' }), ax = 124, ay = 4; r(c, ax, ay, 1, 16, rope.pole); r(c, ax - 1, ay - 1, 3, 1, rope.r2); blob(c, ax + .5, ay - 2, 1.4, 1.4, rope.r);
-    [[101, 37], [106, 30], [111, 24], [117, 19], [131, 19], [137, 23], [142, 27], [146, 29], [104, 44], [139, 40]].forEach(([x, y], i) => line(c, ax, ay, x, y, i % 2 ? rope.r : rope.r2));
-    const kx = 121, ky = 44; r(c, kx, ky, 7, 7, rope.r2); r(c, kx, ky, 7, 1, rope.r); for (let y = ky + 2; y < ky + 7; y += 2) r(c, kx, y, 7, 1, rope.r); r(c, kx, ky + 3, 7, 1, '#8a6a3a'); }
-  if (m >= 6 && m <= 8) { const H = C({ lf: '#4f8a46', lf2: '#6fae5c', b1: '#6f8fe0', b2: '#9a7ad6', b3: '#b8c8f0', p1: '#e88ab0', p2: '#f5c4d3' });
-    blob(c, 46, 66, 10, 4, H.lf); blob(c, 44, 64, 6, 3, H.lf2); [[38, 62, H.b1, H.b3], [46, 60, H.b2, H.b3], [53, 63, H.p1, H.p2], [42, 66, H.b1, H.b3]].forEach(([x, y, a, b]) => { blob(c, x, y, 3.4, 3, a); for (let i = 0; i < 6; i++) px(c, x - 2 + (i * 7) % 5, y - 2 + (i * 3) % 4, b); px(c, x - 1, y - 2, '#ffffff'); });
-    if (nt) { const R = rng(9), t = (A.ms / 1000) | 0; for (let i = 0; i < 7; i++) { const x = 4 + Math.floor(R() * 40) + Math.round(Math.sin(t * .7 + i) * 2), y = 50 + Math.floor(R() * 22) + Math.round(Math.cos(t * .5 + i) * 2); if ((t + i) % 3) { blob(c, x, y, 2.2, 2.2, 'rgba(220,255,140,.22)'); px(c, x, y, '#e6ff9a'); } } } }
-  crows(c, 30, 8);
-};
-
 // ---------- ศาลเจ้า: คะโดะมัตสึคู่หน้าโทริอิ (1–7 ม.ค.) · ชิโนะวะใต้โทริอิ (25–30 มิ.ย.) · โคมถวายแขวนใต้คานโทริอิ (ก.ค.–ส.ค. กลางคืนติดไฟ) · กระถางเบญจมาศ (ต.ค.–พ.ย.) ----------
 DECO.shrine = c => {
   const m = month(), d = day(), nt = night(), dk = tod() === 'dusk';
@@ -469,7 +416,7 @@ DECO.market = c => { crows(c, 40, 4) };
 const wrap = (o, f) => Object.fromEntries(Object.entries(o).map(([id, g]) => [id, f(g)]));
 const run = (id, c, pal, top, bot, A, mode, n, below = 0) => { use(A); MODE = mode; SIDE = n; BELOW = below; try { EXT[id](c, pal, top, bot) } finally { MODE = 0; SIDE = 0 } };
 // ที่ที่มีฟ้าตามฤดูเหนือฉาก: แถวหลังคาที่ฟ้าไม่ลงมาถึง
-const SKY = { garden: 0, shrine: 0, onsen: 0, market: 0, station: 6 };
+const SKY = { shrine: 0, onsen: 0, market: 0, station: 6 };
 return { hasItems: id => !!EXT[id], over: (id, c, pal, top, bot, A, n, below) => run(id, c, pal, top, bot, A, OVER, n, below), items: (id, c, pal, top, bot, A) => run(id, c, pal, top, bot, A, ITEMS, 0),
   skyWide: (id, c, pal, top, A, n) => { if (!(id in SKY) || top < 9) return false; use(A); SW = 160 + 2 * n; SKYX = n; seasonSky(c, pal, top - SKY[id]); SW = 160; SKYX = 0; return true }, ext: wrap(EXT, g => (c, pal, top, bot, A) => { use(A); g(c, pal, top, bot) }), deco: wrap(DECO, g => (c, pal, A) => { use(A); g(c, pal, A) }) };
 };

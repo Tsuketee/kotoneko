@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v308';
+const VERSION = 'v309';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -39,6 +39,7 @@ const FILES = [
   'js/kanachart.js',
   'js/dialogue.js',
   'js/write.js',
+  'js/world.js', 'js/world-out.js', 'js/world-garden.js',
   'js/scenes.js',
   'js/scenes-home.js',
   'js/scenes-town.js',

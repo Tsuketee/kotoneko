@@ -1025,22 +1025,24 @@ test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ท
       const r = cv.getBoundingClientRect(), s = sc.getBoundingClientRect(), top = Math.round((r.top - s.top) / r.height * 90), H = x.height, g = x.getContext('2d'), part = (y0, y1) => g.getImageData(0, y0, 160, y1 - y0).data;
       const cols = D => { const k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size }, sum = D => { let h = 0; for (let i = 0; i < D.length; i += 4) h = (h * 31 + D[i] * 3 + D[i + 1] * 5 + D[i + 2] * 7) >>> 0; return h };
       const T = part(0, top), B = part(top + 90, H), seam = part(top + 90, top + 92); let snowy = 0; for (let i = 0; i < seam.length; i += 4) if (seam[i] > 235 && seam[i + 1] > 240 && seam[i + 2] > 245) snowy++;
-      return { botCols: cols(B), top: sum(T), bot: sum(B), snowy } });
+      // ฉากผืนเดียว: ผืนต่อกับ #petcv ต้องเป็นภาพเดียวกันทุกพิกเซล จึงไม่มีรอยต่อ (ฉากแบบเดิมต่อผืนแยก จึงห้ามมีหิมะในสองแถวที่ต่อกัน)
+      let seamPx = 0; if (PixelWorld.scenes[M.place.at]) { const a = cv.getContext('2d').getImageData(0, 0, 160, 90).data, z = part(top, top + 90); for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) seamPx++; snowy = 0 }
+      return { botCols: cols(B), top: sum(T), bot: sum(B), snowy, seamPx } });
     if (id === 'shrine' || id === 'konbini') await snap(p, `ผืนต่อตามฤดู-${id}-${se}`);
   }
   for (const id of places) {
     const sp = out[id + '|spring'], wi = out[id + '|winter'];
     for (const [se] of sits) { const g = out[id + '|' + se]; assert(g && g.botCols >= 10, `${id} ${se} พื้นต่อด้านล่างมีของ (≥ 10 สี) ` + JSON.stringify(g)) }
     assert(sp.top !== wi.top && sp.bot !== wi.bot, id + ' ผืนบนและล่างเปลี่ยนตามฤดู ' + JSON.stringify([sp, wi]));
-    assert(wi.snowy === 0, id + ' หน้าหนาว 2 แถวที่ต่อกับฉากไม่มีหิมะ ' + wi.snowy);
+    assert(wi.snowy === 0, id + ' หน้าหนาว 2 แถวที่ต่อกับฉากไม่มีหิมะ ' + wi.snowy); assert.strictEqual(wi.seamPx + sp.seamPx, 0, id + ' ผืนต่อกับฉากคนละภาพ');
   }
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (ยูกิซึริ คะโดะมัตสึ ชิโนะวะ โคมถวาย เบญจมาศ ตู้ซาลาเปา ดอกไม้ไฟ ยูซุ ธงน้ำแข็งไส พลับตาก กระดิ่งลม ดอกไม้กระดาษ อีกาพลบค่ำ) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
+test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (คะโดะมัตสึ ชิโนะวะ โคมถวาย เบญจมาศ ตู้ซาลาเปา ดอกไม้ไฟ ยูซุ ธงน้ำแข็งไส พลับตาก กระดิ่งลม ดอกไม้กระดาษ อีกาพลบค่ำ) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
   const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
   await p.getByTestId('pet-canvas').waitFor();
-  const cases = [['garden', '2026-12-10T12:00', 'day', '2026-10-10T12:00', 'day'], ['garden', '2026-07-10T21:00', 'night', '2026-05-10T21:00', 'night'], ['shrine', '2027-01-03T12:00', 'day', '2027-01-10T12:00', 'day'],
+  const cases = [['shrine', '2027-01-03T12:00', 'day', '2027-01-10T12:00', 'day'],
     ['shrine', '2026-06-28T12:00', 'day', '2026-06-10T12:00', 'day'], ['shrine', '2026-08-14T21:00', 'night', '2026-09-14T21:00', 'night'], ['shrine', '2026-11-10T12:00', 'day', '2026-12-10T12:00', 'day'],
     ['konbini', '2026-10-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['konbini', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2027-01-03T12:00', 'day', '2026-04-10T12:00', 'day'],
     ['onsen', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2026-11-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['station', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'],

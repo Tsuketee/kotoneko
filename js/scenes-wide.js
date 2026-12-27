@@ -70,38 +70,6 @@ function konbini(c, p, G) { const { n, top } = G;
   if (n > 16) { const d = 177; rect(c, d, 38, 16, 12, p.frame2); rect(c, d + 1, 39, 14, 10, p.case); rect(c, d + 1, 44, 14, 1, p.case2); [[d + 4, 42, '#c98f45'], [d + 10, 42, '#f0a6b8'], [d + 4, 47, '#7a4a2e'], [d + 10, 47, '#c98f45']].forEach(([x, y, q]) => { blob(c, x, y, 2.6, 1.8, q); px(c, x, y, p.case); }); } }
 
 // ---------- สวน: กอไผ่หลังรั้ว เจดีย์ห้าชั้นคู่กับฟูจิ พุ่มอาซาเลียวาดจบทรง ----------
-const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-function gardenHills(c, p) {
-  poly(c, [[128, 44], [146, 37], [160, 40], [174, 44], [190, 38], [215, 43], [215, 52], [128, 52]], p.mtn);
-  for (let y = 19; y < 52; y++) { const hw = 4 + (y - 19) * 1.02 + (y - 19) ** 2 * .03; for (let x = Math.ceil(60 - hw); x < 0; x++) { const s = (x + .5 - 60) / hw, b = (B4[y & 3][md(x, 4)] + .5) / 16; px(c, x, y, s > .12 + (b - .5) * .5 ? p.fuji2 : p.fuji); } }
-  poly(c, [[-45, 41], [-28, 39], [-12, 45], [0, 44], [12, 40], [12, 52], [-45, 52]], p.mtn);
-  poly(c, [[-45, 46], [-24, 43], [0, 50], [30, 42], [30, 52], [-45, 52]], p.mtn2); poly(c, [[132, 50], [160, 45], [182, 49], [215, 44], [215, 52], [132, 52]], p.mtn2); }
-function bamboo(c, p) { const q = tone(p, { g: '#7fae58', g2: '#5f8f42', g3: '#a9cf80', g4: '#4d7838', lf: '#8cba62', lf2: '#5a8a40' });
-  const ST = [[-4, 9, 2], [-8, 2, 3], [-13, 6, 2], [-18, 0, 3], [-23, 8, 2], [-28, 3, 3], [-34, 7, 2], [-39, 1, 3]];
-  ST.forEach(([x, , w], i) => { rect(c, x, -40, w, 87, i % 2 ? q.g : q.g2); rect(c, x, -40, 1, 87, i % 2 ? q.g3 : q.g); for (let y = 43 - i % 3; y > -30; y -= 8) { rect(c, x, y, w, 1, q.g4); rect(c, x, y - 1, w, 1, q.g3); } });
-  ST.forEach(([x], i) => { for (let j = -3; j < 6; j++) { const y = 3 + j * 6 + (i * 5) % 5, d = (i + j) & 1 ? 1 : -1; seg(c, x + 1, y, x + 1 + d * 4, y + 1, q.g4); [[3, 0], [5, 1], [4, 2.4]].forEach(([dx, dy], z) => { const lx = x + 1 + d * dx; seg(c, lx, y + dy, lx + d * 3, y + dy + 2, z % 2 ? q.lf : q.lf2); px(c, lx + d, Math.floor(y + dy), q.g3); });
-    if (p.sn && j % 2 === 0) { const sx = x + (d > 0 ? 4 : -4); rect(c, sx, y, 3, 1, p.sn); px(c, sx + 1, y - 1, p.sn); } } }); }
-function pagoda(c, p, cx) { const wi = !!p.sn, dk = night(p), q = tone(p, { rf: '#5f6a74', rf2: '#48525c', rf3: '#7f8b95', rd: '#c65a45', rd2: '#a04434', wl: '#f3ead8', pl: '#8a6a4a', gd: '#d9b45a' });
-  rect(c, cx, 9, 1, 9, q.gd); [10, 12, 14].forEach(y => rect(c, cx - 1, y, 3, 1, q.gd));
-  [[18, 5], [24, 5.5], [30, 6], [36, 6.6], [42, 7.2]].forEach(([y, hw], i) => { const b = Math.round(hw - 2), w = Math.round(hw), L = dk ? '#f6d27a' : q.pl; rect(c, cx - b, y + 2, b * 2 + 1, 4, q.wl); rect(c, cx - b, y + 2, 1, 4, q.rd); rect(c, cx + b, y + 2, 1, 4, q.rd); rect(c, cx - b, y + 5, b * 2 + 1, 1, q.rd2); rect(c, cx, y + 3, 1, 2, dk ? L : q.rd2); if (b > 3) { px(c, cx - 2, y + 3, L); px(c, cx + 2, y + 3, L); }
-    rect(c, cx - w + 2, y - 1, w * 2 - 3, 1, q.rf3); rect(c, cx - w + 1, y, w * 2 - 1, 1, q.rf); rect(c, cx - w, y + 1, w * 2 + 1, 1, q.rf2); px(c, cx - w - 1, y, q.rf2); px(c, cx + w + 1, y, q.rf2); if (wi) { rect(c, cx - w + 2, y - 1, w * 2 - 3, 1, p.sn); rect(c, cx - w + 1, y, w * 2 - 2, 1, i % 2 ? p.sn : p.sn2); } }); }
-function garden(c, p, G) { const { n, bot } = G, wi = !!p.sn, se = p.season;
-  gardenHills(c, p); const FAR = [[-7, 46.5, 7, 3], [-19, 45.5, 7, 4], [-32, 46, 8, 3.5], [146, 46, 8, 4], [158, 45, 6, 4], [170, 46.5, 7, 3], [183, 45.5, 8, 4], [196, 46, 7, 3.4]];
-  FAR.forEach(([x, y, a, b]) => blob(c, x, y, a, b, p.far)); if (wi) FAR.forEach(([x, y, a, b]) => blob(c, x - .5, y - b * .55, a * .75, 1.2, p.sn));
-  bamboo(c, p); if (n >= 9) pagoda(c, p, 167);
-  rect(c, 0, 47, SW, 15, p.fence); cols(n, x => { if (md(x, 4) === 1) rect(c, x, 47, 1, 15, p.fence2); }); [46, 50, 57].forEach(y => rect(c, 0, y, SW, 1, p.fence2)); cols(n, x => { if (md(x, 20) === 10 || md(x, 20) === 11) { rect(c, x, 49, 1, 3, p.rope); rect(c, x, 56, 1, 3, p.rope); } });
-  if (wi) { rect(c, 0, 45, SW, 1, p.sn); rect(c, 0, 46, SW, 1, p.sn2); }
-  rect(c, 0, 62, SW, 10, p.grass); rect(c, 0, 62, SW, 1, p.grass2); [[-6, 64], [-14, 67], [-27, 65], [-36, 67], [166, 64], [175, 67], [189, 65], [197, 66]].forEach(([x, y]) => { rect(c, x, y, 1, 2, p.grass2); px(c, x + 2, y + 1, p.grass2); });
-  if (wi) [[-16, 66, 9, 2.2], [-34, 68, 8, 2], [174, 67, 9, 2.2], [196, 65.6, 8, 2]].forEach(([x, y, a, b]) => { blob(c, x, y + .4, a, b, p.sn2); blob(c, x, y, a - .8, b - .6, p.sn); });
-  rect(c, 0, 72, SW, SH + bot - 72, p.gravel); for (let y = 75; y < SH + bot - 1; y += 4) for (let x = -n; x < SW + n; x++) if (md(x + y, 14) < 10) px(c, x, y + (md(x, 28) < 14 ? 0 : 1), p.gravel2);
-  if (se === 'autumn' || se === 'spring') { const R = seedRng(77), L = se === 'autumn' ? [p.mp1, p.mp2, p.mp3] : [p.mp1, p.mp3]; for (let i = 0; i < n * 1.5; i++) px(c, -1 - Math.floor(R() * n), 63 + Math.floor(R() * 25), L[i % L.length]); }
-  if (n >= 9) [[-6, 82], [-19, 78], [-32, 83], [180, 79], [194, 84]].forEach(([x, y]) => { blob(c, x, y + .8, 6, 2.4, p.stone2); blob(c, x, y, 5.6, 2, p.stone); blob(c, x - 1.5, y - .6, 2.6, .8, p.stone3); if (wi) blob(c, x + .5, y - .5, 3.6, .9, p.sn); });
-  if (bot) { blob(c, 148, 93, 22, 2.4, 'rgba(60,70,40,.18)'); [1, 3, 6, 10].forEach((a, i) => rect(c, 128 + a, 90 + i, 42 - a * 2, 1, i < 2 ? p.az0 : mix(p.az0, '#000000', .15))); [[134, 0], [141, 1], [150, 0], [156, 1], [162, 0]].forEach(([x, y]) => rect(c, x, 90 + y, 3, 1, p.az1)); }
-  outlined(c, G, p.line, g => { const AZ = [[147, 77.5, 8.5, 5.6], [157, 79.5, 6.5, 4.8], [152.5, 84, 8, 4.6], [161, 85, 4.5, 3.6], [166.5, 86.5, 4.6, 3.2]];
-    blob(g, 150, 86, 18, 5.6, p.az0); blob(g, 152, 88, 19, 4.4, p.az0); AZ.forEach(([x, y, a, b]) => blob(g, x, y + 1, a, b, p.az0)); AZ.forEach(([x, y, a, b]) => blob(g, x, y, a - .7, b - .7, p.az1)); AZ.forEach(([x, y, a, b]) => blob(g, x - a * .18, y - b * .22, a * .68, b * .58, p.az2)); AZ.forEach(([x, y, a, b]) => blob(g, x - a * .32, y - b * .45, a * .34, b * .28, p.az3));
-    if (se === 'spring') [[163, 82], [167, 85], [161, 80]].forEach(([x, y]) => { rect(g, x, y, 2, 2, p.flower); px(g, x, y, p.flower2); px(g, x + 1, y + 1, p.flower3); });
-    g.clearRect(120, 60, 40, 40); if (!wi) return; const W = g.canvas.width, D = g.getImageData(0, 0, W, g.canvas.height).data; for (let x = SW; x < Math.min(176, SW + n); x++) for (let y = 60; y < SH; y++) if (D[((y + G.top) * W + x + n) * 4 + 3]) { rect(g, x, y, 1, 2 + (md(x * 7, 5) === 0) + (md(x * 13, 7) === 0), p.sn); break; } }); }
-
 // ---------- คาเฟ่: ซ้ายประตูกระจกมีกระดิ่ง · ขวาเคาน์เตอร์ต่อ เครื่องชงเอสเปรสโซ โต๊ะกลมวาดจบทรง ----------
 function cafe(c, p, G) { const { n, top } = G; if (top) { rect(c, 0, -top, SW, top, p.wall); rect(c, 94, -top, 1, top, p.trim); }
   for (let x = -n; x < SW + n; x++) { if (md(x, 10) === 9) rect(c, x, -top, 1, x < 0 || x >= SW ? 51 + top : top, p.wall2); if ((x < 0 || x >= SW) && md(x, 20) === 19) rect(c, x, 53, 1, 16, p.wains2); } beam(c, G, p.frame, p.trim); rect(c, 0, 51, SW, 1, p.trim);
@@ -174,7 +142,7 @@ function tokyo(c, p, G) { const { n, bot } = G; rect(c, 0, SH, SW, bot, p.walk);
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
   room: { own: 1, bg: room }, konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
-  garden: { own: 1, bg: garden, drop: 1 }, shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
+  shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   station: { mid: stationMid, bg: station }, market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
 };
 let KEY = '', LAY = null;

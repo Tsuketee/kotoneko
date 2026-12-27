@@ -181,7 +181,7 @@ test('ผืนรอบฉากทีละชั้น: รถไฟวิ่
   const l0 = await strip(p, { setNow: T0 + 60000 }, [...LEFT, ...rail]); assert.notStrictEqual((await strip(p, { setNow: T0 + 2500 }, [...LEFT, ...rail])).px, l0.px, 'รถไฟออกทางซ้าย');
   await at(p, 'garden');
   for (const [nm, side] of [['ซ้าย', LEFT], ['ขวา', RIGHT]]) {
-    const sky = new Set(); for (let i = 0; i < 8; i++) sky.add((await strip(p, { setSeason: 'summer', setNow: T0 + i * 47000 }, [...side, 1, 9])).px); assert(sky.size > 1, 'เมฆลอยข้าง' + nm);
+    const sky = new Set(); for (let i = 0; i < 8; i++) sky.add((await strip(p, { setSeason: 'summer', setNow: T0 + i * 160000 }, [...side, -20, 9])).px); assert(sky.size > 1, 'เมฆลอยข้าง' + nm);
     for (const se of ['spring', 'autumn', 'winter']) { const f = new Set(); for (let i = 0; i < 10; i++) f.add((await strip(p, { setSnow: se === 'winter', setSeason: se, setNow: T0 + i * 900 }, [...side, 33, 80])).px); assert(f.size > 1, se + ' ของร่วงข้าง' + nm) }
   }
   assert.deepStrictEqual(p.errors, []);
