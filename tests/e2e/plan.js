@@ -317,3 +317,20 @@ test('หุบกางแผงหน้าเรียนแนวนอน: 
   const mouse = async ([x, y], dx, dy) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(600) }; await mouse(await mid(p.getByTestId('path-n4')), -150, 0); await is(true, false, 'เมาส์/แทร็กแพดลากซ้าย = หุบ ไม่เด้งกางกลับ'); await mouse(await mid(kana), 130, 0); await is(true, true, 'เมาส์ลากขวา = กาง');
   await drag(await mid(p.getByTestId('plan-main')), -200, 5); assert.strictEqual(await trail.count(), 0, 'ปัดบนรายการในตารางยังเปลี่ยนแท็บได้'); assert.deepStrictEqual(errs, []); await ctx.close();
 });
+
+// เจ้าของอนุมัติ E1 2026-12-27: การ์ดระดับและการ์ดหมวดเรียนเป็นปุ่มจริง · VoiceOver บอกว่าเป็นปุ่ม แป้นพิมพ์เลือกได้ หน้าตาเหมือนเดิม
+test('การ์ดเรียนเป็นปุ่มจริง: การ์ดระดับ หมวดเรียน และบทไวยากรณ์ โปรแกรมอ่านจอเห็นเป็นปุ่ม กด Tab ถึง Enter และ Space เปิดได้ · ตอนหุบเป็นกอง โปรแกรมอ่านจอและ Tab เจอแค่ปุ่มกาง แตะกองยังกางได้', async (b, base) => {
+  await Promise.all([[1194, 834], [834, 1194], [390, 844]].map(async ([width, height]) => {
+    const p = await open(b, base, '2026-12-27', { viewport: { width, height } }), nm = `${width}×${height} `, B = n => p.getByRole('button', { name: n }), foc = () => p.evaluate(() => document.activeElement.dataset.testid || ''), wide = width === 1194;
+    const tabs = async n => { const o = []; for (let i = 0; i < n; i++) { await p.keyboard.press('Tab'); o.push(await foc()) } return o }, all = async (n, where) => assert.deepStrictEqual(await p.locator('#app .pc').evaluateAll(L => L.map(e => e.tagName + e.type)), Array(n).fill('BUTTONbutton'), nm + where);
+    await p.getByTestId('nav-learn').click(); await p.getByTestId('path-n5').waitFor({ state: 'attached' }); if (width === 834) await p.getByTestId('plan-sheet').click(); await all(4, 'การ์ดระดับ'); for (const n of [/ฮิระงะนะ|あ ア/, /N5.*จำได้แม่น/, /^(\d )?N4/, /^(\d )?N3/]) assert.strictEqual(await B(n).count(), 1, nm + 'โปรแกรมอ่านจอเห็นปุ่ม ' + n);
+    if (wide) {
+      const L = p.getByTestId('fold-levels'), kana = p.getByTestId('path-kana'); await L.focus(); assert.deepStrictEqual(await tabs(4), LV4, nm + 'Tab ถึงการ์ดเรียงตามลำดับ'); await L.click(); for (let i = 0; i < 2; i++) {
+        assert.strictEqual(await B(/จำได้แม่น|N4|N3/).count(), 0, nm + 'หุบแล้วไม่อ่านการ์ดในกอง'); assert.strictEqual(await B('กางการ์ดระดับ').count(), 1); await L.focus(); assert(!(await tabs(4)).some(t => LV4.includes(t)), nm + 'หุบแล้ว Tab ข้ามกอง');
+        await p.getByTestId('nav-home').click(); await learn(p) }
+      await kana.click(); assert.strictEqual(await L.getAttribute('aria-expanded'), 'true', nm + 'แตะกอง = กาง'); assert.strictEqual(await B(/N5.*จำได้แม่น/).count(), 1, nm + 'กางแล้วอ่านการ์ดได้'); await L.focus(); assert.deepStrictEqual(await tabs(4), LV4);
+    }
+    await p.getByTestId('path-n5').focus(); await p.keyboard.press('Enter'); await p.getByTestId('section-k').waitFor(); await all(5, 'การ์ดหมวด'); await p.getByTestId('section-g').focus(); await p.keyboard.press('Space'); await p.locator('.pc .gp').first().waitFor();
+    await all(await p.evaluate(() => G.length), 'บทไวยากรณ์'); await p.locator('.pc').first().focus(); await p.keyboard.press('Enter'); await p.locator('.pc').first().waitFor({ state: 'detached' }); assert.deepStrictEqual(p.errors, []); await p.context().close();
+  }));
+});
