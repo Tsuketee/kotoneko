@@ -31,12 +31,17 @@ const sentImage = file => {
 };
 
 // turn นี้เปิด PR แล้วยังไม่ได้สรุปท้าย session: หา tool_use เปิด PR ย้อนจากท้าย transcript จนถึงข้อความล่าสุดของเจ้าของ แตะ corrections-log หลังจากนั้นนับว่าสรุปแล้วเฉพาะเมื่อเคยเสนอรายการให้เจ้าของ (แก้จุดชนตอนดึง main ไม่นับ · PR #77)
-// PR ที่ต่างจาก origin/main แค่ไฟล์ .md · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
-const docsOnly = ({ head, file }) => {
+const headOf = ({ head, file }) => {
   if (!head && file) try { head = String(JSON.parse(fs.readFileSync(path.resolve(ROOT, file), 'utf8')).head || ''); } catch { head = ''; }
-  head = head.replace(/^[^:]+:/, '');
-  const r = spawnSync('git', ['diff', '--name-only', `origin/main...origin/${head}`, '--'], { cwd: ROOT, encoding: 'utf8' });
-  const files = r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
+  return head.replace(/^[^:]+:/, '');
+};
+// branch ที่ต่างจาก origin/main แค่ไฟล์ .md · merge แล้ว (ไม่ต่างจาก main) = ดูไฟล์ที่ merge commit ของ branch นั้นนำเข้า main · หา branch ไม่เจอหรือไม่มีไฟล์ต่าง = ไม่ใช่
+const docsOnly = head => {
+  const git = (...a) => { const r = spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }); return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : []; };
+  const [tip] = git('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${head}`); if (!tip) return false;
+  const diff = range => git('diff', '--name-only', '--no-renames', range, '--'), open = diff(`origin/main...${tip}`);
+  const merge = open.length ? '' : git('log', '--first-parent', '--merges', '-50', '--format=%H %P', 'origin/main').map(l => l.split(' ')).find(p => p.slice(2).includes(tip));
+  const files = merge ? diff(`${merge[1]}..${merge[0]}`) : open;
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
 const LISTED = /อนุมัติข้อไหน/;
@@ -46,16 +51,17 @@ const prWithoutWrapup = file => {
   const owner = r => { const c = r.message && r.message.content; return r.type === 'user' && !r.isMeta && (typeof c === 'string' || (Array.isArray(c) && !c.some(x => x.type === 'tool_result'))); };
   const start = rows.findLastIndex(owner);
   let listed = false, need = false; // listed = เสนอรายการให้เจ้าของแล้วหลังเปิด PR ครั้งก่อน · need = PR ของ turn นี้ยังไม่ได้สรุป
+  const seen = new Set(); // branch ที่เปิด PR แล้วใน turn นี้และยังไม่ได้สรุป · เปิดซ้ำ = ต้องสรุป
   rows.forEach((r, i) => {
     const c = r.message && r.message.content;
     if (r.type !== 'assistant' || !Array.isArray(c)) return;
     for (const x of c) {
-      if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; }
+      if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; seen.clear(); }
       if (x.type !== 'tool_use') continue;
       const command = (x.input || {}).command || '';
       const prs = x.name === 'Bash' ? opensPR(command) : [];
-      if (prs.length) { if (i < start) listed = false; else if (!prs.every(docsOnly)) need = true; }
-      else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) need = false;
+      if (prs.length) { if (i < start) listed = false; else for (const h of prs.map(headOf)) { if (seen.has(h) || !docsOnly(h)) need = true; seen.add(h); } }
+      else if (listed && /corrections-log\.md/.test(JSON.stringify(x.input || {}))) { need = false; seen.clear(); }
     }
   });
   return need;
