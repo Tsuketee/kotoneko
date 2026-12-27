@@ -46,7 +46,8 @@ const docsOnly = head => {
 };
 const LISTED = /อนุมัติข้อไหน/;
 // สรุปครบ 4 หัวข้อแล้วไม่มีเรื่องใหม่: จบได้โดยไม่ต้องเสนอรายการ (B5 2026-12-27)
-const NOTHING_NEW = t => ['ไม่มีรายการใหม่ให้อนุมัติ', 'corrections-log', 'กฎอัตโนมัติ', 'SKILL', 'CLAUDE.md'].every(w => t.includes(w));
+// ประโยคที่อยู่ในเครื่องหมายคำพูดหรือ backtick = แค่อ้างข้อความของ hook หรืออธิบายกฎ ไม่นับ
+const NOTHING_NEW = t => typeof t === 'string' && /(^|[^"“`'])ไม่มีรายการใหม่ให้อนุมัติ(?!["”`'])/.test(t) && ['corrections-log', 'กฎอัตโนมัติ', 'SKILL', 'CLAUDE.md'].every(w => t.includes(w));
 const prWithoutWrapup = file => {
   let rows;
   try { rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return false; }
@@ -108,7 +109,7 @@ if (base && base.notes) {
     problems.push('แก้ docs/HANDOFF.md (ส่งต่องานท้าย session) แต่ยังไม่ได้เพิ่มเรื่องที่ต้องบอกซ้ำใน session นี้ลง docs/corrections-log.md · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md → รออนุมัติ)');}
 
 if (input.transcript_path && !LISTED.test(String(input.last_assistant_message || '')) && !NOTHING_NEW(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
-  problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ · ไม่มีเรื่องใหม่: เขียน "ไม่มีรายการใหม่ให้อนุมัติ" พร้อมบอกผลครบทั้ง 4 หัวข้อ');
+  problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ · ไม่มีเรื่องใหม่: เขียน "ไม่มีรายการใหม่ให้อนุมัติ" (ไม่ใส่เครื่องหมายคำพูด) พร้อมบอกผลครบทั้ง 4 หัวข้อ');
 
 if (!problems.length) process.exit(0);
 if (input.stop_hook_active) {

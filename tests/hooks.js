@@ -249,7 +249,10 @@ test('ก่อนจบ turn ที่เปิด PR: สรุปครบ 4 
   const row = (...content) => ({ type: 'assistant', message: { role: 'assistant', content } }), run = command => row({ type: 'tool_use', name: 'Bash', input: { command } }), say = text => row({ type: 'text', text });
   const PR = run('gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md'), end = (last, ...rows) => stop({ last_assistant_message: last, transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, ...rows]) });
   const HEADS = ['corrections-log: ไม่บวกจำนวน', 'กฎอัตโนมัติ: ไม่มีแถวใหม่', 'SKILL.md: ไม่มี', 'CLAUDE.md: ไม่มีบรรทัดที่ลบได้'], NONE = 'ไม่มีรายการใหม่ให้อนุมัติ', full = [NONE, ...HEADS].join('\n');
-  assert.strictEqual(end(full), null, 'ครบทุกหัวข้อ'); assert.strictEqual(end('ยินดีค่ะ', say(full)), null, 'สรุปไว้ในข้อความก่อนหน้าของ turn เดียวกัน');
+  assert.strictEqual(end(full), null, 'ครบทุกหัวข้อ'); assert.strictEqual(end('ยินดีค่ะ', say(full)), null, 'สรุปไว้ในข้อความก่อนหน้าของ turn เดียวกัน'); assert.strictEqual(end(full.replace(NONE, '**' + NONE + '**')), null, 'ตัวหนา');
+  const why = end('เปิด PR แล้ว').reason, skill = fs.readFileSync(path.join(ROOT, '.claude/skills/session-wrapup/SKILL.md'), 'utf8').split('\n').find(l => l.includes('(B5 ')); assert(skill);
+  for (const q of [why, skill, `hook รับ "${NONE}" ถ้าครบ 4 หัวข้อ (corrections-log · กฎอัตโนมัติ · SKILL · CLAUDE.md)`]) { assert.strictEqual((end(q) || {}).decision, 'block', 'แค่อ้างข้อความ: ' + q.slice(0, 40)); assert.strictEqual((end('เปิด PR แล้วค่ะ', say(q)) || {}).decision, 'block', 'อ้างกลาง turn: ' + q.slice(0, 40)); }
+  assert.strictEqual((end('เปิด PR แล้ว', row({ type: 'text' })) || {}).decision, 'block', 'transcript ไม่มีข้อความ ต้องไม่ล้ม');
   for (const h of [NONE, ...HEADS]) { const r = end([NONE, ...HEADS].filter(x => x !== h).join('\n')); assert.strictEqual(r && r.decision, 'block', 'ขาด: ' + h); }
   const next = stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, say(full), prompt('เปิด PR ถัดไป'), PR, toolResult, run('git add docs/corrections-log.md'), toolResult]) }); assert.strictEqual(next && next.decision, 'block', 'แตะ corrections-log โดยไม่เคยเสนอรายการ');
 });
