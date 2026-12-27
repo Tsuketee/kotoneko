@@ -270,6 +270,7 @@ test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่าง
   const m1 = commit('main', {}, [base, docs], docs); assert.strictEqual(open('claude/docs'), '', 'PR เอกสารที่ merge แล้ว (PR #94)'); assert.strictEqual(file('claude/docs'), '', 'PR เอกสารที่ merge แล้ว เปิดด้วย --input');
   const m2 = commit('main', {}, [m1, mix], mix); assert.match(open('claude/mix'), W, 'PR ที่มีโค้ดและ merge แล้ว ยังต้องสรุป แม้ commit ท้ายของ branch เป็นเอกสาร'); assert.strictEqual(open('claude/docs'), '', 'PR เอกสารที่ merge แล้ว และ main มี PR โค้ด merge ตามมา');
   set('claude/same', g(['rev-parse', 'refs/remotes/origin/main'])); assert.match(open('claude/same'), W, 'branch ที่ไม่ต่างจาก main และไม่มี merge commit = ไม่รู้ว่ามีอะไร ยังต้องสรุป');
+  set('claude/idle', base); assert.match(open('claude/idle'), W, 'branch ที่ยังไม่มีงาน อยู่ที่ main ก่อน PR เอกสารของ branch อื่น merge = ไม่รู้ว่ามีอะไร ยังต้องสรุป');
   const sync = commit('claude/sync', {}, [commit('claude/sync', { 'docs/B.md': 'ก\n' }, base), m2], m2), tip = commit('claude/sync', { 'docs/B.md': 'ก\n' }, sync); commit('main', {}, [m2, tip], tip); assert.strictEqual(open('claude/sync'), '', 'PR เอกสารที่รวม main (มีโค้ดของ PR อื่น) เข้ามาก่อน merge');
   drop();
 });
