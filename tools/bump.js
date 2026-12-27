@@ -10,7 +10,7 @@ const merging = () => git('rev-parse', '-q', '--verify', 'MERGE_HEAD') !== null,
 if (!merging()) {
   if ((git('status', '--porcelain') || '').trim()) stop('มีไฟล์ที่ยังไม่ commit ให้ commit ก่อน');
   if (git('fetch', '-q', 'origin', 'main') === null) stop('git fetch origin main ไม่สำเร็จ');
-  if (run('merge-base', '--is-ancestor', 'origin/main', 'HEAD').status !== 0) { run('merge', '--no-commit', '--no-ff', 'origin/main'); if (!merging()) stop('git merge origin/main ไม่สำเร็จ'); }
+  if (run('merge-base', '--is-ancestor', 'origin/main', 'HEAD').status !== 0) { const m = run('merge', '--no-commit', '--no-ff', 'origin/main'); if (!merging()) stop('git merge origin/main ไม่สำเร็จ: ' + (m.stderr || m.stdout).trim()); }
 }
 const main = git('show', 'origin/main:sw.js'), mv = ver(main), mine = ver(git('show', 'HEAD:sw.js')), at = c => { const m = LINE.exec(git('show', c + ':sw.js') || ''); return m ? +m[1] : 0; };
 // เลขที่งานนี้ตั้งเอง = commit ที่ VERSION ต่างจากพ่อแม่ทุกตัว (รับเลขของ main มาตอนรวมไม่นับ)
