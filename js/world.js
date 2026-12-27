@@ -1,6 +1,6 @@
 // เครื่องวาดฉากผืนเดียว (เจ้าของเลือก 2026-12-27 · docs/PET_PIXEL.md ท้ายไฟล์): วาดสีพื้นเป็นชั้น (Lay) → ประกอบพร้อมเงาทอดและขอบรับแสง (Comp) → คิดแสงทีละพิกเซล (Light) → ภาพ (bake)
 // พิกัดเดียวกับฉากเดิม 160×90 (เส้นพื้น y 85) แต่ผืนกว้างกว่า: x −112…271 · y −56…163 · ทุกกรอบ (iPhone · iPad แนวตั้ง · แนวนอน) ตัดจากผืนนี้ จึงมีของชุดเดียวกันและไม่มีรอยต่อ
-// แต่ละฉากอยู่ js/world-<ที่>.js ลงทะเบียนที่ PixelWorld.scenes[ที่] = { back(c, A), items(A), fg(A), front(c, A), blocks(), ev(A) สิ่งที่ทำให้ภาพต่างจากปกติ, glow(A) แสงที่ตกบนตัวสัตว์ } · js/pixelcat.js (paintWorld) เป็นคนเรียก
+// แต่ละฉากอยู่ js/world-<ที่>.js ลงทะเบียนที่ PixelWorld.scenes[ที่] = { get(A, to) ภาพที่สร้างแล้วของ A (to = made เอาเดี๋ยวนี้ · ahead เตรียมไว้ก่อน), back(c, A), items(A), fg(A), front(c, A), blocks(), ev(A) สิ่งที่ทำให้ภาพต่างจากปกติ, glow(A) แสงที่ตกบนตัวสัตว์ } · js/pixelcat.js (paintWorld) เป็นคนเรียก
 // คิดเฉพาะกรอบที่จอเห็น (setView) เผื่อขอบ PAD ช่องให้เงาและการเกลี่ยสี ภาพในกรอบจึงเท่ากับวาดเต็มผืนทุกพิกเซล · test e2e.js "ฉากผืนเดียว"
 const PixelWorld = (() => {
 const X0 = -112, Y0 = -56, W = 384, H = 220, N = W * H, X1 = X0 + W, Y1 = Y0 + H, PAD = 8;
@@ -147,9 +147,18 @@ function reflect(D, yb, o = {}) { const S = D.slice(), len = o.len ?? 26, k0 = o
 const newCv = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; }, canvasOf = (D, w, h) => { const v = newCv(w, h); v.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); return v; };
 // ข้อมูลภาพเต็มผืน → ภาพเฉพาะกรอบ { v ผืนผ้าใบ, x y มุมซ้ายบนในฉาก } · blit วาดลงที่เดิม
 const shot = D => { const v = newCv(V.x1 - V.x0, V.y1 - V.y0); v.getContext('2d').putImageData(new ImageData(D, W, H), -V.x0, -V.y0); return { v, x: V.x0 + X0, y: V.y0 + Y0 }; }, blit = (c, s) => c.drawImage(s.v, s.x, s.y);
-// เก็บภาพที่สร้างแล้วของแต่ละที่/ช่วงวัน/ฤดู/กรอบ ใช้ซ้ำ (เก็บ KEEP ชุดล่าสุด) · make() สร้างใหม่เมื่อยังไม่มี
-const KEEP = 5, MADE = new Map();
-function made(id, make) { const k = [id, V.x0, V.x1, V.y0, V.y1].join('|'); let G = MADE.get(k); if (G) { MADE.delete(k); MADE.set(k, G); return G; } G = make(); MADE.set(k, G); while (MADE.size > KEEP) MADE.delete(MADE.keys().next().value); return G; }
+// เก็บภาพที่สร้างแล้วของแต่ละที่/ช่วงวัน/ฤดู/กรอบ ใช้ซ้ำ (เก็บ KEEP ชุดล่าสุด) · gen = build() ของฉาก เป็น generator ที่พักได้ระหว่างชิ้นงาน (yield)
+// made = เอาภาพเดี๋ยวนี้: มีแล้วใช้เลย · กำลังเตรียมค้างอยู่ทำต่อให้จบ · ยังไม่มีสร้างรวดเดียว
+// ahead = เตรียมไว้ก่อนใช้ ทำครั้งละราว SLICE ms แล้วพัก REST ms ให้จอวาดและรับนิ้วได้ · มีงานเดียว งานใหม่แทนงานเก่า · test e2e.js "ฉากผืนเดียว: เตรียม"
+const KEEP = 5, SLICE = 6, REST = 10, MADE = new Map(); let JOB = null, TICK = 0;
+const stat = { now: 0, ahead: 0 }; // จำนวนภาพที่สร้างตอนต้องใช้ทันที (จอรอ) · ที่เตรียมเสร็จก่อนใช้
+const keyOf = id => [id, V.x0, V.x1, V.y0, V.y1].join('|'), keep = (k, G) => { MADE.delete(k); MADE.set(k, G); while (MADE.size > KEEP) MADE.delete(MADE.keys().next().value); return G; };
+const job = (k, gen) => ({ k, it: gen(), V: { ...V }, env: { ...env } });
+// ทำงาน J ต่อราว ms · กรอบ V กับแสง env เป็นของงานนั้นเฉพาะช่วงที่ทำ แล้วคืนของฉากที่จอวาดอยู่ · คืน true เมื่อเสร็จ
+function run(J, ms) { const v = { ...V }, e = { ...env }, t = performance.now(); let r; Object.assign(V, J.V); Object.assign(env, J.env); try { do r = J.it.next(); while (!r.done && performance.now() - t < ms); } finally { J.env = { ...env }; Object.assign(V, v); Object.assign(env, e); } if (r.done) keep(J.k, r.value); return r.done; }
+function made(id, gen) { const k = keyOf(id); if (MADE.has(k)) return keep(k, MADE.get(k)); const J = JOB && JOB.k === k ? JOB : job(k, gen); if (J === JOB) JOB = null; run(J, Infinity); stat.now++; return MADE.get(k); }
+function ahead(id, gen) { const k = keyOf(id); if (MADE.has(k) || JOB && JOB.k === k) return; JOB = job(k, gen); rest(); }
+function rest() { clearTimeout(TICK); TICK = setTimeout(() => { const J = JOB; JOB = null; if (!J) return; if (run(J, SLICE)) stat.ahead++; else { JOB = J; rest(); } }, REST); }
 // กรอบที่จอเห็น: ฉาก 160×90 เพิ่มข้างละ n ช่อง บน top ล่าง bot แถว · ปัดออกทีละ 16 ช่อง หน้าต่างขยับนิดหน่อยไม่ต้องสร้างใหม่
 function setView(n = 0, top = 0, bot = 0) { const up = v => Math.ceil((v + PAD) / 16) * 16; V.x0 = Math.max(0, -up(n) - X0); V.x1 = Math.min(W, 160 + up(n) - X0); V.y0 = Math.max(0, -up(top) - Y0); V.y1 = Math.min(H, 90 + up(bot) - Y0); }
 
@@ -169,5 +178,5 @@ function cloud(w, h, seed, R, dir) { const id = [w, h, seed, R.join('.'), dir.jo
 const MC = {}; function moon(c, cx, cy, r, m, o = {}) { const id = [r, m.k, Math.round(m.lit * 24), o.hr].join(), R0 = Math.ceil(r * (o.hr || 5.2)) + 1; let v = MC[id]; if (!v) { v = MC[id] = newCv(R0 * 2, R0 * 2); moonArt(v.getContext('2d'), R0, R0, r, m, r * (o.hr || 5.2)); } c.drawImage(v, Math.round(cx) - R0, Math.round(cy) - R0); }
 function moonArt(c, cx, cy, r, m, R) { const a = m.k * Math.PI / 4, ux = Math.cos(a), uy = Math.sin(a), P = (x, y, col, al) => { c.fillStyle = `rgba(${col >> 16},${col >> 8 & 255},${col & 255},${al})`; c.fillRect(x, y, 1, 1); }, n = 7; for (let y = -Math.ceil(R); y <= R; y++) for (let x = -Math.ceil(R); x <= R; x++) { const d = Math.hypot(x + .5, y + .5) / R; if (d < 1) { const f = Math.floor((1 - d) ** 2 * n + bay(cx + x + 72, cy + y + 72) * .9) / n * (.12 + .5 * m.lit); if (f > .01) P(cx + x, cy + y, 0xcfdcff, +f.toFixed(3)); } }
   for (let y = -Math.ceil(r); y < r; y++) for (let x = -Math.ceil(r); x < r; x++) { const u = (x + .5) / r, v = (y + .5) / r, d = u * u + v * v; if (d > 1) continue; const p = u * ux + v * uy, q = -u * uy + v * ux, t = (1 - 2 * m.lit) * Math.sqrt(Math.max(0, 1 - q * q)); if (p > t - .04) { const mar = Math.hypot(u + .3, v + .28) < .34 || Math.hypot(u - .28, v - .02) < .27 || Math.hypot(u + .12, v - .5) < .2; P(cx + x, cy + y, mar ? 0xece2c0 : 0xfffbe6, 1); } else P(cx + x, cy + y, 0x5a6ea6, +(.1 + .34 * (1 - m.lit) ** 2).toFixed(2)); } }
-return { V, X0, Y0, X1, Y1, W, H, N, clamp, lerp, sm, ss, bay, hx, pack, mix, mul, css, ramp, quant, tone, rng, hash, vn, fbm, env, vol, curve, Lay, Comp, Light, bake, addGlow, reflect, newCv, canvasOf, shot, blit, made, setView, grad, cloud, moon, scenes: {} };
+return { V, X0, Y0, X1, Y1, W, H, N, clamp, lerp, sm, ss, bay, hx, pack, mix, mul, css, ramp, quant, tone, rng, hash, vn, fbm, env, vol, curve, Lay, Comp, Light, bake, addGlow, reflect, newCv, canvasOf, shot, blit, made, ahead, stat, setView, grad, cloud, moon, scenes: {} };
 })();

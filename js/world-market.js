@@ -169,23 +169,23 @@ function bike(C, se, e) { const T = ramp('#1f5f62', '#35898a', '#5cb8b2', '#a4e4
   if (se === 'winter') for (const [x, w, Y] of [[116, 8, 98], [107, 10, 103], [134, 15, 96]]) L.r(x, Y, w, 1, SNOW[4]); C.put(L.warm(e), { sh: [2, 1, 1, .3], rim: e ? .16 : .06 }); }
 
 // ---------- ประกอบ ----------
-const get = A => made(['market', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev, A.ms));
-function build(td, se, ev, ms) { Object.assign(env, { sun: SUN[td], td, se }); const T = OUT[td], nt = td === 'night', wi = se === 'winter', open = /^o/.test(ev), am = /am/.test(ev), sky = shot(paintSky(td, se, { sunAt: SUNAT })), M = new Uint8ClampedArray(N * 4); ridges(M, td, se, [[46, 26, 46, 11, .5], [50, 16, 28, 12, .3]], 62, nt ? '#a9bfe8' : '#ffffff'); const C = new Comp();
-  SHOPS.forEach((q, i) => shop(C, q, i, td, se)); trees(C, se); station(C, td, se);
+const get = (A, to = made) => to(['market', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev, A.ms));
+function* build(td, se, ev, ms) { Object.assign(env, { sun: SUN[td], td, se }); const T = OUT[td], nt = td === 'night', wi = se === 'winter', open = /^o/.test(ev), am = /am/.test(ev), sky = shot(paintSky(td, se, { sunAt: SUNAT })), M = new Uint8ClampedArray(N * 4); yield; ridges(M, td, se, [[46, 26, 46, 11, .5], [50, 16, 28, 12, .3]], 62, nt ? '#a9bfe8' : '#ffffff'); const C = new Comp();
+  for (const [i, q] of SHOPS.entries()) { yield; shop(C, q, i, td, se); } yield; trees(C, se); yield; station(C, td, se); yield;
   // หมอกบางในลานหน้าสถานี · ลำแสงแดดเช้าพาดลงกลางลาน
   C.mist((x, y) => ss(34, 60, y) * (.1 + .16 * vn(x / 24, y / 8, 6)) * (nt ? .6 : 1), 30, 60); const dir = td === 'dawn' ? -1 : 1, beam = am || td === 'dawn' ? (x, y) => { const u = x - (td === 'dawn' ? 112 : 48) - dir * y * .72; let k = 0; for (const [c, w] of [[-14, 6], [4, 9], [24, 5], [40, 7]]) k = Math.max(k, ss(w, w * .3, Math.abs(u * dir - c))); return k; } : null;
-  if (beam) C.mist((x, y) => beam(x, y) * .42 * ss(-14, 20, y), -14, 60); ground(C, se); lines(C, td, se); const F = Math.floor;
-  flowers(C, td, se, open); rice(C, td, se, open); fish(C, td, se, open); greens(C, td, se, open, open ? mktToday(ms) : null); bread(C, td, se, open);
+  if (beam) C.mist((x, y) => beam(x, y) * .42 * ss(-14, 20, y), -14, 60); yield; ground(C, se); yield; lines(C, td, se); yield; const F = Math.floor;
+  flowers(C, td, se, open); yield; rice(C, td, se, open); yield; fish(C, td, se, open); yield; greens(C, td, se, open, open ? mktToday(ms) : null); yield; bread(C, td, se, open); yield;
   // เงาแผงทอดบนลาน
   const st = [[-51, -16], [-7, 39], [39, 71], [101, 165], [172, 211]], sl = { day: .5, dawn: -1.1, dusk: 1.1, night: .2 }[td], ln = { day: 9, dawn: 15, dusk: 15, night: 7 }[td]; C.shade((x, y) => { const t = (y - 76) / ln; if (t < 0 || t > 1) return 0; for (const [a, b] of st) { const u = x - (y - 76) * sl; if (u > a - 1 && u < b + 1) return .3 * (1 - F(t * 4) / 5); } return 0; }, 76, 76 + ln);
   // แสง: ไฟราว โคม ประตูสถานี นาฬิกา หน้าร้าน ถ่านในเตา
   const k = { day: 0, dawn: .34, dusk: .5, night: .78 }[td], dim = { day: 1.03, dawn: .92, dusk: .82, night: .67 }[td], L = new Light().amb(T.a.map(a => a.map(v => v * dim)), 30, 130, nt ? (x, y) => 1 - .2 * ss(60, 170, Math.hypot(x - 80, (y - 66) * 1.2)) : null, wi && td === 'day' ? [.95, .97, 1] : undefined);
-  if (beam) L.area((x, y) => ss(1, .35, Math.hypot((x - 80 - (y - 78) * dir * .5) / 44, (y - 80) / 26)), td === 'dawn' ? '#ffb87a' : '#ffe2a4', .09, 58, 110);
+  yield; if (beam) L.area((x, y) => ss(1, .35, Math.hypot((x - 80 - (y - 78) * dir * .5) / 44, (y - 80) / 26)), td === 'dawn' ? '#ffb87a' : '#ffe2a4', .09, 58, 110);
   if (k) { L.pt(80, 48, 46, '#ffc878', k * 1.1, { sx: 1.1, cap: k * .8 }); L.pt(80, 74, 44, '#ffbe70', k * .8, { sx: 1.4, sy: .5, pow: 1.2 }); L.pt(80, 98, 96, '#ffb46a', k * .38, { sx: 1.5, sy: .52, pow: 1.1 }); L.glow(80, 17, 13, '#fff0c0', nt ? .3 : .16); for (const [x, y] of se === 'summer' ? hang(16) : hang(27, 5)) { L.pt(x, y + 5, 34, '#ffc070', k * .62, { cap: k * .44, sy: 1.1 }); L.glow(x, y + 4, 7, '#ffdc90', nt ? .22 : .12); } for (const [x, y] of [[35, 46], [66, 47], [105, 47], [158, 47], [-47, 46], [206, 46]]) { L.pt(x, y, 24, '#ff9a5a', k * .8, { cap: k * .56 }); L.glow(x, y, 9, '#ffb080', nt ? .28 : .14); } for (const x of [-90, -28, 5, 36, 124, 155, 190, 224]) L.pt(x, 44, 34, '#ffc070', k * .6, { cap: k * .42, sy: .8 }); }
-  if (open) L.pt(54, 58, 18, '#ff8a3c', .34 + k * .5, { cap: .3 + k * .3 });
-  const o = { fog: td === 'day' ? HAZE.day[se] : HAZE[td], rim: T.rim, sun: T.sun, sa: T.sa, shade: T.sh }, B = bake(C, L, o); reflect(B.D, 76, { len: 32, k: { day: .1, dawn: .2, dusk: .24, night: .32 }[td], lum: 1, wob: .5, pow: 1.1 }); const land = shot(B.D), dx = { day: 3, dawn: -6, dusk: 6, night: 0 }[td];
+  yield; if (open) L.pt(54, 58, 18, '#ff8a3c', .34 + k * .5, { cap: .3 + k * .3 });
+  const o = { fog: td === 'day' ? HAZE.day[se] : HAZE[td], rim: T.rim, sun: T.sun, sa: T.sa, shade: T.sh }, B = bake(C, L, o); yield; reflect(B.D, 76, { len: 32, k: { day: .1, dawn: .2, dusk: .24, night: .32 }[td], lum: 1, wob: .5, pow: 1.1 }); yield; const land = shot(B.D), dx = { day: 3, dawn: -6, dusk: 6, night: 0 }[td];
   pools(land, nt ? '#0a1030' : td === 'dusk' ? '#3a2358' : '#4a4668', nt ? .34 : .22, [[17 + dx, 114, 18, 2.4], [37 + dx, 122, 19, 2.6], [127 + dx, 123, 22, 2.2], [157 + dx, 91, 14, 2]]);
-  return { sky, far: shot(M), land, puff: puffs(td), lit: litBy(B), koi: /koi/.test(ev) ? koiCv(litBy(B)) : null, flags: layer(nobori, L, o), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => corners(Q, td, se), L, o) }; }
+  yield; return { sky, far: shot(M), land, puff: puffs(td), lit: litBy(B), koi: /koi/.test(ev) ? koiCv(litBy(B)) : null, flags: layer(nobori, L, o), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => corners(Q, td, se), L, o) }; }
 
 // ---------- วาดสด ----------
 const STEAM = [[9, 46, 3, 15, 0, 6, .6], [14, 47, 2, 13, 0, 5, .5]], SMOKE = [[46, 46, 4, 26, 0, 7, .5], [55, 45, 4, 30, 0, 8.4, .52], [63, 46, 3, 24, 0, 7.6, .46]];
@@ -211,7 +211,7 @@ function live(c, G, A) { const t = A.P ? A.ms / 1000 : 0, open = /^o/.test(A.ev)
   if (A.P && A.td !== 'day' && A.se !== 'summer') for (const [i, [x, y]] of BULBS.entries()) if (((t * 1.4 | 0) + i * 5) % 11 === 0) { c.fillStyle = '#ffffff'; c.fillRect(x, y + 2, 1, 1); }
   if (A.td === 'dawn') { const S = G.puff[2]; c.globalAlpha = .5; for (let i = 0; i < 12; i++) c.drawImage(S.v, Math.round(-60 + i * 25 + Math.sin(t * .2 + i) * 4), 68 + (i % 3) * 3); c.globalAlpha = 1; } }
 const CLOUDS = [[30, -6, 60, 18, .9, 3], [-60, -40, 58, 16, .7, 7], [120, -30, 62, 17, .8, 11]];
-PixelWorld.scenes.market = {
+PixelWorld.scenes.market = { get,
   ev: A => { const d = new Date(A.ms), h = d.getHours(), m = d.getMonth() + 1; return [mktOpen(A.ms) ? 'o' + d.toDateString() : 'x', h >= 5 && h < 10 ? 'am' : '', m === 4 || m === 5 ? 'koi' : ''].filter(Boolean).join('+'); },
   back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [46, 2, 28, 62, 22]); birds(c, A); clouds(c, A, CLOUDS, SUN[A.td]); blit(c, G.far); blit(c, G.land); live(c, G, A); },
   items: A => get(A).items, fg: A => get(A).fg, front(c, A) { drift(c, A); } };

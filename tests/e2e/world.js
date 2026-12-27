@@ -1,5 +1,5 @@
 // e2e: ฉากผืนเดียว (js/world.js + js/world-<ที่>.js · เจ้าของเลือก 2026-12-27 docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก") · รันผ่าน node tests/e2e.js "ฉากผืนเดียว"
-const { assert, test, fresh, rig } = require('./harness');
+const { assert, test, fresh, newPage, rig, snap, SEED } = require('./harness');
 // ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร ช่องกระจกที่เห็นข้างนอกในกรอบ iPhone [[x0, y0, x1, y1], …] · lit = มีไฟทั้งฉากตอนกลางคืน (ในอาคาร และใต้หลังคาชานชาลา)
 const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: [[95, 11, 128, 36]], lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] }, tokyo: { ev: [] }, cafe: { in: [[5, 16, 41, 34]], lit: 1, ev: [['2026-12-10T12:00', '2027-02-10T12:00'], ['2027-01-10T12:00', '2027-02-10T12:00']] },
   konbini: { in: [[4, 12, 41, 56]], lit: 1, ev: [['2027-03-10T12:00', '2027-04-10T12:00'], ['2026-08-01T12:00', '2026-06-10T12:00'], ['2026-06-10T23:00', '2026-06-10T12:00']] },
@@ -94,4 +94,51 @@ test('ฉากผืนเดียว station: รถไฟวิ่งผ่�
     const px = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, 160, 90).data.buffer), c = document.createElement('canvas'); c.width = 160; c.height = 90; otaPhoto(c, 'station'); const d = new Date(); d.setHours(12, 0, 0, 0); out.chat = count(px(c), px(PixelCat.still('station', { ms: +d, td: 'day' })), [70, 32, 28, 20]); return out });
   for (const td of ['day', 'night']) { const q = r[td]; assert(q.x >= -60 && q.x <= 60 && q.none === null, 'รถไฟอยู่ในฉากช่วงที่ตรวจ ' + JSON.stringify(q)); assert(q.gap > 400, td + ' เห็นรถไฟหลังม้านั่ง ' + JSON.stringify(q)); assert.deepStrictEqual([q.stall, q.tix, q.stamp], [0, 0, 0], td + ' รถไฟทับของฝั่งเรา'); assert(td === 'day' ? q.edge === 0 : q.edge > 60, td + ' แสงรถบนขอบชานชาลา ' + JSON.stringify(q)) }
   assert(r.chat > 300, 'รูปสถานีในแชทต้องมีรถไฟ ' + r.chat); assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- เตรียมภาพไว้ก่อนใช้ (PixelWorld.ahead · PixelCat.ahead) ----------
+// หนึ่งช่วงต่อหนึ่งจังหวะพัก (ถ่วงเวลาให้เกิน SLICE) ระหว่างพักจอวาดฉากอื่นและสร้างฉากอื่นแทรกได้ · ภาพที่ได้ต้องเท่ากับสร้างรวดเดียวในอีกหน้าหนึ่ง
+const HALF = Object.keys(WORLD), hashIn = p => p.evaluate(() => { window.hashOf = (pl, A) => window.shotOf(pl, A, [-53, -22, 266, 142]).reduce((h, v) => (h * 31 + v) >>> 0, 7) });
+for (const [k, PL] of [['ชุดแรก', HALF.slice(0, 5)], ['ชุดหลัง', HALF.slice(5)]]) test(`ฉากผืนเดียว: เตรียมภาพไว้ก่อนทีละช่วงได้ภาพเท่าสร้างรวดเดียวทุกพิกเซล (${k}) · ฉากที่จอวาดอยู่ระหว่างนั้นไม่เพี้ยน · ต้องใช้ก่อนเตรียมเสร็จทำต่อให้จบ`, async (b, base) => {
+  const z = await fresh(b, base), p = await fresh(b, base); for (const q of [z, p]) { await kit(q); await hashIn(q); }
+  const want = await z.evaluate(PL => { const { ctxOf, hashOf } = window; return PL.map((pl, i) => [hashOf(pl, ctxOf(pl, 'night', 'winter', { P: true })), hashOf(PL[(i + 1) % PL.length], ctxOf(PL[(i + 1) % PL.length], 'day', 'summer', { P: true })), hashOf(PL[(i + 2) % PL.length], ctxOf(PL[(i + 2) % PL.length], 'dusk', 'autumn', { P: true }))]) }, PL);
+  const r = await p.evaluate(async ([PL, want]) => { PixelCat.unmount(); const K = PixelWorld, { ctxOf, hashOf } = window, out = [];
+    for (const [i, pl] of PL.entries()) { const A = ctxOf(pl, 'night', 'winter', { P: true }), o = PL[(i + 1) % PL.length], Ao = ctxOf(o, 'day', 'summer', { P: true }), q = PL[(i + 2) % PL.length], cut = i % 2 ? 6 : 1e9; let parts = 0, done = 0, off = 0, n = 0, at = -1, run = 0, most = 0; if (hashOf(o, Ao) !== want[i][1]) off++;
+      K.setView(53, 22, 30); K.scenes[pl].get(A, (id, gen) => K.ahead(id, function* () { const it = gen(); let r; while (!(r = it.next()).done) { parts++; run = at === n ? run + 1 : 1; at = n; most = Math.max(most, run); const t = performance.now(); while (performance.now() - t < 7); yield; } done = 1; return r.value; }));
+      for (; !done && parts < cut && n < 900; n++) { K.setView(); const mine = JSON.stringify([K.V, K.env]); await new Promise(r => setTimeout(r, 0)); if (JSON.stringify([K.V, K.env]) !== mine) off++; if (n % 9 === 4 && hashOf(o, Ao) !== want[i][1]) off++; if (n === 12 && hashOf(q, ctxOf(q, 'dusk', 'autumn', { P: true })) !== want[i][2]) off++; }
+      const s0 = { ...K.stat }, step = most, same = hashOf(pl, A) === want[i][0]; await new Promise(r => setTimeout(r, 40)); out.push({ pl, parts, step, same, off, now: K.stat.now - s0.now, ahead: K.stat.ahead - s0.ahead, left: cut < 1e9 && !done }); } return out }, [PL, want]);
+  r.forEach((q, i) => { assert(q.same, q.pl + ' ภาพที่เตรียมไว้ไม่เท่ากับสร้างรวดเดียว ' + JSON.stringify(q)); assert.strictEqual(q.off, 0, q.pl + ' ฉากที่วาดหรือสร้างแทรกระหว่างเตรียมเพี้ยน ' + JSON.stringify(q)); assert(q.parts >= 8, q.pl + ' ต้องแบ่งงานเป็นช่วงย่อย ' + JSON.stringify(q)); assert.strictEqual(q.step, 1, q.pl + ' ต้องพักให้จอวาดทุกครั้งที่ทำเกิน SLICE ' + JSON.stringify(q)); assert(!q.left, 'งานค้าง ' + JSON.stringify(q)); if (i % 2 === 0) assert.strictEqual(q.now, 0, q.pl + ' เตรียมแล้วต้องไม่สร้างซ้ำ ' + JSON.stringify(q)); });
+  assert.deepStrictEqual([...z.errors, ...p.errors], []);
+});
+
+const stat = p => p.evaluate(() => ({ ...PixelWorld.stat }));
+const homeAt = async (b, clock, meta, viewport = { width: 1180, height: 820 }) => { const p = await newPage(b, { viewport, reduce: false }); if (typeof clock === 'string') await p.clock.setFixedTime(new Date(clock)); else await p.clock.install({ time: new Date(clock.at) }); await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); }, { ...SEED, ...meta, pet: { ...SEED.pet, energy: 200, tip: { carry: 1 } } }); return p; };
+test('ฉากผืนเดียว: เตรียมฉากตั้งแต่แตะชื่อที่บนแผนที่ ถึงแล้วไม่ต้องสร้างใหม่ · เปิดหน้าแรกสร้างฉากครั้งเดียวในกรอบจริง ทั้ง iPad สองแนวและ iPhone', async (b, base) => {
+  for (const [n, viewport] of [['นอน', { width: 1180, height: 820 }], ['ตั้ง', { width: 820, height: 1180 }], ['iPhone', { width: 390, height: 844 }]]) {
+    const p = await homeAt(b, '2026-12-10T12:00', { place: { at: 'cafe', got: ['garden', 'cafe'] } }, viewport); await p.goto(base); await p.locator('.scn[data-place="cafe"]').waitFor();
+    assert.deepStrictEqual(await stat(p), { now: 1, ahead: 0 }, n + ' เปิดแอปต้องสร้างฉากครั้งเดียว'); assert.strictEqual(await p.evaluate(() => { render(); return document.getElementById('petcv').getContext('2d').getImageData(80, 88, 1, 1).data[3] }), 255, n + ' วาดหน้าใหม่แล้วฉากต้องขึ้นทันที ไม่ว่างรอเฟรมถัดไป'); await p.locator('.scgo').click(); await p.locator('.tmp[data-p="garden"]').click(); await p.locator('.tmi .go').waitFor();
+    await p.waitForFunction(() => PixelWorld.stat.ahead === 1, null, { timeout: 8000 }).catch(() => { throw new Error(n + ' แตะชื่อที่แล้วต้องเริ่มเตรียมฉาก') });
+    await p.locator('.tmi .go').click(); await p.locator('.tmv').click(); await p.locator('#app .scn[data-place="garden"]').waitFor(); assert.deepStrictEqual(await stat(p), { now: 1, ahead: 1 }, n + ' ถึงแล้วต้องใช้ภาพที่เตรียมไว้'); await snap(p, 'ahead-' + viewport.width);
+    // กลับห้อง: ของแต่งที่มีอยู่ต้องอยู่ในภาพที่เตรียมจากนอกห้อง
+    if (n === 'นอน') { await p.evaluate(() => PixelCat.ahead('room')); await p.waitForFunction(() => PixelWorld.stat.ahead === 2, null, { timeout: 8000 }); await p.evaluate(() => { const s = plState(); s.at = 'room'; plSave(s); render() }); assert.deepStrictEqual(await stat(p), { now: 1, ahead: 2 }, 'ห้องที่เตรียมไว้ต้องตรงกับห้องจริง'); }
+    assert.deepStrictEqual(p.errors, []); await p.context().close(); }
+});
+
+test('ฉากผืนเดียว: เตรียมฉากโตเกียวตอนเปิดตู้ขายตั๋ว กดตั๋วแล้วไม่ต้องสร้างใหม่ · ตั๋วที่ยังซื้อไม่ได้ไม่เตรียม', async (b, base) => {
+  const p = await homeAt(b, '2026-12-10T12:00', { place: { at: 'station', got: ['station'] } }); await p.goto(base); await p.evaluate(() => staTixView()); await p.waitForTimeout(500); assert.deepStrictEqual(await stat(p), { now: 1, ahead: 0 }, 'ยังล็อกอยู่');
+  await p.evaluate(() => { const s = {}; [...N5WV.v, ...N5WV.w].filter(x => x.c === 'คำคุณศัพท์').slice(0, 10).forEach(x => { s[x.k] = { b: 4, d: 1 } }); localStorage.setItem('kv1', JSON.stringify(s)); localStorage.setItem('kw1', JSON.stringify(s)) }); await p.reload(); await p.evaluate(() => staTixView());
+  await p.waitForFunction(() => PixelWorld.stat.ahead === 1, null, { timeout: 8000 }).catch(() => { throw new Error('เปิดตู้ขายตั๋วแล้วต้องเริ่มเตรียมฉากโตเกียว') }); await p.getByTestId('sta-dest-tokyo').click(); await p.getByTestId('tko-arrive').waitFor();
+  assert.deepStrictEqual(await stat(p), { now: 1, ahead: 1 }, 'ถึงโตเกียวต้องใช้ภาพที่เตรียมไว้'); await snap(p, 'ahead-tokyo'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว: เตรียมฉากช่วงวันถัดไปก่อนถึงเวลา เปลี่ยนเป็นพลบค่ำแล้วไม่ต้องสร้างใหม่ · ช่วงที่ยังไม่ใกล้เปลี่ยนไม่สร้างเผื่อ', async (b, base) => {
+  const p = await homeAt(b, { at: '2026-12-10T16:57:00' }, { place: { at: 'garden', got: ['garden'] } }); await p.goto(base); await p.clock.runFor(400); assert.strictEqual(await p.evaluate(() => PixelCat.tod()), 'day');
+  await p.clock.fastForward(21000); await p.clock.runFor(600); assert.deepStrictEqual(await stat(p), { now: 1, ahead: 0 }, '16:57 ยังไม่ใกล้เปลี่ยน');
+  await p.clock.fastForward(80000); await p.clock.runFor(600); assert.deepStrictEqual(await stat(p), { now: 1, ahead: 1 }, '16:58:42 ต้องเตรียมฉากพลบค่ำ');
+  await p.clock.fastForward(80000); await p.clock.runFor(400); assert.strictEqual(await p.evaluate(() => PixelCat.tod()), 'dusk'); assert.strictEqual((await stat(p)).now, 1, 'เข้าพลบค่ำแล้วต้องใช้ภาพที่เตรียมไว้'); await snap(p, 'ahead-dusk'); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว: ภาพนิ่งของทุกที่วาดได้ไม่ว่าน้องอยู่ที่ไหน (รูปในแชทและโปสการ์ด) · รูปห้องมีของแต่งของเราเหมือนตอนอยู่ห้อง', async (b, base) => {
+  const p = await fresh(b, base); const r = await p.evaluate(PL => { const cv = document.createElement('canvas'), at = pl => { document.body.appendChild(cv); PixelCat.mount(cv, { place: pl }); PixelCat.decor(['rug', 'plant']); }, h = pl => { const v = PixelCat.still(pl, { ms: +new Date(2026, 11, 10, 12), td: 'day' }); return new Uint32Array(v.getContext('2d').getImageData(0, 0, 160, 90).data.buffer).reduce((a, v) => (a * 31 + v) >>> 0, 7) }; at('room'); const a = PL.map(h); at('cafe'); const z = PL.map(h); PixelCat.decor([]); const bare = h('room'); PixelCat.unmount(); cv.remove(); return { diff: PL.filter((_, i) => a[i] !== z[i]), deco: bare !== z[PL.indexOf('room')] } }, Object.keys(WORLD));
+  assert.deepStrictEqual(r, { diff: [], deco: true }); assert.deepStrictEqual(p.errors, []);
 });

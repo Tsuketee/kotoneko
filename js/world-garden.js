@@ -33,33 +33,37 @@ const paintRidges = (D, td, se) => ridges(D, td, se, [[43, 9, 34, 1, .5, x => ss
 const lawnY = x => 62.6 + Math.sin(x / 17) * .8 + vn(x / 9, 3, 2) * 1.2, gravY = x => 73.5 + Math.sin(x / 13 + 1) * 1.1 + vn(x / 6, 5, 4) * 1.6;
 // บ่อปลาคาร์ป: ขอบโค้ง ใต้ฉากหลักทางซ้าย (เห็นทั้งแนวตั้งและแนวนอน)
 const POND = { cx: -14, cy: 119, rx: 55, ry: 21.5 }, inPond = (x, y, m = 0) => { const u = (x + .5 - POND.cx) / (POND.rx + m), v = (y + .5 - POND.cy) / (POND.ry + m), a = Math.atan2(v, u), k = 1 + .09 * Math.sin(a * 3 + .6) + .05 * Math.sin(a * 5 + 2); return u * u + v * v <= k * k; };
-function buildLand(td, se, yuki) {
+function* buildLand(td, se, yuki) {
   const wi = se === 'winter', C = new Comp(), g = rng(11);
   // แนวป่าหลังรั้ว
   { const L = new Lay(), F = FOREST[se], B = [], B2 = []; for (let x = X0 - 6; x < X1 + 6; x += 6) { const h = 4.5 + vn(x / 14, 2, 3) * 5, y = 47 - h * .5; (hash(x, 1, 9) < .36 ? B2 : B).push([x + g() * 3, y, 5 + g() * 2.4, h * .8, (g() - .5) * .1]); } L.leaves(B, F[0], { seed: 4, den: .9, jit: .06 }).clean(2, 2); L.leaves(B2, F[1], { seed: 8, den: .95, jit: .06, st: 'round' }).clean(1, 2); if (wi) snowTop(L, 2.4); C.put(L, { fog: .36, ex: .8 }); }
   C.mist((x, y) => ss(36, 50, y) * (.12 + .34 * vn(x / 26, y / 6, 6)), 30, 56);
+  yield;
   // เจดีย์ห้าชั้นไกลๆ (เห็นในแนวนอน): หลังคาปีกงอน ผนังขาวเสาแดง
   { const L = new Lay(), px = 190, RF = ramp('#2f3b54', '#465a78', '#6a83a4', '#9db4cc'), WD = ramp('#7a2f34', '#a94438', '#d0664a'), wl = hx('#f1e6d2'), dk = hx('#4a3138'); for (let i = 0; i < 5; i++) { const y = 49 - i * 9, w = 9.5 - i * 1.05; L.r(px - w, y - 5, w * 2, 5, (x, yy) => yy === Math.round(y - 5) ? WD[0] : (Math.abs(Math.round(x - px)) % 4 === 3 ? WD[1] : wl)); L.r(px - 1.5, y - 4, 3, 4, dk); L.r(px - w - .5, y, w * 2 + 1, 1, WD[1]); for (let j = 0; j < 4; j++) { const hw = w + 5 - (3 - j) * 2.1; L.r(px - hw, y - 9 + j, hw * 2, 1, x => RF[3 - j - (x > px ? 1 : 0) < 0 ? 0 : 3 - j - (x > px + 1 ? 1 : 0)]); } L.p(px - w - 5.6, y - 7, RF[1]); L.p(px + w + 4.8, y - 7, RF[0]); if (wi) for (let j = 0; j < 2; j++) L.r(px - w - 1 + j, y - 9 + (j ? 0 : 1), (w + 1 - j) * 2, 1, SNOW[j ? 4 : 3]); } const ty = 49 - 45 - 9; L.r(px - .5, ty, 1, 9, hx('#a9823a')); for (const q of [1, 3, 5]) L.r(px - 1.5, ty + q, 3, 1, hx('#e0bd62')); C.put(L, { fog: .3, rim: .14, edge: .06 }); }
   // กอไผ่สูงหลังรั้ว (ซ้ายสุด เห็นในแนวนอน): ลำไกลจาง ลำใกล้ชัด ใบเป็นช่อ
-  for (const [n, R, fg, sd] of [[17, GBAM, .42, 31], [15, GBAM, .14, 47]]) { const L = new Lay(), q = rng(sd), LV = []; for (let i = 0; i < n; i++) { const x = -113 + i * (86 / n) + q() * 3.4, w = sd > 40 ? 3 : 2, lean = (q() - .35) * 7; const top = -62 + q() * 10; for (let y = top; y < 48; y++) { const t = (48 - y) / 104, xx = x + lean * t * t, nd = Math.floor((y + i * 5) / 11) !== Math.floor((y - 1 + i * 5) / 11); L.r(xx, y, w, 1, (px, py, u) => nd ? R[1] : tone(R, .34 + (1 - u) * .42 * (env.sun[0] < 0 ? 1 : 0) + u * .42 * (env.sun[0] > 0 ? 1 : 0), px, py, .3)); if (nd) L.r(xx, y + 1, w, 1, R[4]); } for (let j = 0; j < 9; j++) { const y = top + 6 + q() * 74, t = (48 - y) / 104; LV.push([x + lean * t * t + (q() < .5 ? -3.4 : 4) , y, 4.4 + q() * 2, 2 + q() * 1.2, (q() - .5) * .16]); } }
+  for (const [n, R, fg, sd] of [[17, GBAM, .42, 31], [15, GBAM, .14, 47]]) { yield; const L = new Lay(), q = rng(sd), LV = []; for (let i = 0; i < n; i++) { const x = -113 + i * (86 / n) + q() * 3.4, w = sd > 40 ? 3 : 2, lean = (q() - .35) * 7; const top = -62 + q() * 10; for (let y = top; y < 48; y++) { const t = (48 - y) / 104, xx = x + lean * t * t, nd = Math.floor((y + i * 5) / 11) !== Math.floor((y - 1 + i * 5) / 11); L.r(xx, y, w, 1, (px, py, u) => nd ? R[1] : tone(R, .34 + (1 - u) * .42 * (env.sun[0] < 0 ? 1 : 0) + u * .42 * (env.sun[0] > 0 ? 1 : 0), px, py, .3)); if (nd) L.r(xx, y + 1, w, 1, R[4]); } for (let j = 0; j < 9; j++) { const y = top + 6 + q() * 74, t = (48 - y) / 104; LV.push([x + lean * t * t + (q() < .5 ? -3.4 : 4) , y, 4.4 + q() * 2, 2 + q() * 1.2, (q() - .5) * .16]); } }
     L.leaves(LV, R, { seed: sd + 1, den: 1.1, st: 'small', core: 0, edge: 1.15 }); if (wi) L.each((x, y) => L.g(x, y - 1) < 0 && hash(x, y, 4) < .3 ? SNOW[3] : null); C.put(L, { fog: fg, rim: .1, sh: [2, 1, 2, .25] }); }
 
+  yield;
   // ต้นไม้เอกหลังรั้ว: ซากุระ / เมเปิล (ลำต้นตำแหน่งเดิม x≈14 พุ่มใหญ่ขึ้นเป็นกรอบซ้ายของฟูจิ)
   { const T = new Lay(), WB = BARK; const tw = [[[[15, 50], [14, 43], [17, 35], [14, 26], [15, 15], [12, 4]], 5.4, 1.8], [[[14.5, 42], [7, 36], [0, 31], [-8, 27]], 3.2, 1.2], [[[17, 36], [25, 30], [33, 25], [40, 23]], 3, 1.1], [[[14.5, 28], [6, 20], [-3, 14]], 2.4, 1.1], [[[15, 22], [23, 15], [30, 8]], 2.3, 1], [[[15, 40], [24, 38], [32, 36]], 2, 1]];
     if (wi) for (const P of [[[12, 4], [9, -4]], [[13, 8], [6, 2], [3, -4]], [[-6, 28], [-9, 20]], [[36, 24], [41, 16]], [[20, 33], [22, 26]], [[27, 11], [27, 3]], [[14, 10], [19, 2], [20, -5]], [[-3, 14], [-9, 9]], [[-3, 14], [-10, 15]], [[6, 20], [2, 12], [2, 6]], [[30, 8], [36, 2]], [[30, 8], [31, 0]], [[25, 13.5], [33, 14], [38, 12]], [[40, 23], [46, 19]], [[33, 25], [38, 30]], [[25, 30], [30, 20]], [[-8, 27], [-15, 23]], [[-8, 27], [-14, 30]], [[0, 31], [-4, 22]], [[32, 36], [39, 34]], [[7, 36], [0, 38]], [[9, -4], [5, -9]], [[36, 2], [40, 1]], [[-9, 9], [-13, 5]]]) tw.push([P, 1.5, .8]);
     tw.forEach(([P, a, b], i) => T.tube(P, a, b, WB, { seed: 3 + i, tex: .5 })); if (wi) T.each((x, y) => T.g(x, y - 1) < 0 && vn(x / 2.4, y / 3, 7) > .36 ? SNOW[3 + (hash(x, y) < .5 ? 1 : 0)] : null);
-    C.put(T, { sh: [2, 2, 2, .3], rim: .12, edge: .1 });
+    C.put(T, { sh: [2, 2, 2, .3], rim: .12, edge: .1 }); yield;
     // หิมะเกาะกิ่ง: ก้อนนุ่มวางบนสันกิ่ง ใต้ก้อนเป็นเงาฟ้า เห็นกิ่งโผล่เป็นช่วง
     if (wi) { const F = new Lay(), B = [], q = rng(77); for (const [P] of tw.slice(1)) { const Q = curve(P, 4.6); Q.forEach(([x, y], i) => { if (i && q() < .74) B.push([x + (q() - .5) * 2, y - 1.8 - q() * .8, 2.6 + q() * 2.4, 1.7 + q() * 1.3]); }); } B.sort((a, b) => a[1] - b[1]); for (const [x, y, a, b] of B) { F.ell(x, y, a, b, (X, Y, u, v) => SNOW[v > .42 ? 0 : v > .02 ? 1 + (u * env.sun[0] > .1 ? 1 : 0) : u * env.sun[0] > -.35 ? 4 : 3]); } F.clean(1, 1); C.put(F, { sh: [1, 2, 1, .26], rim: .06 }); }
     if (!wi) { const R = TREE[se], st = se === 'spring' ? 'sakura' : se === 'autumn' ? 'maple' : 'round';
       const back = [[1, 20, 13, 8.5, -.16], [26, 13, 13, 8, -.16], [12, 4, 13, 8, -.13], [36, 23, 8, 5, -.14], [-10, 28, 11, 6.5, -.17], [15, 28, 9, 5, -.2]], mid = [[-14, 19, 10, 6.5, -.03], [4, 10, 11, 7, -.02], [22, 3, 10, 6.5, 0], [33, 15, 9, 5.6, -.02], [15, 20, 10, 5.4, -.04], [-3, 29, 9, 4.6, -.05], [28, 29, 8, 4, -.06]], front = [[-21, 27, 8, 4.8, .05], [-7, 9, 8, 5, .07], [12, -4, 9, 5.4, .08], [27, 21, 8.5, 4.6, .05], [42, 26, 6.6, 3.6, .05], [4, 33, 8, 3.8, .02], [31, 5, 6, 4, .07], [-1, 21, 7, 4, .06], [19, 12, 7, 4, .06]];
-      const L1 = new Lay().leaves(back, R, { seed: 21, st, den: 1.15, jit: .08 }).clean(2, 2); C.put(L1, { sh: [1, 2, 2, .22] }); const L2 = new Lay().leaves(mid, R, { seed: 22, st, den: 1.1, jit: .1 }).clean(2, 2); C.put(L2, { sh: [1, 3, 2, .34], rim: .06 }); const L3 = new Lay().leaves(front, R, { seed: 23, st, den: 1, jit: .1 }).clean(1, 2); C.put(L3, { sh: [1, 3, 2, .36], rim: .1 }); } }
+      const L1 = new Lay().leaves(back, R, { seed: 21, st, den: 1.15, jit: .08 }).clean(2, 2); C.put(L1, { sh: [1, 2, 2, .22] }); yield; const L2 = new Lay().leaves(mid, R, { seed: 22, st, den: 1.1, jit: .1 }).clean(2, 2); C.put(L2, { sh: [1, 3, 2, .34], rim: .06 }); yield; const L3 = new Lay().leaves(front, R, { seed: 23, st, den: 1, jit: .1 }).clean(1, 2); C.put(L3, { sh: [1, 3, 2, .36], rim: .1 }); } }
 
+  yield;
   // รั้วไม้ไผ่ผ่าซีก (เค็นนินจิงากิ): ซี่ละ 4 ช่อง มีข้อ คานนอน 3 เส้น ปมเชือกดำ สันรั้วกลม
   { const L = new Lay(), sl = env.sun[0] < 0 ? 0 : 3; L.r(X0, 47, W, 18, (x, y) => { const k = Math.floor((x + 400) / 4), u = (x + 400) % 4, nd = (y + Math.floor(hash(k, 2, 6) * 23)) % 23; let i = u === 3 - sl ? 1 : u === sl ? 3 : 2; if (nd === 0) i = Math.max(0, i - 1); if (y > 60) i = Math.max(0, i - 1); return BAM[i]; }); C.put(L);
     const B = new Lay(); for (const y of [50, 57]) B.r(X0, y, W, 2, (x, yy) => { const nd = (x + y * 7 + 900) % 29; return BAM[yy === y ? (nd === 0 ? 2 : 4) : nd === 0 ? 0 : 1]; }); B.r(X0, 45, W, 3, (x, y) => { const nd = (x + 700) % 37; return BAM[y === 45 ? 4 : y === 46 ? (nd === 0 ? 1 : 3) : 1]; }); if (wi) for (let x = X0; x < X1; x++) { const h = 1.4 + vn(x / 6, 1, 5) * 1.8; for (let y = 0; y < h; y++) B.p(x, 45 - y, SNOW[y ? 3 : 1]); } C.put(B, { sh: [0, 2, 1, .36] });
     const K = new Lay(), rp = hx('#4b3932'), rp2 = hx('#7c6152'); for (let x = X0 + 6; x < X1; x += 20) for (const y of [50, 57]) { const o = y === 57 ? 10 : 0; K.r(x + o, y, 2, 2, rp); K.p(x + o, y, rp2); K.p(x + o, y + 2, rp); K.p(x + o + 1, y + 3, rp); } C.put(K); }
 
+  yield;
   // สนามหญ้า/ตะไคร่ เป็นเนินนุ่ม ขอบล่างโค้งลงลานกรวด
   { const L = new Lay(), GR = GRASS[se]; for (let x = X0; x < X1; x++) { const t = lawnY(x), b = gravY(x); for (let y = Math.floor(t); y <= b; y++) { const d = (y - t) / (b - t), n = fbm(x / 13, y / 4.5, 5, 2); let i = n > .56 - d * .1 ? 2 : 1; if (n > .74 - d * .08) i = 3; if (y >= Math.floor(b)) i = 0; L.p(x, y, GR[i]); } } L.clean(2, 3);
     for (let i = 0; i < 46; i++) { const x = Math.floor(X0 + g() * W), t = lawnY(x), y = Math.floor(t + 2 + g() * 6); if (y < gravY(x) - 2) { L.p(x, y, GR[3]); L.p(x, y + 1, GR[1]); L.p(x + 1, y + 1, GR[0]); L.p(x + 2, y, GR[3]); L.p(x + 2, y + 1, GR[1]); } }
@@ -68,6 +72,7 @@ function buildLand(td, se, yuki) {
     C.put(L, { sh: [0, 1, 1, .35] }); }
   C.shade((x, y) => (y > 61 && y < 66 ? (66 - y) / 5 * .32 : 0), 61, 66);
 
+  yield;
   // ลานกรวดคราด: เส้นคราดห่างขึ้นตามระยะ วนเป็นวงรอบหินและพุ่มไม้
   { const L = new Lay(), IS = [[78, 79, 10, 4.4], [131, 112, 22, 8.5], [147, 87, 22, 7.5], [POND.cx, POND.cy, POND.rx + 3, POND.ry + 1.5]], rows = []; { let y = 76.5; while (y < Y1 + 9) { rows.push(y); y += 4 + (y - 76) * .05; } }
     for (let y = 72; y < Math.min(Y1, V.y1 + Y0); y++) for (let x = V.x0 + X0; x < V.x1 + X0; x++) { if (y < Math.floor(gravY(x)) + 1) continue; const dp = (y - 74) / 84; let i = 3, ring = 99; const h = hash(x, y, 7);
@@ -77,7 +82,7 @@ function buildLand(td, se, yuki) {
       if (h < .006) i = 1; else if (h > .994) i = 4; L.p(x, y, GRAV[i]); }
     if (wi) { const cov = (x, y) => { const dp = (y - 74) / 84, cx = 82 + Math.sin(y / 15) * 7, hw = 12 + dp * 26, d = Math.abs(x - cx) / hw; return d + (fbm(x / 9, y / 5, 17, 2) - .5) * .5 > 1; }; L.each((x, y) => { if (!cov(x, y)) return cov(x, y - 1) ? GRAV[0] : cov(x, y - 2) ? GRAV[1] : null; if (!cov(x, y + 1)) return SNOW[0]; const n = fbm(x / 24 + y / 30, y / 6.5, 31, 2); return SNOW[n > .57 ? 4 : n < .4 ? 2 : 3]; }); L.clean(2, 3); }
     C.put(L); }
-  pondRim(C, se); things(C, td, se, yuki);
+  yield; pondRim(C, se); yield; things(C, td, se, yuki);
   return C;
 }
 
@@ -114,19 +119,19 @@ function pondRim(C, se) { const L = new Lay(), q = rng(91), wi = se === 'winter'
 const SUN = { day: [-.55, -.7, .45], dawn: [-.5, -.55, .66], dusk: [.72, -.5, .48], night: [-.3, -.8, .5] };
 // แดดตกพื้นเป็นหย่อม: ร่มไม้เอกทางซ้าย ร่มสนทางขวา (ทิศเงาตามดวงอาทิตย์)
 const sunPatch = td => { const dx = { day: 6, dawn: 26, dusk: -34, night: 4 }[td], long = td === 'dusk' || td === 'dawn'; return (x, y) => { const n = vn(x / 5, y / 2.6, 12) * .5 + vn(x / 11, y / 5, 13) * .5; let v = 1; const e = (cx, cy, rx, ry) => { const d = Math.hypot((x - cx) / rx, (y - cy) / ry); return d < 1 ? ss(1, .55, d) : 0; }; const t = e(12 + dx, 70, 34, long ? 9 : 7), p = e(131 + dx, 75, 25, long ? 10 : 6.5), q = Math.max(t, p); if (q > 0) v = n > .3 + q * .34 ? 1 : 1 - q * .9; if (long) { const s = td === 'dusk' ? 1 : -1, k = vn((x * .55 + y * 1.6 * s) / 13, 3, 15); v *= lerp(1, k > .42 ? 1 : .35 + .65 * ss(.28, .42, k), ss(75, 93, y)); } return v; }; };
-const get = A => made(['garden', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev === 'yuki'));
-function build(td, se, yuki) {
-  Object.assign(env, { sun: SUN[td], td, se }); const T = OUT[td], nt = td === 'night', wi = se === 'winter', SK = shot(paintSky(td, se)), M = new Uint8ClampedArray(N * 4); paintFuji(M, td, se); paintRidges(M, td, se);
+const get = (A, to = made) => to(['garden', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev === 'yuki'));
+function* build(td, se, yuki) {
+  Object.assign(env, { sun: SUN[td], td, se }); const T = OUT[td], nt = td === 'night', wi = se === 'winter', SK = shot(paintSky(td, se)), M = new Uint8ClampedArray(N * 4); yield; paintFuji(M, td, se); paintRidges(M, td, se); yield;
   const L = new Light().amb(T.a, 40, 130, nt ? (x, y) => 1 - .3 * ss(50, 160, Math.hypot(x - 84, (y - 66) * 1.3)) : null, wi && td === 'day' ? [.93, .955, 1] : undefined);
   const lamp = { day: 0, dawn: .41, dusk: .6, night: .775 }[td]; if (lamp) { L.pt(105, 54, 40, '#ffb45e', lamp, { sx: 1.25, sy: .95, pow: 1.7, cap: { dawn: .16, dusk: .26, night: .5 }[td] }); L.pt(105, 70, 30, '#ff9d4a', lamp * .55, { sx: 1.7, sy: .5, pow: 1.6 }); L.glow(105, 54, 15, '#ffcf86', nt ? .42 : .26, { n: 5 }); }
   if (nt) { // ไฟส่องต้นไม้เอก สน และกอไผ่จากพื้น · แสงจันทร์ตกลานหน้า: ของประจำฤดูและเกาะหินต้องอ่านออกตอนกลางคืน (ใบไม้ร่วงแรงสุด คืนชมจันทร์)
     const up = (x, y) => y < 45 ? 1 : 0; L.pt(14, 44, 62, { spring: '#ffb7b0', summer: '#d8e8a0', autumn: '#ff9a5c', winter: '#c8d8ff' }[se], .84, { sx: .95, sy: 1.05, pow: 1.25, only: up }); L.pt(131, 62, 58, '#ffd9a0', wi ? .34 : .56, { sx: .6, sy: 1.1, pow: 1.3, only: (x, y) => y < 45 || x > 116 && y < 67 ? 1 : .2 }); L.pt(-46, 48, 60, '#bfe0a0', .5, { sx: .8, sy: 1.3, pow: 1.4, only: up });
     L.pt(114, 105, 78, '#b4c8ff', { spring: .19, summer: .21, autumn: .35, winter: .15 }[se], { sx: 1.5, sy: .74, pow: 2.1, only: (x, y) => ss(76, 98, y) }); }
-  const C = buildLand(td, se, yuki); C.sunny(sunPatch(td), 61);
+  yield; const C = yield* buildLand(td, se, yuki); yield; C.sunny(sunPatch(td), 61); yield;
   if (td === 'day' && !wi) C.shade(dapple([[192, 118, 74, 30], [-22, 78, 66, 11, .55], [84, 160, 46, 16, .8]]), 74); // เงาใบไม้โปรยบนลานกรวด จากกิ่งนอกภาพทางขวาล่างและร่มไม้เอกทางซ้าย
-  const o = { fog: td === 'day' ? HAZE.day[se] : HAZE[td], rim: T.rim, sun: T.sun, sa: T.sa, shade: T.sh }, B = bake(C, L, o);
+  const o = { fog: td === 'day' ? HAZE.day[se] : HAZE[td], rim: T.rim, sun: T.sun, sa: T.sa, shade: T.sh }, B = bake(C, L, o); yield;
   if (td === 'dawn') { const D = B.D; for (let y = 44; y < 92; y++) for (let x = V.x0 + X0; x < V.x1 + X0; x++) { const a = ss(.42, .8, fbm(x / 30, y / 4.6, 41, 3)) * ss(44, 60, y) * ss(92, 74, y) * .62; if (a < .03) continue; const i = ((y - Y0) * W + x - X0) * 4; if (!D[i + 3]) continue; const q = Math.floor(a * 6 + bay(x, y) * .7) / 6; D[i] = lerp(D[i], 255, q); D[i + 1] = lerp(D[i + 1], 226, q); D[i + 2] = lerp(D[i + 2], 214, q); } } // หมอกเช้าเรี่ยพื้น
-  const land = shot(B.D), G = { sky: SK, far: shot(M), land, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => azalea(Q, td, se), L, o) }; // ของพื้นหน้ากับพุ่มอาซาเลียอยู่คนละชั้นกับพื้น ให้สัตว์เดินหลังได้
+  const land = shot(B.D), G = { sky: SK, far: shot(M), land, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => azalea(Q, td, se), L, o) }; yield; // ของพื้นหน้ากับพุ่มอาซาเลียอยู่คนละชั้นกับพื้น ให้สัตว์เดินหลังได้
   const dx = { day: 2, dawn: 5, dusk: -7, night: 1 }[td]; pools(land, nt ? '#0a1030' : td === 'dusk' ? '#3a2358' : '#4a4668', nt ? .34 : .2, [[150 + dx, 90, 25, 3.4], [131 + dx, 117, 23, 4]]);
   G.pond = pondImg(C, [SK, G.far, land], td); return G;
 }
@@ -190,7 +195,7 @@ function shishi(c, G, A) { const a = shishiA(A), o = A.ms % SHT, ca = Math.cos(a
   if (A.P && o >= 6440 && o < 6640) [[31, 66], [32, 68], [27, 65]].forEach(([x, y]) => D(x, y, 0xffffff)); }
 const CLOUDS = [[96, -8, 78, 25, 1, 3], [-34, -36, 64, 19, .8, 7], [30, -22, 44, 13, .66, 5], [184, 14, 58, 17, .9, 11], [160, -44, 40, 11, .6, 9]], POOL = [];
 for (let y = 100; y < 146; y += 6) { let a = 999, b = -999; for (let x = X0; x < 60; x++) if (inPond(x, y, 5)) { a = Math.min(a, x); b = Math.max(b, x); } if (b > a) POOL.push({ x0: a, x1: b, t: y - 5, b: y }); }
-PixelWorld.scenes.garden = { bflyAt, shishiA,
+PixelWorld.scenes.garden = { get, bflyAt, shishiA,
   // ยูกิซึริ (เชือกโยงกิ่งสนกันหิมะ) กับฟางพันลำต้น ตั้งแต่ พ.ย. ถึง มี.ค.
   ev: A => { const m = new Date(A.ms).getMonth(); return A.se === 'winter' || m >= 10 || m <= 2 ? 'yuki' : ''; },
   back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [96, 8, 66, 156, 34]); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1, 4) : CLOUDS, SUN[A.td]); blit(c, G.far); blit(c, G.land); pondLive(c, G, A); shishi(c, G, A); butterfly(c, A); },

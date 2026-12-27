@@ -43,16 +43,18 @@ function view(L, td, se) { const S = (td === 'day' ? SKYW.day[se] : SKYW[td]).ma
 const book = (L, x, yb, w, h, k, o = 0) => { const R = BOOK[k % 7]; L.r(x, yb - h + 1, w, h, (X, Y, u) => R[w === 1 || u < .34 ? 2 : u > .8 ? 0 : 1]); L.r(x, yb - h + 1, w, 1, R[3]); if (h > 5) { L.r(x, yb - h + 3, w, 1, o & 1 ? hx('#f6dc92') : R[3]); if (o & 2) L.r(x, yb - 2, w, 1, hx('#f6dc92')); } };
 
 // ---------- โครงห้อง ----------
-function shell(C, td) {
+function* shell(C, td) {
   { const L = new Lay(); L.r(X0, Y0, W, FY - Y0, (x, y) => { const n = fbm(x / 17, y / 13, 3, 2); return n > .66 ? WALL[3] : n < .34 ? mix(WALL[2], WALL[1], .5) : WALL[2]; }).clean(1, 3); // เนื้อปูนเป็นหย่อมนุ่ม
-    L.r(X0, 50, W, 21, (x, y) => { const u = (x + 800) % 8, k = Math.floor((x + 800) / 8); return u === 0 ? WOOD[2] : u === 1 ? WOOD[5] : WOOD[vn(k * 7 + x * .55, y * .11 + k * 3, 5) > .68 ? 3 : 4]; }); C.put(L); } // ไม้ระแนงล่าง
+    L.r(X0, 50, W, 21, (x, y) => { const u = (x + 800) % 8, k = Math.floor((x + 800) / 8); return u === 0 ? WOOD[2] : u === 1 ? WOOD[5] : WOOD[vn(k * 7 + x * .55, y * .11 + k * 3, 5) > .68 ? 3 : 4]; }); C.put(L); } yield; // ไม้ระแนงล่าง
   { const L = new Lay(); L.r(X0, 47, W, 4, (x, y) => WOOD[[5, 4, 3, 1][y - 47]]); L.r(X0, 67, W, 4, (x, y) => WOOD[[5, 3, 3, 1][y - 67]]); C.put(L, { sh: [0, 2, 1, .4] }); }
   // เพดานไม้กับคาน (เห็นในกรอบสูงและกว้าง) คานหลัก y −20…−15
   { const L = new Lay(); L.r(X0, Y0, W, 40, (x, y) => { const s = (-16 - y) / 40, xx = 80 + (x - 80) / (1 + s * .9), k = Math.floor((xx + 800) / 13), u = (xx + 800) % 13; return u < .9 ? DW[1] : vn(k * 3 + xx * .8, y / 14, 7) > .66 ? DW[2] : DW[3]; }); C.put(L);
     const B = new Lay(); B.r(X0, -20, W, 6, (x, y) => DW[[4, 3, 3, 2, 2, 0][y + 20]]); B.each((x, y) => vn(x / 9, y / 1.5, 4) > .74 ? DW[2] : null); for (const x of [-68, -7, 163, 226]) B.r(x, -14, 5, 85, (X, Y, u) => DW[u < .2 ? 4 : u > .7 ? 1 : 3]); C.put(B, { sh: [1, 3, 2, .4] }); }
+  yield;
   // พื้นไม้: แผ่นยาวเข้าหาตา บานออกตามระยะ รอยต่อเหลื่อม
   { const L = new Lay(), vy = 6; L.r(X0, FY, W, 164 - FY, (x, y) => { const s = (y + .5 - vy) / (FY - vy), xx = 80 + (x + .5 - 80) / s, k = Math.floor((xx + 900) / 11), u = (xx + 900) - k * 11, z = Math.log(s) * 5.2 + hash(k, 1, 3) * 4, j = Math.floor(z), t = Math.floor(hash(k, j, 5) * 3); if (u < 1.05 / s || z - j < .045 / Math.max(.6, s)) return FLR[1]; return FLR[clamp(3 + (t === 0 ? -1 : t === 2 ? 1 : 0) - (vn(xx * 1.1 + k * 9, z * 1.4 + k * 5, 6) > .74 ? 1 : 0) + (u < 2 / s ? 1 : 0), 1, 5)]; }); C.put(L); }
   C.shade((x, y) => Math.max(0, .34 - (y - FY) * .07), FY, FY + 6);
+  yield;
   // ประตูโชจิ (เห็นในแนวนอน): กระดาษเรืองแสงตามเวลา มีเงากิ่งไม้
   { const L = new Lay(), pc = { day: ['#fff7e6', '#fdeccd'], dawn: ['#ffe2d2', '#f9c4bd'], dusk: ['#ffc987', '#f59b5c'], night: ['#5d6fa6', '#44568e'] }[td].map(hx), em = { day: 190, dawn: 200, dusk: 215, night: 150 }[td];
     for (const x of [-122, -58]) L.r(x, -9, 54, 80, (X, Y) => DW[Y < -6 ? (Y === -9 ? 4 : 2) : 1]);
@@ -161,22 +163,22 @@ function ficus(C) { const L = new Lay(); L.tube([[147, 73], [146.4, 62], [147.4,
 // ---------- รวมภาพ ----------
 const GLOW = newCv(160, 90); { const c = GLOW.getContext('2d'); c.globalCompositeOperation = 'lighter'; for (const [a, b, k] of [[24, 20, .07], [14, 12, .06]]) { c.fillStyle = `rgba(255,170,90,${k})`; for (let y = 64 - b; y <= 64 + b; y++) for (let x = 72 - a; x <= 72 + a; x++) if (((x + .5 - 72) / a) ** 2 + ((y + .5 - 64) / b) ** 2 <= 1) c.fillRect(x, y, 1, 1); } }
 const HOME = { lamp: 1 }; // ห้องตั้งต้น (รูปสถานที่ในแชทตอนอยู่ที่อื่น)
-const get = A => made(['room', A.td, A.se, A.ev].join('|'), () => build(A));
-function build({ td, se, ms, moon: M, has = HOME }) {
+const get = (A, to = made) => to(['room', A.td, A.se, A.ev].join('|'), () => build(A));
+function* build({ td, se, ms, moon: M, has = HOME }) {
   const T = LT[td], nt = td === 'night', bm = beamOf(td, ms, M), sk = bm.a * 1.7, L = new Light(), C = new Comp(), lamp = has.lamp && T.lamp; env.sun = T.dir; env.td = td; env.se = se;
   L.amb([T.a, T.a], 0, 1, (x, y) => (nt ? 1 - .34 * ss(60, 170, Math.hypot(x - 78, (y - 60) * 1.2)) : 1 - .16 * ss(40, 150, Math.hypot(x - 110, y - 40))) * (y < -14 ? .82 : 1)); // มุมไกลไฟมืดลงนิด
   L.pt(112, 26, 74, T.win, T.wa * .55, { sx: 1.35, sy: 1, pow: 1.6 });
   // แดดบนพื้นเป็นสี่ช่องตามกรอบหน้าต่าง มีเงาใบไม้
-  const fl = quad([96 + sk * .2, 73], [130 + sk * .2, 73], [140 + sk * 1.35, 118], [84 + sk * 1.35, 118]); if (bm.k) L.area((x, y) => { const q = fl(x, y); if (!pane(q, .045)) return 0; return (vn(x / 4.4 + 7, y / 2.4, 23) * .6 + vn(x / 9, y / 5, 24) * .4 > .63 ? .42 : 1) * (1 - q[1] * .35); }, T.win, T.fa * bm.k, 73, 118);
+  yield; const fl = quad([96 + sk * .2, 73], [130 + sk * .2, 73], [140 + sk * 1.35, 118], [84 + sk * 1.35, 118]); if (bm.k) L.area((x, y) => { const q = fl(x, y); if (!pane(q, .045)) return 0; return (vn(x / 4.4 + 7, y / 2.4, 23) * .6 + vn(x / 9, y / 5, 24) * .4 > .63 ? .42 : 1) * (1 - q[1] * .35); }, T.win, T.fa * bm.k, 73, 118);
   // แดดเฉียงบนผนัง (เช้า/เย็น)
-  if (td === 'dusk' || td === 'dawn') { const wq = td === 'dusk' ? quad([-6, -10], [30, -6], [44, 47], [8, 43]) : quad([44, -6], [78, -10], [62, 43], [28, 47]); L.area((x, y) => pane(wq(x, y), .05) * (vn(x / 5, y / 4, 27) * .55 + vn(x / 11, y / 9, 28) * .45 > .6 ? .4 : 1), T.win, td === 'dusk' ? .465 : .195, -12, 48); }
+  yield; if (td === 'dusk' || td === 'dawn') { const wq = td === 'dusk' ? quad([-6, -10], [30, -6], [44, 47], [8, 43]) : quad([44, -6], [78, -10], [62, 43], [28, 47]); L.area((x, y) => pane(wq(x, y), .05) * (vn(x / 5, y / 4, 27) * .55 + vn(x / 11, y / 9, 28) * .45 > .6 ? .4 : 1), T.win, td === 'dusk' ? .465 : .195, -12, 48); }
   if (lamp) { L.pt(72.5, 61, 66, '#ffae55', T.lamp, { sx: 1.15, sy: 1, pow: 1.9, cap: T.lamp * .74 }); L.pt(72.5, 80, 46, '#ff9d45', T.lamp * .5, { sx: 1.5, sy: .55, pow: 1.6 }); L.glow(72.5, 61, 26, '#ffc67a', nt ? .34 : .2, { n: 6, pow: 1.9 }); }
   if (T.pend) { L.pt(80.5, -3, 60, '#ffc070', T.pend, { sx: 1.2, dn: .75, pow: 1.4, cap: T.pend * .8 }); L.glow(80.5, -4, 13, '#ffdf9c', nt ? .5 : .3, { n: 5 }); }
   if (nt) L.pt(-31, 24, 60, '#6f8ae8', .4, { sx: .8, sy: 1.1, pow: 1.4 }); else L.pt(-31, 24, 86, T.win, td === 'dusk' ? .5 : .16, { sx: .9, sy: 1.1, pow: 1.5 }); // แสงผ่านโชจิ
-  shell(C, td); things(C, td, se, has); const o = { rim: T.rim, shade: T.sh, q: 26 }, B = bake(C, L, o);
-  reflect(B.D, FY, { k: nt ? .3 : .2, len: 30, wob: .8, pow: 1.1 }); if (bm.k) shaft(B.D, td, sk, bm.k); // พื้นขัดเงา · ลำแสงในอากาศ
+  yield; yield* shell(C, td); yield; things(C, td, se, has); yield; const o = { rim: T.rim, shade: T.sh, q: 26 }, B = bake(C, L, o);
+  yield; reflect(B.D, FY, { k: nt ? .3 : .2, len: 30, wob: .8, pow: 1.1 }); if (bm.k) shaft(B.D, td, sk, bm.k); // พื้นขัดเงา · ลำแสงในอากาศ
   const land = shot(B.D); pools(land, nt ? '#0a0e24' : '#4a2c40', nt ? .36 : .22, [[149, 90, 14, 2.6], [124, 121, 24, 4.6], [30, 116, 13, 2.6]]);
-  return { land, sk, lit: litBy(B), items: layer(Q => frontItems(Q, se), L, o), fg: layer(Q => { ficus(Q); if (has.box) boxFront(Q); }, L, o), over: has.plant ? layer(snakePlant, L, o) : null, cur: [] };
+  yield; return { land, sk, lit: litBy(B), items: layer(Q => frontItems(Q, se), L, o), fg: layer(Q => { ficus(Q); if (has.box) boxFront(Q); }, L, o), over: has.plant ? layer(snakePlant, L, o) : null, cur: [] };
 }
 const BEAM = { day: [.2, '#fff4d2'], dawn: [.2, '#ffd9c0'], dusk: [.32, '#ffb56a'], night: [.12, '#a8bcff'] };
 function shaft(D, td, sk, k0) { const [al, col] = BEAM[td], c = hx(col); for (let y = Math.max(11, V.y0 + Y0); y < Math.min(112, V.y1 + Y0); y++) { const v = (y - 11) / 101, xl = lerp(95, 84 + sk * 1.35, v), xr = lerp(129, 140 + sk * 1.35, v); for (let x = Math.max(Math.ceil(xl), V.x0 + X0); x <= Math.min(xr, V.x1 + X0 - 1); x++) { if (inGlass(x, y)) continue; const u = (x - xl) / (xr - xl), st = .5 + .3 * Math.sin(u * 19 + 1.2) + (Math.abs(u - .5) < .05 ? -.4 : 0), a = quant(clamp(st) * (1 - v * .72) * ss(0, .22, u) * ss(1, .78, u) + .02, 18, x, y, .2) * al * k0; if (a <= 0) continue; const i = ((y - Y0) * W + x - X0) * 4; D[i] += (255 - D[i]) * a * (c >> 16) / 255; D[i + 1] += (255 - D[i + 1]) * a * (c >> 8 & 255) / 255; D[i + 2] += (255 - D[i + 2]) * a * (c & 255) / 255; } } }
@@ -232,7 +234,7 @@ function fairy(c, A) { if (A.td === 'day') return; const t = A.P ? A.ms / 1000 :
 function air(c, G, A) { if (!A.P) return; const t = A.ms / 1000; if (A.td !== 'night') for (let i = 0; i < 22; i++) { const p = (t / (15 + hash(i, 1, 33) * 12) + hash(i, 2, 33)) % 1, v = .12 + p * .8, xl = lerp(95, 84 + G.sk * 1.35, v), xr = lerp(129, 140 + G.sk * 1.35, v), x = xl + (hash(i, 3, 33) * .9 + .05) * (xr - xl) + Math.sin(t * .4 + i) * 3, f = Math.max(0, Math.sin(p * Math.PI)) * (.5 + .5 * Math.sin(t * 1.3 + i * 2)); if (f < .2) continue; c.fillStyle = A.td === 'day' ? `rgba(255,252,232,${(f * .85).toFixed(2)})` : `rgba(255,226,170,${(f * .9).toFixed(2)})`; c.fillRect(Math.floor(x), Math.floor(14 + v * 92 - Math.sin(t * .3 + i) * 3), 1, 1); }
   for (let i = 0; i < 9; i++) { const p = (t * .24 + i / 9) % 1; c.fillStyle = `rgba(255,255,255,${(Math.sin(p * Math.PI) * .5).toFixed(2)})`; c.fillRect(Math.floor(137 + Math.sin(p * 6 + t * .7 + (i % 3)) * (1 + p * 2) + (i % 3)), Math.floor(101 - p * 15), 1, p > .6 ? 1 : 2); } }
 
-PixelWorld.scenes.room = { sunSkew, moonGlow, birdAt, BIRD_T, BIRD_ON,
+PixelWorld.scenes.room = { get, sunSkew, moonGlow, birdAt, BIRD_T, BIRD_ON,
   ev: A => { const b = beamOf(A.td, A.ms, A.moon), has = A.has || HOME; return [b.a, b.k, ...Object.keys(has).filter(k => has[k]).sort()].join(','); },
   back(c, A) { const G = get(A); blit(c, G.land); outside(c, A); bird(c, A); curtains(c, G, A); if (G.over) blit(c, G.over); clock(c, G, A); toys(c, G, A.toy); fairy(c, A); },
   items: A => get(A).items, fg: A => get(A).fg, front: (c, A) => air(c, get(A), A),

@@ -911,7 +911,7 @@ function toyStep(dt){if(SX().toys)SX().toys.step(dt);if(BALL.v){const s=dt/1000,
   if(Math.abs(DARU.a)<.002&&Math.abs(DARU.v)<.01){DARU.a=0;DARU.v=0}}
  if(WAND.amp>.01){WAND.ph+=dt/1000*2*Math.PI*1.6;WAND.amp*=Math.exp(-dt/1400)}else WAND.amp=0}
 // ของในห้องที่วาดรวมในภาพฉาก (js/world-room.js) · อยู่ที่อื่น = null (ใช้ห้องตั้งต้น มีแค่โคม) · ดารุมะ ลูกบอล ไม้ตกแมวขยับได้ จึงมาทาง toyA
-const homeHas=()=>PLACE==='room'?{lamp:LAMP,box:boxOn(),tower:toyOn('tower'),rug:DECOR.has('rug'),plant:DECOR.has('plant'),poster:DECOR.has('poster')}:null;
+const homeHas=()=>({lamp:LAMP,box:PARCEL||boxDay(),tower:TOYS.has('tower')&&!SX().toys,rug:DECOR.has('rug'),plant:DECOR.has('plant'),poster:DECOR.has('poster')});
 const toyA=()=>({ball:toyOn('ball')?{x:BALL.x,b:TOY.ball.b,roll:Math.floor(BALL.roll)}:null,wand:toyOn('wand')?{...TOY.wand,sw:WAND.amp*Math.sin(WAND.ph),pull:WAND.pull}:null,dar:decorOn('daruma')?{...DEC.daruma,a:DARU.a}:null}),
  toyKey=T=>T?[T.ball?Math.round(T.ball.x)+'.'+T.ball.roll:'',T.wand?Math.round(T.wand.sw*6)+'.'+Math.round(T.wand.pull*8):'',T.dar?Math.round(T.dar.a*40):''].join('|'):'';
 // ของที่ตกลงมาตามฤดู: กลีบซากุระ ใบเมเปิล หิมะ · เส้นทางคิดจากนาฬิกาฉากล้วน (ไม่เก็บสถานะ เปิดกี่ครั้งก็ตรงกัน) · ปิดแอนิเมชัน = ไม่มี
@@ -960,11 +960,16 @@ const SCENES=Object.fromEntries(Object.entries({room:[66,79,100,120,138],garden:
 const{sunSkew,birdAt,BIRD_T,BIRD_ON}=PixelWorld.scenes.room,{trainX,TRAIN_T}=PixelWorld.scenes.station,moonGlow=ms=>PixelWorld.scenes.room.moonGlow(moonAt(ms));
 let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room,WLD=()=>PixelWorld.scenes[PLACE]||PixelWorld.scenes.room;
 // บริบทของฉากผืนเดียว: ฤดู พระจันทร์ วันหิมะ ของในห้อง (has) และสิ่งที่ทำให้ภาพต่างจากปกติ เช่น ของเฉพาะช่วงวันที่ (ev)
-const worldA=(w,A)=>{const Q={...A,se:season(A.ms),moon:moonAt(A.ms),snow:snowDay(A.ms)?1:0,has:homeHas()};Q.ev=w.ev?w.ev(Q):'';return Q},TOD_OF={light:'day',dark:'night',dawn:'dawn',dusk:'dusk'};
+const worldA=(w,A)=>{const Q={...A,se:season(A.ms),moon:moonAt(A.ms),snow:snowDay(A.ms)?1:0,has:w===PixelWorld.scenes.room?homeHas():null};Q.ev=w.ev?w.ev(Q):'';return Q},TOD_OF={light:'day',dark:'night',dawn:'dawn',dusk:'dusk'};
 // ภาพนิ่ง 160×90 ของฉากผืนเดียว · o = { ms, td, P } · ใช้ในชุดทดสอบ รูปสถานที่ในแชท และโปสการ์ด
 function worldStill(w,{ms=NOW??Date.now(),td=tod(),P=false}={}){const v=canv(),c=v.getContext('2d'),Q=worldA(w,{ms,d:new Date(ms),P,td,sk:skey(td)});PixelWorld.setView();w.back(c,Q);if(w.items)PixelWorld.blit(c,w.items(Q));if(w.fg)PixelWorld.blit(c,w.fg(Q));w.front(c,Q);return v}
+// เตรียมภาพไว้ก่อนเห็น ทีละช่วงสั้น จอไม่ค้างตอนไปถึง (PixelWorld.ahead) · id = ที่ที่กำลังจะไป (แผนที่เมือง js/place.js · ตู้ขายตั๋ว js/station.js) หรือที่นี่ในอีก LEAD ms (loop: ก่อนเปลี่ยนช่วงวัน ชั่วโมงของแดดในห้อง ตลาดเปิดปิด) · กรอบเดียวกับที่จอเห็นอยู่
+const LEAD=9e4,LOOK=2e4;let lookAt=0;
+function ahead(id,ms=NOW??Date.now()){const w=PixelWorld.scenes[id],d=new Date(ms),td=tod(d);if(!w)return;view();w.get(worldA(w,{ms,d,P:playing,td,sk:skey(td)}),PixelWorld.ahead)}
 // EXT = ผืนรอบฉากบน iPad (js/pet.js hTall แนวตั้ง · js/place.js hWide แนวนอน): { c ผืนผ้าใบ, top แถวบน, bot แถวล่าง, n ช่องข้างละ, vb แถวใต้ฉากที่ไม่ถูกการ์ดบัง }
 let EXT=null;
+// กรอบที่จอเห็นตอนนี้ (ฉากหลักกับผืนรอบฉากที่อยู่ในหน้า) · ตั้งก่อนเรียก get back items fg ของฉากเสมอ ไม่งั้นได้ภาพคนละกรอบ สร้างซ้ำอีกชุด
+const view=()=>{const{n,top,bot}=EXT&&EXT.c.isConnected?EXT:{n:0,top:0,bot:0};PixelWorld.setView(n,top,bot)};
 // รุ่งเช้า (05–07) / พลบค่ำ (17–19): ย้อมตัวสัตว์และของเล่นด้วยสีอุ่น (multiply) ให้อมแสงเดียวกับฉาก
 const WARM={dawn:'#f6e2ee',dusk:'#ffd6b8'};
 // ฉากนิ่งของที่ที่อยู่ตอนนี้ (tm = light dark dawn dusk) · ใช้ในชุดทดสอบ · sceneFg = เฉพาะฉากหน้าเดิม ใช้หาของที่บังตัว
@@ -1401,7 +1406,7 @@ const skey=t=>t==='day'?'light':t==='night'?'dark':t; // ชุดสีฉา�
 const RAND0=Math.random,mb32=a=>()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 let NOW=null; // เวลาของสิ่งที่ขยับในฉาก (null = นาฬิกาจริง) ตั้งได้จาก _t.setNow() ไว้ทดสอบ/ทำภาพพรีวิว
 function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):S.acc;const td=tod(),tm=thm(),sk=skey(td),[k,f]=catPose();cat.k=k;const now=performance.now(),idle=idleAt(cat,now),X=Math.round(cat.x),s=SCN(),
-  A={t:now,ms:NOW??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+Object.entries(homeHas()||{}).map(([n,v])=>v?n:'').join(),cat.dy||0,Math.round(cat.ey||0),Math.round(cat.fy),EXT?[EXT.n,EXT.top,EXT.bot]:'',DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
+  A={t:now,ms:NOW??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+Object.entries(PLACE==='room'?homeHas():{}).map(([n,v])=>v?n:'').join(),cat.dy||0,Math.round(cat.ey||0),Math.round(cat.fy),EXT?[EXT.n,EXT.top,EXT.bot]:'',DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
  cur={k,f,idle,X,tm};if(key===sLast)return;sLast=key;const dy=Math.round(cat.dy||0);
  const D=carryDraw(); // แมวที่ถูกยก/ลงพื้น วาดในชั้นเดียวกับแมวปกติ: แสงอุ่น ชุดสีกลางคืน ของแต่งตัว ฝุ่น ฉากหน้า เหมือนตอนนั่ง
  const body=(sx,out)=>{if(D){const cx=Math.round(D.x),cy=Math.round(D.y),f2=D.f||0;if(D.sh){sx.save();sx.globalAlpha=D.sh.a;sx.fillStyle=SHADOW;sx.beginPath();sx.ellipse(D.sh.cx,D.sh.y??FLOOR,D.sh.w,2.2,0,0,7);sx.fill();sx.restore()}
@@ -1411,9 +1416,9 @@ function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):
 // ฉากผืนเดียว: ฉากทั้งกรอบที่จอเห็น → ของเล่นของสัตว์ตัวนั้น (KT) → ของพื้นหน้ากับฉากหน้าที่อยู่หลังตัว → ตัว → ของที่ฐานใกล้ตากว่าเท้า → ฉากหน้า → ของปลิว แล้วตัดลง #petcv กับผืนต่อ
 // ตัวและของเล่นวาดบนผืนโปร่ง (VB) ย้อมแสงอุ่น WARM และบวกแสงโคมของห้อง (w.glow) เท่าเดิม แล้วค่อยวางลงฉาก · dy = นั่งในกล่อง ตัดส่วนที่ต่ำกว่าปากกล่อง
 let VC=null,VB=null,VM=null;
-function paintWorld(w,{td,tm,sk,A,dy,KT,body}){const E=EXT&&EXT.c.isConnected?EXT:null,n=E?E.n:0,top=E?E.top:0,cw=SW+2*n,ch=top+SH+(E?E.bot:0),{setView,blit}=PixelWorld;
+function paintWorld(w,{td,tm,sk,A,dy,KT,body}){const E=EXT&&EXT.c.isConnected?EXT:null,n=E?E.n:0,top=E?E.top:0,cw=SW+2*n,ch=top+SH+(E?E.bot:0),{blit}=PixelWorld;
  if(!VC||VC.width!==cw||VC.height!==ch)[VC,VB,VM]=[newCv(cw,ch),newCv(cw,ch),newCv(cw,ch)];
- zoneSet(sk,A);setView(n,top,ch-top-SH);const Q=worldA(w,A),c=VC.getContext('2d'),g=VB.getContext('2d'),m=VM.getContext('2d'),near=petRow()>FRONT,fg=w.fg&&w.fg(Q),items=w.items&&w.items(Q),gl=w.glow&&w.glow(Q);
+ view();zoneSet(sk,A);const Q=worldA(w,A),c=VC.getContext('2d'),g=VB.getContext('2d'),m=VM.getContext('2d'),near=petRow()>FRONT,fg=w.fg&&w.fg(Q),items=w.items&&w.items(Q),gl=w.glow&&w.glow(Q);
  const paste=fn=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(1,0,0,1,n,top);fn(g);g.setTransform(1,0,0,1,0,0);
   if(WARM[td]){m.clearRect(0,0,cw,ch);m.drawImage(VB,0,0);g.globalCompositeOperation='multiply';g.fillStyle=WARM[td];g.fillRect(0,0,cw,ch);g.globalCompositeOperation='destination-in';g.drawImage(VM,0,0);g.globalCompositeOperation='source-over'}
   c.drawImage(VB,-n,-top);if(gl){m.clearRect(0,0,cw,ch);m.drawImage(gl,n,top);m.globalCompositeOperation='destination-in';m.drawImage(VB,0,0);m.globalCompositeOperation='source-over';c.globalCompositeOperation='lighter';c.drawImage(VM,-n,-top);c.globalCompositeOperation='source-over'}};
@@ -1462,14 +1467,16 @@ function bubble(dt){if(!bub||!cur||CARRY)return;const b=headBox(cur.k,cur.f),y0=
  const px=bx/SW*W2,L=clamp(px,bw/2+6-side,W2+side-bw/2-6),T=Math.max(by/SH*H2-8,bh+6),tl=clamp(px-L+bw/2,16,bw-16),oy=cv.offsetTop,key=Math.round(L)+'|'+Math.round(T)+'|'+Math.round(tl)+'|'+oy;
  if(key===bLast)return;bLast=key;bub.style.transform=`translate(${Math.round(L-bw/2)}px,${Math.round(T-bh+oy)}px)`;bub.style.setProperty('--tl',Math.round(tl)+'px');bub.classList.add('pl')} // oy = ฉากเดิมเลื่อนลงในกล่องที่สูงขึ้น (js/pet.js hTall) · pl = วางตำแหน่งแล้ว (ก่อนหน้านั้นซ่อนไว้ ไม่ให้กระพริบที่มุมซ้ายบน)
 function loop(now){if(!cv||!cv.isConnected){stop();return}const dt=Math.min(now-last,100);last=now;
- if(vis&&!document.hidden){if(cat.pend&&CALM[cat.mode]){const p=cat.pend;cat.pend=null;doAct(p.k,p.ms)}step(dt);carryStep(dt);fxStep(dt);paint();bubble(dt)}
+ if(vis&&!document.hidden){if(cat.pend&&CALM[cat.mode]){const p=cat.pend;cat.pend=null;doAct(p.k,p.ms)}step(dt);carryStep(dt);fxStep(dt);paint();bubble(dt);if(now-lookAt>LOOK){lookAt=now;ahead(PLACE,(NOW??Date.now())+LEAD)}}
  raf=requestAnimationFrame(loop)}
 let hold=null;const dropHold=()=>{FXS=FXS.filter(f=>f.type!=='hold'&&f.type!=='lift');sLast=''};
 function endHold(tap){if(!hold)return;clearTimeout(hold.tm);const h=hold;hold=null;dropHold();if(tap&&!h.done)poke(h.lf?h.z:'head',h.x,h.y)} // ปล่อยก่อนครบเวลา = แตะตามโซนเดิม
 function stop(){endHold(false);carryAbort();clearTimeout(sayT);clearTimeout(hideT);cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=null}if(ro){ro.disconnect();ro=null}cv=null;bub=null}
 function fit(){if(!cv||!cv.parentElement||cv.closest('.scn'))return; // อยู่ในฉากสถานที่: CSS ขยายเต็มการ์ดเอง
  const w=cv.parentElement.clientWidth||SW*2,s=w>=SW*2?Math.min(5,Math.floor(w/SW)):w/SW;cv.style.width=SW*s+'px';cv.style.height=SH*s+'px'}
-// ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน)
+// วาดเดี๋ยวนี้ ไม่รอเฟรมถัดไป
+function show(){if(!cv)return;paint();bubble(0)}
+// ใส่แมวลงผืนผ้าใบ (เรียกทุกครั้งที่วาดหน้าหลักใหม่ สถานะแมวต่อเนื่องจากครั้งก่อน) · o.later = ยังไม่วาด ผู้เรียกจัดกรอบฉาก (ext) ก่อนแล้วสั่ง show() เอง ฉากจึงสร้างครั้งเดียวในกรอบจริง
 function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.sp:0;if(sp!==S.sp){toyReset();S.sp=sp;cat.tr=cat.tk=cat.then=null;setMode('sit',2500)}}S.hold=(SX().holds||{})[o.hold]?o.hold:'';S.coat=SX().coats[o.coat]?o.coat:SX().coat;S.acc=o.acc||'none';DUSTN=o.dust|0;S.stage=o.stage||1;PS=PERS[o.trait]||{};FXS=[];TIP=o.onTip||null;SPOT_CB=o.onSpot||null;pets=0;hold=null;{const np=SCENES[o.place]?o.place:'room';if(np!==PLACE){AT_MS=0;if(SX().toys)toyReset()}PLACE=np}if(PLACE!=='room'&&!SX().toys)toyReset();FAM=o.fam||99;CHR=o.chrono||0;sLast='';vis=true;clearTimeout(sayT);clearTimeout(hideT);bub=o.bubble||null;MAIN=bub?bub.innerHTML:'';LINE=o.line||null;mainUntil=0;bx=by=bg=null;bw=0;cur=null;
  if(bub&&'ResizeObserver'in window){ro=new ResizeObserver(()=>{bw=0});ro.observe(bub);ro.observe(cv)} // ขนาดกล่อง/ฉากเปลี่ยน (ฟอนต์โหลดเสร็จ หมุนจอ) วัดใหม่
  cv.width=SW;cv.height=SH;cv.tabIndex=0;cv.setAttribute('role','button');cv.setAttribute('aria-label',(o.label||'แมว')+' แตะหัวเพื่อลูบ กดค้างที่หัวเพื่อกะพริบตาช้าใส่ กดค้างที่ตัวแล้วลากเพื่อยกย้าย');
@@ -1492,7 +1499,7 @@ function mount(canvas,o={}){stop();CDRAW=null;cv=canvas;{const sp=SPS[o.sp]?+o.s
  cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();poke()}});
  if('IntersectionObserver'in window){io=new IntersectionObserver(es=>{vis=es[0].isIntersecting;sLast=''});io.observe(cv)} // ไม่อยู่บนจอ = ไม่คำนวณ ไม่วาด
  if(!booted){booted=true;if(o.sleepy){if(SCN().bed!=null){cat.x=SCN().bed;cat.fy=FLOOR;cat.dir=1;setMode('curl',rr(24000,36000))}else setMode('nap',rr(8000,14000))}} // เปิดแอปดึกๆ: ในห้องหลับอยู่บนเบาะ ที่อื่นงีบหมอบ
- fit();paint();bubble(0);
+ fit();if(!o.later)show();
  if(bub){const now=Date.now();if(SEEN.t!==MAIN||now-SEEN.at>=12e4){SEEN.t=MAIN;SEEN.at=now;const ms=readMs(MAIN);mainUntil=now+ms;talk(MAIN,ms)}}
  if(pendGreet){const g=pendGreet;pendGreet=0;greet(g)}
  if(pending&&Date.now()-pending.t<6e5){doAct(pending.k,pending.ms)}pending=null; // ท่าอารมณ์ที่เกิดตอนไม่ได้อยู่หน้าหลัก เล่นให้ดูตอนกลับมา (ไม่เกิน 10 นาที)
@@ -1502,7 +1509,7 @@ function cue(k,ms=1800){if(cv&&cv.isConnected)doAct(k,ms);else pending={k,ms,t:D
 addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{last=performance.now();sLast=''});
 // frame/fall ใช้ในแผนที่เมือง (js/town.js): frame = ภาพแมวหนึ่งเฟรมเป็นตาราง 48×48 สี (ไม่ต้อง mount) · fall = ของตกตามฤดูลงผืนผ้าใบใดก็ได้ (หิมะเฉพาะวันที่หิมะตก)
-window.PixelCat={wide:id=>!!PixelWorld.scenes[id],still:(id,o)=>worldStill(PixelWorld.scenes[id],o),ext:(c,top,bot,side,vb)=>{EXT=c?{c,top:top|0,bot:bot|0,n:side|0,vb:vb??(bot|0)}:null;sLast=''},mount,footGo,bathGo,wash:(cv,o)=>spOf(o.sp).toys.wash(cv,o),unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,roomPal:sk=>ROOM_PAL[sk==='dark'?'dark':'light'],falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
+window.PixelCat={wide:id=>!!PixelWorld.scenes[id],still:(id,o)=>worldStill(PixelWorld.scenes[id],o),ahead,show,ext:(c,top,bot,side,vb)=>{EXT=c?{c,top:top|0,bot:bot|0,n:side|0,vb:vb??(bot|0)}:null;sLast=''},mount,footGo,bathGo,wash:(cv,o)=>spOf(o.sp).toys.wash(cv,o),unmount:stop,cue,act:doAct,decor:list=>{const n=new Set(list||[]);if([...n].join()!==[...DECOR].join()){DECOR=n;sLast='';if(!n.has('daruma')){DARU.a=0;DARU.v=0}}},parcel:v=>{v=!!v;if(PARCEL!==v){PARCEL=v;sLast=''}},lamp:v=>{v=!!v;if(LAMP!==v){LAMP=v;sLast=''}},toys:list=>{const n=new Set(list||[]);if([...n].join()!==[...TOYS].join()){TOYS=n;sLast='';if(!n.has('tower'))toyReset()}},poke,greet,say,tod,season:ms=>season(ms),seasonOf,roomPal:sk=>ROOM_PAL[sk==='dark'?'dark':'light'],falling:(ms=NOW??Date.now())=>falling(season(ms),ms),fallC:(se,sk)=>FALLC[se]&&FALLC[se][sk==='dark'?1:0],
  // แมวตัวใหญ่ท่านั่งบนผืนผ้าใบ 48×48 พร้อมฝุ่น n จุด (gone = เลขจุดที่ปัดออกแล้ว) · คืนตำแหน่งจุดฝุ่นทั้งหมด [[x, y]] บนตาราง 48×48
  dust:(c,g,n,x0,y0,s=1)=>dustPts(g,n).forEach(([x,y],i)=>s>1?dot(c,x0+Math.floor(x/s),y0+Math.floor(y/s),FUR_DUST[i%2]):dustAt(c,x0+x,y0+y,i)), // ฝุ่นบนขนของภาพแมว g ที่วางไว้ที่ (x0,y0) · s = ย่อ (แผนที่เมืองย่อครึ่ง ฝุ่นจุดละ 1 px)
  portrait:(cv,{coat,acc,dust=0,gone=new Set(),sp=0}={})=>{const g=frame('sit',0,'light',spOf(sp).coats[coat]?coat:spOf(sp).coat,acc||'none',null,sp),c=cv.getContext('2d'),P=dustPts(g,dust);draw(c,g);P.forEach(([x,y],i)=>{if(!gone.has(i))dustAt(c,x,y,i)});return P},coats:Object.keys(COATS),poses:KEYS,places:Object.keys(SCENES),

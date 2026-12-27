@@ -32,13 +32,15 @@ function street(L, td, se) { const S = (td === 'day' ? SKYW.day[se] : SKYW[td]).
 
 // ---------- โครงร้าน ----------
 const brick = (x, y) => { const r = Math.floor((y + 400) / 4), u = x + 900 + (r & 1) * 5, c = Math.floor(u / 10), v = (y + 400) % 4; if (v === 3 || u % 10 === 9) return hx('#dcb898'); const t = hash(c, r, 3); return BRK[clamp((t < .26 ? 1 : t > .82 ? 3 : 2) + (v === 0 ? 1 : 0), 0, 4)]; };
-function shell(C) {
-  { const L = new Lay(); L.r(X0, Y0, W, FY - Y0, (x, y) => { const n = fbm(x / 15, y / 12, 3, 2); return n > .64 ? PLAS[3] : n < .34 ? PLAS[1] : PLAS[2]; }).clean(1, 3); L.each((x, y) => inWin(x, y) || inDoor(x, y) ? -1 : null); L.r(100, Y0, X1 - 100, 104, brick); C.put(L); }
+function* shell(C) {
+  { const L = new Lay(); L.r(X0, Y0, W, FY - Y0, (x, y) => { const n = fbm(x / 15, y / 12, 3, 2); return n > .64 ? PLAS[3] : n < .34 ? PLAS[1] : PLAS[2]; }).clean(1, 3); L.each((x, y) => inWin(x, y) || inDoor(x, y) ? -1 : null); L.r(100, Y0, X1 - 100, 104, brick); C.put(L); } yield;
   // ไม้กรุผนังล่าง: ช่องสี่เหลี่ยมมีขอบ บัวบน บัวพื้น
   { const L = new Lay(); L.r(X0, 51, CX - X0, 18, (x, y) => { const u = (x + 800) % 16, v = y - 51, e = u > 2 && u < 14 && v > 2 && v < 15; return e ? WOOD[u === 3 || v === 3 ? 1 : u === 13 || v === 14 ? 4 : vn(x * .7, y * .16, 5) > .64 ? 2 : 3] : WOOD[u === 0 ? 1 : v === 0 ? 2 : 3]; }); L.r(X0, 48, CX - X0, 3, (x, y) => WOOD[[5, 4, 1][y - 48]]); L.r(X0, 68, CX - X0, 3, (x, y) => WOOD[[4, 2, 0][y - 68]]); C.put(L, { sh: [0, 2, 1, .3] }); }
   { const L = new Lay(); L.r(98, Y0, 4, 104, (x, y, u) => WOOD[u < .2 ? 4 : u > .8 ? 1 : 3]); C.put(OL(L), { sh: [2, 0, 1, .3] }); }
+  yield;
   // เพดาน: บัว คานไม้ (เห็นในกรอบสูงและกว้าง)
   { const L = new Lay(); L.r(X0, Y0, W, 26, (x, y) => { const s = (-30 - y) / 26, xx = 80 + (x - 80) / (1 + s * .8), u = (xx + 800) % 11; return u < 1 ? WOOD[1] : vn(xx * .6, y / 9, 7) > .66 ? WOOD[2] : WOOD[3]; }); L.r(X0, -30, W, 5, (x, y) => WOOD[[5, 4, 3, 2, 0][y + 30]]); C.put(L, { sh: [0, 3, 2, .34] }); }
+  yield;
   // พื้นกระเบื้องหมากรุก บานออกตามระยะ ผิวมีลายหินบางๆ
   { const L = new Lay(), rows = []; for (let y = FY, h = 3.6; y < Y1; h *= 1.15) { rows.push([y, h]); y += h; } L.r(X0, FY, W, Y1 - FY, (x, y) => { let k = 0; while (k < rows.length - 1 && rows[k + 1][0] <= y) k++; const s = (y + 12.5) / (FY + 12), xx = 80 + (x + .5 - 80) / s + 900, c = Math.floor(xx / 12), A = (c + k) & 1 ? FA : FB, n = fbm(x / 6 + c * 3, y / 3 + k * 5, 9, 2); if (y - rows[k][0] < 1 && k || xx - c * 12 < .9 / s) return A[0]; return A[n > .66 ? 3 : n < .32 ? 1 : 2]; }); C.put(L); }
   C.shade((x, y) => Math.max(0, .36 - (y - FY) * .08), FY, FY + 5); }
@@ -143,18 +145,18 @@ function frontItems(C, td, se) { const nt = td === 'night'; { const L = new Lay(
   C.put(OL(L).warm(nt ? 44 : 0), { rim: .07 }); }
 
 // ---------- ประกอบ ----------
-const get = A => made(['cafe', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev));
-function build(td, se, ev) { const T = LT[td], nt = td === 'night', on = td !== 'day', L = new Light(), C = new Comp(); env.sun = T.dir; env.td = td; env.se = se; { const S = new Lay(); street(S, td, se); C.put(S); } const P = new Comp(); shell(P); rug(P); windowSet(P, td, se, ev); leftSide(P, td); monstera(P); menu(P, se); counter(P, td); shelves(P); highShelf(P, se, ev); tiffany(P, td); stools(P);
+const get = (A, to = made) => to(['cafe', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev));
+function* build(td, se, ev) { const T = LT[td], nt = td === 'night', on = td !== 'day', L = new Light(), C = new Comp(); env.sun = T.dir; env.td = td; env.se = se; { const S = new Lay(); street(S, td, se); C.put(S); } yield; const P = new Comp(); yield* shell(P); yield; rug(P); windowSet(P, td, se, ev); yield; leftSide(P, td); monstera(P); yield; menu(P, se); counter(P, td); yield; shelves(P); highShelf(P, se, ev); yield; tiffany(P, td); stools(P); yield;
   // แสง: หน้าต่างกับประตู → ช่องแดดบนพื้น · โคมกระจกสี ไฟใต้ชั้น ไฟตู้เค้ก
   const k = T.lamp, sun = [quad([5 + T.sk * .12, 73], [42 + T.sk * .12, 73], [50 + T.sk, 108], [4 + T.sk, 108]), quad([-26 + T.sk * .12, 73], [-8 + T.sk * .12, 73], [-1 + T.sk, 112], [-27 + T.sk, 112])];
   L.amb([T.a, T.a.map(v => v * .97)], 20, 130, (x, y) => 1 - .15 * ss(90, 190, Math.hypot(x - 78, (y - 50) * 1.15)) - (nt ? 0 : .07 * ss(40, 170, x))); L.pt(23, 28, 84, T.win, T.wa, { sx: 1.2, pow: 1.4 }); L.pt(-14, 28, 62, T.win, T.wa * .8, { pow: 1.4 }); L.area((x, y) => Math.max(pane(sun[0](x, y), .035), pane(sun[1](x, y), .05)) * (1 - ss(90, 113, y) * .5), T.win, T.fa, 72, 113);
   if (!nt) [[GEM[0], 18, 0], [GEM[1], 27, 1], [GEM[2], 36, 2], [GEM[3], 45, 3]].forEach(([c, x]) => L.pt(x + T.sk * 1.1, 112, 6, '#' + c.toString(16).padStart(6, '0'), T.fa * .8, { sx: 1.3, sy: .4, pow: .8 })); // จุดสีจากกระจกสีบนพื้น
-  if (k) { for (const cx of LAMPS) { L.pt(cx, 13, 92, '#ffc98a', .92 * k, { sx: 1.15, dn: .55, cap: .5 * k, pow: 1.3 }); L.pt(cx - 6, 88, 60, '#ffbe78', .7 * k, { sx: 1.35, sy: .5, pow: 1.3 }); L.glow(cx, 7, 20, '#ffc070', nt ? .34 : .16, { sx: 1.1, sy: .8 }); L.pt(cx - 13, 3, 13, '#ff7a6a', .4 * k, { cap: .24 * k }); L.pt(cx + 13, 3, 13, '#8fe08a', .36 * k, { cap: .2 * k }); }
+  yield; if (k) { for (const cx of LAMPS) { L.pt(cx, 13, 92, '#ffc98a', .92 * k, { sx: 1.15, dn: .55, cap: .5 * k, pow: 1.3 }); L.pt(cx - 6, 88, 60, '#ffbe78', .7 * k, { sx: 1.35, sy: .5, pow: 1.3 }); L.glow(cx, 7, 20, '#ffc070', nt ? .34 : .16, { sx: 1.1, sy: .8 }); L.pt(cx - 13, 3, 13, '#ff7a6a', .4 * k, { cap: .24 * k }); L.pt(cx + 13, 3, 13, '#8fe08a', .36 * k, { cap: .2 * k }); }
     for (const y of [20, 33]) L.area((x, Y) => x > 103 && x < 217 && Y >= y ? 1 - ss(0, 12, Y - y) : 0, '#ffd59a', .6 * k, y, y + 12); L.pt(128, 39, 32, '#ffe6b0', .7 * k, { sx: 1.2, cap: .36 * k }); L.glow(128, 38, 16, '#ffe6b0', nt ? .2 : .1, { sx: 1.2, sy: .6 }); L.pt(-34.5, 18, 44, '#ffcf90', .8 * k, { cap: .46 * k }); L.glow(-34.5, 17, 11, '#ffe0a0', nt ? .4 : .2); L.pt(106, 45, 14, '#ff9a4a', .5 * k, { cap: .3 * k }); for (const x of [-80, -40, 0, 40, 80]) L.pt(x, -12, 60, '#ffce94', .46 * k, { sy: 1.2, pow: 1.1, cap: .3 * k }); L.pt(-44, 40, 40, '#ffbe80', .4 * k, { cap: .26 * k }); if (se === 'winter') L.pt(134, 109, 40, '#ff9a50', .8 * k, { sx: 1.2, sy: .7, cap: .5 * k }); }
-  const o = { rim: T.rim, shade: T.sh, q: 18 }, B = bake(P, L, o), S = bake(C, new Light().amb([[1, 1, 1], [1, 1, 1]], 0, 1), {}), D = B.D; // ช่องกระจก: พิกเซลที่ร้านไม่มีภาพ = เห็นถนน
-  reflect(D, FY + 1, { len: 24, k: { day: .12, dawn: .16, dusk: .2, night: .26 }[td], lum: on ? 1 : 0, wob: .4, mask: (x, y) => ((x - 80) / 47) ** 2 + ((y + .5 - 92.5) / 12.5) ** 2 < 1 ? 0 : 1 });
+  yield; const o = { rim: T.rim, shade: T.sh, q: 18 }, B = bake(P, L, o); yield; const S = bake(C, new Light().amb([[1, 1, 1], [1, 1, 1]], 0, 1), {}), D = B.D; // ช่องกระจก: พิกเซลที่ร้านไม่มีภาพ = เห็นถนน
+  yield; reflect(D, FY + 1, { len: 24, k: { day: .12, dawn: .16, dusk: .2, night: .26 }[td], lum: on ? 1 : 0, wob: .4, mask: (x, y) => ((x - 80) / 47) ** 2 + ((y + .5 - 92.5) / 12.5) ** 2 < 1 ? 0 : 1 });
   const land = shot(D); pools(land, nt ? '#0c0a1c' : td === 'dusk' ? '#4a2430' : '#5a4038', nt ? .36 : .22, [[22, 118, 13, 2.2], [134, 118, 15, 2.2], [145, 89, 11, 1.8], [178, 90, 9, 1.6]]);
-  return { sky: shot(S.D), land, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => { table(Q); chair(Q); }, L, o) }; }
+  yield; return { sky: shot(S.D), land, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => { table(Q); chair(Q); }, L, o) }; }
 
 // ---------- วาดสด ----------
 // นอกกระจก: พระจันทร์ กลีบ/ใบ/หิมะ เฉพาะในช่องกระจก
@@ -170,7 +172,7 @@ function live(c, G, A) { const t = A.P ? A.ms / 1000 : 0, f = Math.floor(t * 7) 
 const mixC = h => '#' + mix(h, '#e9dcc4', .3).toString(16).padStart(6, '0');
 // ไอจากถ้วยกาแฟบนโต๊ะ (หน้าฉาก) · หน้าหนาวไอจากกาน้ำบนเตา
 function steam(c, A) { if (!A.P) return; const t = A.ms / 2100; for (const [sx, sy, n] of [[137, 54, 3], ...(A.se === 'winter' ? [[143, 95, 4]] : [])]) for (let i = 0; i < n; i++) { const p = (t + i / n) % 1; c.fillStyle = `rgba(255,255,255,${((1 - p) * .6).toFixed(2)})`; c.fillRect(Math.round(sx + Math.sin(p * 6.5 + i * 2.1) * 1.6), Math.round(sy - p * 12), 1, 2); } }
-PixelWorld.scenes.cafe = {
+PixelWorld.scenes.cafe = { get,
   ev: A => A.se !== 'winter' ? '' : { 11: 'xmas', 0: 'mochi' }[new Date(A.ms).getMonth()] || '', // ธ.ค. พวงหรีดกับต้นคริสต์มาส · ม.ค. โมจิคากามิ · ก.พ. ตุ๊กตาหิมะ
   back(c, A) { const G = get(A); blit(c, G.sky); outside(c, G, A); blit(c, G.land); live(c, G, A); },
   items: A => get(A).items, fg: A => get(A).fg, front(c, A) { steam(c, A); } };

@@ -114,15 +114,15 @@ function frontItems(C, td, se) { const nt = td === 'night', e = { day: 90, dawn:
     L.r(x, y, 62, 42, (X, Y, u) => { const a = (X - x) % 6, c = (Y - y) % 5; return a > 1 && a < 5 && c > 1 && c < 4 && Y > y + 6 ? RED[0] : RED[u < .04 ? 3 : u > .96 ? 1 : 2]; }); L.r(x - 1, y - 1, 64, 4, (X, Y) => RED[Y < y ? 4 : Y === y + 2 ? 1 : 3]); L.r(x + 18, y + 6, 26, 7, WHT[4]); L.r(x + 21, y + 8, 5, 3, TEAL[2]); L.r(x + 28, y + 8, 13, 1, TEAL[2]); L.r(x + 28, y + 10, 8, 1, MET[3]); C.put(OL(L).warm(nt ? 40 : 0), { sh: [2, 1, 2, .3], rim: .06 }); } }
 
 // ---------- ประกอบ ----------
-const get = A => made(['konbini', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev));
-function build(td, se, ev) { const T = LT[td], nt = td === 'night', L = new Light(), S = new Comp(), P = new Comp(); env.sun = T.dir; env.td = td; env.se = se; { const Q = new Lay(); street(Q, td, se); S.put(Q); } shell(P, td); leftSide(P, td); front(P, td, ev); cold(P, td, ev); counter(P, td, ev); pop(P, td, se);
+const get = (A, to = made) => to(['konbini', A.td, A.se, A.ev].join('|'), () => build(A.td, A.se, A.ev));
+function* build(td, se, ev) { const T = LT[td], nt = td === 'night', L = new Light(), S = new Comp(), P = new Comp(); env.sun = T.dir; env.td = td; env.se = se; { const Q = new Lay(); street(Q, td, se); S.put(Q); } yield; shell(P, td); yield; leftSide(P, td); front(P, td, ev); yield; cold(P, td, ev); yield; counter(P, td, ev); yield; pop(P, td, se); yield;
   // แสง: หลอดเพดานขาวทั่วร้าน ตู้แช่แผ่แสงฟ้าขาว ตู้ของร้อนแผ่แสงอุ่น · แดดจากกระจกหน้าร้านบนพื้น
   const sun = quad([4 + T.sk * .12, 73], [42 + T.sk * .12, 73], [52 + T.sk, 110], [4 + T.sk, 110]); L.amb([T.a, T.a.map(v => v * .96)], 20, 130, (x, y) => 1 - (nt ? .16 : .07) * ss(80, 190, Math.hypot(x - 76, (y - 50) * 1.1))); L.pt(22, 34, 70, T.win, T.wa, { pow: 1.4 }); L.area((x, y) => pane(sun(x, y), .03) * (1 - ss(92, 112, y) * .5), T.win, T.fa, 72, 112);
-  if (T.tube) { const k = T.tube; for (const x of [-64, 8, 80, 152, 224]) { L.pt(x, -4, 86, '#f4fbff', k, { sx: 1.1, sy: 1.1, pow: 1.1, cap: k * .7 }); L.pt(x, 92, 46, '#f4fbff', k * .8, { sx: 1.1, sy: .5, pow: 1.2 }); } L.pt(76, 40, 60, '#d8f2ff', k * 1.1, { sx: 1, cap: k * .7 }); L.pt(78, 80, 44, '#dff4ff', k * 1.2, { sx: 1.2, sy: .4 }); L.glow(76, 40, 44, '#d8f2ff', nt ? .1 : .05, { sx: .9, sy: .9 }); L.pt(130, 42, 34, '#ffcf8a', k * 1.4, { sx: 1.2, cap: k }); L.pt(173, 41, 30, '#ffcf8a', k * 1.2, { cap: k * .8 }); L.pt(-9, 33, 20, '#a8f0e4', k, { cap: k * .7 }); }
-  const o = { rim: T.rim, shade: T.sh, q: 18 }, B = bake(P, L, o), Z = bake(S, new Light().amb([[1, 1, 1], [1, 1, 1]], 0, 1), {}); reflect(B.D, FY + 1, { len: 40, k: { day: .2, dawn: .24, dusk: .27, night: .34 }[td], lum: nt ? 1 : 0, wob: .3, blur: 1, pow: 1.1 });
-  const land = shot(B.D); pools(land, nt ? '#0c1626' : '#4a5a68', nt ? .3 : .16, [[150, 88.6, 11, 1.8]]);
+  yield; if (T.tube) { const k = T.tube; for (const x of [-64, 8, 80, 152, 224]) { L.pt(x, -4, 86, '#f4fbff', k, { sx: 1.1, sy: 1.1, pow: 1.1, cap: k * .7 }); L.pt(x, 92, 46, '#f4fbff', k * .8, { sx: 1.1, sy: .5, pow: 1.2 }); } L.pt(76, 40, 60, '#d8f2ff', k * 1.1, { sx: 1, cap: k * .7 }); L.pt(78, 80, 44, '#dff4ff', k * 1.2, { sx: 1.2, sy: .4 }); L.glow(76, 40, 44, '#d8f2ff', nt ? .1 : .05, { sx: .9, sy: .9 }); L.pt(130, 42, 34, '#ffcf8a', k * 1.4, { sx: 1.2, cap: k }); L.pt(173, 41, 30, '#ffcf8a', k * 1.2, { cap: k * .8 }); L.pt(-9, 33, 20, '#a8f0e4', k, { cap: k * .7 }); }
+  yield; const o = { rim: T.rim, shade: T.sh, q: 18 }, B = bake(P, L, o); yield; const Z = bake(S, new Light().amb([[1, 1, 1], [1, 1, 1]], 0, 1), {}); reflect(B.D, FY + 1, { len: 40, k: { day: .2, dawn: .24, dusk: .27, night: .34 }[td], lum: nt ? 1 : 0, wob: .3, blur: 1, pow: 1.1 });
+  yield; const land = shot(B.D); pools(land, nt ? '#0c1626' : '#4a5a68', nt ? .3 : .16, [[150, 88.6, 11, 1.8]]);
   const sign = layer(Q => { const K = new Lay(); for (const x of [70, 82]) K.r(x, 9, 1, 3, MET[1]); K.r(65, 12, 23, 8, (x, y, u, v) => v < .14 ? YEL[4] : v > .86 ? YEL[1] : YEL[2], nt ? 170 : 40); K.r(67, 14, 5, 4, RED[2], nt ? 170 : 40); K.r(68, 15, 1, 1, WHT[4]); K.r(70, 16, 1, 1, WHT[4]); num(K, 74, 13.4, '20', RED[1], nt ? 170 : 40); K.r(83, 14, 3, 1, RED[1]); K.r(83, 16, 2, 1, RED[1]); Q.put(OL(K), { rim: .05 }); }, L, o);
-  return { sky: shot(Z.D), land, sign, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(baskets, L, o) }; }
+  yield; return { sky: shot(Z.D), land, sign, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(baskets, L, o) }; }
 
 // ---------- วาดสด ----------
 // ป้ายโปรโมชันห้อยหน้าตู้แช่ แกว่งทั้งแผ่น (ภาพเดียวเลื่อนทั้งชิ้น)
@@ -134,7 +134,7 @@ const css = c => '#' + c.toString(16).padStart(6, '0');
 // ไอของร้อน ไฟเครื่องสแกน จอ ATM กะพริบเบา
 function live(c, G, A) { const s = signX(A); c.drawImage(G.sign.v, G.sign.x + s, G.sign.y); if (!A.P) return; const t = A.ms / 1000, bun = /bun/.test(A.ev); for (const [sx, sy, n] of [[118, bun ? 33 : 40, 4], ...(bun ? [[215, 40, 3]] : [])]) for (let i = 0; i < n; i++) { const p = (t / 2 + i / n) % 1; c.fillStyle = `rgba(255,255,255,${(Math.sin(p * Math.PI) * .55).toFixed(2)})`; c.fillRect(Math.round(sx - 5 + i * 3.4 + Math.sin(p * 6 + i * 2) * 1.2), Math.round(sy - p * 11), 1, 2); }
   if (t % 3 < .22) { c.fillStyle = '#ff5a4a'; c.fillRect(144, 48, 3, 1); } if (Math.floor(t * 1.4) % 4 === 0) { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-13, 29 + Math.floor(t * 9) % 8, 8, 1); } }
-PixelWorld.scenes.konbini = { signX,
+PixelWorld.scenes.konbini = { get, signX,
   ev: A => { const m = new Date(A.ms).getMonth(), h = new Date(A.ms).getHours(); return [m >= 8 || m <= 2 ? 'bun' : '', m === 6 || m === 7 ? 'hanabi' : '', h >= 22 || h < 5 ? 'sale' : ''].filter(Boolean).join('+'); },
   back(c, A) { const G = get(A); blit(c, G.sky); outside(c, A); blit(c, G.land); live(c, G, A); },
   items: A => get(A).items, fg: A => get(A).fg, front() {} };
