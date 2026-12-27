@@ -159,8 +159,8 @@ test('สถานที่ใหม่ v120: ร้านสะดวกซื�
   assert.strictEqual(await p.locator('.scn.px[data-place="konbini"] > canvas#petcv').count(), 1);
   // ของขยับในฉาก (ไอโอเด้ง ป้ายแกว่ง · ม่านไหว นาฬิกา · เชือกกระดิ่ง แผ่นเอมะ) เปลี่ยนตามเวลา · ปิดแอนิเมชันแล้วนิ่ง · ช่วงปรับตัว: ร้าน/ห้องเรียนระวังตัว ศาลเจ้าไม่
   const r = await p.evaluate(() => { const T = PixelCat._t, cv = document.createElement('canvas'), out = {};
-    for (const pl of ['konbini', 'classroom', 'shrine']) { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const s = T.scenes[pl], k = T.palOf(pl, 'light');
-      const shot = (ms, P) => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d'), A = { t: 0, ms, d: new Date(ms), P, td: 'day', sk: 'light' }, N = PixelWorld.scenes[pl]; if (N) { const B = { ...A, se: T.season(ms), moon: null, snow: false, ev: '' }; B.ev = N.ev ? N.ev(B) : ''; PixelWorld.setView(0, 0, 0); N.back(x, B); N.front(x, B) } else { s.live(x, k, A); if (s.front) s.front(x, k, A) } return c.toDataURL() };
+    for (const pl of ['konbini', 'classroom', 'shrine']) { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const s = T.scenes[pl], N = PixelWorld.scenes[pl];
+      const shot = (ms, P) => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d'), A = { ms, d: new Date(ms), P, td: 'day', se: T.season(ms), moon: null, snow: false }; A.ev = N.ev ? N.ev(A) : ''; PixelWorld.setView(0, 0, 0); N.back(x, A); N.front(x, A); return c.toDataURL() };
       const t0 = new Date('2026-07-10T10:00:00').getTime(); out[pl] = [shot(t0, true) !== shot(t0 + 700, true), shot(t0, false) === shot(t0 + 700, false), s.bed === null, s.poi.length >= 4];
       T.setFam(1, 0); out[pl].push(T.wary() > .5) }
     T.setFam(99, 0); M.place = { at: 'room', got: [] }; render(); return out });
@@ -228,13 +228,13 @@ test('ฉากกลางคืน: พระจันทร์เฟสแล
     return [u('2026-11-24T23:30:00'), u('2026-11-24T12:00:00'), u('2026-12-17T20:00:00'), u('2026-12-18T02:30:00'), u('2026-12-01T21:00:00'), u('2026-12-02T04:00:00')] });
   assert.deepStrictEqual(up, [true, false, true, false, false, true], 'ขึ้น-ตก ' + up);
   // v105 ทิศด้านสว่าง (ละติจูดกรุงเทพฯ): เสี้ยวหัวค่ำ/เสี้ยวก่อนรุ่งหงายเป็นเรือ (ด้านสว่างหันลง k 1–3) · ครึ่งดวงข้างขึ้นตอนอยู่กลางฟ้าหัวค่ำ ด้านสว่างหันขวา (ตะวันตก k 7/0/1)
-  // ภาพเรือ: เสี้ยวบางหันลง แถวล่างสุดสว่าง แถวบนมืด · แสงจันทร์บนพื้น: เต็มดวงสว่างกว่าเสี้ยว จันทร์ดับ/ยังไม่ขึ้นไม่มีแสง
-  const tl = await p.evaluate(() => { const { moonAt, moonBmp, moonGlow } = PixelCat._t, k = s => moonAt(new Date(s).getTime()).k, g = s => moonGlow(new Date(s).getTime());
+  // ภาพเรือ: เสี้ยวบางหันลง ครึ่งล่างของดวงสว่างกว่าครึ่งบน · แสงจันทร์บนพื้น: เต็มดวงสว่างกว่าเสี้ยว จันทร์ดับ/ยังไม่ขึ้นไม่มีแสง
+  const tl = await p.evaluate(() => { const { moonAt, moonGlow } = PixelCat._t, half = m => { const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); PixelWorld.moon(g, 40, 40, 5.5, m); const d = g.getImageData(0, 0, 80, 80).data, o = [0, 0]; for (let y = 34; y < 46; y++) for (let x = 34; x < 46; x++) { const i = (y * 80 + x) * 4; if (Math.hypot(x + .5 - 40, y + .5 - 40) <= 5.5 && d[i + 3] > 200 && d[i] > 200) o[y < 40 ? 0 : 1]++ } return o }, k = s => moonAt(new Date(s).getTime()).k, g = s => moonGlow(new Date(s).getTime());
     return { eve: ['2026-12-12T19:00:00', '2026-12-13T19:30:00', '2026-12-14T20:00:00', '2026-06-20T19:30:00', '2026-03-22T19:30:00'].map(k), morn: ['2026-12-06T05:00:00', '2026-12-07T05:30:00'].map(k), q1: k('2026-12-17T18:30:00'),
-      boat: moonBmp(1, 2), full: g('2026-11-24T23:30:00'), cres: g('2026-12-13T19:30:00'), nw: g('2026-12-09T12:00:00'), down: g('2026-11-24T12:00:00') } });
+      boat: half({ lit: .14, k: 2 }), full5: half({ lit: 1, k: 2 }), full: g('2026-11-24T23:30:00'), cres: g('2026-12-13T19:30:00'), nw: g('2026-12-09T12:00:00'), down: g('2026-11-24T12:00:00') } });
   assert(tl.eve.concat(tl.morn).every(k => k >= 1 && k <= 3), 'เสี้ยวหงายเป็นเรือ ' + JSON.stringify(tl));
   assert([7, 0, 1].includes(tl.q1), 'ครึ่งดวงหัวค่ำ ' + tl.q1);
-  assert(tl.boat[6].includes('L') && !tl.boat[0].includes('L') && !tl.boat[1].includes('L'), 'ภาพเรือ ' + tl.boat.join('|'));
+  assert(tl.boat[1] >= 5 && tl.boat[0] <= tl.boat[1] * .4 && Math.abs(tl.full5[0] - tl.full5[1]) <= 6 && tl.full5[0] > 30, 'ภาพเรือ [จุดสว่างครึ่งบน, ครึ่งล่าง] เสี้ยว/เต็มดวง ' + JSON.stringify([tl.boat, tl.full5]));
   // v115 ละติจูดตามเขตเวลาเครื่อง: ญี่ปุ่น/ไทย/ออสเตรเลียได้ละติจูดของตัวเอง ไม่รู้จัก = 14°N · ยิ่งไกลเส้นศูนย์สูตรเสี้ยวหัวค่ำยิ่งเอียงตะแคง (ลอนดอนฤดูใบไม้ร่วงนอนข้าง k 0)
   // ซีกโลกใต้: ฉากยังขึ้นซ้ายตกขวา จึงเป็นภาพสะท้อนของฟ้าจริง เสี้ยวหัวค่ำยังหันลง (k 1–3) ไม่กลับหัว
   const la = await p.evaluate(() => { const T = PixelCat._t, ev = ['2026-12-13T19:30:00', '2026-06-20T19:30:00', '2026-03-22T19:30:00', '2026-09-15T19:30:00'], o = { def: T.lat() };

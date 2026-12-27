@@ -1,5 +1,5 @@
 // e2e: เดินหน้า–หลังในฉาก และของในฉากแนวนอนเท่ากับแนวตั้ง (เจ้าของเลือกแบบ ก "ถอยกล้อง" 2026-12-25 · docs/split/ui.md)
-// โค้ด: js/petwalk.js (เขตเดิน หาทาง) · js/pixelcat.js (วาดตัวนอกฉากหลัก) · js/scenes-season.js (ของตามฤดู) · hWide ใน js/place.js
+// โค้ด: js/petwalk.js (เขตเดิน หาทาง) · js/pixelcat.js (paintWorld วาดทั้งกรอบ) · js/world-<ที่>.js (ของพื้นหน้า items) · hWide ใน js/place.js
 const { assert, SEED, test, newPage, snap } = require('./harness');
 const TALL = { width: 834, height: 1194 }, WIDE = { width: 1194, height: 834 }, G = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'], ALL = ['room', ...G, 'tokyo'];
 async function open(b, base, viewport, { reduce = false, at = '2026-12-23T10:00:00' } = {}) {

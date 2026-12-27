@@ -72,7 +72,7 @@ test('ก่อนขาย: หน้าแรก iPad แนวนอน ช�
   }
 });
 
-// ---------- ฉากเต็มจอ iPad แนวนอน (js/scenes-wide.js · hWide ใน js/place.js) ----------
+// ---------- ฉากเต็มจอ iPad แนวนอน (js/world.js · hWide ใน js/place.js) ----------
 // rows = แถวของฉากที่ตรวจรอยต่อซ้าย [ตั้งแต่, ถึงก่อน] · ค่าเริ่มต้นทุกแถว
 const look = (p, rows = [[0, 90]]) => p.evaluate(rows => {
   const cv = document.querySelector('#petcv'), bx = document.querySelector('.scwide'); if (!bx) return null;

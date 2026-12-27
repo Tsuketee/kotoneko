@@ -15,9 +15,9 @@
 | ไฟล์ | หน้าตาแอป | สัตว์เลี้ยง |
 |---|---|---|
 | `css/style.css` `js/core.js` `js/learn.js` `js/stats.js` `js/netshop.js` `js/place.js` `js/town.js` | แก้ได้ | ไม่แก้ ยกเว้นจุดเช็กชนิดสัตว์ใน `pets.md` ตอนระยะ 3 |
-| `js/scenes*.js` | แก้ได้ | ไม่แก้ |
+| `js/world*.js` (ฉาก · เดิม `js/scenes*.js`) | แก้ได้ | ไม่แก้ |
 | `js/pet.js` | เฉพาะ `hTall` `hFit` `hWatch` (ขนาดฉาก) | เฉพาะ `pcue` `petMount` และจุดเช็กชนิดสัตว์ |
-| `js/pixelcat.js` | เฉพาะ `EXT` `extDraw` และ `ext` ของ `window.PixelCat` | ส่วนที่เหลือ (ท่า ตัวควบคุม `frame` ลายขน) |
+| `js/pixelcat.js` | เฉพาะ `EXT` `paintWorld` และ `ext` ของ `window.PixelCat` | ส่วนที่เหลือ (ท่า ตัวควบคุม `frame` ลายขน) |
 | `js/pixeldog.js` `js/pixelrabbit.js` (ใหม่) | ไม่แก้ | แก้ได้ |
 | test | ไฟล์ใหม่ `tests/e2e/wide.js` และข้อเดิมของหน้าที่แก้ | ไฟล์ใหม่ `tests/e2e/species.js` และข้อเดิมที่ยืนยันว่าหมา/กระต่ายเป็นอิโมจิ |
 | `docs/HANDOFF.md` `docs/ROADMAP.md` `docs/corrections-log.md` | แก้ได้ | ไม่แก้ บันทึกใน `docs/split/pets.md` แทน แล้วฝั่งหน้าตารวมให้ตอนจบ |

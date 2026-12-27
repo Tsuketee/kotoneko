@@ -145,7 +145,7 @@ const PG_OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
 const PG_SHP = { spring: 'M2 0h2v1h1v2h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v-1z', autumn: 'M3 0h1v2h1v-1h2v2h-1v1h1v1h-2v2h-1v-2h-2v-1h1v-1h-1v-2h2v1h1z', winter: 'M3 0h1v2h1v-1h1v1h-1v1h2v1h-2v1h1v1h-1v-1h-1v2h-1v-2h-1v1h-1v-1h1v-1h-2v-1h2v-1h-1v-1h1v1h1z' };
 const PG_RM = matchMedia('(prefers-reduced-motion: reduce)');
 function pgBg() {
-  const b = document.body, sk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark' ? 'dark' : 'light', k = PixelCat.pal('room', sk);
+  const b = document.body, sk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark' ? 'dark' : 'light', k = PixelCat.roomPal(sk);
   ['wall', 'wall2', 'floor', 'floor2'].forEach(n => b.style.setProperty('--pg-' + n, k[n]));
   const se = PixelCat.season(), C = PG_OUT.includes(plState().at) && !PG_RM.matches && PG_SHP[se] && PixelCat.falling() && PixelCat.fallC(se, sk), key = C ? se + C.join() : '';
   let f = document.getElementById('pgfall'); if ((f ? f.dataset.k : '') === key) return; if (f) f.remove(); if (!C) return;

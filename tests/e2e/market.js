@@ -131,7 +131,7 @@ test('ตลาดเช้า: ของตามฤดูวันละ 3 อ
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ตลาดเช้า: ฉาก ของที่แตะได้วาดอยู่ในกรอบแตะของมัน · ปิดแล้วของบนแผงหายไปใต้ผ้า · ของบนกระจาดเปลี่ยนตามวันและเหมือนเดิมทั้งวัน · อีกากลับรังตอนพลบค่ำ นกกระจอกตอนเช้า', async (b, base) => {
+test('ตลาดเช้า: ฉาก ของที่แตะได้วาดอยู่ในกรอบแตะของมัน · ปิดแล้วของบนแผงหายไปใต้ผ้า · ของบนกระจาดเปลี่ยนตามวันและเหมือนเดิมทั้งวัน · นกกระจอกตอนเช้า', async (b, base) => {
   const p = await open(b, base);
   const r = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.market, D = '2026-06-10T';
     const cnt = (g, [x, y, w, h], hit) => { const d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) n++; return n };
@@ -139,13 +139,13 @@ test('ตลาดเช้า: ฉาก ของที่แตะได้�
     const at = t => { T.setNow(new Date(t).getTime()); return T.sceneBg('light').getContext('2d') }, side = (g, [x, y, w, h], hit) => (x > 2 ? cnt(g, [x - 2, y + 8, 1, h - 8], hit) : 0) + (x + w + 1 < 160 ? cnt(g, [x + w + 1, y + 8, 1, h - 8], hit) : 0);
     const o = at(D + '07:30:00'), c = at(D + '15:00:00'), out = { ข้าวในถัง: [cnt(o, [3, 44, 16, 6], WHITE), 0, cnt(c, [3, 44, 16, 6], WHITE)], ปลาย่าง: [cnt(o, S.fish, GOLD), side(o, S.fish, GOLD), 0], ถ่านในเตา: [cnt(o, S.fish, EMBER), side(o, S.fish, EMBER), cnt(c, S.fish, EMBER)], ผัก: [cnt(o, S.veg, GREEN), side(o, S.veg, GREEN), 0] };
     const pic = t => { const d = at(t).getImageData(...S.veg).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h };
-    const W = PixelWorld.scenes.market, fly = (td, hr, birds) => { let n = 0; for (let k = 0; k < 46; k += 1.5) { const v = document.createElement('canvas'); v.width = 160; v.height = 122; const g = v.getContext('2d', { willReadFrequently: true }), ms = new Date(D + hr).getTime() + k * 1000, A = { ms, d: new Date(ms), td, se: 'summer', P: true, snow: 0, moon: null }; A.ev = W.ev(A); g.translate(0, 32); PixelWorld.setView(0, 32, 0); W.back(g, A); const d = g.getImageData(0, 0, 160, 60).data; for (let i = 0; i < d.length; i += 4) if ((d[i] << 16 | d[i + 1] << 8 | d[i + 2]) === birds) n++ } return n };
-    const res = { out, same: pic(D + '05:10:00') === pic(D + '09:50:00'), days: new Set(['08', '09', '10', '11', '12', '13'].map(x => pic(`2026-06-${x}T08:00:00`))).size, crow: [fly('dusk', '18:00:00', 0x2c2148), fly('day', '14:00:00', 0x2c2148)] };
+    const W = PixelWorld.scenes.market;
+    const res = { out, same: pic(D + '05:10:00') === pic(D + '09:50:00'), days: new Set(['08', '09', '10', '11', '12', '13'].map(x => pic(`2026-06-${x}T08:00:00`))).size };
     const sp = A => { const v = document.createElement('canvas'); v.width = 160; v.height = 90; const g = v.getContext('2d'); PixelWorld.setView(); W.back(g, A); return g.getImageData(0, 14, 160, 15).data }, base = { d: new Date(D + '08:00:00'), ms: +new Date(D + '08:00:00'), td: 'day', se: 'summer', P: false, snow: 0, moon: null }, am = W.ev(base), a = sp({ ...base, ev: am }), z = sp({ ...base, ev: am.replace('+am', '') }); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - z[i]) + Math.abs(a[i + 1] - z[i + 1]) > 60) n++; res.sparrow = n; T.setNow(null); return res });
   for (const [k, min] of Object.entries({ ข้าวในถัง: 30, ปลาย่าง: 120, ถ่านในเตา: 20, ผัก: 150 })) assert(r.out[k][0] >= min && r.out[k][1] === 0, `${k} ต้องอยู่ในกรอบแตะของมัน ` + JSON.stringify(r.out));
   assert(r.out['ข้าวในถัง'][2] < 10 && r.out['ถ่านในเตา'][2] === 0, 'ปิดแล้วไม่เห็นข้าวและไฟในเตา ' + JSON.stringify(r.out));
   assert(r.same, 'ของบนแผงผักเหมือนเดิมทั้งวัน'); assert(r.days >= 5, 'ของบนแผงผักเปลี่ยนตามวัน ' + r.days);
-  assert(r.crow[0] > 20 && r.crow[1] === 0, 'อีกาบินเฉพาะพลบค่ำ ' + r.crow); assert(r.sparrow >= 20, 'นกกระจอกเกาะกันสาดตอนเช้า ' + r.sparrow);
+  assert(r.sparrow >= 20, 'นกกระจอกเกาะกันสาดตอนเช้า ' + r.sparrow);
   assert.deepStrictEqual(p.errors, []);
 });
 

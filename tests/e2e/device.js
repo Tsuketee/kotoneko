@@ -598,7 +598,7 @@ test('พื้นหลังทุกหน้า: ผนังลายจุ
     M.place = { at: trip ? 'room' : id, got: PixelCat.places.filter(x => x !== 'room') };
     if (t === 'card') { openDs('k'); mode = 'card'; go() } else goTab(t);
     const rgb = h => { const n = parseInt(h.slice(1, 7), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` };
-    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = T.palOf('room', dk ? 'dark' : 'light');
+    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = PixelCat.roomPal(dk ? 'dark' : 'light');
     const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), f = document.querySelector('[data-testid=page-fall]'), fs = f && getComputedStyle(f), nav = getComputedStyle(document.getElementById('nav'));
     const sw = document.createElement('div'); sw.className = 'sw-old'; document.body.appendChild(sw); const swBg = getComputedStyle(sw).backgroundColor; sw.remove();
     return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallFix: bs.position, wallZ: +bs.zIndex, floor: as.backgroundImage + ' ' + as.backgroundColor, floorFix: as.position,
@@ -1011,7 +1011,7 @@ test('ฉากสูงจัดใหม่เมื่อหน้าจอ�
 });
 
 // เจ้าของเลือก 2026-12-18: ร้านสะดวกซื้อแบบ ข · ที่อื่นแบบ ค (หน้าเทียบ https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA รอบสอง)
-test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · หน้าหนาวไม่มีหิมะในแถวที่ต่อกับฉาก', async (b, base) => {
+test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · ผืนต่อกับฉากเป็นภาพเดียวกันทุกพิกเซล', async (b, base) => {
   const places = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-04-08T12:00:00'));
@@ -1024,38 +1024,28 @@ test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ท
     out[id + '|' + se] = await p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc.querySelector('#petcv'), x = sc.querySelector('canvas.scext'); if (!x) return null;
       const r = cv.getBoundingClientRect(), s = sc.getBoundingClientRect(), top = Math.round((r.top - s.top) / r.height * 90), H = x.height, g = x.getContext('2d'), part = (y0, y1) => g.getImageData(0, y0, 160, y1 - y0).data;
       const cols = D => { const k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size }, sum = D => { let h = 0; for (let i = 0; i < D.length; i += 4) h = (h * 31 + D[i] * 3 + D[i + 1] * 5 + D[i + 2] * 7) >>> 0; return h };
-      const T = part(0, top), B = part(top + 90, H), seam = part(top + 90, top + 92); let snowy = 0; for (let i = 0; i < seam.length; i += 4) if (seam[i] > 235 && seam[i + 1] > 240 && seam[i + 2] > 245) snowy++;
-      // ฉากผืนเดียว: ผืนต่อกับ #petcv ต้องเป็นภาพเดียวกันทุกพิกเซล จึงไม่มีรอยต่อ (ฉากแบบเดิมต่อผืนแยก จึงห้ามมีหิมะในสองแถวที่ต่อกัน)
-      let seamPx = 0; if (PixelWorld.scenes[M.place.at]) { const a = cv.getContext('2d').getImageData(0, 0, 160, 90).data, z = part(top, top + 90); for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) seamPx++; snowy = 0 }
-      return { botCols: cols(B), top: sum(T), bot: sum(B), snowy, seamPx } });
+      // ผืนต่อกับ #petcv ต้องเป็นภาพเดียวกันทุกพิกเซล จึงไม่มีรอยต่อ
+      const T = part(0, top), B = part(top + 90, H), a = cv.getContext('2d').getImageData(0, 0, 160, 90).data, z = part(top, top + 90); let seamPx = 0; for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) seamPx++;
+      return { botCols: cols(B), top: sum(T), bot: sum(B), seamPx } });
     if (id === 'shrine' || id === 'konbini') await snap(p, `ผืนต่อตามฤดู-${id}-${se}`);
   }
   for (const id of places) {
     const sp = out[id + '|spring'], wi = out[id + '|winter'];
     for (const [se] of sits) { const g = out[id + '|' + se]; assert(g && g.botCols >= 10, `${id} ${se} พื้นต่อด้านล่างมีของ (≥ 10 สี) ` + JSON.stringify(g)) }
     assert(sp.top !== wi.top && sp.bot !== wi.bot, id + ' ผืนบนและล่างเปลี่ยนตามฤดู ' + JSON.stringify([sp, wi]));
-    assert(wi.snowy === 0, id + ' หน้าหนาว 2 แถวที่ต่อกับฉากไม่มีหิมะ ' + wi.snowy); assert.strictEqual(wi.seamPx + sp.seamPx, 0, id + ' ผืนต่อกับฉากคนละภาพ');
+    assert.strictEqual(sits.reduce((n, [se]) => n + out[id + '|' + se].seamPx, 0), 0, id + ' ผืนต่อกับฉากคนละภาพ');
   }
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (อีกาพลบค่ำที่ตลาด) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
+test('ของตามฤดูในฉาก: อีกากลับรังตอนพลบค่ำ ทุกที่กลางแจ้งที่เห็นฟ้า · ช่วงวันอื่นไม่มี · ไม่บินผ่านช่วงที่น้องนั่ง (x 60–100 y 45–90) · ปิดอนิเมชันไม่มีนก', async (b, base) => {
   const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
   await p.getByTestId('pet-canvas').waitFor();
-  const cases = [['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
-  const r = await p.evaluate(cases => { const T = PixelCat._t, out = [];
-    const draw = (id, d, td, live) => { const s = T.scenes[id], c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), ms = new Date(d).getTime(), sk = td === 'day' ? 'light' : td === 'night' ? 'dark' : td, A = { ms, td, sk, t: 0, P: false, d: new Date(ms) };
-      T.setNow(ms); T.setSeason(PixelCat.seasonOf(ms)); if (live) { if (s.live) s.live(g, T.palOf(id, sk), A) } else if (s.deco) s.deco(g, T.palOf(id, sk), A); return g.getImageData(0, 0, 160, 90).data };
-    const op = D => { let n = 0, cat = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { n++; const x = (i / 4) % 160, y = (i / 4) / 160 | 0; if (x >= 60 && x < 100 && y >= 45) cat++ } return { n, cat } };
-    for (const [id, d1, t1, d0, t0] of cases) { const on = draw(id, d1, t1), off = draw(id, d0, t0), a = op(on), z = op(off); let diff = 0; for (let i = 0; i < on.length; i++) if (on[i] !== off[i]) diff++;
-      // ฉากวาดของนี้จริง: ทุกจุดของ deco ต้องเห็นในภาพของ live (deco วาดท้ายสุดของ live)
-      const lv = draw(id, d1, t1, true); let miss = 0; for (let i = 0; i < on.length; i += 4) if (on[i + 3] === 255 && (lv[i] !== on[i] || lv[i + 1] !== on[i + 1] || lv[i + 2] !== on[i + 2])) miss++;
-      out.push({ k: id + ' ' + d1 + ' vs ' + d0, has: !!T.scenes[id].deco, on: a.n, off: z.n, diff, cat: a.cat + z.cat, miss }) }
-    T.setNow(null); T.setSeason(null); return out }, cases);
-  for (const g of r) {
-    assert(g.has && g.diff > 40 && g.on >= g.off + 10, 'ของประจำช่วงขึ้นเฉพาะช่วง ' + JSON.stringify(g));
-    assert.strictEqual(g.cat, 0, 'ไม่ทับช่วงที่แมวนั่ง ' + JSON.stringify(g));
-    assert.strictEqual(g.miss, 0, 'ฉากวาดของนี้จริง (live เรียก deco) ' + JSON.stringify(g));
-  }
+  const r = await p.evaluate(() => { const CROW = 0x2c2148, out = {};
+    // จุดสีอีกาที่ไม่มีในภาพนิ่งของเวลาเดียวกัน ตลอดหนึ่งรอบบิน (46 วิ) · cat = ในช่วงที่น้องนั่ง
+    const count = (pl, td, hr, P) => { const w = PixelWorld.scenes[pl], px = (ms, P) => { const v = document.createElement('canvas'); v.width = 160; v.height = 122; const g = v.getContext('2d', { willReadFrequently: true }), A = { ms, d: new Date(ms), td, se: 'summer', P, snow: 0, moon: null }; A.ev = w.ev ? w.ev(A) : ''; g.translate(0, 32); PixelWorld.setView(0, 32, 0); w.back(g, A); return g.getImageData(0, 0, 160, 122).data };
+      let n = 0, cat = 0; for (let k = 0; k < 46; k += 2) { const ms = new Date('2026-07-10T' + hr).getTime() + k * 1000, a = px(ms, P), z = px(ms, false); for (let i = 0; i < a.length; i += 4) { const c = a[i] << 16 | a[i + 1] << 8 | a[i + 2]; if (c === CROW && c !== (z[i] << 16 | z[i + 1] << 8 | z[i + 2])) { n++; const x = i / 4 % 160, y = (i / 640 | 0) - 32; if (x >= 60 && x < 100 && y >= 45) cat++ } } } return [n, cat] };
+    for (const pl of ['garden', 'station', 'shrine', 'onsen', 'market']) out[pl] = [count(pl, 'dusk', '18:00:00', true), count(pl, 'day', '14:00:00', true), count(pl, 'dusk', '18:00:00', false)]; return out });
+  for (const [pl, [dusk, day, still]] of Object.entries(r)) assert(dusk[0] > 20 && dusk[1] === 0 && day[0] === 0 && still[0] === 0, pl + ' อีกาเฉพาะพลบค่ำ ' + JSON.stringify(r));
   assert.deepStrictEqual(p.errors, []);
 });
