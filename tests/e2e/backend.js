@@ -1,5 +1,5 @@
 // หลังบ้าน: จังหวะที่เน็ตหรือเซิร์ฟเวอร์ไม่เป็นใจ (คำตอบขาด token ถูกปฏิเสธ สองแท็บ สองเครื่อง) ต้องไม่ถูกตีความเป็น "ไม่มีข้อมูล" "ไม่มีสิทธิ์" หรือ "ออกจากระบบ"
-const { assert, fs, path, ROOT, test, mockCloud, cloudPage, login, cloudMove, learnHub, FAKE_PACK } = require('./harness');
+const { assert, fs, path, ROOT, test, mockCloud, until, cloudPage, login, cloudMove, learnHub, FAKE_PACK } = require('./harness');
 const SB = 'https://sb.test', PRICE = { amount: 24900, currency: 'thb' };
 // เข้าสู่ระบบด้วยอีเมลแล้วรอซิงก์และตรวจสิทธิ์รอบแรกจบ
 const signIn = async (b, base, db) => { const p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); return p; };
@@ -30,11 +30,12 @@ test('หลังบ้าน: คำตอบขาดกลางทาง �
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('หลังบ้าน: ออกจากระบบเครื่องนี้ อีกเครื่องยังอยู่ในระบบ และแจ้งเซิร์ฟเวอร์ได้แม้หน้ากำลังโหลดใหม่', async (b, base) => {
-  const db = mockCloud(); db.ent = ['n4']; db.packs.n4 = FAKE_PACK; const other = await signIn(b, base, db); db.row = null; const p = await signIn(b, base, db);
+test('หลังบ้าน: ออกจากระบบเครื่องนี้ อีกเครื่องยังอยู่ในระบบ และแจ้งเซิร์ฟเวอร์ได้แม้หน้ากำลังโหลดใหม่', async b => {
+  const db = mockCloud(); db.ent = ['n4']; db.packs.n4 = FAKE_PACK; const base = await db.listen(); const other = await signIn(b, base, db); db.row = null; const p = await signIn(b, base, db);
   await Promise.all([p.waitForNavigation(), p.evaluate(() => { lvSwitch('n4') })]); await p.evaluate(() => goMe('acct'));
+  let open; const loaded = new Promise(r => { open = r }); db.gate = q => q.method === 'OPTIONS' && q.url.startsWith('/auth/v1/logout') ? loaded : null; // เน็ตช้า: เซิร์ฟเวอร์ตอบหลังหน้าใหม่ขึ้นแล้ว
   p.on('dialog', d => d.accept()); await Promise.all([p.waitForNavigation(), p.locator('button:text-is("ออกจากระบบ")').click()]);
-  await p.waitForFunction(() => LV === 'n5'); assert(db.calls.some(c => c.startsWith('POST /auth/v1/logout')), 'เซิร์ฟเวอร์ต้องรู้ว่าออกจากระบบ');
+  await p.waitForFunction(() => LV === 'n5'); open(); assert(await until(() => db.calls.some(c => c.startsWith('POST /auth/v1/logout'))), 'เซิร์ฟเวอร์ต้องรู้ว่าออกจากระบบ');
   assert.strictEqual(await other.evaluate(() => { CS.exp = 0; return cloudToken().then(() => 'ok', e => e.message) }), 'ok', 'อีกเครื่องต้องต่ออายุได้');
   assert(await other.evaluate(() => cloudIn())); assert.strictEqual(Object.keys(db.live).length, 1, 'session ของเครื่องที่ออกต้องถูกปิด');
 });
