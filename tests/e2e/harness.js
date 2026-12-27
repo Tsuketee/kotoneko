@@ -50,7 +50,7 @@ function mockCloud() {
   // db.live = การเข้าสู่ระบบแต่ละครั้ง (หนึ่ง session ต่อเครื่อง) ตามกติกาของ Supabase Auth: refresh token ใช้ได้ครั้งเดียว ตัวก่อนหน้าหนึ่งรุ่นได้ตัวปัจจุบันกลับไป
   // เก่ากว่านั้น = session ถูกปิด · ออกจากระบบแบบไม่ใส่ scope=local = ปิดทุก session (supabase.com/docs/guides/auth/sessions · /signout)
   const tok = (sid = 's' + (db.n + 1)) => { const n = ++db.n, was = db.live[sid]; db.live[sid] = { at: 'at' + n, rt: 'rt' + n, par: was && was.rt, used: [...(was ? was.used : []), 'rt' + n] }; return sess(sid) };
-  const sess = sid => ({ access_token: db.live[sid].at, refresh_token: db.live[sid].rt, expires_in: 3600, user: { id: 'u1', email: 'a@b.co' } });
+  const sess = sid => ({ access_token: db.live[sid].at, refresh_token: db.live[sid].rt, expires_in: 3600, user: { id: db.who || 'u1', email: 'a@b.co' } });
   const sidOf = q => Object.keys(db.live).find(k => q.headers().authorization === 'Bearer ' + db.live[k].at);
   const refresh = rt => { const sid = Object.keys(db.live).find(k => db.live[k].used.includes(rt)), v = sid && db.live[sid]; if (!v) return null; if (rt === v.rt) return tok(sid); if (rt === v.par) return sess(sid); delete db.live[sid]; return null };
   const handler = async route => {
@@ -85,6 +85,7 @@ function mockCloud() {
     // ----- เนื้อหาเสียเงิน -----
     const authed = !!sidOf(q);
     if (u.pathname.startsWith('/rest/v1/') && u.pathname !== '/rest/v1/progress' && u.pathname !== '/rest/v1/rpc/delete_my_account' && !authed) return json(route, 401, { message: 'JWT expired' });
+    if (u.pathname === '/rest/v1/rpc/dup_purchases') return db.dup ? json(route, 200, db.admin ? db.dup : []) : db.dupDown ? json(route, 503, { message: 'upstream timeout' }) : json(route, 404, { code: 'PGRST202', message: 'Could not find the function' });
     if (u.pathname === '/rest/v1/rpc/is_admin') return db.adminDown ? json(route, 503, { message: 'upstream timeout' }) : json(route, 200, !!db.admin);
     // RLS: ผู้ใช้เห็นเฉพาะแถวของตัวเอง ผู้ดูแลเห็นของทุกคน (db.others) แล้วจึงกรองตาม user_id=eq. ที่แอปส่งมา
     if (u.pathname === '/rest/v1/entitlements') {
@@ -93,6 +94,7 @@ function mockCloud() {
     }
     // คำขอคืนเงิน: จำลอง RLS ใน schema.sql (ส่งได้เฉพาะระดับที่ซื้อผ่าน Stripe ภายใน 7 วัน · คำขอที่รออยู่ซ้ำไม่ได้ · ผู้ใช้เห็นเฉพาะของตัวเอง)
     if (u.pathname === '/rest/v1/refund_requests') {
+      if (db.rrDown) return json(route, 503, { message: 'upstream timeout' });
       if (db.noRefundTable) return json(route, 404, { code: '42P01', message: 'relation does not exist' });
       if (m === 'GET') return json(route, 200, db.rr.filter(r => db.admin || r.user_id === 'u1'));
       if (m === 'POST') {
@@ -140,9 +142,16 @@ async function cloudPage(browser, base, db, opts) {
   await p.goto(base);
   return p;
 }
-async function login(p, code = '123456') {
+async function login(p, code = '123456', move = true) {
   await p.fill('#cem', 'a@b.co'); await p.locator('button:text-is("ส่งรหัส")').click();
   await p.waitForSelector('#ccd'); await p.fill('#ccd', code); await p.locator('button:text-is("ยืนยัน")').click();
+  if (move) await cloudMove(p);
+}
+// บัญชียังว่างและเครื่องมีความคืบหน้า แอปถามก่อนย้าย: รอจนถามหรือเข้าสู่ระบบจบ แล้วตอบแบบผู้ใช้ (move = false = ให้ข้อนั้นตอบเอง)
+const MOVE = '[data-testid="cloud-move"]';
+async function cloudMove(p, yes = true) {
+  const h = await p.waitForFunction(sel => document.querySelector(sel) ? 'ask' : typeof CU !== 'undefined' && typeof PS !== 'undefined' && !CU.busy && !cloudBusy && 'done', MOVE);
+  if (await h.jsonValue() === 'ask') await p.locator(`${MOVE} button[data-p="${yes ? 'yes' : 'no'}"]`).click();
 }
 
 const FAKE_PACK = {
@@ -195,4 +204,4 @@ const rig = async p => p.evaluate(RIG);
 const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };

@@ -12,6 +12,7 @@ const ENV = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_N4: 'price_n4', STRIP
   SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'eyJservice' };
 
 // ฐานข้อมูล + Stripe จำลอง: บันทึกทุกคำขอไว้ตรวจ
+const END = ['refunded', 'disputed'];   // สถานะปลายทาง (trigger purchases_forward ใน schema.sql)
 function fake() {
   const s = { ent: [], pay: [], get purchases() { return Object.fromEntries(this.pay.map(p => [p.session_id, p])) }, rr: [], calls: [], sessions: [], users: { 'Bearer good': { id: U1, email: 'a@b.co' } } };
   const res = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -44,11 +45,11 @@ function fake() {
       const was = rows.find(r => KEY[table](r) === KEY[table](body));
       if (!was) { rows.push(body); return res(201) }
       if (prefer.includes('ignore-duplicates')) return res(201);
-      if (prefer.includes('merge-duplicates')) { if (table === 'purchases' && was.status === 'refunded' && body.status !== 'refunded') return res(400, { code: '23514', message: 'purchases_forward' }); Object.assign(was, body); return res(201) }
+      if (prefer.includes('merge-duplicates')) { if (table === 'purchases' && END.includes(was.status) && body.status !== was.status) return res(400, { code: '23514', message: 'purchases_forward' }); Object.assign(was, body); return res(201) }
       return res(409, { code: '23505', message: 'duplicate key' });
     }
     if (rows && m === 'PATCH') {
-      if (table === 'purchases' && rows.some(r => hit(r) && r.status === 'refunded' && (body.status || 'refunded') !== 'refunded')) return res(400, { code: '23514', message: 'purchases_forward' }); // trigger ใน schema.sql
+      if (table === 'purchases' && rows.some(r => hit(r) && END.includes(r.status) && (body.status || r.status) !== r.status)) return res(400, { code: '23514', message: 'purchases_forward' }); // trigger ใน schema.sql
       rows.filter(hit).forEach(r => Object.assign(r, body)); return res(204);
     }
     if (rows && m === 'DELETE') { const keep = rows.filter(r => !hit(r)); rows.splice(0, rows.length, ...keep); return res(204) }
@@ -258,11 +259,28 @@ test('checkout: ระบบบัญชีล่มหรือรับไม�
   }
 });
 
-test('schema.sql: purchases รับเฉพาะสถานะที่ webhook ใช้ และใบที่คืนเงินแล้วเปลี่ยนสถานะกลับไม่ได้', async () => {
+// ข้อพิพาท (chargeback): ฟิลด์ตาม Dispute ใน SDK ทางการของ Stripe · Stripe ส่ง charge.dispute.closed เมื่อปิดเป็น lost won หรือ warning_closed
+const dispute = (status, pi = 'pi_1') => ev('charge.dispute.closed', { id: 'du_1', object: 'dispute', status, payment_intent: pi, charge: 'ch_1', amount: 39000, currency: 'thb', livemode: false, metadata: {} });
+test('webhook: ลูกค้าโต้แย้งรายการบัตร → ถอนสิทธิ์เฉพาะเมื่อแพ้ · ชนะหรือแค่สอบถาม สิทธิ์ยังอยู่', async () => {
+  for (const [st, r, ent, pay] of [['won', 'kept', 1, 'paid'], ['warning_closed', 'kept', 1, 'paid'], ['lost', 'revoked', 0, 'disputed']]) {
+    const s = fake(), h = WH.makeHandler(ENV, s.fetch); await hook(h, ev('checkout.session.completed', session())); s.rr.push({ id: 1, user_id: U1, level: 'n4', status: 'pending' });
+    assert.deepStrictEqual(await said(await hook(h, dispute(st))), [200, r], st); assert.deepStrictEqual([s.ent.length, s.pay[0].status, s.rr[0].status], [ent, pay, ent ? 'pending' : 'refunded'], st);
+  }
+});
+test('webhook: แพ้ข้อพิพาทแล้ว เหตุการณ์จ่ายหรือคืนเงินที่ส่งซ้ำไม่คืนสิทธิ์และไม่เปลี่ยนสถานะ · แพ้ใบเดียวจากที่จ่ายซ้ำ สิทธิ์ยังอยู่ · ใบที่ไม่ใช่ของแอป → 200', async () => {
+  const s = fake(), h = WH.makeHandler(ENV, s.fetch), paid = ev('checkout.session.completed', session()); await hook(h, paid); await hook(h, dispute('lost'));
+  assert.deepStrictEqual(await said(await hook(h, paid)), [200, 'disputed']); assert.strictEqual((await hook(h, dispute('lost'))).status, 200); assert.strictEqual((await hook(h, ev('charge.refunded', { refunded: true, payment_intent: 'pi_1' }))).status, 200);
+  assert.deepStrictEqual([s.ent.length, s.pay[0].status], [0, 'disputed']);
+  await hook(h, ev('checkout.session.completed', session({ id: 'cs_2', payment_intent: 'pi_2' }))); await hook(h, ev('checkout.session.completed', session({ id: 'cs_3', payment_intent: 'pi_3' })));
+  assert.deepStrictEqual(await said(await hook(h, dispute('lost', 'pi_2'))), [200, 'still paid']); assert.strictEqual(s.ent.length, 1, 'ยังมีใบ cs_3 ที่จ่ายอยู่');
+  assert.deepStrictEqual(await said(await hook(h, dispute('lost', 'pi_other'))), [200, 'unknown']); assert.deepStrictEqual(await said(await hook(h, dispute('lost', null))), [200, 'unknown']);
+});
+
+test('schema.sql: purchases รับเฉพาะสถานะที่ webhook ใช้ และใบที่เงินกลับไปแล้ว (คืนเงิน แพ้ข้อพิพาท) เปลี่ยนสถานะไม่ได้', async () => {
   const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8'), sql = read('schema.sql'), q = t => [...t.matchAll(/'(\w+)'/g)].map(m => m[1]).sort();
-  const used = [...q(/^type Status = (.+);$/m.exec(read('functions/stripe-webhook/index.ts'))[1]), 'refunded'].sort(), allow = /add constraint purchases_status_check check \(status in \(([^)]+)\)\)/.exec(sql);
+  const used = q(/^type Status = (.+);$/m.exec(read('functions/stripe-webhook/index.ts'))[1]), allow = /add constraint purchases_status_check check \(status in \(([^)]+)\)\)/.exec(sql);
   assert(allow, 'purchases.status ยังรับค่าอะไรก็ได้'); assert.deepStrictEqual(q(allow[1]), used, 'สถานะในฐานข้อมูลต้องตรงกับใน webhook');
-  assert.match(sql, /if old\.status = 'refunded' and new\.status <> 'refunded' then\s+raise exception/); assert.match(sql, /create trigger purchases_forward before update of status on public\.purchases/);
+  assert.match(sql, /if old\.status in \('refunded', 'disputed'\) and new\.status <> old\.status then\s+raise exception/); assert.match(sql, /create trigger purchases_forward before update of status on public\.purchases/);
 });
 
 test('ความลับไม่อยู่ใน repo: ไม่มีคีย์ Stripe จริงในไฟล์ที่ commit', async () => {

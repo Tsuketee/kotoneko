@@ -680,6 +680,31 @@ test('lint ถามเซิร์ฟเวอร์ไม่ได้: catch �
   assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /keepOld/), [1, 2, 3]);
 });
 
+// ---------- tools/db-check.js: เทียบฐานข้อมูลจริงกับ schema.sql (C2 2026-12-27) ----------
+test('db-check: บอกชื่อสิ่งที่ของจริงยังไม่มี ไม่เหมือน และมีเกิน · ตรงกันทั้งหมด → ไม่มีรายการ · คำสั่งที่ใช้กับของจริงอ่านอย่างเดียว', () => {
+  const { diff } = require('../tools/db-check.js'), want = [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: '2' }, { k: 'index c', h: '3' }];
+  assert.deepStrictEqual(diff(want, want.slice().reverse()), []);
+  assert.deepStrictEqual(diff(want, [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: 'x' }, { k: 'ฟังก์ชัน z', h: '9' }]), ['ของจริงยังไม่มี: index c', 'ไม่เหมือน schema.sql: trigger b', 'มีแต่ในของจริง: ฟังก์ชัน z']);
+  const sql = fs.readFileSync(path.join(ROOT, 'tools/db-check.sql'), 'utf8').replace(/--.*/g, '').replace(/'[^']*'/g, "''"); assert.match(sql.trim(), /^select [^;]*;$/s); assert.doesNotMatch(sql, /\b(insert|update|delete|drop|alter|create|grant|revoke|truncate)\b/i);
+});
+
+// รัน schema.sql ใน Postgres จริง (ชั่วคราว) · CI ใช้ Postgres ที่มากับเครื่อง ubuntu
+test('db-check: ฐานข้อมูลต่างจาก schema.sql ทีละอย่าง (สิทธิ์ของฟังก์ชันชำระเงิน คอลัมน์ ชนิด not null default policy trigger RLS) → จับได้ทุกแบบ', () => {
+  const { diff, withDb } = require('../tools/db-check.js'), own = kind => `drop policy "progress_select_own" on public.progress; create policy "progress_select_own" on public.progress as ${kind} for select to authenticated using ((select auth.uid()) = user_id)`;
+  const Q = [['revoke insert on public.purchases from service_role', 'สิทธิ์ purchases service_role'], ['alter table public.purchases drop column currency', 'คอลัมน์ purchases.currency'], ['alter table public.purchases alter column amount type text', 'คอลัมน์ purchases.amount'], ['alter table public.purchases alter column livemode drop not null', 'คอลัมน์ purchases.livemode'], ['alter table public.refund_requests alter column email drop default', 'คอลัมน์ refund_requests.email'],
+    ['alter table public.purchases disable trigger purchases_forward', 'trigger purchases.purchases_forward'], [own('restrictive'), 'policy progress.progress_select_own'], ['grant execute on function public.dup_purchases() to anon', 'ฟังก์ชัน dup_purchases'], ['alter table public.purchases disable row level security', 'ตาราง purchases (RLS)'], ['grant truncate on public.progress to authenticated', 'สิทธิ์ progress authenticated']];
+  withDb(({ sql, rows, schema }) => { const want = rows(); schema(); assert.deepStrictEqual(diff(want, rows()), [], 'รันทับซ้ำต้องได้ผลเท่าเดิม');
+    for (const [q, hit] of Q) { sql('create database t template postgres'); sql(q, 't'); const d = diff(want, rows('t')); assert(d.some(x => x.includes(hit)), `${q} → ${d.join(' · ') || 'บอกว่าตรงกัน'}`); sql('drop database t'); } });
+});
+test('schema.sql ใน Postgres จริง: dup_purchases ให้ผู้ดูแลเห็นเฉพาะใบที่ซ้ำ คนอื่นได้รายการว่าง ไม่เข้าสู่ระบบเรียกไม่ได้ · ใบที่คืนเงินหรือแพ้ข้อพิพาทแล้วเปลี่ยนสถานะไม่ได้', () => {
+  const { withDb } = require('../tools/db-check.js'), id = n => `00000000-0000-4000-8000-00000000000${n}`, fail = (sql, q, re) => { try { sql(q) } catch (e) { return assert.match(e.stderr, re) } assert.fail('ต้องถูกปฏิเสธ: ' + q) };
+  withDb(({ sql }) => { sql(`insert into auth.users (id, email) values ('${id(1)}', 'a@b.co'), ('${id(2)}', 'c@d.co'), ('${id(9)}', 'admin@x.co'); insert into public.admins values ('${id(9)}');
+      insert into public.purchases (session_id, user_id, level, status, livemode) values ('a1', '${id(1)}', 'n4', 'paid', true), ('a2', '${id(1)}', 'n4', 'paid', true), ('a3', '${id(1)}', 'n3', 'paid', true), ('a4', '${id(1)}', 'n4', 'paid', false), ('b1', '${id(2)}', 'n4', 'paid', true), ('b2', '${id(2)}', 'n4', 'refunded', true), ('g1', null, 'n4', 'paid', true), ('g2', null, 'n4', 'paid', true);`);
+    const as = n => sql(`set request.uid = '${id(n)}'; set role authenticated; select email, level, livemode from public.dup_purchases();`); assert.strictEqual(as(9), 'a@b.co|n4|t\na@b.co|n4|t'); assert.strictEqual(as(1), '');
+    fail(sql, 'set role anon; select * from public.dup_purchases();', /permission denied/); fail(sql, `set request.uid = '${id(1)}'; set role authenticated; select * from public.purchases;`, /permission denied/);
+    sql("update public.purchases set status = 'disputed' where session_id = 'a2'"); assert.strictEqual(as(9), '', 'ปิดใบที่เกินแล้วรายการหาย'); for (const [s, to] of [['a2', 'paid'], ['a2', 'refunded'], ['b2', 'paid'], ['b2', 'disputed']]) fail(sql, `update public.purchases set status = '${to}' where session_id = '${s}'`, /เปลี่ยนสถานะเป็น/); fail(sql, "update public.purchases set status = 'weird' where session_id = 'b1'", /purchases_status_check/); });
+});
+
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };

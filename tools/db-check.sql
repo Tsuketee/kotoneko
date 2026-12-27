@@ -1,0 +1,14 @@
+-- ลายนิ้วมือโครงสร้างฐานข้อมูล (อ่านอย่างเดียว ไม่แตะข้อมูลผู้ใช้): หนึ่งแถวต่อหนึ่งสิ่ง · ใช้กับ tools/db-check.js
+select k, left(md5(v), 12) as h from (
+  select 'ตาราง ' || relname || ' (RLS)' k, relrowsecurity::text v from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+  union all select 'คอลัมน์ ' || c.relname || '.' || a.attname, concat_ws('|', format_type(a.atttypid, a.atttypmod), a.attnotnull, a.attidentity, pg_get_expr(d.adbin, d.adrelid)) from pg_attribute a join pg_class c on c.oid = a.attrelid left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+  union all select 'policy ' || tablename || '.' || policyname, concat_ws('|', cmd, permissive, roles::text, regexp_replace(coalesce(qual, ''), '\s+', ' ', 'g'), regexp_replace(coalesce(with_check, ''), '\s+', ' ', 'g')) from pg_policies where schemaname = 'public'
+  union all select 'ฟังก์ชัน ' || p.proname, concat_ws('|', pg_get_function_result(p.oid), p.prosecdef, p.proconfig::text, regexp_replace(p.prosrc, '\s+', ' ', 'g'), has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute')) from pg_proc p where p.pronamespace = 'public'::regnamespace
+  union all select 'constraint ' || conrelid::regclass::text || '.' || conname, pg_get_constraintdef(oid) from pg_constraint where connamespace = 'public'::regnamespace and contype in ('c', 'p', 'f', 'u')
+  union all select 'trigger ' || tgrelid::regclass::text || '.' || tgname, concat_ws('|', tgenabled, pg_get_triggerdef(oid)) from pg_trigger where not tgisinternal and tgrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace)
+  union all select 'index ' || indexname, indexdef from pg_indexes where schemaname = 'public'
+  union all select 'สิทธิ์ ' || table_name || ' ' || grantee, string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') group by table_name, grantee
+  union all select 'สิทธิ์คอลัมน์ ' || table_name || ' ' || grantee, string_agg(column_name || ':' || privilege_type, ',' order by column_name, privilege_type) from information_schema.column_privileges where table_schema = 'public' and grantee in ('anon', 'authenticated') group by table_name, grantee
+  -- service_role: เฉพาะสิทธิ์ที่ Edge Functions ใช้ (สิทธิ์ตั้งต้นอื่นของ role นี้ต่างกันไปตามโปรเจกต์)
+  union all select 'สิทธิ์ ' || table_name || ' service_role', string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants where table_schema = 'public' and grantee = 'service_role' and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE') group by table_name
+) x order by k;

@@ -51,7 +51,7 @@ async function cloudOAuthBack() {
     const r = await cloudSync(true, { loud: true });
     if (r === 'empty' && cloudOb) { cloudOb = false; toast('ยังไม่มีข้อมูลบนคลาวด์ เริ่มตั้งค่าใหม่ได้เลยค่ะ') }
     const um = (j.user && j.user.user_metadata) || {}, nm = cleanName(um.full_name || um.name, 20);
-    if (nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
+    if (cloudIn() && nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
     cloudVerified();
   } catch (e) { CU.busy = false; toast('เข้าสู่ระบบไม่สำเร็จ: ' + esc(e.message)); render() }
   return true;
@@ -77,7 +77,9 @@ async function sb(path, o = {}) {
     return j;
   } finally { clearTimeout(t) }
 }
+// คนละบัญชีกับที่ค้างอยู่ในเครื่อง (เช่นอีกแท็บเข้าไว้ระหว่างไปหน้า Google): เริ่มใหม่ทั้งก้อน สถานะซิงก์และคำตอบ "ย้าย" ของบัญชีเดิมต้องไม่ติดมา
 function cloudSetSession(j) {
+  if (j.user && CS.uid && j.user.id !== CS.uid) CS = {};
   CS.at = j.access_token; CS.rt = j.refresh_token;
   CS.exp = Date.now() + (j.expires_in || 3600) * 1000;
   if (j.user) { CS.uid = j.user.id; CS.email = j.user.email || CS.email }
