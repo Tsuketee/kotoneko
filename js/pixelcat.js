@@ -1047,7 +1047,7 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
 const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,bed:null,poi:[6,31,70,90,99,122,126]},
@@ -1058,7 +1058,7 @@ const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  shrine:{pal:JNCOL,sea:JNSEA,far:jnFar,air:clouds,mid:jnMid,bg:jnBg,live:jnLive,fg:jnFg,front:jnFront,tick:jnTick,bed:null,poi:[13,49,62,90,116,140]},
  onsen:{pal:ONSCOL,sea:ONSSEA,far:onsFar,air:clouds,mid:onsMid,bg:onsBg,live:onsLive,fg:onsFg,front:onsFront,tick:onsTick,bed:null,poi:[26,44,70,96,118,140]},
  market:{pal:MKCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,bg:mkBg,live:mkLive,fg:mkFg,tick:mkTick,bed:null,poi:[8,48,70,74,122]},
- tokyo:{pal:TKYCOL,sea:TKYSEA,far:stationFar,air:clouds,mid:tkyMid,bg:tkyBg,fg:tkyFg,bed:null,poi:[20,72,112,140]}};
+ tokyo:{pal:TKYCOL,sea:TKYSEA,bed:null,poi:[40,73,98,129]}};
 // ของตามฤดู/เวลา (js/scenes-season.js): ผืนต่อของฉากสูง (เฉพาะที่ที่ยังไม่ย้ายไปฉากผืนเดียว) · deco วาดท้าย live
 // ฉากผืนเดียว (js/world-<ที่>.js): ภาพทั้งกรอบมาจาก PixelWorld.scenes · ที่นี่เก็บแค่สี (แผนที่และหน้าอื่นใช้) เบาะนอน และจุดที่สัตว์เดินไปดม · ของขยับตลอด วาดใหม่ทุก 90 ms เมื่อเปิดอนิเมชัน ไม่งั้นนาทีละครั้ง (เข็มนาฬิกา)
 Object.keys(PixelWorld.scenes).forEach(id=>{SCENES[id].tick=A=>(A.P?Math.floor(A.ms/90):'')+':'+new Date(A.ms).getMinutes()+toyKey(A.toy)});
@@ -1420,7 +1420,7 @@ const CALM={sit:1,pose:1,shy:1,groom:1,wake:1,loaf:1,curl:1,nap:1,pet:1,notice:1
 const TAPW={head:1,body:1.5,tail:2.5,belly:2,sleep:.5,move:.5},TOL=[3.5,5,6.5],TOL_DECAY=.2,TOLK=[1,1,1.15,1.3],SHYP=[0,.4,.15,0]; // SHYP = โอกาสเขินแทนถูกลูบ ตามร่าง (ยังไม่สนิทเขินบ่อย)
 cat.tol=0;cat.cool=0;cat.lv=0;
 // ของที่แตะได้ในฉาก (ศาลเจ้า): กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก · แมวบังของ = แตะแมว (ในกรอบตัวแมวคืนค่า null)
-const SPOTS={tokyo:{crepe:[3,45,36,29],shop:[50,38,46,36],tower:[100,0,25,56],post:[135,56,13,22]},shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[22,33,40,47],tix:[100,45,17,35],stamp:[121,48,21,32]},
+const SPOTS={tokyo:{crepe:[2,26,38,48],shop:[47,36,52,38],tower:[99,0,28,60],post:[134,54,15,23]},shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[22,33,40,47],tix:[100,45,17,35],stamp:[121,48,21,32]},
  onsen:{pet:[110,36,27,28],milk:[148,40,12,24],dango:[134,54,14,14],foot:[60,54,48,14],tix:[40,41,12,20]},konbini:{snack:[22,51,21,20],light:[46,12,19,59],cold:[66,12,40,59],reg:[139,27,16,25]},
  market:{rice:[2,38,37,34],fish:[40,36,42,32],veg:[116,38,44,34]}};
 // กรอบแตะแมว: เฉพาะพิกเซลของภาพแมวเฟรมที่วาดอยู่ ณ ตำแหน่งแมวตอนนี้ (cat.x) เผื่อขอบ HIT px · ช่องว่างข้างหู ใต้คาง ข้างหาง = แตะของในฉากข้างหลัง
@@ -1557,7 +1557,7 @@ function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):
 let VC=null,VB=null,VM=null;
 function paintWorld(w,{td,tm,sk,s,A,dy,KT,body}){const E=EXT&&EXT.c.isConnected?EXT:null,n=E?E.n:0,top=E?E.top:0,cw=SW+2*n,ch=top+SH+(E?E.bot:0),{setView,blit}=PixelWorld;
  if(!VC||VC.width!==cw||VC.height!==ch)[VC,VB,VM]=[newCv(cw,ch),newCv(cw,ch),newCv(cw,ch)];
- setView(n,top,ch-top-SH);zoneSet(sk,s,palOf(s,sk),A);const Q=worldA(w,A),c=VC.getContext('2d'),g=VB.getContext('2d'),m=VM.getContext('2d'),near=petRow()>FRONT,fg=w.fg&&w.fg(Q),items=w.items&&w.items(Q),gl=w.glow&&w.glow(Q);
+ zoneSet(sk,s,palOf(s,sk),A);setView(n,top,ch-top-SH);const Q=worldA(w,A),c=VC.getContext('2d'),g=VB.getContext('2d'),m=VM.getContext('2d'),near=petRow()>FRONT,fg=w.fg&&w.fg(Q),items=w.items&&w.items(Q),gl=w.glow&&w.glow(Q);
  const paste=fn=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(1,0,0,1,n,top);fn(g);g.setTransform(1,0,0,1,0,0);
   if(WARM[td]){m.clearRect(0,0,cw,ch);m.drawImage(VB,0,0);g.globalCompositeOperation='multiply';g.fillStyle=WARM[td];g.fillRect(0,0,cw,ch);g.globalCompositeOperation='destination-in';g.drawImage(VM,0,0);g.globalCompositeOperation='source-over'}
   c.drawImage(VB,-n,-top);if(gl){m.clearRect(0,0,cw,ch);m.drawImage(gl,n,top);m.globalCompositeOperation='destination-in';m.drawImage(VB,0,0);m.globalCompositeOperation='source-over';c.globalCompositeOperation='lighter';c.drawImage(VM,-n,-top);c.globalCompositeOperation='source-over'}};
@@ -1586,7 +1586,7 @@ function overC(sk,s,pal,A){const id=extKey(sk,A);if(id===OVK)return OVC;OVK=id;O
  return OVC=v}
 // ของบนพื้นหน้าทีละชิ้น (แถวตามฉาก) · ITC = ภาพของล้วน ไว้วาดบังตัว
 function itemsOf(sk,s,pal,A){ITC=null;if(!hasItems()||EXT.vb<8)return[];const{top,vb}=EXT,w=WLD();
- if(w){const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d');c.translate(0,top);PixelWorld.blit(c,w.items(worldA(w,A)));c.clearRect(0,-top,SW,top+SH);ITC=v;return[...WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top})),...(w.blocks?w.blocks().map(o=>({...o,flat:1})):[])]} // flat = ห้ามเหยียบแต่ไม่บังตัว (บ่อน้ำ)
+ if(w){const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d');c.translate(0,top);PixelWorld.setView(EXT.n,top,EXT.bot);PixelWorld.blit(c,w.items(worldA(w,A)));c.clearRect(0,-top,SW,top+SH);ITC=v;return[...WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top})),...(w.blocks?w.blocks().map(o=>({...o,flat:1})):[])]} // flat = ห้ามเหยียบแต่ไม่บังตัว (บ่อน้ำ)
  const v=newCv(SW,top+SH+vb+(PLACE==='konbini'?0:14)),c=v.getContext('2d'); // ร้านสะดวกซื้อของยาวถึงขอบล่างพอดี ที่อื่นเผื่อขาของที่เลยขอบ
  SEA.items(PLACE,c,pal,top,vb,A);c.clearRect(0,0,SW,top+SH);ITC=v;return WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top}))}
 // ตั้งเขตเดินใหม่เมื่อที่ ฤดู หรือขนาดผืนเปลี่ยน · ตัวที่อยู่นอกเขตย้ายไปจุดว่างใกล้สุด

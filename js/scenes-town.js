@@ -1,7 +1,7 @@
 // ฉากพิกเซลกลุ่มสถานี ร้านสะดวกซื้อ ตลาดเช้า · js/scenes.js เรียก PixelScenesTown(kit) ตอน PixelScenes ทำงาน (ไฟล์นี้ต้องโหลดก่อน js/pixelcat.js)
 const PixelScenesTown = k => {
 const { sky, rect, dot, SW, blob, season, SNOW, moonSky, moonXY, cloudImg, poly, SH, fallIn } = k;
-// ===== เมืองไกลกับชานชาลาฝั่งโน้น: พื้นหลังร่วมของตลาดเช้าและโตเกียว · ฉากสถานีเองอยู่ js/world-station.js (TCOL ยังใช้เป็นสีพื้นของหน้า) =====
+// ===== เมืองไกลกับชานชาลาฝั่งโน้น: พื้นหลังของตลาดเช้า · ฉากสถานีเองอยู่ js/world-station.js (TCOL ยังใช้เป็นสีพื้นของหน้า) =====
 const TCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',city:'#b8c6d4',city2:'#a6b5c4',cwin:null,roof:'#6f6a73',roof2:'#5a5660',beam:'#8b8590',sign:'#ffffff',signb:'#4f8fd6',ink:'#3b3540',
   wall:'#ddd8cf',wall2:'#cbc5bb',vm:'#d9625c',vm2:'#b84c47',vmg:'#eef4f6',vglow:null,d1:'#5b9bd6',d2:'#f0bb55',d3:'#86c49b',bench:'#c49a73',bench2:'#a97e58',plat:'#d8d3cb',plat2:'#c4beb4',edge:'#f0c84a',edge2:'#d4a92c',
   mat:'#7fb0d8',mat2:'#5f93c0',mat3:'#a9cbe8',pil:'#9aa0a8',pil2:'#80868f',pil3:'#b8bec5',clock:'#ffffff',line:'#5a5660',shade:'rgba(60,60,70,.16)',moon:null,
@@ -193,8 +193,7 @@ function mkFg(c, k) { const f = { spring: ['#e0484a', '#ffd36b'], summer: ['#e04
   rect(c, 146, 81, 14, 9, k.wd); rect(c, 146, 81, 14, 1, k.wd3); rect(c, 146, 85, 14, 1, k.wd2); rect(c, 152, 81, 1, 9, k.wd2);
   [[149, 79.6], [153, 79.4], [157, 79.6], [151, 77.6], [155, 77.6]].forEach(([x, y]) => { blob(c, x, y, 2, 1.7, f[0]); dot(c, x - 1, y - 1, f[1]); }); }
 const mkTick = A => (mktOpen(A.ms) ? 'o' + new Date(A.ms).getDate() : 'c') + '|' + (A.P ? (A.ms / 120 | 0) : '') + '|' + new Date(A.ms).getHours();
-// ===== โตเกียว (ทริปไปกลับในวันจากตู้ตั๋วสถานี · js/trip.js · เจ้าของเลือกแบบ ข 2026-12-10): ฟ้าและเมฆเดียวกับสถานี
-// โตเกียวทาวเวอร์แดงขาวแถบสลับทุก 6 แถว หอชมวิว 2 ชั้น + ตึกสูง · ถนน: ร้านเครป (กรอบแตะ crepe) ร้านของที่ระลึก (shop) เสาไฟ ตู้ไปรษณีย์ (post) ทางเท้า · กลางคืนหอคอยและหน้าต่างเปิดไฟ
+// สีของโตเกียวที่หน้าอื่นใช้ (ฉากอยู่ js/world-tokyo.js)
 const TKYCOL={light:{...TCOL.light,tw1:'#e0532c',tw2:'#f7f1e6',tw3:'#b3401f',twg:'#9fd0ec',tb1:'#e9e1d3',tb2:'#cfdbe5',tb3:'#e3d0c2',tb4:'#d3dccb',tbt:'#a9b3bd',tbw:'#a7c3d8',tbw2:'#eef6fb',thz:'#c6d4e1',
   cr1:'#f3a6b8',cr2:'#fff7f2',cr3:'#d9788f',crw:'#f6efe3',crc:'#c49a73',crs:'#fde3a7',sw:'#d9b98c',sw2:'#c2a073',sr:'#d9534a',nr:'#3e5d9e',nr2:'#f7f5f0',sg:'#ffffff',swin:'#bcd6e6',
   pb:'#d9382f',pb2:'#a82a23',pb3:'#f2f2ee',walk:'#d8d3cb',walk2:'#c4beb4',curb:'#9aa0a8',lamp:'#6f6a73',tlit:null},
@@ -203,26 +202,6 @@ const TKYCOL={light:{...TCOL.light,tw1:'#e0532c',tw2:'#f7f1e6',tw3:'#b3401f',twg
   pb:'#a32c25',pb2:'#7a1f1a',pb3:'#cfcac2',walk:'#47433e',walk2:'#3c3834',curb:'#4e535a',lamp:'#3e3a42',tlit:'rgba(255,240,200,.10)'}};
 // หน้าหนาว: หิมะบนหลังคาตึก ขอบทางเท้า และร่องทางเท้า
 const TKYSEA={winter:{light:{tbt:'#f7f9fc',curb:'#f2f5f9',walk2:'#e4e8ee'},dark:{tbt:'#8d99ad',curb:'#7d8796',walk2:'#5a5f68'}}};
-const tr=(c,x,y,w,h,col)=>{if(col)rect(c,x,y,w,h,col)};
-function tkyMid(c,k){const R=seedRng(77);tr(c,0,48,SW,10,k.sky2); // ฟ้าของสถานีจบที่แถว 48 ถนนเริ่มแถว 58
- [[0,34,13],[15,28,10],[30,38,12],[48,31,9],[60,40,14],[80,26,11],[132,30,12],[146,36,14]].forEach(([x,y,w],i)=>{tr(c,x,y,w,58-y,[k.tb1,k.tb2,k.tb3,k.tb4][i%4]);tr(c,x,y,w,1,k.tbt);
-  for(let wy=y+2;wy<56;wy+=3)for(let wx=x+1;wx<x+w-1;wx+=2)if(R()<.5)tr(c,wx,wy,1,2,k.cwin&&R()<.55?k.cwin:(R()<.2?k.tbw2:k.tbw))});
- const cx=112,top=6,base=58;tr(c,cx,0,1,top,k.tw3);tr(c,cx,0,1,1,k.tw1);
- for(let y=top;y<base;y++){const f=(y-top)/(base-top),hw=Math.round(1+f*10+f**3*4),band=Math.floor((y-top)/6)%2?k.tw2:k.tw1;tr(c,cx-hw,y,hw*2+1,1,band);
-  for(let x=cx-hw+(y&1);x<=cx+hw;x+=2)tr(c,x,y,1,1,k.tw3);if(y>44&&y<=50)tr(c,cx-2,y,5,1,band)}
- tr(c,cx-3,base-8,7,8,k.thz);tr(c,cx-5,15,11,3,k.tw2);tr(c,cx-4,16,9,1,k.twg);tr(c,cx-8,27,17,4,k.tw2);tr(c,cx-7,28,15,2,k.twg);tr(c,cx-8,31,17,1,k.tw3)}
-function tkyBg(c,k){tr(c,0,58,SW,16,k.walk2);tr(c,0,58,SW,1,k.curb);
- tr(c,4,46,34,28,k.crw);tr(c,4,46,34,1,k.cr3);for(let x=2;x<40;x+=4){tr(c,x,52,2,5,k.cr1);tr(c,x+2,52,2,5,k.cr2)}tr(c,2,57,38,1,k.cr3);   // ร้านเครป: กันสาดลายทาง ป้าย ตู้โชว์ เคาน์เตอร์
- tr(c,9,47,24,4,k.cr1);for(let x=11;x<31;x+=3)tr(c,x,48,2,2,k.cr2);tr(c,7,60,28,6,k.swin);tr(c,7,60,28,1,k.cr3);
- [[10,61],[17,61],[24,61]].forEach(([x,y])=>{tr(c,x,y+1,4,3,k.crs);tr(c,x+1,y,2,1,k.cr1);tr(c,x+1,y+4,2,1,k.crc)});tr(c,5,66,32,8,k.crc);tr(c,5,66,32,1,k.cr2);
- tr(c,50,38,46,36,k.sw);tr(c,50,38,46,1,k.sw2);tr(c,95,38,1,36,k.sw2);tr(c,56,40,34,6,k.sr);for(let x=59;x<88;x+=4)tr(c,x,42,2,2,k.sg);   // ร้านของที่ระลึก: ป้ายแดง หน้าต่างโชว์ ผ้า noren
- tr(c,52,49,18,14,k.swin);tr(c,52,49,18,1,k.sw2);[[54,56,k.tw1],[58,55,k.cr1],[62,57,k.nr],[66,55,k.crs]].forEach(([x,y,col])=>tr(c,x,y,3,63-y,col));
- tr(c,74,48,20,26,k.walk2);tr(c,73,48,22,9,k.nr);for(let x=74;x<94;x+=5)tr(c,x,48,1,9,k.sw2);[[77,51],[84,52],[90,51]].forEach(([x,y])=>tr(c,x,y,2,2,k.nr2));tr(c,52,66,18,8,k.sw2);
- tr(c,122,34,2,40,k.lamp);tr(c,119,32,8,3,k.lamp);tr(c,120,35,6,1,k.lampf);   // เสาไฟ + ตู้ไปรษณีย์
- tr(c,137,60,9,16,k.pb);tr(c,136,58,11,3,k.pb);tr(c,137,57,9,1,k.pb2);tr(c,139,63,5,1,k.pb2);tr(c,139,67,5,3,k.pb3);tr(c,145,60,1,16,k.pb2);tr(c,138,76,7,2,k.pb2);
- tr(c,0,74,SW,16,k.walk);for(let y=78;y<90;y+=5)tr(c,0,y,SW,1,k.walk2);for(let y=74,r=0;y<90;y+=5,r++)for(let x=(r%2)*6;x<SW;x+=12)tr(c,x,y,1,4,k.walk2);
- if(k.tlit)tr(c,110,30,26,44,k.tlit)}
-function tkyFg(){}
 
-return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
+return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA };
 };

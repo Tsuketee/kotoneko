@@ -38,12 +38,12 @@ function otaFace(c, id) {
   if (F.cap) { const [c1, c2, c3] = F.cap; R(5, 2, 14, 5, c1); R(6, 1, 12, 1, c1); R(4, 7, 16, 1, c2); R(5, 2, 14, 1, '#6a9f7d'); R(10, 3, 4, 3, c3); R(11, 4, 2, 1, c1); R(8, 20, 1, 1, F.apron); R(15, 20, 1, 1, F.apron); R(8, 21, 8, 3, F.apron) }
   if (F.tie) { R(11, 20, 2, 1, t2); R(11, 21, 2, 3, F.tie); R(8, 19, 2, 2, '#fff'); R(14, 19, 2, 2, '#fff') }
 }
-// รูปสถานที่ ไม่มีแมว · กลางวัน หรือกลางคืนเมื่อรหัสต่อท้าย :n · ตลาดเช้าใช้ 7:00 (เวลาเปิด) · 1,780 ms = จังหวะที่รถไฟอยู่เต็มเฟรมที่สถานี (trainX ใน js/scenes-town.js) · เก็บไว้ใช้ซ้ำในวันเดียวกัน
+// รูปสถานที่ ไม่มีแมว · กลางวัน หรือกลางคืนเมื่อรหัสต่อท้าย :n · ตลาดเช้าใช้ 7:00 (เวลาเปิด) · สถานีจับจังหวะหัวรถไฟโผล่หลังม้านั่ง (TRAIN_T กับ trainX ใน js/world-station.js) · เก็บไว้ใช้ซ้ำในวันเดียวกัน
 const OTA_PIC = {};
 function otaPhoto(c, key) {
   const now = new Date(), id = key + dstr(now);
   if (!OTA_PIC[id]) {
-    const [place, n] = key.split(':'), T = PixelCat._t, still = PixelCat.still(place, { ms: new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : 12).getTime(), td: n ? 'night' : 'day' }); if (still) return c.getContext('2d').drawImage(OTA_PIC[id] = still, 0, 0); // ฉากผืนเดียว (js/world.js)
+    const [place, n] = key.split(':'), T = PixelCat._t, t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : 12).getTime(), P = place === 'station', still = PixelCat.still(place, { ms: P ? t0 - t0 % PixelWorld.scenes.station.TRAIN_T + 850 : t0, td: n ? 'night' : 'day', P }); if (still) return c.getContext('2d').drawImage(OTA_PIC[id] = still, 0, 0); // ฉากผืนเดียว (js/world.js)
     const s = T.scenes[place], sk = n ? 'dark' : 'light', pal = T.palOf(place, sk), v = OTA_PIC[id] = document.createElement('canvas'), g = v.getContext('2d'), mk = place === 'market', d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), n ? 20 : mk ? 7 : 12), A = { t: 1780, ms: mk ? +d : 1780, d, P: true, td: n ? 'night' : 'day', sk }; v.width = 160; v.height = 90;
     for (const k of ['far', 'air', 'mid', 'back', 'bg', 'live', 'fg', 'front']) if (s[k]) { const w = document.createElement('canvas'); w.width = 160; w.height = 90; s[k](w.getContext('2d'), pal, A); g.drawImage(w, 0, 0) }
   }

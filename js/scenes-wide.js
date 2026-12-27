@@ -97,17 +97,11 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
   if (o) { [-30, -24, -18, -12].forEach((x, i) => { rect(c, x, 57, 5, 4, p.tub); rect(c, x, 57, 5, 1, p.band); for (let j = 0; j < 4; j++) { rect(c, x + 1 + j, 54 - (j & 1), 1, 3, q.g); blob(c, x + 1.5 + j, 53 - (j & 1) * 1.5, 1.2, 1.1, [q.r, q.y, q.w, q.v][(i + j) % 4]); } }); [168, 175, 182].forEach((x, i) => { rect(c, x - 1, 59, 7, 2, p.zaru); for (let j = 0; j < 3; j++) { blob(c, x + .5 + j * 2, 57.6 - (j & 1), 1.8, 1.4, i & 1 ? q.br2 : q.br); px(c, x + j * 2, 57 - (j & 1), p.tent); } }); }
   else [[-32, -6], [166, 192]].forEach(([a, b]) => { poly(c, [[a, 72], [a + 1, 57], [b - 1, 57], [b, 72]], p.tarp); rect(c, a + 1, 57, b - a - 2, 1, p.tarp3); for (let x = a + 6; x < b - 2; x += 10) rect(c, x, 57, 1, 15, p.tarp2); rect(c, a, 64, b - a, 1, p.rope); }); }
 
-// ---------- โตเกียว: ตึกและทางเท้าต่อสองข้าง · ซ้ายร้านกาแฟ · ขวาร้านหนังสือ ----------
-function tokyoMid(c, p) { const R = seedRng(79); [[-13, 30, 12, 2], [-26, 37, 12, 1], [-39, 27, 11, 0], [161, 29, 12, 1], [174, 38, 13, 2], [188, 31, 11, 3]].forEach(([x, y, w, i]) => { rect(c, x, y, w, 58 - y, [p.tb1, p.tb2, p.tb3, p.tb4][i]); rect(c, x, y, w, 1, p.tbt); for (let wy = y + 2; wy < 56; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2) if (R() < .5) rect(c, wx, wy, 1, 2, p.cwin && R() < .55 ? p.cwin : p.tbw); }); }
-function tokyo(c, p, G) { const { n, bot } = G; rect(c, 0, SH, SW, bot, p.walk); for (let y = 88; y < SH + bot; y += 5) rect(c, 0, y, SW, 1, p.walk2); for (let y = 74, r = 0; y < SH + bot; y += 5, r++) for (let x = -n; x < SW + n; x++) if (md(x, 12) === (r % 2) * 6 && (y >= SH || x < 0 || x >= SW)) rect(c, x, y, 1, 4, p.walk2);
-  if (n < 9) return; rect(c, -32, 40, 30, 34, p.sw); rect(c, -32, 40, 30, 1, p.sw2); rect(c, -29, 42, 24, 5, p.nr); for (let x = -26; x < -7; x += 4) rect(c, x, 44, 2, 1, p.sg); rect(c, -14, 51, 10, 23, p.crc); rect(c, -12, 53, 6, 11, p.swin); rect(c, -7, 65, 1, 3, p.sg); rect(c, -30, 51, 14, 13, p.swin); rect(c, -30, 64, 14, 10, p.sw2);
-  rect(c, 163, 38, 32, 36, p.crw); rect(c, 163, 38, 32, 1, p.sw2); rect(c, 165, 40, 28, 6, p.sr); for (let x = 168; x < 191; x += 4) rect(c, x, 42, 2, 2, p.sg); rect(c, 165, 49, 17, 15, p.swin); for (let y = 0; y < 2; y++) for (let i = 0; i < 6; i++) rect(c, 167 + i * 2.5 | 0, 51 + y * 6, 2, 5, [p.tw1, p.nr, p.crs, p.cr1, p.pb][(i + y * 2) % 5]); rect(c, 165, 64, 17, 10, p.crc); rect(c, 184, 49, 9, 25, p.crc); rect(c, 186, 51, 5, 12, p.swin); }
-
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
   konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
-  market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
+  market: { bg: market },
 };
 let KEY = '', LAY = null;
 // ฟ้าตามฤดูเหนือฉาก (js/scenes-season.js skyWide) · ที่ที่ไม่มีฟ้าตามฤดูใช้ skyTop

@@ -27,8 +27,8 @@ for (const se of ['winter', 'summer', 'spring', 'autumn'])
     for (const id of ALL) { const t = T[id], w = W[id];
       if (t.items.map(o => o.x).join() !== w.items.map(o => o.x).join()) bad.push([id, 'ของบนพื้นคนละชุด', t.items.map(o => o.x), w.items.map(o => o.x)]);
       for (const [nm, L] of [['แนวตั้ง', t.items], ['แนวนอน', w.items]]) for (const o of L) if (o.seen < .85) bad.push([id, nm + ' ไม่ได้วาดของที่ x ' + o.x, o.seen]);
-      if (id !== 'tokyo' && miss(t.top, w.top) > .3) bad.push([id, 'ของด้านบนขาด', +miss(t.top, w.top).toFixed(2)]); // โตเกียวไม่มีของตามฤดูทั้งสองแนว
-      if (id !== 'tokyo' && !t.items.length) bad.push([id, 'หาของบนพื้นของแนวตั้งไม่เจอ']) }
+      if (miss(t.top, w.top) > .3) bad.push([id, 'ของด้านบนขาด', +miss(t.top, w.top).toFixed(2)]);
+      if (!t.items.length) bad.push([id, 'หาของบนพื้นของแนวตั้งไม่เจอ']) }
     assert.deepStrictEqual(bad, []);
   });
 

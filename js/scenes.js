@@ -16,8 +16,8 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
 // ฉากแต่ละกลุ่มอยู่ js/scenes-home.js js/scenes-town.js js/scenes-hill.js · K = kit + ของส่วนกลางด้านบน
 const K = { ...k, handAt, SNOW, GSEA, RSEA, KSEA, TSEA, mktOpen: ms => mktOpen(ms) };
 const { GCOL, KCOL, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick } = PixelScenesHome(K);
-const { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenesTown(K);
+const { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA } = PixelScenesTown(K);
 const { JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick } = PixelScenesHill(K);
 const SEA = PixelScenesSeason(K); SEA.wide = PixelScenesWide(K, SEA); // ผืนต่อของฉากสูงและของตามฤดูในฉาก (js/scenes-season.js) · ผืนรอบฉาก iPad แนวนอน (js/scenes-wide.js)
-return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
+return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA };
 };

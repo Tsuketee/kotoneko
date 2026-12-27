@@ -176,7 +176,7 @@ function build(td, se) { const T = OUT[td], nt = td === 'night', on = td !== 'da
   if (on) { const a = { dawn: .06, dusk: .1, night: .17 }[td]; cones(B.D, '#ffe0a4', a, 1); cones(sky, '#ffe0a4', a, 0); addGlow(sky, LAMPS.map(x => [x + .5, 13, 15, hx('#ffe6b0'), nt ? .5 : .26, { n: 5 }]), 0); }
   const all = shot(B.D); pools(all, nt ? '#0a0f28' : td === 'dusk' ? '#4a2348' : '#4a4660', nt ? .38 : .24, [[150, 90, 9, 2], [-9, 90, 9, 2], [24, 123, 16, 2.4], [122, 116, 21, 2.6], [96, 116, 8, 1.8], [147, 122, 8.6, 1.8]]);
   // ของที่อยู่หน้ารถไฟ (tag 1) ไว้วาดทับตอนรถวิ่งผ่าน
-  const F = B.D.slice(); for (let y = V.y0; y < V.y1; y++) for (let x = V.x0; x < V.x1; x++) { const i = y * W + x; if (C.t[i] !== 1 && y + Y0 < 68) F[i * 4 + 3] = 0; }
+  const F = B.D.slice(); for (let y = V.y0; y < V.y1; y++) for (let x = V.x0; x < V.x1; x++) if (C.t[y * W + x] !== 1) F[(y * W + x) * 4 + 3] = 0;
   const LT2 = new Light(); LT2.amb(T.a, 20, 120); if (on) { const k = { dawn: .1, dusk: .16, night: .34 }[td]; LT2.area((x, y) => y > 30 ? 1 : .4, '#ffd9a0', k); } env.sun = DIR[td]; const cars = [0, 1, 2].map(i => layer(Q => car(Q, i, td), LT2, { rim: T.rim, shade: T.sh, sun: T.sun, sa: T.sa }));
   return { sky: shot(sky), all, near: shot(F), cars, lit: litBy(B), items: layer(Q => frontItems(Q, td, se), L, o), fg: layer(Q => { pillar(Q, 146, 1); pillar(Q, -13, 0); }, on ? light(new Light(), () => 1) : L, o) }; }
 

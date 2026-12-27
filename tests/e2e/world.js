@@ -1,7 +1,7 @@
 // e2e: ฉากผืนเดียว (js/world.js + js/world-<ที่>.js · เจ้าของเลือก 2026-12-27 docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก") · รันผ่าน node tests/e2e.js "ฉากผืนเดียว"
 const { assert, test, fresh, rig } = require('./harness');
 // ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร · lit = มีไฟทั้งฉากตอนกลางคืน (ในอาคาร และใต้หลังคาชานชาลา)
-const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] } };
+const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] }, tokyo: { ev: [] } };
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], TODS = ['dawn', 'day', 'dusk', 'night'];
 // ตัวช่วยในหน้า: วาดฉาก pl ลงผืน w×h ที่มุม (x, y) · layers = ชั้นที่วาด · full = คิดเต็มผืนไม่จำกัดกรอบ
 const kit = p => p.evaluate(() => { const K = PixelWorld, DAY = { spring: [2026, 3, 15], summer: [2026, 6, 15], autumn: [2026, 9, 15], winter: [2027, 0, 15] }, HR = { dawn: 6, day: 10, dusk: 17, night: 21 };
@@ -80,4 +80,13 @@ test('ฉากผืนเดียว room: แดดบนพื้นเล�
     return { am: mid(H('08:20'), H('16:20')), pm: mid(H('16:20'), H('08:20')), noon: mid(H('12:20'), H('08:20')), same: mid(H('10:05'), H('10:55')).w, rise: N({ ha: -5 }), set: N({ ha: 5 }), thin: N({ lit: .3 }), full: N({ lit: 1 }), neu: N({ lit: 0 }) } });
   assert(r.am.x < r.noon.x && r.noon.x <= r.pm.x + 2 && r.pm.x - r.am.x > 12, 'แดดเลื่อนซ้าย → ขวา ' + JSON.stringify(r)); assert.strictEqual(r.same, 0, 'ในชั่วโมงเดียวกันใช้ภาพเดิม');
   assert(r.set.x - r.rise.x > 12, 'แสงจันทร์เอียงตามตำแหน่งดวง ' + JSON.stringify(r)); assert(r.full.w > r.thin.w * 1.8 && r.thin.w > 0 && r.neu.w === 0, 'แสงจันทร์ตามเฟส ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []);
+});
+
+test('ฉากผืนเดียว station: รถไฟวิ่งผ่านหลังม้านั่ง ไม่ทับซุ้มข้าวกล่อง ตู้ตั๋ว โต๊ะปั๊มตรา · กลางคืนแสงหน้าต่างรถตกบนขอบชานชาลา · รูปสถานีในแชทมีรถไฟ', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(() => { const { ctxOf, shotOf } = window, F = [0, 0, 160, 90], { trainX, TRAIN_T } = PixelWorld.scenes.station, out = {}, at = (td, off) => { const A = ctxOf('station', td, 'winter', { P: true, at: td === 'day' ? '2027-01-15T10:00' : '2027-01-15T21:00' }); return { ...A, snow: 0, ms: A.ms - A.ms % TRAIN_T + off } }, count = (a, z, [x, y, w, h]) => { let n = 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (a[j * 160 + i] !== z[j * 160 + i]) n++; return n };
+    for (const td of ['day', 'night']) { const A = at(td, 1500), a = shotOf('station', A, F, ['back']), z = shotOf('station', { ...A, ms: A.ms + 58400 }, F, ['back']); out[td] = { x: trainX(A), none: trainX({ ...A, ms: A.ms + 58400 }), gap: count(a, z, [64, 32, 34, 20]), edge: count(a, z, [64, 70, 34, 7]), stall: count(a, z, [25, 62, 34, 16]), tix: count(a, z, [102, 50, 13, 28]), stamp: count(a, z, [124, 50, 14, 12]) } }
+    const px = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, 160, 90).data.buffer), c = document.createElement('canvas'); c.width = 160; c.height = 90; otaPhoto(c, 'station'); const d = new Date(); d.setHours(12, 0, 0, 0); out.chat = count(px(c), px(PixelCat.still('station', { ms: +d, td: 'day' })), [70, 32, 28, 20]); return out });
+  for (const td of ['day', 'night']) { const q = r[td]; assert(q.x >= -60 && q.x <= 60 && q.none === null, 'รถไฟอยู่ในฉากช่วงที่ตรวจ ' + JSON.stringify(q)); assert(q.gap > 400, td + ' เห็นรถไฟหลังม้านั่ง ' + JSON.stringify(q)); assert.deepStrictEqual([q.stall, q.tix, q.stamp], [0, 0, 0], td + ' รถไฟทับของฝั่งเรา'); assert(td === 'day' ? q.edge === 0 : q.edge > 60, td + ' แสงรถบนขอบชานชาลา ' + JSON.stringify(q)) }
+  assert(r.chat > 300, 'รูปสถานีในแชทต้องมีรถไฟ ' + r.chat); assert.deepStrictEqual(p.errors, []);
 });

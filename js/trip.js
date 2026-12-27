@@ -36,11 +36,10 @@ function tkoSpot(id) {
 <div class="btns"><button class="sec" data-testid="tko-listen" onclick="speak('${tkoPlain(jp)}')">${icx('vol', 16)} ฟังเสียง</button></div>${tkoCard(t, tr.got)}
 <div class="btns">${all ? `<button class="sec" data-x="1">ไว้ก่อน</button><button class="g" data-testid="tko-postcard-go" onclick="tripPostcard()">${tr.pc ? 'ดูโปสการ์ด' : `ครบ ${t.st.length} ตราแล้ว! รับโปสการ์ด`}</button>` : '<button class="g" data-x="1">เดินต่อ</button>'}</div>`, 'tko-stamp');
 }
-// โปสการ์ด: ฉากของที่เที่ยว (ฟ้า เมฆนิ่ง ตึก หอคอย ถนน) + แมวนั่งตรงกลางตามลายขนและของที่ใส่วันนั้น
+// โปสการ์ด: ภาพนิ่งของที่เที่ยวตามฤดูของวันนั้น (กลางคืนมีพระจันทร์ของคืนนั้น) + แมวนั่งตรงกลางตามลายขนและของที่ใส่วันนั้น
 function tkoDraw(cv, pc) {
-  const T = PixelCat._t, tm = pc.tod === 'night' ? 'dark' : 'light', s = T.scenes[pc.to], k = T.palOf(pc.to, tm), c = cv.getContext('2d');
-  if (!s) return; c.imageSmoothingEnabled = false;
-  s.far(c, k); s.air(c, k, { P: false, ms: 0 }); s.mid(c, k); s.bg(c, k);
+  const T = PixelCat._t, nt = pc.tod === 'night', tm = nt ? 'dark' : 'light', c = cv.getContext('2d'), v = PixelCat.still(pc.to, { ms: new Date(pc.d + (nt ? 'T21:00' : 'T12:00')).getTime(), td: nt ? 'night' : 'day' });
+  if (!v) return; c.imageSmoothingEnabled = false; c.drawImage(v, 0, 0);
   const g = document.createElement('canvas'); g.width = g.height = 48; T.draw(g.getContext('2d'), T.frame('sit', 0, tm, pc.coat || 'cream', pc.acc || 'none')); c.drawImage(g, 56, 40);
 }
 const tkoDate = d => new Date(d + 'T12:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
