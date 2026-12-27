@@ -134,25 +134,77 @@ function mergedEdit(words) {
   const pr = ghJSON(ep.replace(/^\//, ''));
   return pr && pr.merged_at ? `PR #${pr.number} merge แล้ว (${pr.merged_at}) แก้ชื่อ/คำอธิบายตอนนี้ไม่เปลี่ยนสิ่งที่เข้า main และทำให้บันทึกของ PR ไม่ตรงกับที่ merge จริง · ${MERGED_FIX}` : '';
 }
-// คำสั่ง merge PR ในข้อความเชลล์ (gh pr merge · gh api แบบ PUT …/pulls/N/merge) แม้มีตัวแปรนำหน้า timeout วงเล็บ $( ) หรืออยู่ใน if: คืน [{ args, dir, api }]
-const GH_AT = /(?:^|[\n;&|(`]|\b(?:then|do|else)\s)\s*(?:[A-Za-z_]\w*=(?![$]\()\S*\s+|(?:timeout|time|env|command|nohup)\s+(?:-\S+\s+|\d\S*\s+)*)*gh\s+([^\n;&|)`]*)/g;
-function merges(cmd, cwd) {
-  const text = cmd.replace(/\\\n/g, ' ').replace(/(^|\s)#[^\n]*/g, '$1'), out = [];
-  for (const m of text.matchAll(GH_AT)) {
-    const args = m[1].replace(/["']/g, '').trim(), pr = /^(?:(?:-R|--repo)[= ]\S+\s+)?pr\s+merge\b/.test(args), api = /^api\b/.test(args) && /(?:-X\s*|--method[= ])PUT\b/i.test(args) && /pulls\/[^\s/]+\/merge\b/.test(args);
-    if (!pr && !api || /(^|\s)(--help|-h)\b/.test(args)) continue;
-    const cd = [...text.slice(0, m.index + m[0].length).matchAll(/(?:^|[\n;&|(])\s*cd\s+["']?([^\s"';&|)]+)/g)].pop(); out.push({ args, api, dir: cd ? path.resolve(cwd, cd[1]) : cwd });
+// แยกข้อความเชลล์เป็นคำสั่ง (อาร์เรย์ของคำ) โดยรู้จักเครื่องหมายคำพูด comment วงเล็บ $( ) และ heredoc · คำสั่งใน "$( )" bash -c "…" และ bash <<EOF แยกต่อให้ด้วย
+// '(' และ ')' ในผล = เริ่ม/จบวงเล็บย่อย (cd ข้างในไม่มีผลข้างนอก) · bad.on = คำพูด วงเล็บ หรือ heredoc ไม่ปิด แยกคำสั่งต่อจากนั้นไม่ได้
+const heredocAt = (text, i) => /^<<(-?)\s*(['"]?)([^\s'";&|<>()]+)\2/.exec(text.slice(i, i + 200));
+// i = ต้นบรรทัดแรกของเนื้อ heredoc · คืน { body, next } = จุดจบเนื้อ และจุดจบบรรทัดปิด
+function heredocEnd(text, i, h, bad) {
+  for (let at = i; at < text.length;) { const nl = text.indexOf('\n', at), e = nl < 0 ? text.length : nl, line = text.slice(at, e); if ((h[1] ? line.replace(/^\t+/, '') : line) === h[3]) return { body: at, next: e }; at = e + 1; }
+  bad.on = true; return { body: text.length, next: text.length };
+}
+// k = ตัวถัดจาก $( · คืนตำแหน่งของ ) ที่เป็นคู่กัน โดยข้ามคำพูดและ heredoc ข้างใน
+function subEnd(text, k, bad) {
+  const docs = [];
+  for (let n = 1; k < text.length; k++) {
+    const c = text[k];
+    if (c === '\\') k++;
+    else if (c === "'") { const e = text.indexOf("'", k + 1); if (e < 0) break; k = e; }
+    else if (c === '"') { for (k++; k < text.length && text[k] !== '"'; k++) if (text[k] === '\\') k++; else if (text[k] === '$' && text[k + 1] === '(') k = subEnd(text, k + 2, bad); }
+    else if (c === '<' && text[k + 1] === '<') { const h = text[k + 2] !== '<' && heredocAt(text, k); if (h) { docs.push(h); k += h[0].length - 1; } else k += 2; }
+    else if (c === '\n') for (const h of docs.splice(0)) k = heredocEnd(text, k + 1, h, bad).next;
+    else if (c === '(') n++;
+    else if (c === ')' && !--n) return k;
   }
+  bad.on = true; return text.length;
+}
+function commands(text, bad = {}, depth = 0) {
+  const out = [], docs = [], push = L => { for (const x of L) out.push(x); }; let words = [], w = '', has = false, sub = [], open = 0;
+  const word = () => { if (has) words.push(w); w = ''; has = false; }, end = () => { word(); if (words.length) out.push(words); words = []; sub.forEach(t => push([['('], ...commands(t, bad, depth + 1), [')']])); sub = []; };
+  if (depth > 5) { bad.on = true; return out; }
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\\') { if (text[++i] !== '\n') { w += text[i] || ''; has = true; } }
+    else if (c === '$' && text[i + 1] === "'") { for (i += 2; i < text.length && text[i] !== "'"; i++) { if (text[i] === '\\') i++; w += text[i] || ''; } has = true; if (i >= text.length) bad.on = true; }
+    else if (c === '$' && text.startsWith('((', i + 1)) { i = subEnd(text, i + 2, bad); w += '$'; has = true; }
+    else if (c === "'") { const e = text.indexOf("'", i + 1), z = e < 0 ? text.length : e; if (e < 0) bad.on = true; w += text.slice(i + 1, z); has = true; i = z; }
+    else if (c === '"') { let t = ''; for (i++; i < text.length && text[i] !== '"'; i++) { if (text[i] === '\\' && /["\\$`\n]/.test(text[i + 1] || '')) i++; else if (text[i] === '$' && text[i + 1] === '(') { const e = subEnd(text, i + 2, bad); sub.push(text.slice(i + 2, e)); t += text.slice(i, e + 1); i = e; continue; } t += text[i] || ''; } if (i >= text.length) bad.on = true; w += t; has = true; }
+    else if (c === '#' && !has) { while (i + 1 < text.length && text[i + 1] !== '\n') i++; }
+    else if (c === '<' && text.startsWith('<<<', i)) { word(); i += 2; }
+    else if (c === '<' && text[i + 1] === '<') { const h = heredocAt(text, i); word(); if (h) { docs.push({ h, shell: /^(.*\/)?(ba|z|da)?sh$/.test(words[0] || '') }); i += h[0].length - 1; } else i++; }
+    else if (c === '\n' && docs.length) { end(); for (const { h, shell } of docs.splice(0)) { const { body, next } = heredocEnd(text, i + 1, h, bad); if (shell) push(commands(text.slice(i + 1, body), bad, depth + 1)); i = next; } }
+    else if (c === '(' || c === ')') { end(); if (c === '(') { open++; out.push(['(']); } else if (open) { open--; out.push([')']); } }
+    else if (/[;\n&|`]/.test(c)) end();
+    else if (/\s/.test(c)) word();
+    else { w += c; has = true; }
+  }
+  end(); if (open || docs.length) bad.on = true;
+  return out.flatMap(a => { const k = a.findIndex(x => /^(.*\/)?((ba|z|da)?sh|eval)$/.test(x)), s = k < 0 ? -1 : a[k] === 'eval' ? k + 1 : a.findIndex((x, n) => n > k && /^-\w*c$/.test(x)) + 1; return s > 0 && a[s] ? [a, ...commands(a[s], bad, depth + 1)] : [a]; });
+}
+// คำสั่ง merge PR (gh pr merge · gh api แบบ PUT …/pulls/N/merge หรือ …/ccr/auto_merge) ไม่ว่ามีอะไรนำหน้า ยกเว้นคำสั่งที่แค่พิมพ์หรือค้นข้อความ: คืน [{ repo, num, dir }] · repo ว่าง = repo ของโฟลเดอร์ · num ว่าง = หาไม่ได้
+const TEXT_ONLY = /^(.*\/)?(echo|printf|grep|rg|cat|sed|awk|git|node|python3?|test|\[)$/, TAKES = /^(-R|--repo|-b|--body|-F|--body-file|-t|--subject|-A|--author-email|--match-head-commit)$/;
+function merges(cmd, cwd) {
+  const out = [], bad = {}, up = []; let dir = cwd;
+  for (const all of commands(cmd, bad)) {
+    if (all.length === 1 && all[0] === '(') { up.push(dir); continue; } if (all.length === 1 && all[0] === ')') { dir = up.pop() || dir; continue; }
+    const a = all.slice(all.findIndex(x => !/^([A-Za-z_]\w*=.*|if|elif|then|else|while|until|do|!|\{|time)$/s.test(x))); if (a[0] === 'cd' && a[1]) dir = path.resolve(dir, a[1]);
+    const g = a.findIndex(x => /^(.*\/)?gh$/.test(x)); if (g < 0 || TEXT_ONLY.test(a[0])) continue;
+    const args = a.slice(g + 1), pos = []; let repo = '', method = '', help = false;
+    for (let i = 0; i < args.length; i++) { const x = args[i], v = /^(?:-R|--repo)=?(.+)$/.exec(x), m = /^(?:-X|--method)=?(.+)$/.exec(x); if (x === '-X' || x === '--method') method = args[++i] || ''; else if (TAKES.test(x)) { if (/^(-R|--repo)$/.test(x)) repo = args[i + 1] || ''; i++; } else if (v) repo = v[1]; else if (m) method = m[1]; else if (x === '-h' || x === '--help') help = true; else if (!x.startsWith('-')) pos.push(x); }
+    if (help) continue;
+    if (pos[0] === 'pr' && pos[1] === 'merge') { const u = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(pos[2] || ''); out.push({ dir, repo: u ? u[1] : repo, num: u ? u[2] : /^\d+$/.test(pos[2] || '') ? pos[2] : '' }); }
+    const ep = pos[0] === 'api' && /^put$/i.test(method) && pos.map(x => /(?:repos\/([^/]+\/[^/]+)\/)?pulls\/([^/]+)\/(?:merge|ccr\/auto_merge)$/.exec(x)).find(Boolean); if (ep) out.push({ dir, repo: /[${]/.test(ep[1] || '$') ? '' : ep[1], num: /^\d+$/.test(ep[2]) ? ep[2] : '' });
+  }
+  if (bad.on && !out.length && /\bgh\s[^\n]*\bpr\s+merge\b|pulls\/[^\s/]+\/(merge|ccr\/auto_merge)\b/.test(cmd)) out.push({ dir: cwd, repo: '', num: '' });   // แยกคำสั่งไม่ได้และเห็นคำสั่ง merge = ถาม
   return out;
 }
-// PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
-function unreviewed({ args, api, dir }) {
-  const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), url = /github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/.exec(args), ep = /repos\/([^/\s]+\/[^/\s]+)\/pulls\/([^/\s]+)\/merge/.exec(args), flag = /(?:-R|--repo)[= ](\S+)/.exec(args);
-  const named = api ? ep && !ep[1].includes('$') && ep[1] : url ? url[1] : flag ? flag[1] : slug(fs.existsSync(dir) ? ghRepo(dir) : null), at = named || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
-  const num = api ? ep && ep[2] : url ? url[2] : (/pr\s+merge\s+(?:-\S+\s+)*(\d+)(?=\s|$)/.exec(args) || [])[1], HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
-  if (!/^\d+$/.test(num || '')) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
+// PR ของ repo แอปที่มีโค้ด แต่ไม่มีผล reviewer อิสระของ commit บนสุด หรือโค้ดเปลี่ยนหลังตรวจ (tools/review-done.js) คืนเหตุผล · repo อื่นไม่ตรวจ · หาเลข PR ไม่ได้ = ถาม · ถาม GitHub ไม่ได้ = ไม่ตัดสิน
+function unreviewed({ repo, num, dir }) {
+  const slug = g => g ? g.owner + '/' + g.name : '', app = slug(ghRepo(ROOT)), at = (/[${]/.test(repo) ? '' : repo.replace(/^(https?:\/\/)?github\.com\//i, '').replace(/\.git$/, '')) || slug(fs.existsSync(dir) ? ghRepo(dir) : null) || app; if (app && at.toLowerCase() !== app.toLowerCase()) return '';
+  const HOW = 'ให้ subagent ที่ไม่เห็นบทสนทนาตรวจ diff เทียบกับ main แก้ตามที่พบ แล้วบันทึก: node tools/review-done.js <commit ที่ตรวจ> "<ผล>" · จะ merge โดยไม่ตรวจต้องให้เจ้าของอนุญาต';
+  if (!num) return 'คำสั่งนี้ merge PR แต่หาเลข PR ไม่ได้ จึงตรวจไม่ได้ว่ามีผล reviewer อิสระแล้วหรือยัง · ใส่เลข PR ตรงๆ ในคำสั่ง · ' + HOW;
   const ref = `repos/${at}/pulls/${num}`, files = at && ghJSON(ref + '/files?per_page=100'), pr = at && ghJSON(ref); if (!pr || !pr.head || !Array.isArray(files) || files.length < 100 && files.every(f => f.filename.endsWith('.md'))) return '';
-  const rv = readJSON(ROOT, REVIEW); return rv && rv.head === pr.head.sha ? '' : `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;
+  const rv = readJSON(ROOT, REVIEW); if (rv && rv.head === pr.head.sha) return (rv.later || []).length ? `PR #${pr.number}: โค้ดเปลี่ยนหลัง reviewer ตรวจ (${String(rv.seen).slice(0, 7)}): ${rv.later.join(' ')} · ให้ตรวจรอบสองที่ commit บนสุดแล้วบันทึก: node tools/review-done.js HEAD "<ผล>" · จะ merge เลยต้องให้เจ้าของอนุญาต` : '';
+  return `PR #${pr.number} มีโค้ด แต่ยังไม่มีผล reviewer อิสระของ commit ${pr.head.sha.slice(0, 7)} · ` + HOW;
 }
 const repoTop = dir => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' }); try { return r.status === 0 ? fs.realpathSync(r.stdout.trim()) : ''; } catch { return ''; } };
 
