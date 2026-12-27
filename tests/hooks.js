@@ -671,6 +671,14 @@ test('lint ถามเซิร์ฟเวอร์ไม่ได้: catch �
   assert.deepStrictEqual(lintAs('js/packs.js', [...bad, ...ok], /keepOld/), [1, 2, 3]);
 });
 
+// ---------- tools/db-check.js: เทียบฐานข้อมูลจริงกับ schema.sql (C2 2026-12-27) ----------
+test('db-check: บอกชื่อสิ่งที่ของจริงยังไม่มี ไม่เหมือน และมีเกิน · ตรงกันทั้งหมด → ไม่มีรายการ · คำสั่งที่ใช้กับของจริงอ่านอย่างเดียว', () => {
+  const { diff } = require('../tools/db-check.js'), want = [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: '2' }, { k: 'index c', h: '3' }];
+  assert.deepStrictEqual(diff(want, want.slice().reverse()), []);
+  assert.deepStrictEqual(diff(want, [{ k: 'policy a', h: '1' }, { k: 'trigger b', h: 'x' }, { k: 'ฟังก์ชัน z', h: '9' }]), ['ของจริงยังไม่มี: index c', 'ไม่เหมือน schema.sql: trigger b', 'มีแต่ในของจริง: ฟังก์ชัน z']);
+  const sql = fs.readFileSync(path.join(ROOT, 'tools/db-check.sql'), 'utf8').replace(/--.*/g, ''); assert.match(sql.trim(), /^select [^;]*;$/s); assert.doesNotMatch(sql, /\b(insert|update|delete|drop|alter|create|grant|revoke|truncate)\b/i);
+});
+
 // ---------- tools/anim-record.js: บันทึกอนิเมชันจากแอปจริงเป็นหน้าเล่น (corrections-log "งานอนิเมชันต้องส่งเป็นหน้าที่เล่นได้จริง" · B1 2026-11-30) ----------
 {
   const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-anim-')), seed = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
