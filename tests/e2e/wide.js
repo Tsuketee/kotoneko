@@ -175,7 +175,7 @@ const RIGHT = [162, 174], LEFT = [-14, -2];
 
 test('ผืนรอบฉากทีละชั้น: รถไฟวิ่งผ่านสองข้าง · เมฆลอยสองข้าง · กลีบ/ใบ/หิมะร่วงสองข้าง', async (b, base) => {
   const p = await open(b, base, SMALL), T0 = 120000 * 14850000; await p.evaluate(() => { PixelCat._t.setPlaying(true); PixelCat._t.setSnow(false) });
-  await at(p, 'station'); const rail = [34, 44], none = await strip(p, { setNow: T0 + 60000 }, [...RIGHT, ...rail]);
+  await at(p, 'station'); const rail = [27, 32], none = await strip(p, { setNow: T0 + 60000 }, [...RIGHT, ...rail]);
   assert.strictEqual((await strip(p, { setNow: T0 + 90000 }, [...RIGHT, ...rail])).px, none.px, 'ไม่มีรถไฟ แถวรถไฟนิ่ง');
   assert.notStrictEqual((await strip(p, { setNow: T0 + 700 }, [...RIGHT, ...rail])).px, none.px, 'รถไฟโผล่ทางขวา');
   const l0 = await strip(p, { setNow: T0 + 60000 }, [...LEFT, ...rail]); assert.notStrictEqual((await strip(p, { setNow: T0 + 2500 }, [...LEFT, ...rail])).px, l0.px, 'รถไฟออกทางซ้าย');

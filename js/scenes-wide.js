@@ -58,19 +58,6 @@ function cafe(c, p, G) { const { n, top } = G; if (top) { rect(c, 0, -top, SW, t
     rect(c, 163, 36, 16, 12, p.metal2); rect(c, 163, 36, 16, 3, p.metal); rect(c, 164, 40, 14, 5, p.cup2); [166, 172].forEach(x => { rect(c, x, 40, 4, 2, p.metal2); rect(c, x + 1, 42, 2, 1, p.beans); rect(c, x, 45, 3, 3, p.cup); }); [[165, 34], [169, 34], [173, 34]].forEach(([x, y]) => rect(c, x, y, 3, 2, p.cup)); px(c, 177, 38, p.lamp); }
   outlined(c, G, p.line, g => { rect(g, 160, 63, 4, 3, p.table); rect(g, 160, 66, 3, 1, p.table2); }); }
 
-// ---------- สถานี: ซ้ายเสาชานชาลาติดโปสเตอร์ · ขวาตารางเวลารถไฟ ----------
-const STN = [[-12, 30, 11, 1], [-26, 36, 12, 2], [-39, 28, 11, 3], [163, 34, 12, 2], [177, 27, 11, 0], [190, 37, 13, 3]];
-const tower = (c, p, [x, y, w, i], C4, base, R) => { rect(c, x, y, w, base - y, C4[i]); rect(c, x, y, w, 1, p.btop); for (let wy = y + 2; wy < base - 1; wy += 3) for (let wx = x + 1; wx < x + w - 2; wx += 3) rect(c, wx, wy, 2, 2, p.cwin && R() < .42 ? p.cwin : p.win); rect(c, x + w - 1, y, 1, base - y, p.bsh); };
-function stationMid(c, p, { n }) { const R = seedRng(43); STN.forEach(b => tower(c, p, b, [p.c1, p.c2, p.c3, p.c4], 47, R));
-  rect(c, 0, 41, SW, 1, p.fen); cols(n, x => { if (md(x, 10) === 4) rect(c, x, 41, 1, 6, p.fen); }); rect(c, 0, 47, SW, 2, p.opl); rect(c, 0, 47, SW, 1, p.sn || p.white); rect(c, 0, 49, SW, 4, p.opf); rect(c, 0, 53, SW, 17, p.bal);
-  cols(n, x => { for (let y = 54; y < 70; y += 2) if (md(x, 3) === (y % 4 ? 1 : 0)) px(c, x, y, p.bal2); if (md(x, 6) >= 2 && md(x, 6) < 5) rect(c, x, 57, 1, 10, p.slp); if (md(x, 14) === 6) rect(c, x, 21, 1, 5, p.wire); }); if (p.sn) for (let i = 0; i < n * .9; i++) px(c, R() < .5 ? -1 - Math.floor(R() * n) : SW + Math.floor(R() * n), 54 + Math.floor(R() * 15), R() < .7 ? p.sn : p.sn2);
-  [59, 64].forEach(y => { rect(c, 0, y, SW, 1, p.rail2); rect(c, 0, y + 1, SW, 1, p.rail); }); [20, 26].forEach(y => rect(c, 0, y, SW, 1, p.wire)); }
-function station(c, p, G) { const { n, top, bot } = G; const eave = Math.min(6, top); if (top) { rect(c, 0, -eave, SW, eave, p.roof); for (let y = -3; y > -eave; y -= 4) rect(c, 0, y, SW, 1, p.roof2); }
-  rect(c, 0, SH, SW, bot, p.plat); cols(n, x => { if (md(x, 3) === 1) px(c, x, 74, p.edge2); }); for (let x = -n; x < SW + n; x++) if (md(x, 32) === 31) rect(c, x, 77, 1, SH + bot - 77, p.plat2);
-  if (p.sn) cols(n, x => { const h = md(x * 7, 5); if (md(x, 3) !== 0 && h) rect(c, x, 9, 1, h, md(x, 2) ? p.sn : p.sn2); }); // น้ำแข็งย้อยใต้หลังคา
-  if (n < 9) return; outlined(c, G, p.line, g => { rect(g, -11, 9, 8, 81, p.pil); rect(g, -11, 9, 2, 81, p.pil3); rect(g, -5, 9, 2, 81, p.pil2); rect(g, -12, 86, 10, 4, p.pil2); rect(g, -12, 34, 10, 15, p.sign); rect(g, -11, 35, 8, 8, p.sgn3); blob(g, -7, 39, 2.4, 2, p.white); rect(g, -11, 44, 8, 1, p.signb); rect(g, -11, 46, 5, 1, p.signb); });
-  rect(c, 163, 34, 20, 27, p.ink); rect(c, 164, 35, 18, 25, p.sign); rect(c, 164, 35, 18, 4, p.signb); for (let y = 41; y < 59; y += 3) { rect(c, 166, y, 3, 1, p.ink); for (let x = 171; x < 181; x += 3) if ((x * 5 + y * 3) % 7) rect(c, x, y, 2, 1, (x + y) % 5 ? p.city2 : p.sgn1); } [165, 180].forEach(x => rect(c, x, 61, 1, 19, p.pil2)); blob(c, 173, 80.4, 11, 1, p.shade); }
-
 // ---------- ห้องเรียน: ซ้ายหน้าต่างบานถัดไป · ขวาช่องเก็บของต่อ ตู้ไม้กวาด ----------
 function classroom(c, p, G) { const { n, top } = G; if (top) rect(c, 0, -top, SW, top, p.wall); for (let y = 4; y > -top; y -= 8) if (y < 0) for (let x = -n; x < SW + n; x++) if (md(x, 8) === (md(y, 16) === 4 ? 2 : 6)) px(c, x, y, p.wall2);
   cols(n, x => { for (let y = 4; y < 50; y += 8) if (md(x, 8) === (y % 16 === 4 ? 2 : 6)) px(c, x, y, p.wall2); if (md(x, 16) === 15) rect(c, x, 53, 1, 16, p.wains2); }); beam(c, G, p.boardF, p.trim);
@@ -120,7 +107,7 @@ function tokyo(c, p, G) { const { n, bot } = G; rect(c, 0, SH, SW, bot, p.walk);
 const WIDE = {
   konbini: { own: 1, bg: konbini }, cafe: { bg: cafe }, classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
-  station: { mid: stationMid, bg: station }, market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
+  market: { bg: market }, tokyo: { mid: tokyoMid, bg: tokyo },
 };
 let KEY = '', LAY = null;
 // ฟ้าตามฤดูเหนือฉาก (js/scenes-season.js skyWide) · ที่ที่ไม่มีฟ้าตามฤดูใช้ skyTop

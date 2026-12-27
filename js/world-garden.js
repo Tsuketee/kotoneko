@@ -2,12 +2,11 @@
 // ของประจำฤดู: ใบไม้ผลิ ดอกนะโนะฮะนะริมบ่อ · ร้อน ไฮเดรนเยีย แตงโมแช่น้ำ บัว หิ่งห้อย · ใบไม้ร่วง ดังโงะชมจันทร์กับหญ้าซุซุกิ · หนาว กระต่ายหิมะ ดอกคาเมลเลีย · พ.ย.–มี.ค. ยูกิซึริ
 // เครื่องวาด js/world.js · ของร่วม js/world-out.js · คำตัดสินของเจ้าของ docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก"
 (() => {
-const { V, X0, Y0, X1, Y1, W, N, clamp, lerp, ss, bay, hx, mix, mul, css, ramp, tone, rng, hash, vn, fbm, env, curve, Lay, Comp, Light, bake, newCv, canvasOf, shot, blit, made } = PixelWorld, { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, tint, paintSky, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop } = PixelWorld.kit;
+const { V, X0, Y0, X1, Y1, W, N, clamp, lerp, ss, bay, hx, mix, mul, css, ramp, tone, rng, hash, vn, fbm, env, curve, Lay, Comp, Light, bake, newCv, canvasOf, shot, blit, made } = PixelWorld, { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, tint, paintSky, setter, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop } = PixelWorld.kit;
 // ---------- ชุดสี ----------
 const FUJI = { day: { a: '#a3bde0', b: '#8caad5', c: '#7593c6', d: '#5f7fb6', sn: '#ffffff', s2: '#dbe7f7', s3: '#b9cde9', hz: '#d5e8f3' }, dawn: { a: '#d3a0bd', b: '#ae8fbd', c: '#8b80b8', d: '#6f70ad', sn: '#ffe9e0', s2: '#ffc9cf', s3: '#b8a3d2', hz: '#ffd0bb' }, dusk: { a: '#c1799c', b: '#9b6a9f', c: '#775b98', d: '#5a4c8c', sn: '#ffd9c4', s2: '#e6a3b5', s3: '#9a80b4', hz: '#ffb47e' }, night: { a: '#3e5790', b: '#334a80', c: '#293e70', d: '#203260', sn: '#c9d8f4', s2: '#92a9d8', s3: '#5f78b0', hz: '#4b6ba4' } };
 // ฟูจิแดงตอนรุ่งเช้า (ฤดูร้อน–ใบไม้ร่วง ก่อนหิมะแรก)
 const RED = { a: '#f0906f', b: '#d0736d', c: '#a55f78', d: '#7d5688' };
-const FAR = { day: ['#b3cfe0', '#9dc0cd', '#84aeb2'], dawn: ['#cfa9c8', '#b393bd', '#9584b0'], dusk: ['#c47f94', '#9c6a94', '#755a8c'], night: ['#3a5388', '#2d4474', '#223763'] };
 const TREE = { spring: SAKURA, summer: GREEN, autumn: MAPLE };
 const FOREST = { spring: [ramp('#4d7a63', '#64946c', '#82b077', '#a5c986'), ramp('#b9809c', '#d8a0b6', '#efc0cf', '#fbdde4')], summer: [ramp('#32624f', '#437d58', '#609a62', '#86b973'), ramp('#3c6f52', '#53895a', '#73a867', '#9cc97c')], autumn: [ramp('#7d5a3c', '#a3713e', '#c98f46', '#e6b45c'), ramp('#8d3f34', '#b65638', '#da7a42', '#f2a857')], winter: [ramp('#51685f', '#67807a', '#8b9f9b', '#b4c2c2'), ramp('#5a6e66', '#738980', '#97a9a4', '#c0cccc')] };
 const BAM = ramp('#7a5a34', '#a07c47', '#c4a05f', '#dfc182', '#f3dfaa'), GBAM = ramp('#2f5a38', '#4b7d3f', '#72a34d', '#a3c765', '#d5e594');
@@ -16,7 +15,6 @@ const GRAV = ramp('#b3a591', '#c9bca7', '#d9cdb9', '#e6dccb', '#f4ecdd'), AZ = r
 
 // ---------- ฟูจิและเทือกเขา (วาดลงข้อมูลภาพตรง สีรวมหมอกแล้ว ไม่คิดแสงซ้ำ) ----------
 const FJ = { x: 59, top: 7, base: 54 }, hwAt = y => { const d = y - FJ.top; return 4.6 + d * .86 + d * d * .031; };
-const setter = D => (x, y, c) => { x -= X0; y -= Y0; if (x < V.x0 || y < V.y0 || x >= V.x1 || y >= V.y1) return; const i = (y * W + x) * 4; D[i] = c >> 16; D[i + 1] = c >> 8 & 255; D[i + 2] = c & 255; D[i + 3] = 255; };
 function paintFuji(D, td, se) {
   const F = { ...FUJI[td], ...(td === 'dawn' && (se === 'summer' || se === 'autumn') ? RED : {}) }, sh = { summer: 0, autumn: 5, spring: 15, winter: 25 }[se], sun = td === 'dusk' ? 1 : -1, C = [F.a, F.b, F.c, F.d].map(hx), sn = hx(F.sn), s2 = hx(F.s2), s3 = hx(F.s3), hz = hx(F.hz);
   const set = setter(D);
@@ -28,12 +26,8 @@ function paintFuji(D, td, se) {
     if (d < fin + (bay(x, y) - .5) * 1.4) c = v > .56 ? sn : v > .36 ? s2 : s3; else if (sh && d < fin + 3 && hash(x, y, 3) < .22) c = s2;
     const a = ss(12, FJ.base - FJ.top, d) * .78; set(x, y, mix(c, hz, Math.floor(a * 9 + .5 + (bay(x, y) - .5) * .5) / 9)); } }
 }
-// เทือกเขาและเนินไกล 3 ชั้น จางตามระยะ คั่นด้วยหมอก
-function paintRidges(D, td, se) {
-  const C = FAR[td].map(hx), hz = hx(td === 'day' ? HAZE.day[se] : HAZE[td]), wi = se === 'winter', sn = hx(FUJI[td].sn);
-  const set = setter(D);
-  [[43, 9, 34, 1, .5], [46.5, 7, 21, 2, .36], [49, 5, 13, 3, .2]].forEach(([b, amp, wl, sd, fz], k) => { for (let x = V.x0 + X0; x < V.x1 + X0; x++) { const dip = k === 0 ? ss(8, 60, Math.abs(x - FJ.x)) : 1, t = b - (fbm(x / wl, 1.3, sd, 3) - .32) * amp * 1.7 * dip; for (let y = Math.floor(t); y < 56; y++) { const d = y - t; let c = C[k]; if (d < 1.2 && hash(x, y, k) < .8) c = mix(c, hz, .28); if (wi && d < 1.6 + vn(x / 3, k, 2) * 2.4) c = mix(sn, c, .25 + k * .12); if (k && hash(x >> 1, y, k + 5) < .13) c = mul(c, .93); set(x, y, mix(c, hz, Math.floor(clamp(fz * ss(0, 9, d) + .08) * 9 + bay(x, y)) / 9)); } } });
-}
+// เทือกเขาและเนินไกล 3 ชั้น เว้นช่องให้ฟูจิ
+const paintRidges = (D, td, se) => ridges(D, td, se, [[43, 9, 34, 1, .5, x => ss(8, 60, Math.abs(x - FJ.x))], [46.5, 7, 21, 2, .36], [49, 5, 13, 3, .2]], 56, FUJI[td].sn);
 
 // ---------- พื้นดินและของในสวน (สีพื้น ยังไม่คิดแสง) ----------
 const lawnY = x => 62.6 + Math.sin(x / 17) * .8 + vn(x / 9, 3, 2) * 1.2, gravY = x => 73.5 + Math.sin(x / 13 + 1) * 1.1 + vn(x / 6, 5, 4) * 1.6;

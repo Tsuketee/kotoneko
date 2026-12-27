@@ -37,10 +37,10 @@ test('สถานี: แตะของในฉาก (แผงข้าว�
     await p.getByTestId('sta-close').click();
     assert.strictEqual(await p.getByTestId('station').count(), 0, id + ' ปิดแล้ว');
   }
-  const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('station', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-    const count = (r, col) => { const [x, y, w, h] = r, d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hex(d.slice(i, i + 3)) === col) n++; return n; };
-    const S = T.SPOTS.station; return { ben: count(S.ben, K.sgn1), tix: count(S.tix, K.signb), stamp: count(S.stamp, K.sgn1) }; });
-  assert(scene.ben >= 30 && scene.tix >= 30 && scene.stamp >= 4, 'ฉาก ' + JSON.stringify(scene));
+  // กรอบแตะตรงกับของที่วาดจริง: ซุ้มข้าวกล่องมีโคมกับผ้าแดงและแผ่นภาพ ตู้ตั๋วมีจอฟ้า ป้ายปั๊มตรามีวงแดง · จอฟ้ากับวงแดงไม่เลยกรอบของมัน (หน้าหนาว: ฉากหลังไม่มีดอกฟ้าใบแดงปน)
+  const scene = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.station; T.setSeason('winter'); T.setSnow(false); const g = T.sceneBg('light').getContext('2d'), RED = (r, g, b) => r > 165 && g < 105 && b < 100, BLUE = (r, g, b) => b > 150 && b - r > 70, near = ([x, y, w, h], m, hit) => { const d = g.getImageData(x - m, y - m, w + 2 * m, h + 2 * m).data, W = w + 2 * m, o = { in: 0, out: 0 }; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) { const X = i / 4 % W - m, Y = (i / 4 / W | 0) - m; o[X >= 0 && Y >= 0 && X < w && Y < h ? 'in' : 'out']++ } return o };
+    const out = { ben: near(S.ben, 0, RED), tix: near(S.tix, 3, BLUE), stamp: near(S.stamp, 3, RED) }; T.setSeason(null); T.setSnow(null); return out });
+  assert(scene.ben.in >= 60 && scene.tix.in >= 25 && scene.stamp.in >= 25 && !scene.tix.out && !scene.stamp.out, 'ฉาก ' + JSON.stringify(scene));
   const q = await open(b, base, { at: 'room' });
   assert.strictEqual(await q.getByTestId('sta-hint').count(), 0, 'อยู่ห้องไม่มีปุ่ม ? ของสถานี');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);

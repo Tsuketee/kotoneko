@@ -1,8 +1,7 @@
 // ฉากพิกเซลกลุ่มสถานี ร้านสะดวกซื้อ ตลาดเช้า · js/scenes.js เรียก PixelScenesTown(kit) ตอน PixelScenes ทำงาน (ไฟล์นี้ต้องโหลดก่อน js/pixelcat.js)
 const PixelScenesTown = k => {
-const { sky, rect, dot, SW, blob, season, fall, handAt, snowDay, cloudKey, SNOW, moonSky, moonXY, cloudImg, poly, SH, fallIn } = k;
-// ===== สถานีรถไฟ (駅): หลังคาชานชาลามีไฟ เมืองไกล ชานชาลาฝั่งตรงข้าม รางรถไฟ เสาไฟฟ้าเหนือราง ป้ายสถานีรูปอุ้งเท้า ตู้กดน้ำ ม้านั่ง แถบเบรลล์สีเหลือง · ฉากหน้า: เสาชานชาลากับนาฬิกา
-// ขยับ: เมฆลอย รถไฟสามตู้วิ่งผ่านทุก 120 วินาที (วิ่งผ่านเฉยๆ ไม่จอด) (ใช้เวลาราว 4 วินาที วิ่งหลังม้านั่งกับตู้กดน้ำ) เข็มนาฬิกาบนเสาเดินตามเวลาจริง
+const { sky, rect, dot, SW, blob, season, SNOW, moonSky, moonXY, cloudImg, poly, SH, fallIn } = k;
+// ===== เมืองไกลกับชานชาลาฝั่งโน้น: พื้นหลังร่วมของตลาดเช้าและโตเกียว · ฉากสถานีเองอยู่ js/world-station.js (TCOL ยังใช้เป็นสีพื้นของหน้า) =====
 const TCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',city:'#b8c6d4',city2:'#a6b5c4',cwin:null,roof:'#6f6a73',roof2:'#5a5660',beam:'#8b8590',sign:'#ffffff',signb:'#4f8fd6',ink:'#3b3540',
   wall:'#ddd8cf',wall2:'#cbc5bb',vm:'#d9625c',vm2:'#b84c47',vmg:'#eef4f6',vglow:null,d1:'#5b9bd6',d2:'#f0bb55',d3:'#86c49b',bench:'#c49a73',bench2:'#a97e58',plat:'#d8d3cb',plat2:'#c4beb4',edge:'#f0c84a',edge2:'#d4a92c',
   mat:'#7fb0d8',mat2:'#5f93c0',mat3:'#a9cbe8',pil:'#9aa0a8',pil2:'#80868f',pil3:'#b8bec5',clock:'#ffffff',line:'#5a5660',shade:'rgba(60,60,70,.16)',moon:null,
@@ -42,64 +41,6 @@ function stationMid(c,k){stationCity(c,k);rect(c,0,41,SW,1,k.fen);for(let x=4;x<
  if(k.season==='winter'){const R=seedRng(53);for(let i=0;i<70;i++)rect(c,(R()*SW)|0,54+((R()*15)|0),1+(R()<.4),1,R()<.7?k.sn:k.sn2);rect(c,0,47,SW,1,k.sn)}       // หนาว: หิมะประบนหินโรยทางและขอบชานชาลาฝั่งตรงข้าม
  [59,64].forEach(y=>{rect(c,0,y,SW,1,k.rail2);rect(c,0,y+1,SW,1,k.rail)});                                                                                  // ราง
  [24,112].forEach(x=>{rect(c,x,12,2,41,k.pole);rect(c,x,20,12,1,k.pole);rect(c,x+11,20,1,7,k.pole)});rect(c,0,20,SW,1,k.wire);rect(c,0,26,SW,1,k.wire);for(let x=6;x<SW;x+=14)rect(c,x,21,1,5,k.wire)} // เสาไฟฟ้า สายเหนือราง
-// รถไฟสามตู้ (วาดครั้งเดียวต่อชุดสี) หัวรถอยู่ซ้าย วิ่งจากขวาไปซ้าย · ภาพเริ่มที่ y=26 (สายไฟ) ล้อแตะรางที่ y=64
-const TRAIN_T=120000,TRAIN_V=.11,TRAIN_W=3*72,trC={},trainX=A=>{if(!A.P)return null;const x=SW+6-(A.ms%TRAIN_T)*TRAIN_V;return x>-TRAIN_W-6?Math.round(x):null};
-function trainImg(k){const id=k.trn+k.twin;if(trC[id])return trC[id];const v=document.createElement('canvas');v.width=TRAIN_W;v.height=40;const c=v.getContext('2d');
- for(let i=0;i<3;i++){const x0=i*72;
-  rect(c,x0+1,7,68,1,k.trn3);rect(c,x0,8,70,24,k.trn);rect(c,x0,27,70,5,k.trn2);rect(c,x0,24,70,2,k.tst);rect(c,x0,26,70,1,k.tst2);rect(c,x0,8,70,1,k.trn2);
-  [10,32,54].forEach(dx=>{rect(c,x0+dx,11,7,21,k.trn2);rect(c,x0+dx+1,12,5,8,k.twin);rect(c,x0+dx+3,11,1,21,k.trn3)});                                       // ประตู
-  [[2,7],[18,13],[40,13],[62,6]].forEach(([dx,w],j)=>{rect(c,x0+dx,12,w,8,k.twin);rect(c,x0+dx,12,w,1,k.twin2);if((i+j)%2)rect(c,x0+dx+2,16,2,4,k.pax)});     // หน้าต่าง + ผู้โดยสาร
-  rect(c,x0+4,32,62,3,k.tun);[[6,12],[52,12]].forEach(([dx,w])=>{rect(c,x0+dx,33,w,3,k.wheel);[2,w-3].forEach(o=>{blob(c,x0+dx+o+.5,36.5,2.2,2.2,k.wheel);dot(c,x0+dx+o,36,k.trn3)})});
-  if(i<2)rect(c,x0+70,12,2,18,k.tun)}
- c.clearRect(0,8,1,3);c.clearRect(0,8,2,1);rect(c,1,11,4,8,k.twin);rect(c,1,11,4,1,k.twin2);rect(c,0,28,2,2,k.head);                                         // หัวรถมน กระจกหน้า ไฟหน้า
- rect(c,28,0,14,1,k.wire);for(let t=0;t<=6;t++){dot(c,30+t*.8,1+t,k.tun);dot(c,40-t*.8,1+t,k.tun)}rect(c,31,6,8,1,k.tun);                                   // แพนโทกราฟแตะสายไฟ
- return trC[id]=v}
-function stationTrain(c,k,A){const x=trainX(A);if(x!=null)c.drawImage(trainImg(k),x,26)}
-// หนาว: หิมะตกในที่โล่งหลังชานชาลา (หน้ารถไฟ หลังหลังคาและพื้นชานชาลาฝั่งเรา)
-function stationBack(c,k,A){stationTrain(c,k,A);if(season(A.ms)==='winter')fall(c,A,'winter',[0,9,SW,64],26)}
-function stationBg(c,k){rect(c,0,0,SW,6,k.roof);rect(c,0,6,SW,1,k.roof2);rect(c,0,7,SW,2,k.beam);                                                           // หลังคาชานชาลา
- [6,72].forEach(x=>{if(k.lglow)blob(c,x+6,12,9,3,k.lglow);rect(c,x,9,12,2,k.pil2);rect(c,x+1,10,10,1,k.lampf)});
- // ป้ายบอกเวลารถออก (ไฟ LED เป็นแถบสี ไม่มีตัวหนังสือ)
- rect(c,36,9,1,3,k.beam);rect(c,62,9,1,3,k.beam);rect(c,32,12,34,9,k.ink);rect(c,33,13,32,7,k.led0);
- [[14,[[34,2,k.ledR],[38,5,k.ledO],[45,3,k.ledO],[50,6,k.ledG],[59,4,k.ledO]]],[17,[[34,2,k.ledG],[38,4,k.ledO],[44,5,k.ledO],[51,5,k.ledG],[59,4,k.ledO]]]].forEach(([y,S])=>S.forEach(([x,w,col])=>rect(c,x,y,w,1,col)));
- if(k.lglow)blob(c,49,16,18,6,k.ledGl);                   // ไฟใต้หลังคา (กลางคืนแสงตกบนพื้นชานชาลา)
- rect(c,100,9,1,5,k.beam);rect(c,128,9,1,5,k.beam);rect(c,92,14,45,15,k.ink);rect(c,93,15,43,13,k.sign);rect(c,93,24,43,4,k.signb);
- [[109,17,2,2],[112,15,2,2],[116,15,2,2],[119,17,2,2],[112,19,6,3],[111,20,8,1]].forEach(([x,y,w,h])=>rect(c,x,y,w,h,k.ink)); // ป้ายสถานีเป็นรูปอุ้งเท้า (ไม่ใช้ตัวอักษรปลอม)
- rect(c,95,25,1,2,k.sign);rect(c,96,24,1,4,k.sign);rect(c,97,25,2,2,k.sign);rect(c,134,25,1,2,k.sign);rect(c,133,24,1,4,k.sign);rect(c,131,25,2,2,k.sign);                                             // ลูกศรสถานีถัดไปซ้าย/ขวา
- blob(c,97,19,2.6,2.6,k.tst);blob(c,97,19,1.5,1.5,k.sign);rect(c,92,29,45,1,k.ink+'55');                                                                   // วงสัญลักษณ์สายรถไฟ
- rect(c,0,70,SW,20,k.plat);rect(c,0,70,SW,1,k.white);rect(c,0,71,SW,1,k.plat2);rect(c,0,73,SW,3,k.edge);for(let x=1;x<SW;x+=3)rect(c,x,74,1,1,k.edge2);for(let x=31;x<SW;x+=32)rect(c,x,77,1,13,k.plat2); // ชานชาลา + แถบเบรลล์
- [40,84].forEach(x=>{rect(c,x,76,5,1,k.mark);rect(c,x+1,77,3,1,k.mark);dot(c,x+2,78,k.mark)});                                                       // เครื่องหมายจุดขึ้นรถบนพื้น
- if(k.lglow)[12,78].forEach(x=>blob(c,x,80,20,6,k.lglow));if(k.vglow)blob(c,12,62,16,17,k.vglow);
- // ตู้กดน้ำ: ไฟหัวตู้ ตู้โชว์เครื่องดื่ม 3 ชั้น (กระป๋อง/ขวด ฝาสีเทา) ปุ่มกดใต้แต่ละชั้น ช่องหยอดเหรียญ ช่องธนบัตร จอเล็ก ช่องรับของมีฝาพับ
- rect(c,3,44,19,36,k.vm);rect(c,3,44,19,2,k.vm2);rect(c,20,46,2,34,k.vm2);rect(c,5,46,15,2,k.vmg);rect(c,5,49,11,17,k.vmw);
- const DR=[k.d1,k.d2,k.d3,k.d4,k.d5,k.d6];[50,55,60].forEach((ry,r)=>{for(let j=0;j<4;j++){const x=6+j*2.6|0,col=DR[(r*4+j*3)%6],can=(r+j)%3===0;rect(c,x,ry+(can?1:0),2,can?3:4,col);dot(c,x,ry+(can?1:0),can?k.cup||'#ddd':k.cap);if(!can)dot(c,x+1,ry+1,k.cap)}
-  rect(c,5,ry+4,11,1,k.vm2);for(let j=0;j<4;j++)dot(c,6+j*2.6|0,ry+4,(r+j)%2?k.btn1:k.btn2)});
- rect(c,16,49,3,2,k.lcd);dot(c,17,50,k.ledG);rect(c,17,53,2,1,k.ink);rect(c,16,56,3,1,k.ink);dot(c,18,59,k.vmg);rect(c,16,62,3,2,k.vm2);
- rect(c,5,68,11,5,k.vm2);rect(c,6,69,9,3,k.ink);rect(c,6,69,9,1,k.vm2);rect(c,3,78,19,2,k.vm2);dot(c,5,47,k.white);
- // ถังขยะแยกขวด/กระป๋อง สองถัง ฝามีรูกลม
- [[23,k.bin1],[28,k.bin2]].forEach(([x,col])=>{rect(c,x,71,4,9,col);rect(c,x,70,4,1,k.pil3);blob(c,x+2,71.5,1.2,.9,k.ink);rect(c,x+3,72,1,8,k.pil2+'88');rect(c,x,74,4,1,k.white)});
- // เก้าอี้พลาสติกขึ้นรูปสี่ที่นั่งบนโครงเหล็ก
- for(let i=0;i<4;i++){const x=96+i*8;rect(c,x,63,7,6,k.seat);dot(c,x,63,k.plat);dot(c,x+6,63,k.plat);rect(c,x+1,64,1,4,k.seat3);rect(c,x+6,64,1,5,k.seat2);rect(c,x,69,7,2,k.seat2);rect(c,x,69,7,1,k.seat3)}
- rect(c,95,71,36,1,k.pil2);rect(c,97,72,1,8,k.pil2);rect(c,128,72,1,8,k.pil2);rect(c,112,72,1,8,k.pil2);rect(c,96,79,3,1,k.pil2);rect(c,127,79,3,1,k.pil2);
- blob(c,112,80.4,17,1,k.shade);blob(c,12,80.4,11,1,k.shade);blob(c,27,80.4,6,.8,k.shade);blob(c,150,88.6,7,1.4,k.shade);stationStalls(c,k)}
-// ของที่แตะได้ในฉากสถานี (กรอบแตะ SPOTS.station ใน js/pixelcat.js · js/station.js)
-// แผงขายข้าวกล่อง: ผ้าโนเรนแดง เคาน์เตอร์ไม้ กล่องข้าวเรียงบนเคาน์เตอร์ · ตู้ขายตั๋ว: จอฟ้า ปุ่ม ช่องเหรียญ ช่องตั๋ว · โต๊ะปั๊มตรา: ป้ายวงกลมแดง ตรายางกับแท่นหมึก
-function stationStalls(c,k){const L=k.line;
- rect(c,36,47,38,3,L);rect(c,37,48,36,1,k.roof);for(let i=0;i<6;i++){rect(c,37+i*6,50,5,6,k.sgn1);rect(c,37+i*6,55,5,1,k.vm2);rect(c,39+i*6,52,1,2,k.white)}
- rect(c,38,56,2,24,L);rect(c,70,56,2,24,L);rect(c,40,56,30,7,k.wall2);
- [k.sgn1,L,k.sgn2,k.vm2,L].forEach((col,i)=>{rect(c,41+i*6,59,5,4,col);rect(c,41+i*6,59,5,1,k.white);rect(c,42+i*6,61,3,1,k.sgn2)});
- rect(c,37,63,36,2,L);rect(c,38,63,34,1,k.bench);rect(c,38,65,34,15,L);rect(c,39,66,32,13,k.bench);for(let x=42;x<70;x+=6)rect(c,x,66,1,13,k.bench2);
- rect(c,78,52,15,28,L);rect(c,79,53,13,26,k.pil3);rect(c,80,55,11,7,k.signb);rect(c,81,56,9,1,k.white);rect(c,81,58,6,1,k.mat3);
- [k.btn1,k.btn2,k.edge].forEach((col,i)=>rect(c,81+i*3,64,2,2,col));rect(c,81,68,4,1,L);rect(c,86,68,4,2,L);rect(c,82,72,7,1,L);rect(c,79,53,13,1,k.white);
- rect(c,136,58,1,12,L);rect(c,131,58,11,7,L);rect(c,132,59,9,5,k.white);rect(c,135,60,3,3,k.sgn1);rect(c,136,61,1,1,k.white);
- rect(c,130,70,15,2,L);rect(c,131,70,13,1,k.bench);rect(c,131,72,1,8,L);rect(c,143,72,1,8,L);
- rect(c,132,67,5,3,L);rect(c,133,67,3,2,k.d6);rect(c,139,68,4,2,L);rect(c,140,68,2,1,k.sgn1)}
-function stationFg(c,k){rect(c,146,9,8,81,k.pil);rect(c,146,9,2,81,k.pil3);rect(c,152,9,2,81,k.pil2);rect(c,145,86,10,4,k.pil2);
- blob(c,150,30,5,5,k.ink);blob(c,150,30,4,4,k.clock); // หน้าปัดนาฬิกา (เข็มวาดใน stationFront ตามเวลาจริง)
- rect(c,146,38,8,8,k.ink);rect(c,147,39,6,6,k.sign);rect(c,150,40,1,4,k.ink);dot(c,149,41,k.ink);rect(c,149,44,3,1,k.ink);                                 // ป้ายชานชาลาเลข 1
- rect(c,145,49,10,6,k.ink);rect(c,146,50,8,4,k.edge);rect(c,147,52,5,1,k.ink);dot(c,151,51,k.ink);dot(c,151,53,k.ink);dot(c,152,52,k.ink)}                   // ป้ายทางออกสีเหลืองลูกศรขวา
-function stationFront(c,k,A){const d=A.d,m=d.getMinutes(),h=d.getHours()%12+m/60;handAt(c,150,30,h/12*2*Math.PI,2,k.ink);handAt(c,150,30,m/60*2*Math.PI,3.2,k.ink);dot(c,150,30,k.ink)}
-const stationTick=A=>{const x=trainX(A);return(A.P&&season(A.ms)==='winter'&&snowDay(A.ms)?(A.ms/120|0)+'|':'')+A.d.getHours()*60+A.d.getMinutes()+'|'+cloudKey(A)+'|'+(x==null?'':x)};
 
 // ===== ร้านสะดวกซื้อ (コンビニ · แตะของในฉาก): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารกับชั้นขนมแมวใต้หน้าต่าง
 // ชั้นข้าวปั้นแบบเปิด ตู้แช่สองบาน (กลางคืนไฟในตู้สว่าง) · ป้ายแคชเชียร์ห้อยเพดาน · เคาน์เตอร์: หม้อโอเด้ง ตู้ของทอดอุ่น เครื่องคิดเงิน เครื่องชงกาแฟ · ฉากหน้า: ตะกร้าซ้อนกัน
@@ -283,5 +224,5 @@ function tkyBg(c,k){tr(c,0,58,SW,16,k.walk2);tr(c,0,58,SW,1,k.curb);
  if(k.tlit)tr(c,110,30,26,44,k.tlit)}
 function tkyFg(){}
 
-return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, trainX, TRAIN_T, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
+return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg };
 };

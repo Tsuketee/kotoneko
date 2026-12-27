@@ -1047,22 +1047,22 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, stationBack, stationBg, stationFg, stationFront, stationTick, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, trainX, TRAIN_T, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, cafeBg, cafeLive, cafeFg, cafeFront, cafeTick, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA, tkyMid, tkyBg, tkyFg } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, stem, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, monLeaf, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
 const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,bed:null,poi:[6,31,70,90,99,122,126]},
  cafe:{pal:KCOL,sea:KSEA,bg:cafeBg,live:cafeLive,fg:cafeFg,front:cafeFront,tick:cafeTick,bed:null,poi:[24,98,118,138]},
- station:{pal:TCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,back:stationBack,bg:stationBg,fg:stationFg,front:stationFront,tick:stationTick,bed:null,poi:[21,31,96,128,145]},
+ station:{pal:TCOL,sea:TSEA,bed:null,poi:[22,60,100,118,144]},
  konbini:{pal:KBCOL,sea:KBSEA,bg:kbBg,live:kbLive,fg:kbFg,tick:kbTick,bed:null,poi:[42,47,104,108,142]},
  classroom:{pal:CLCOL,sea:CLSEA,bg:clBg,live:clLive,fg:clFg,tick:clTick,bed:null,poi:[33,64,98,124,130]},
  shrine:{pal:JNCOL,sea:JNSEA,far:jnFar,air:clouds,mid:jnMid,bg:jnBg,live:jnLive,fg:jnFg,front:jnFront,tick:jnTick,bed:null,poi:[13,49,62,90,116,140]},
  onsen:{pal:ONSCOL,sea:ONSSEA,far:onsFar,air:clouds,mid:onsMid,bg:onsBg,live:onsLive,fg:onsFg,front:onsFront,tick:onsTick,bed:null,poi:[26,44,70,96,118,140]},
  market:{pal:MKCOL,sea:TSEA,far:stationFar,air:clouds,mid:stationMid,bg:mkBg,live:mkLive,fg:mkFg,tick:mkTick,bed:null,poi:[8,48,70,74,122]},
  tokyo:{pal:TKYCOL,sea:TKYSEA,far:stationFar,air:clouds,mid:tkyMid,bg:tkyBg,fg:tkyFg,bed:null,poi:[20,72,112,140]}};
-// ของตามฤดู/เวลา (js/scenes-season.js): ผืนต่อของฉากสูง (เฉพาะที่ที่ยังไม่ย้ายไปฉากผืนเดียว) · deco วาดท้าย live (สถานีไม่มี live จึงใช้ deco แทน)
+// ของตามฤดู/เวลา (js/scenes-season.js): ผืนต่อของฉากสูง (เฉพาะที่ที่ยังไม่ย้ายไปฉากผืนเดียว) · deco วาดท้าย live
 // ฉากผืนเดียว (js/world-<ที่>.js): ภาพทั้งกรอบมาจาก PixelWorld.scenes · ที่นี่เก็บแค่สี (แผนที่และหน้าอื่นใช้) เบาะนอน และจุดที่สัตว์เดินไปดม · ของขยับตลอด วาดใหม่ทุก 90 ms เมื่อเปิดอนิเมชัน ไม่งั้นนาทีละครั้ง (เข็มนาฬิกา)
 Object.keys(PixelWorld.scenes).forEach(id=>{SCENES[id].tick=A=>(A.P?Math.floor(A.ms/90):'')+':'+new Date(A.ms).getMinutes()+toyKey(A.toy)});
-const{sunSkew,birdAt,BIRD_T,BIRD_ON}=PixelWorld.scenes.room,moonGlow=ms=>PixelWorld.scenes.room.moonGlow(moonAt(ms));
+const{sunSkew,birdAt,BIRD_T,BIRD_ON}=PixelWorld.scenes.room,{trainX,TRAIN_T}=PixelWorld.scenes.station,moonGlow=ms=>PixelWorld.scenes.room.moonGlow(moonAt(ms));
 Object.entries(SEA.ext).forEach(([id,f])=>{if(SCENES[id]&&!SCENES[id].ext)SCENES[id].ext=f});
 Object.entries(SEA.deco).forEach(([id,f])=>{const s=SCENES[id];if(!s)return;const o=s.live;s.deco=f;s.live=o?(c,k,A)=>{o(c,k,A);f(c,k,A)}:f});
 let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room,WLD=()=>PixelWorld.scenes[PLACE]||null;
@@ -1420,7 +1420,7 @@ const CALM={sit:1,pose:1,shy:1,groom:1,wake:1,loaf:1,curl:1,nap:1,pet:1,notice:1
 const TAPW={head:1,body:1.5,tail:2.5,belly:2,sleep:.5,move:.5},TOL=[3.5,5,6.5],TOL_DECAY=.2,TOLK=[1,1,1.15,1.3],SHYP=[0,.4,.15,0]; // SHYP = โอกาสเขินแทนถูกลูบ ตามร่าง (ยังไม่สนิทเขินบ่อย)
 cat.tol=0;cat.cool=0;cat.lv=0;
 // ของที่แตะได้ในฉาก (ศาลเจ้า): กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก · แมวบังของ = แตะแมว (ในกรอบตัวแมวคืนค่า null)
-const SPOTS={tokyo:{crepe:[3,45,36,29],shop:[50,38,46,36],tower:[100,0,25,56],post:[135,56,13,22]},shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[34,46,42,34],tix:[77,51,17,29],stamp:[129,58,17,22]},
+const SPOTS={tokyo:{crepe:[3,45,36,29],shop:[50,38,46,36],tower:[100,0,25,56],post:[135,56,13,22]},shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[22,33,40,47],tix:[100,45,17,35],stamp:[121,48,21,32]},
  onsen:{pet:[110,36,27,28],milk:[148,40,12,24],dango:[134,54,14,14],foot:[60,54,48,14],tix:[40,41,12,20]},konbini:{snack:[22,51,21,20],light:[46,12,19,59],cold:[66,12,40,59],reg:[139,27,16,25]},
  market:{rice:[2,38,37,34],fish:[40,36,42,32],veg:[116,38,44,34]}};
 // กรอบแตะแมว: เฉพาะพิกเซลของภาพแมวเฟรมที่วาดอยู่ ณ ตำแหน่งแมวตอนนี้ (cat.x) เผื่อขอบ HIT px · ช่องว่างข้างหู ใต้คาง ข้างหาง = แตะของในฉากข้างหลัง

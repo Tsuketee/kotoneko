@@ -1,7 +1,7 @@
 // ของใช้ร่วมของฉากผืนเดียว (js/world-*.js): ชุดสีธรรมชาติ ฟ้า เมฆ นก ของปลิวตามฤดู แสงนุ่มต่อช่วงวัน และตัวช่วยประกอบฉาก
 // เครื่องวาดอยู่ js/world.js · เวลา ฤดู พระจันทร์ วันหิมะ มาจาก A ที่ js/pixelcat.js ส่งให้ (ms td se P d moon snow ev)
 (() => {
-const { V, X0, Y0, X1, W, H, N, clamp, lerp, ss, bay, hx, pack, mul, css, ramp, rng, hash, vn, fbm, Comp, bake, shot, grad, cloud, moon } = PixelWorld;
+const { V, X0, Y0, X1, W, H, N, clamp, lerp, ss, bay, hx, pack, mix, mul, css, ramp, rng, hash, vn, fbm, Comp, bake, shot, grad, cloud, moon } = PixelWorld;
 // ---------- ชุดสีที่หลายฉากใช้ ----------
 const SNOW = ramp('#98b1d6', '#b7cbe8', '#d3e0f3', '#e9f0fa', '#fdfeff'), BARK = ramp('#2f201c', '#4a342a', '#6b4c39', '#8c684c', '#b28e69'), STONE = ramp('#4b4a56', '#676672', '#878590', '#a9a6a9', '#cbc7c2', '#e8e4db'), MOSS = ramp('#3c5f35', '#56803c', '#79a44a', '#a4c763');
 const SAKURA = ramp('#b56a93', '#d488ab', '#eaa5bf', '#f8c2d1', '#ffdbe3', '#fff2f3'), GREEN = ramp('#2b6145', '#3c7d4a', '#569c51', '#7dbc5c', '#a9d86c', '#daf08e'), MAPLE = ramp('#6d1c2c', '#9c2a2c', '#cc402c', '#ea6433', '#fb9443', '#ffcf6e'), GINKGO = ramp('#a9701c', '#d0962a', '#f0bb3c', '#ffd968', '#fff1a8'), PINE = ramp('#16382f', '#22513d', '#377049', '#589254', '#86b565', '#bfdb88');
@@ -44,6 +44,12 @@ function paintSky(td, se, o = {}) {
   if (td === 'dawn') disc(...SA.dawn, 5.5, '#fffbe6', '#ffe9b4'); if (td === 'dusk') disc(...SA.dusk, 7.5, '#fff7d6', '#ffe08c');
   return D;
 }
+// จุดสีลงข้อมูลภาพตรง (สีรวมหมอกแล้ว ไม่คิดแสงซ้ำ) เฉพาะในกรอบ
+const setter = D => (x, y, c) => { x -= X0; y -= Y0; if (x < V.x0 || y < V.y0 || x >= V.x1 || y >= V.y1) return; const i = (y * W + x) * 4; D[i] = c >> 16; D[i + 1] = c >> 8 & 255; D[i + 2] = c & 255; D[i + 3] = 255; };
+// แนวเขาไกลหลายชั้น จางตามระยะ คั่นด้วยหมอก: R = [[แถวฐาน, สูง, กว้างต่อลูก, เมล็ด, หมอก, dip(x) กดให้เตี้ยลง 0–1], …] ไกล → ใกล้ · yb แถวล่างสุดที่เติม · snow สีหิมะหน้าหนาว
+const FAR = { day: ['#b3cfe0', '#9dc0cd', '#84aeb2'], dawn: ['#cfa9c8', '#b393bd', '#9584b0'], dusk: ['#c47f94', '#9c6a94', '#755a8c'], night: ['#3a5388', '#2d4474', '#223763'] };
+function ridges(D, td, se, R, yb, snow) { const C = FAR[td].map(hx), hz = hx(td === 'day' ? HAZE.day[se] : HAZE[td]), wi = se === 'winter', sn = hx(snow), set = setter(D);
+  R.forEach(([b, amp, wl, sd, fz, dip], k) => { for (let x = V.x0 + X0; x < V.x1 + X0; x++) { const t = b - (fbm(x / wl, 1.3, sd, 3) - .32) * amp * 1.7 * (dip ? dip(x) : 1); for (let y = Math.floor(t); y < yb; y++) { const d = y - t; let c = C[k]; if (d < 1.2 && hash(x, y, k) < .8) c = mix(c, hz, .28); if (wi && d < 1.6 + vn(x / 3, k, 2) * 2.4) c = mix(sn, c, .25 + k * .12); if (k && hash(x >> 1, y, k + 5) < .13) c = mul(c, .93); set(x, y, mix(c, hz, Math.floor(clamp(fz * ss(0, 9, d) + .08) * 9 + bay(x, y)) / 9)); } } }); }
 // พระจันทร์ขึ้นซ้ายตกขวาตามเวลาจริง: path = [x กลางฟ้า, y กลางฟ้า, ขึ้นซ้ายสุดไปทางซ้ายกี่ช่อง, x ตกขวาสุด, ลึกลงกี่แถว]
 const moonXY = (m, [xz, yz, xe, xw, h]) => { const a = clamp(m.ha / 6, -1.05, 1.05); return [xz + a * (a < 0 ? xz - xe : xw - xz), yz + h * (1 - Math.cos(a * Math.PI / 2))]; };
 const drawMoon = (c, A, path, r = 5.5) => { if (A.td === 'night' && A.moon && A.moon.up && A.moon.lit > .02) moon(c, ...moonXY(A.moon, path), r, A.moon); };
@@ -76,5 +82,5 @@ const pools = (s, col, al, L) => { const c = s.v.getContext('2d'); c.save(); c.t
 const dapple = (E, sd = 61) => (x, y) => { let k = 0; for (const [cx, cy, rx, ry, a = 1] of E) k = Math.max(k, ss(1, .35, Math.hypot((x - cx) / rx, (y - cy) / ry)) * a); if (k <= 0) return 0; const n = vn(x / 8 + y / 11, y / 3.6, sd) * .58 + vn(x / 3.4, y / 1.9, sd + 1) * .42; return ss(.5 - k * .16, .56 - k * .16, n) * Math.min(1, k * 1.7) * .4; };
 // หิมะบนขอบบนของทรง ลึกราว dep แถว
 const snowTop = (L, dep = 2.2, sd = 2) => L.each((x, y) => { for (let d = 1; d <= 4; d++) if (L.g(x, y - d) < 0) return d <= dep * (.55 + .8 * vn(x / 3, 1, sd)) ? SNOW[clamp(Math.floor((.95 - d * .12) * 5 + (bay(x, y) - .5) * .7), 0, 4)] : null; return null; });
-PixelWorld.kit = { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, GINKGO, PINE, SKY, CLOUDC, HAZE, OUT, TINT, tint, paintSky, moonXY, drawMoon, clouds, birds, petals, drift, wrap, OL, layer, litBy, pools, dapple, snowTop, X1 };
+PixelWorld.kit = { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, GINKGO, PINE, SKY, CLOUDC, HAZE, OUT, TINT, tint, paintSky, setter, ridges, moonXY, drawMoon, clouds, birds, petals, drift, wrap, OL, layer, litBy, pools, dapple, snowTop, X1 };
 })();

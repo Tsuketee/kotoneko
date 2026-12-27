@@ -1,7 +1,7 @@
 // e2e: ฉากผืนเดียว (js/world.js + js/world-<ที่>.js · เจ้าของเลือก 2026-12-27 docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก") · รันผ่าน node tests/e2e.js "ฉากผืนเดียว"
 const { assert, test, fresh, rig } = require('./harness');
-// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร มีไฟตอนกลางคืน
-const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, ev: [] } };
+// ที่ที่ใช้ฉากผืนเดียวแล้ว · ev = ของที่ขึ้นเฉพาะช่วงวันที่ [วันที่มี, วันที่ไม่มี (ฤดูเดียวกัน)] · in = ในอาคาร · lit = มีไฟทั้งฉากตอนกลางคืน (ในอาคาร และใต้หลังคาชานชาลา)
+const WORLD = { garden: { ev: [['2026-11-10T12:00', '2026-10-10T12:00'], ['2027-03-10T12:00', '2027-04-10T12:00']] }, room: { in: 1, lit: 1, ev: [] }, station: { lit: 1, ev: [['2026-08-01T12:00', '2026-06-10T12:00']] } };
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'], TODS = ['dawn', 'day', 'dusk', 'night'];
 // ตัวช่วยในหน้า: วาดฉาก pl ลงผืน w×h ที่มุม (x, y) · layers = ชั้นที่วาด · full = คิดเต็มผืนไม่จำกัดกรอบ
 const kit = p => p.evaluate(() => { const K = PixelWorld, DAY = { spring: [2026, 3, 15], summer: [2026, 6, 15], autumn: [2026, 9, 15], winter: [2027, 0, 15] }, HR = { dawn: 6, day: 10, dusk: 17, night: 21 };
@@ -26,7 +26,7 @@ for (const pl of Object.keys(WORLD)) {
   test(`ฉากผืนเดียว ${pl}: แสงนุ่ม กลางคืนและพลบค่ำสว่างพอ (เจ้าของเลือก) แต่ยังมืดกว่ากลางวัน · 4 ฤดู × 4 ช่วงวันต่างกันทุกภาพ`, async (b, base) => {
     const p = await fresh(b, base); await kit(p);
     const r = await p.evaluate(([pl, SE, TD]) => { const { ctxOf, shotOf } = window, lum = {}, seen = {}; for (const se of SE) for (const td of TD) { const D = shotOf(pl, ctxOf(pl, td, se), [0, -32, 160, 166]); let s = 0, h = 0; for (const v of D) { s += (v & 255) * .3 + (v >> 8 & 255) * .59 + (v >> 16 & 255) * .11; h = (h * 31 + v) >>> 0 } lum[se + ' ' + td] = Math.round(s / D.length); seen[h] = 1 } return { lum, n: Object.keys(seen).length } }, [pl, SEASONS, TODS]);
-    assert.strictEqual(r.n, 16, 'ภาพซ้ำกัน'); for (const se of SEASONS) { const L = t => r.lum[se + ' ' + t]; assert(L('night') >= 60 && L('dusk') >= 105, `${se} มืดเกินแสงนุ่มที่เจ้าของเลือก ` + JSON.stringify(r.lum)); assert(L('night') < L('day') * (WORLD[pl].in ? .72 : .6) && L('dusk') < L('day') * .92, `${se} กลางคืน/พลบค่ำต้องมืดกว่ากลางวัน ` + JSON.stringify(r.lum)) }
+    assert.strictEqual(r.n, 16, 'ภาพซ้ำกัน'); for (const se of SEASONS) { const L = t => r.lum[se + ' ' + t]; assert(L('night') >= 60 && L('dusk') >= 105, `${se} มืดเกินแสงนุ่มที่เจ้าของเลือก ` + JSON.stringify(r.lum)); assert(L('night') < L('day') * (WORLD[pl].lit ? .72 : .6) && L('dusk') < L('day') * .92, `${se} กลางคืน/พลบค่ำต้องมืดกว่ากลางวัน ` + JSON.stringify(r.lum)) }
     assert.deepStrictEqual(p.errors, []);
   });
 
