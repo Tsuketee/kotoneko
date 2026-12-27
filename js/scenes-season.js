@@ -50,11 +50,6 @@ function paving(c, pal, gy, bot) { if (MODE) return;
     const d = (s + h / 2 - gy) / bot, sp = 1 + d * .55, off = (i % 2) * 6 * sp;
     for (let gx = 5 - 12 * 8; gx < SW + 12 * 8; gx += 12) { const x = Math.round(80 + (gx - 80) * sp + off * (i >= 4 ? 1 : 0)); for (let yy2 = Math.max(s, gy); yy2 < s + h && yy2 < gy + bot; yy2++) px(c, x, yy2, yy2 === s ? pal.gravel2 : pal.path2); } });
 }
-// ร้านสะดวกซื้อ: พื้นตารางสลับสี ช่องกว้าง 10 สูง 5 (แถว 86–90 = ช่องเดียวกัน) ใกล้ตาช่องสูงขึ้นและกางออก
-function checker(c, pal, gy, bot, A = pal.floor2, B = pal.floor) { if (MODE) return; 
-  let s = 86, h = 5, i = 0; const rows = []; while (s < 90 + bot) { rows.push([s, h, i]); s += h; i++; h = 5 + Math.floor(i / 2); }
-  rows.forEach(([s, h, i]) => { const d = Math.max(0, (s - 90) / bot), sp = 1 + d * .6; for (let y = Math.max(s, 90); y < s + h && y < 90 + bot; y++) for (let x = 0; x < SW; x++) { const u = Math.floor((80 + (x - 80) / sp) / 10); px(c, x, gy + y - 90, (u + i) % 2 ? B : A); } });
-}
 // หิมะคลุมพื้นแบบสะสมจริง (เจ้าของ 2026-12-18 "หิมะในฉากกองกันแปลกๆ"): ไม่ใช่แผ่นวงรีลอย · ใกล้ตายิ่งหนา (คลุมมากขึ้น) · ขอบหย่อมเป็นเนินนุ่มจากสัญญาณรบกวนความถี่ต่ำ
 // ขอบล่างของหย่อมมีเงา sn2 (ความหนา) ขอบบนสว่าง · path = ทางกวาดหิมะกลางภาพ · banks = กองหิมะที่กวาดไปไว้ชิดสองข้าง · แถวที่ต่อกับฉาก 2 แถวแรกไม่มีหิมะ
 const vnoise = sd => { const R = rng(sd), G = {}, g = (i, j) => G[i + ',' + j] ?? (G[i + ',' + j] = R()), sm = t => t * t * (3 - 2 * t);
@@ -121,53 +116,6 @@ EXT.shrine = (c, pal, top, bot) => {
     const ox = 62; r(c, ox, gy + 8, 2, 16, '#8a6a4a'); r(c, ox + 34, gy + 8, 2, 16, '#8a6a4a'); r(c, ox, gy + 9, 36, 1, '#5e4630'); r(c, ox, gy + 14, 36, 1, '#5e4630'); for (let x = ox + 3; x < ox + 34; x += 3) { r(c, x, gy + 10, 2, 3, '#fbf6ea'); px(c, x, gy + 9, '#ffffff'); r(c, x + 1, gy + 15, 2, 3, '#fbf6ea'); } snowCap(c, pal, ox, gy + 8, 36); }
 };
 
-// ---------- ร้านสะดวกซื้อ: ยืนถือตะกร้าอยู่หน้าตู้ไอศกรีม มีป้ายลดราคาห้อยใกล้ตา ----------
-EXT.konbini = (c, pal, top, bot) => {
-  const gy = top + 90, nt = night(), k = C({ ceil: '#f1f2ef', grid: '#cfd5d4', str: '#8f959c' });
-  r(c, 0, 0, 160, top, k.ceil); r(c, 0, top - 4, 160, 4, pal.band); r(c, 0, top - 4, 160, 1, sh(pal.band3, .8)); r(c, 0, top - 3, 160, 1, pal.band3);
-  for (let y = top - 9; y > 0; y -= 7) r(c, 0, y, 160, 1, k.grid);
-  // ธงสามเหลี่ยมลดราคาห้อยเป็นแนว (ใกล้ตา ใหญ่)
-  const fl = [pal.b1, pal.b3, pal.b2, '#ffffff', pal.b4], fy = x => 1 + Math.round(3 * Math.sin(Math.PI * x / 160));
-  for (let x = 0; x < 160; x++) px(c, x, fy(x), k.str);
-  for (let i = 0; i < 11; i++) { const x = 1 + i * 15, y = fy(x + 5) + 1; if (x > 130 && x < 160 && top < 30) continue; const col = fl[i % 5]; poly(c, [[x, y], [x + 11, y], [x + 5.5, y + 11]], sh(col, .82)); poly(c, [[x, y], [x + 10, y], [x + 5, y + 10]], col); r(c, x + 3, y + 2, 5, 1, col === '#ffffff' ? pal.b1 : '#ffffff'); px(c, x + 5, y + 4, col === '#ffffff' ? pal.b1 : '#ffffff'); }
-  // ป้าย POP ใหญ่ห้อยใกล้ตา (ตกขอบบน): ของประจำฤดูกับตัวเลขราคา ดาวแตก · ร้านโฆษณาของตามฤดู (ใบไม้ผลิ ดังโงะสามสี · ร้อน น้ำแข็งไส · ใบไม้ร่วง โอเด้ง · หนาว ซาลาเปา)
-  const bx = 44, bw = 66, bh = Math.min(top - 6, 22), byy = top - 5 - bh, se = season(); r(c, bx, byy, bw, bh, '#b83a33'); r(c, bx + 2, byy, bw - 4, bh - 2, '#ffffff'); r(c, bx + 2, byy + bh - 6, bw - 4, 4, pal.b1);
-  const oy = byy + bh - 17, ix = bx + 12, iy = oy + 6;
-  if (se === 'spring') { line(c, ix - 6, iy + 5, ix + 6, iy - 4, '#c8a868'); [['#f4b8c8', -3, 2.4], ['#fbf8f0', 0, 0], ['#9cc579', 3, -2.4]].forEach(([col, dx, dy]) => { blob(c, ix + dx, iy + dy, 2.6, 2.4, sh(col, .85)); blob(c, ix + dx - .3, iy + dy - .3, 2.2, 2, col); }); }
-  else if (se === 'summer') { poly(c, [[ix - 5, iy], [ix + 5, iy], [ix + 3, iy + 5], [ix - 3, iy + 5]], '#bfe3f2'); r(c, ix - 3, iy + 5, 6, 1, '#9fc4d6'); blob(c, ix, iy - 1, 5, 3.4, '#ffffff'); blob(c, ix - 1, iy - 2, 3, 2, '#e86b5a'); px(c, ix + 2, iy - 3, '#7bc47f'); }
-  else if (se === 'autumn') { r(c, ix - 6, iy + 2, 12, 4, '#9aa0a6'); r(c, ix - 5, iy + 2, 10, 2, '#d9a75a'); r(c, ix, iy - 7, 1, 10, '#c8a868'); poly(c, [[ix - 2, iy - 1], [ix, iy - 5], [ix + 2, iy - 1]], '#8a7a70'); blob(c, ix + .5, iy - 6, 2, 1.6, '#f4ead0'); blob(c, ix + .5, iy + 1, 2, 1.4, '#f3d79a'); px(c, ix, iy + 1, '#f2c14e'); }
-  else { blob(c, ix, iy + 1, 5, 4, '#e8e4da'); blob(c, ix - .3, iy + .6, 4.4, 3.4, '#fbfaf3'); for (let i = -2; i <= 2; i++) px(c, ix + i, iy - 2 + Math.abs(i) * .5, '#e2ddd0'); px(c, ix - 2, iy, '#ffffff'); px(c, ix + 3, iy - 4, 'rgba(255,255,255,.8)'); px(c, ix + 1, iy - 6, 'rgba(255,255,255,.6)'); }
-  const dig = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'] };
-  let nx = bx + 23; for (const d of { spring: '128', summer: '298', autumn: '100', winter: '150' }[se]) { dig[d].forEach((row, yy) => [...row].forEach((b, xx) => { if (b === '1') r(c, nx + xx * 2, oy + 2 + yy * 2, 2, 2, '#b83a33'); })); nx += 8; }
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(c, bx + bw - 7, oy + 4, bx + bw - 7 + Math.cos(a) * 6, oy + 4 + Math.sin(a) * 5, pal.b3); } blob(c, bx + bw - 7, oy + 4, 3.4, 3, pal.b3); r(c, bx + bw - 8, oy + 2, 2, 3, '#b83a33'); px(c, bx + bw - 8, oy + 6, '#b83a33');
-  checker(c, pal, gy, bot);
-  // ซ้าย: ตู้ไอศกรีมแบบนอน ฝากระจกเลื่อน มองเห็นไอศกรีมสีต่างๆ
-  const f = C({ body: '#eef2f4', body2: '#cfd6db', body3: '#aab2b9', gl: '#cfe8f2', gl2: '#ffffff', in: '#e3f1f6', ic1: '#f08a5d', ic2: '#f2c8d8', ic3: '#8fcf7a', ic4: '#f7d35c', ic5: '#6fb7e0', ic6: '#7a4a2e', cone: '#d9a75a', frost: '#f6fbfd' });
-  const fx = 0, fyy = gy + Math.max(9, Math.round(bot * .3)), fw = 70; blob(c, fx + fw / 2, gy + bot - 1, fw / 2 + 4, 3, pal.shade);
-  r(c, fx, fyy, fw, 3, f.body3); r(c, fx, fyy, fw, 1, f.body); r(c, fx, fyy + 3, fw, 10, f.in);
-  const R = rng(4); for (let i = 0; i < 18; i++) { const x = fx + 3 + (i % 9) * 7 + Math.floor(R() * 2), y = fyy + 4 + Math.floor(i / 9) * 4, t = i % 6; const col = [f.ic1, f.ic2, f.ic3, f.ic4, f.ic5, f.ic6][t];
-    if (t === 0 || t === 3) { r(c, x, y, 5, 3, col); r(c, x, y, 5, 1, mix(col, '#ffffff', .4)); } else if (t === 2) { r(c, x + 1, y, 3, 3, col); r(c, x + 2, y + 3, 1, 1, f.cone); } else if (t === 5) { blob(c, x + 2, y + 1, 2, 1.6, col); poly(c, [[x, y + 2], [x + 4, y + 2], [x + 2, y + 5]], f.cone); } else { r(c, x, y + 1, 5, 2, col); r(c, x + 1, y, 3, 1, mix(col, '#ffffff', .5)); } }
-  r(c, fx, fyy + 3, fw, 1, f.frost); for (let i = 0; i < 4; i++) line(c, fx + 8 + i * 17, fyy + 12, fx + 14 + i * 17, fyy + 4, 'rgba(255,255,255,.55)');
-  r(c, fx + fw / 2, fyy + 3, 1, 10, f.body3); r(c, fx, fyy + 13, fw, 2, f.body3); r(c, fx, fyy + 15, fw, gy + bot - fyy - 15, f.body); r(c, fx + fw - 1, fyy, 1, gy + bot - fyy, f.body3);
-  r(c, fx, fyy + 18, fw, 3, pal.band); r(c, fx, fyy + 21, fw, 1, pal.band2); for (let i = 0; i < 6; i++) blob(c, fx + 6 + i * 11, fyy + 26, 3, 1.6, mix(f.ic2, f.body, .4));
-  // ขวา: ตะกร้าของเราใกล้ตา ใส่ขวดชา ข้าวปั้น ขนมปัง พุดดิ้ง
-  const B = C({ tea: '#7bc47f', tea2: '#5a9a5e', tea3: '#e8f2ea', cap: '#4f8a46', on: '#fbf8f0', nori: '#2b2b2b', bun: '#e8b86a', bun2: '#c98f45', bag: '#f6efe0', pud: '#f3d79a', pud2: '#8a5a2a', pudC: '#ffffff' });
-  const kx = 100, ky = gy + Math.max(8, Math.round(bot * .26)), kw = 64;
-  for (let t = 0; t <= 3.14; t += .02) { px(c, kx + 14 + Math.cos(t) * 10, ky - 1 - Math.sin(t) * 8, pal.bask2); px(c, kx + 14 + Math.cos(t) * 10, ky - 2 - Math.sin(t) * 8, pal.bask); px(c, kx + 44 + Math.cos(t) * 10, ky - 1 - Math.sin(t) * 8, pal.bask2); px(c, kx + 44 + Math.cos(t) * 10, ky - 2 - Math.sin(t) * 8, pal.bask); }
-  r(c, kx + 4, ky - 12, 4, 10, B.tea2); r(c, kx + 5, ky - 12, 3, 10, B.tea); r(c, kx + 5, ky - 14, 2, 2, B.cap); r(c, kx + 4, ky - 8, 4, 3, B.tea3);
-  r(c, kx + 10, ky - 6, 16, 6, B.bag); r(c, kx + 12, ky - 9, 12, 4, B.bun); r(c, kx + 12, ky - 9, 12, 1, B.bun2); r(c, kx + 14, ky - 4, 8, 2, pal.b2);
-  poly(c, [[kx + 28, ky], [kx + 33, ky - 9], [kx + 38, ky]], B.on); r(c, kx + 31, ky - 3, 5, 3, B.nori); r(c, kx + 29, ky - 1, 9, 1, '#e86b5a');
-  // ของประจำฤดูในตะกร้า: ซากุระโมจิ · ไอติมแท่ง · มันหวานเผา · กาแฟกระป๋องร้อน
-  const qx = kx + 41, qy = ky - 6;
-  if (se === 'spring') { blob(c, qx + 3, qy + 3, 3.4, 2.6, '#f4b8c8'); r(c, qx, qy + 4, 7, 2, '#5f9a52'); px(c, qx + 2, qy + 2, '#fde3ec'); }
-  else if (se === 'summer') { r(c, qx + 1, qy - 2, 5, 7, '#f08a6e'); r(c, qx + 1, qy - 2, 5, 2, '#f7d35c'); r(c, qx + 3, qy + 5, 1, 2, '#e8d6a8'); }
-  else if (se === 'autumn') { poly(c, [[qx - 1, qy + 4], [qx + 2, qy], [qx + 7, qy + 1], [qx + 8, qy + 5]], '#8a3a6a'); px(c, qx + 3, qy + 1, '#a84a7a'); r(c, qx + 1, qy + 5, 7, 1, '#f2d7a0'); }
-  else { r(c, qx + 1, qy - 1, 5, 7, '#d9503c'); r(c, qx + 1, qy - 1, 5, 1, '#c9ccd0'); r(c, qx + 1, qy + 2, 5, 1, '#f2c14e'); px(c, qx + 3, qy - 3, 'rgba(255,255,255,.7)'); }
-  r(c, kx, ky, kw, gy + bot - ky, pal.bask2); r(c, kx, ky, kw, 2, pal.bask3); r(c, kx + 1, ky + 2, kw - 2, gy + bot - ky - 2, pal.bask);
-  for (let y = ky + 4; y < gy + bot - 1; y += 4) for (let x = kx + 3; x < kx + kw - 3; x += 5) r(c, x, y, 3, 2, pal.bask2);
-  r(c, kx + 20, ky + 4, 20, 4, '#ffffff'); r(c, kx + 22, ky + 5, 16, 2, pal.band);
-  if (nt) blob(c, 80, 0, 90, 8, 'rgba(255,250,230,.06)');
-};
 // ---------- พื้นต่อ: ลายเดิมของฉาก ใกล้ตาช่องสูงขึ้นและกางออกจากกลางภาพ ----------
 // rows(s0, ph): ขอบช่องแถวแรกที่ฉากเริ่มไว้ (แถวฉาก) และความสูงช่องเดิม → [[แถวเริ่ม, สูง, ลำดับ]] ถึงขอบล่าง (แถวฉาก)
 const rows = (s0, ph, end) => { const o = []; let s = s0, h = ph, i = 0; while (s < end) { o.push([s, h, i]); s += h; i++; h = ph + Math.floor(i / 2); } return o; };
@@ -299,15 +247,6 @@ DECO.classroom = (c, k) => {
   else if (se === 'autumn') { poly(c, [[cx + 5, cy + 1], [cx + 8, cy + 4], [cx + 6, cy + 4], [cx + 5, cy + 7], [cx + 4, cy + 4], [cx + 2, cy + 4]], '#d9503c'); }
   else { blob(c, cx + 5, cy + 5, 2.4, 2, '#dbe4ee'); blob(c, cx + 5, cy + 2, 1.8, 1.6, '#dbe4ee'); px(c, cx + 4, cy + 2, '#2b2b2b'); px(c, cx + 6, cy + 2, '#2b2b2b'); }
   if (m === 1 || m === 2) for (const x of [142, 150]) { r(c, x, 13, 6, 18, '#fbf8f0'); r(c, x, 13, 6, 1, '#e2ddd0'); px(c, x + 2, 12, k.pin); r(c, x + 2, 15, 2, 1, '#2b2b2b'); r(c, x + 3, 16, 1, 4, '#2b2b2b'); r(c, x + 1, 21, 4, 1, '#2b2b2b'); r(c, x + 2, 23, 1, 3, '#2b2b2b'); r(c, x + 3, 25, 2, 1, '#2b2b2b'); px(c, x + 4, 28, '#d9503c'); }
-};
-
-// ---------- ร้านสะดวกซื้อ: ตู้ซาลาเปา (ก.ย.–มี.ค.) บนเคาน์เตอร์ · ชุดดอกไม้ไฟห้อยขาย (ก.ค.–ส.ค.) ----------
-DECO.konbini = (c, k, A) => {
-  const m = month();
-  if (m >= 9 || m <= 3) { const x = 110, y = 36; r(c, x, y, 15, 14, '#9aa0a6'); r(c, x + 1, y + 1, 13, 12, '#eef6fa'); r(c, x, y + 6, 15, 1, '#9aa0a6'); r(c, x, y + 13, 15, 2, '#d9503c'); r(c, x + 1, y, 13, 1, '#c3ccd3');
-    for (let i = 0; i < 3; i++) { blob(c, x + 3.5 + i * 4, y + 4, 1.8, 1.5, '#fbfaf3'); px(c, x + 3 + i * 4, y + 3, '#ffffff'); blob(c, x + 3.5 + i * 4, y + 10, 1.8, 1.5, i === 1 ? '#f2d7a0' : '#fbfaf3'); }
-    for (let i = 0; i < 3; i++) px(c, x + 3 + i * 4, y - 1 - (((A.ms / 400) | 0) + i) % 3, 'rgba(255,255,255,.7)'); }
-  if (m === 7 || m === 8) { const x = 6; r(c, x, 42, 34, 1, '#8f959c'); [['#d9503c', '#f2c14e'], ['#5aa0d6', '#f2c14e'], ['#7bc47f', '#e86b8a'], ['#b58ad6', '#f2c14e'], ['#f08a3a', '#5aa0d6']].forEach(([a, b], i) => { const xx = x + 1 + i * 7; r(c, xx, 43, 6, 9, a); r(c, xx + 1, 44, 4, 3, '#ffffff'); r(c, xx + 2, 45, 2, 1, b); for (let j = 0; j < 3; j++) r(c, xx + 1 + j * 2, 48, 1, 4, b); }); }
 };
 
 // ---------- ออนเซ็น: ส้มยูซุลอยในบ่อแช่เท้า + น้ำแข็งย้อยชายคา (ธ.ค.–ก.พ.) · ธงน้ำแข็งไสที่แผงขนม (ก.ค.–ส.ค.) · พลับตากแห้งห้อยชายคาโรงอาบน้ำ (ต.ค.–ธ.ค.) ----------

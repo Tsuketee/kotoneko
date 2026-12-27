@@ -50,11 +50,11 @@ test('คอนบินิ: แตะของในฉาก 4 จุด (ช�
   await tap(p, 'reg'); await p.getByTestId('kbn-register').waitFor();
   assert.match(await p.getByTestId('kbn-register').innerText(), /いらっしゃいませ[\s\S]*ตะกร้ายังว่าง/, 'ตะกร้าว่างแตะแคชเชียร์ บอกให้หยิบของก่อน');
   await p.getByTestId('kbn-close').click();
-  // ฉากที่ปรับ: ชั้นขนมแมว (ราวป้ายราคาเหลือง ธงแดง) · ชั้นข้าวปั้นแบบเปิด · ตู้แช่ 2 บาน (น้ำแข็งเกาะมุม) · ป้ายแคชเชียร์ห้อยเพดาน
-  const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('konbini', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-    const count = (r, col) => { const [x, y, w, h] = r, d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hex(d.slice(i, i + 3)) === col) n++; return n; };
-    const S = T.SPOTS.konbini; return { snack: count(S.snack, K.rail), flag: count(S.snack, K.flag), light: count(S.light, K.oni), cold: count(S.cold, K.frost), reg: count(S.reg, K.rsign) }; });
-  assert(scene.snack >= 15 && scene.flag >= 6 && scene.light >= 10 && scene.cold >= 4 && scene.reg >= 20, 'ฉาก ' + JSON.stringify(scene));
+  // กรอบแตะตรงกับของที่วาดจริง: ชั้นขนมแมวมีป้ายแดงกับราวราคาเหลือง · ชั้นข้าวปั้นมีสาหร่ายดำกับราวเหลือง · ตู้แช่ไฟขาว · ป้ายแคชเชียร์เขียวเหรียญทอง · ป้ายแดงกับป้ายเขียวไม่เลยกรอบของมัน
+  const scene = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.konbini, g = T.sceneBg('light').getContext('2d'), RED = (r, g, b) => r > 170 && g < 95 && b < 95, YEL = (r, g, b) => r > 200 && g > 150 && b < 120, DARK = (r, g, b) => r < 75 && g < 85 && b < 95, LIT = (r, g, b) => r > 222 && g > 232 && b > 236, TEAL = (r, g, b) => r < 50 && g > 90 && g < 140 && b > 85 && b < 135;
+    const near = ([x, y, w, h], m, hit) => { const W = w + 2 * m, d = g.getImageData(x - m, y - m, W, h + 2 * m).data; let i0 = 0, out = 0; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) { const X = i / 4 % W - m, Y = (i / 4 / W | 0) - m; if (X >= 0 && Y >= 0 && X < w && Y < h) i0++; else out++ } return [i0, out] };
+    return { sign: near(S.snack, 2, RED), rail: near(S.snack, 0, YEL), nori: near(S.light, 0, DARK), rail2: near(S.light, 0, YEL), cold: near(S.cold, 0, LIT), reg: near(S.reg, 2, TEAL), coin: near(S.reg, 0, YEL) } });
+  assert(scene.sign[0] >= 40 && scene.rail[0] >= 20 && scene.nori[0] >= 20 && scene.rail2[0] >= 40 && scene.cold[0] >= 600 && scene.reg[0] >= 40 && scene.coin[0] >= 8 && !scene.sign[1] && !scene.reg[1], 'ฉาก ' + JSON.stringify(scene));
   const q = await open(b, base, { at: 'room' });
   assert.strictEqual(await q.getByTestId('kbn-hint').count(), 0, 'อยู่ห้องไม่มีปุ่ม ? ของคอนบินิ');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);

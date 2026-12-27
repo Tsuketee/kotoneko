@@ -124,9 +124,9 @@ test('พัสดุมาถึงระหว่างพิมพ์หร�
 
 test('ป้ายลดราคาห้อยในร้านสะดวกซื้อ: แกว่งทั้งแผ่น เป็นสี่เหลี่ยมเต็มทุกจังหวะ ไม่แตกเป็นขั้น', async (b, base) => {
   const p = await open(b, base, { width: 1180, height: 820 });
-  const r = await p.evaluate(() => { const T = PixelCat._t, s = T.scenes.konbini, k = { ...T.palOf('konbini', 'light'), pop: '#ff00fe', pop2: '#ff00fe' }; return [...Array(12)].map((_, i) => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); s.live(g, k, { P: true, ms: i * 500, t: i }); const d = g.getImageData(60, 0, 32, 20).data; let n = 0, x0 = 99, x1 = 0, y0 = 99, y1 = 0;
-    for (let q = 0; q < d.length; q += 4) if (d[q] > 250 && d[q + 1] < 5 && d[q + 2] > 250) { const x = q / 4 % 32, y = q / 128 | 0; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } return { n, box: (x1 - x0 + 1) * (y1 - y0 + 1), x0 } }) });
-  assert(r.every(q => q.n > 100 && q.n === q.box), JSON.stringify(r)); assert(new Set(r.map(q => q.x0)).size > 1, 'ยังแกว่ง'); assert.deepStrictEqual(p.errors, []);
+  const r = await p.evaluate(() => { const S = PixelWorld.scenes.konbini, d = new Date(2026, 5, 10, 12), out = []; let first = null; PixelWorld.setView();
+    for (let i = 0; i < 12; i++) { const A = { ms: +d - +d % 5400 + i * 500, d, td: 'day', se: 'summer', P: true, snow: 0, moon: null, ev: '' }, c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), x = S.signX(A); S.back(g, A); const px = [...g.getImageData(65 + x, 12, 23, 8).data].join(); first ??= px; out.push([x, px === first]) } return out });
+  assert(r.every(q => q[1]), 'ป้ายต้องเป็นภาพเดิมทั้งแผ่นทุกจังหวะ ' + JSON.stringify(r)); assert(new Set(r.map(q => q[0])).size > 1, 'ยังแกว่ง'); assert.deepStrictEqual(p.errors, []);
 });
 
 test('บทสนทนาบนโทรศัพท์: ปุ่ม ふりがな Romaji คำแปล อยู่บรรทัดเดียว ไม่ตัดคำ ไม่ล้นจอ', async (b, base) => {

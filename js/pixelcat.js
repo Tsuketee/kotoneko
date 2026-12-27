@@ -1039,13 +1039,13 @@ const CLOUDS=[[50,1,52,18,1,3],[114,13,32,11,.7,5],[-10,6,36,12,.85,7],[150,26,1
 function clouds(c,k,A){if(!k.cloud)return;const s=A.P?A.ms/2500:0;
  CLOUDS.forEach(([x0,y,w,h,z,sd])=>{const W=SW+w,x=((x0+w+s*z)%W+W)%W-w;c.drawImage(cloudImg(k,w,h,sd),Math.round(x),y)})}
 
-const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
+const { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, CLCOL, CLSEA, clBg, clLive, clFg, clTick, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA } = PixelScenes({ dot, rect, SW, SH, blob, moonSky, moonXY, cloudImg, poly, boxOn, toyOn, TOY, decorOn, lampOn, DEC, limb, BOX, clamp, moonAt, moonIdx, season, fallIn, falling, sky, wood, clumpPad, ring, fall, cloudKey, snowDay }); // ฉาก 8 สถานที่อยู่ js/scenes.js
 // poi = จุดของในฉากระดับพื้นที่แมวเดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)
 const SCENES={room:{pal:SCOL,sea:RSEA,bed:CUSH,poi:[66,79,100,120,138]},
  garden:{pal:GCOL,sea:GSEA,bed:null,poi:[6,31,70,90,99,122,126]},
  cafe:{pal:KCOL,sea:KSEA,bed:null,poi:[22,96,103,136]},
  station:{pal:TCOL,sea:TSEA,bed:null,poi:[22,60,100,118,144]},
- konbini:{pal:KBCOL,sea:KBSEA,bg:kbBg,live:kbLive,fg:kbFg,tick:kbTick,bed:null,poi:[42,47,104,108,142]},
+ konbini:{pal:KBCOL,sea:KBSEA,bed:null,poi:[44,50,104,108,141]},
  classroom:{pal:CLCOL,sea:CLSEA,bg:clBg,live:clLive,fg:clFg,tick:clTick,bed:null,poi:[33,64,98,124,130]},
  shrine:{pal:JNCOL,sea:JNSEA,far:jnFar,air:clouds,mid:jnMid,bg:jnBg,live:jnLive,fg:jnFg,front:jnFront,tick:jnTick,bed:null,poi:[13,49,62,90,116,140]},
  onsen:{pal:ONSCOL,sea:ONSSEA,far:onsFar,air:clouds,mid:onsMid,bg:onsBg,live:onsLive,fg:onsFg,front:onsFront,tick:onsTick,bed:null,poi:[26,44,70,96,118,140]},
@@ -1413,7 +1413,7 @@ const TAPW={head:1,body:1.5,tail:2.5,belly:2,sleep:.5,move:.5},TOL=[3.5,5,6.5],T
 cat.tol=0;cat.cool=0;cat.lv=0;
 // ของที่แตะได้ในฉาก (ศาลเจ้า): กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก · แมวบังของ = แตะแมว (ในกรอบตัวแมวคืนค่า null)
 const SPOTS={tokyo:{crepe:[2,26,38,48],shop:[47,36,52,38],tower:[99,0,28,60],post:[134,54,15,23]},shrine:{luck:[19,52,24,21],ema:[60,42,31,31],kuji:[91,52,14,21],oma:[104,43,28,30]},station:{ben:[22,33,40,47],tix:[100,45,17,35],stamp:[121,48,21,32]},
- onsen:{pet:[110,36,27,28],milk:[148,40,12,24],dango:[134,54,14,14],foot:[60,54,48,14],tix:[40,41,12,20]},konbini:{snack:[22,51,21,20],light:[46,12,19,59],cold:[66,12,40,59],reg:[139,27,16,25]},
+ onsen:{pet:[110,36,27,28],milk:[148,40,12,24],dango:[134,54,14,14],foot:[60,54,48,14],tix:[40,41,12,20]},konbini:{snack:[22,48,22,23],light:[45,9,20,62],cold:[65,9,42,62],reg:[139,25,17,27]},
  market:{rice:[2,38,37,34],fish:[40,36,42,32],veg:[116,38,44,34]}};
 // กรอบแตะแมว: เฉพาะพิกเซลของภาพแมวเฟรมที่วาดอยู่ ณ ตำแหน่งแมวตอนนี้ (cat.x) เผื่อขอบ HIT px · ช่องว่างข้างหู ใต้คาง ข้างหาง = แตะของในฉากข้างหลัง
 const HIT=2,MSK={};function onCat(x,y){if(!cur)return false;const key=[cur.k,cur.f,cur.tm,S.coat,S.acc,cur.idle,S.sp].join('|');let m=MSK[key];
@@ -1579,7 +1579,7 @@ function overC(sk,s,pal,A){const id=extKey(sk,A);if(id===OVK)return OVC;OVK=id;O
 // ของบนพื้นหน้าทีละชิ้น (แถวตามฉาก) · ITC = ภาพของล้วน ไว้วาดบังตัว
 function itemsOf(sk,s,pal,A){ITC=null;if(!hasItems()||EXT.vb<8)return[];const{top,vb}=EXT,w=WLD();
  if(w){const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d');c.translate(0,top);PixelWorld.setView(EXT.n,top,EXT.bot);PixelWorld.blit(c,w.items(worldA(w,A)));c.clearRect(0,-top,SW,top+SH);ITC=v;return[...WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top})),...(w.blocks?w.blocks().map(o=>({...o,flat:1})):[])]} // flat = ห้ามเหยียบแต่ไม่บังตัว (บ่อน้ำ)
- const v=newCv(SW,top+SH+vb+(PLACE==='konbini'?0:14)),c=v.getContext('2d'); // ร้านสะดวกซื้อของยาวถึงขอบล่างพอดี ที่อื่นเผื่อขาของที่เลยขอบ
+ const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d'); // เผื่อขาของที่เลยขอบ
  SEA.items(PLACE,c,pal,top,vb,A);c.clearRect(0,0,SW,top+SH);ITC=v;return WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top}))}
 // ตั้งเขตเดินใหม่เมื่อที่ ฤดู หรือขนาดผืนเปลี่ยน · ตัวที่อยู่นอกเขตย้ายไปจุดว่างใกล้สุด
 function zoneSet(sk,s,pal,A){const id=EXT?extKey(sk,A):PLACE,f=EXT&&EXT.n&&!WLD()&&SEA.wide.front(),k=id+(f?'|f':'');if(k!==ZNK){ZNK=k;const F=WK.solids(sceneFg(sk),60,20);if(f)F.push(...WK.solids(f,60+EXT.top,20).map(o=>({...o,x0:o.x0-EXT.n,x1:o.x1-EXT.n,t:o.t-EXT.top,b:o.b-EXT.top})));WK.set(PLACE,EXT,EXT?itemsOf(sk,s,pal,A):[],F);ZNP=''}

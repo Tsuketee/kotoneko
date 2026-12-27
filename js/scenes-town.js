@@ -1,6 +1,6 @@
 // ฉากพิกเซลกลุ่มสถานี ร้านสะดวกซื้อ ตลาดเช้า · js/scenes.js เรียก PixelScenesTown(kit) ตอน PixelScenes ทำงาน (ไฟล์นี้ต้องโหลดก่อน js/pixelcat.js)
 const PixelScenesTown = k => {
-const { sky, rect, dot, SW, blob, season, SNOW, moonSky, moonXY, cloudImg, poly, SH, fallIn } = k;
+const { sky, rect, dot, SW, blob, SNOW, poly, SH } = k;
 // ===== เมืองไกลกับชานชาลาฝั่งโน้น: พื้นหลังของตลาดเช้า · ฉากสถานีเองอยู่ js/world-station.js (TCOL ยังใช้เป็นสีพื้นของหน้า) =====
 const TCOL={light:{sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',city:'#b8c6d4',city2:'#a6b5c4',cwin:null,roof:'#6f6a73',roof2:'#5a5660',beam:'#8b8590',sign:'#ffffff',signb:'#4f8fd6',ink:'#3b3540',
   wall:'#ddd8cf',wall2:'#cbc5bb',vm:'#d9625c',vm2:'#b84c47',vmg:'#eef4f6',vglow:null,d1:'#5b9bd6',d2:'#f0bb55',d3:'#86c49b',bench:'#c49a73',bench2:'#a97e58',plat:'#d8d3cb',plat2:'#c4beb4',edge:'#f0c84a',edge2:'#d4a92c',
@@ -42,9 +42,7 @@ function stationMid(c,k){stationCity(c,k);rect(c,0,41,SW,1,k.fen);for(let x=4;x<
  [59,64].forEach(y=>{rect(c,0,y,SW,1,k.rail2);rect(c,0,y+1,SW,1,k.rail)});                                                                                  // ราง
  [24,112].forEach(x=>{rect(c,x,12,2,41,k.pole);rect(c,x,20,12,1,k.pole);rect(c,x+11,20,1,7,k.pole)});rect(c,0,20,SW,1,k.wire);rect(c,0,26,SW,1,k.wire);for(let x=6;x<SW;x+=14)rect(c,x,21,1,5,k.wire)} // เสาไฟฟ้า สายเหนือราง
 
-// ===== ร้านสะดวกซื้อ (コンビニ · แตะของในฉาก): ผนังขาวแถบสีหัวร้าน · ประตูกระจกซ้ายเห็นถนนกับฟ้า ชั้นนิตยสารกับชั้นขนมแมวใต้หน้าต่าง
-// ชั้นข้าวปั้นแบบเปิด ตู้แช่สองบาน (กลางคืนไฟในตู้สว่าง) · ป้ายแคชเชียร์ห้อยเพดาน · เคาน์เตอร์: หม้อโอเด้ง ตู้ของทอดอุ่น เครื่องคิดเงิน เครื่องชงกาแฟ · ฉากหน้า: ตะกร้าซ้อนกัน
-// ขยับ: ไอโอเด้ง ป้ายโปรโมชันห้อยแกว่ง (สีตามฤดู) · ป้าย/ฉลากเป็นแถบสี
+// ===== ร้านสะดวกซื้อ: ภาพฉากอยู่ js/world-konbini.js · ชุดสีนี้ยังใช้ในหน้าอื่นผ่าน PixelCat.pal
 const KBCOL={light:{hillF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a',house:'#f3e8d6',roofD:'#5f6a74',pole:'#7a6a5a',wire:'#5a5048',wall:'#f6f4ef',wall2:'#ebe7de',band:'#3fa7a0',band2:'#f2c14e',band3:'#2f7f7a',floor:'#e9e7e1',floor2:'#dcd9d1',frame:'#b9bec4',frame2:'#8f959c',
   sky:'#cfe9f7',sky2:'#e6f4fb',sun:'#ffd987',cloud:'#ffffff',cloud2:'#d5e2ee',moon:null,bldg:'#e3d5c3',bldg2:'#cdbca6',bwin:'#a9cde3',road:'#b9b5ae',road2:'#a5a19a',walk:'#ddd6ca',
   fr:'#e3e7ea',fr2:'#aab2b9',frIn:'#eef6fa',frSh:'#c3ccd3',glare:'rgba(255,255,255,.55)',frGlow:null,b1:'#e86b5a',b2:'#5aa0d6',b3:'#f2c14e',b4:'#7bc47f',b5:'#ffffff',b6:'#b58ad6',cap:'#5b6168',
@@ -66,74 +64,6 @@ const KBCOL={light:{hillF:'#a9c7b9',pad0:'#8fc46a',pad1:'#a5d47e',pad2:'#78b05a'
 // สีป้ายโปรโมชันกับโปสเตอร์ตามฤดู (ใบไม้ผลิชมพูซากุระ · ร้อนฟ้า · ใบไม้ร่วงส้ม · หนาวแดง) · หนาว: หิมะบนถนนและหลังคาตึกฝั่งตรงข้าม
 const KBSEA={spring:{light:{pop:'#f4a6bf',post:'#f4a6bf',pad0:'#a9cfd6',pad1:'#c8e3e6',pad2:'#8fb98a'},dark:{pop:'#a86a80',post:'#a86a80',pad0:'#3c5a6e',pad1:'#4f6f82',pad2:'#3a5a3f'}},autumn:{light:{pop:'#e8873a',post:'#e8873a',pad0:'#e2c46a',pad1:'#efd88a',pad2:'#c9a64a',hillF:'#b9b79a'},dark:{pop:'#a86230',post:'#a86230',pad0:'#6e5c2c',pad1:'#84703a',pad2:'#5c4c24'}},
  winter:{light:{pop:'#d9534f',post:'#d9534f',pad0:'#eef2f6',pad1:'#dbe4ee',pad2:'#c9b89a',hillF:'#c9d6e0',...SNOW.light},dark:{pop:'#9c3d3a',post:'#9c3d3a',pad0:'#59627a',pad1:'#4d556b',pad2:'#5e5446',hillF:'#4a5468',...SNOW.dark}}}; // โปสเตอร์โปรโมชันบนกระจกสีเดียวกับป้ายห้อย
-function kbBg(c,k){const wi=k.season==='winter';
- rect(c,0,0,SW,71,k.wall);for(let x=7;x<SW;x+=14)rect(c,x,8,1,63,k.wall2);rect(c,0,0,SW,5,k.band);rect(c,0,5,SW,1,k.band2);rect(c,0,6,SW,2,k.band3);   // ผนัง + แถบสีหัวร้าน
- // ประตูกระจกเลื่อน: ฟ้า ถนนชนบท (แผนที่เมือง: ร้านอยู่หัวมุมถนนสายเก่านอกย่านสถานี) เนินไกล ทุ่งนาตามฤดู บ้านเตี้ย เสาไฟมีสายไฟ ทางเท้า ถนน (พระจันทร์สูงสุดกลางบานซ้ายบน ขึ้นตกหลังเนิน)
- rect(c,2,10,40,48,k.frame);rect(c,4,12,36,44,k.sky);rect(c,4,30,36,14,k.sky2);
- if(k.moon)moonSky(c,[[8,15],[16,20],[30,14],[35,22],[25,25]],moonXY(13,16,3,40,18),k.moon);else{c.drawImage(cloudImg(k,14,5,11),6,15);c.drawImage(cloudImg(k,9,4,13),28,19)}
- poly(c,[[4,34],[10,31],[17,33],[25,30],[33,32.5],[40,31],[40,38],[4,38]],k.hillF);
- [[36,2,0],[38,3,1],[41,3,0]].forEach(([y,h,i])=>{rect(c,4,y,36,h,i?k.pad1:k.pad0);for(let x=5+(y%4)*2;x<40;x+=10)rect(c,x,y,1,h,k.pad2)});rect(c,4,38,36,1,k.pad2);
- for(let x=5;x<40;x+=2){const se=k.season;if(se==='spring'&&x%6===1)dot(c,x,37,k.sky2);if(se==='summer')dot(c,x,40+(x%4>>1),k.pad2);if(se==='autumn'&&x%3===0)dot(c,x,42,k.pad2);if(wi&&x%3===1)dot(c,x,42,k.pad2)}
- [[25,35,9],[34,36,6]].forEach(([x,y,w])=>{rect(c,x,y+2,w,6-(y-35),k.house);rect(c,x-1,y,w+2,2,k.roofD);if(wi)rect(c,x-1,y,w+2,1,k.sn);if(k.moon)dot(c,x+2,y+3,k.lit||k.bwin)});
- [[9,20],[31,23]].forEach(([x,y])=>{rect(c,x,y,1,44-y,k.pole);rect(c,x-2,y+1,5,1,k.pole)});for(let x=4;x<40;x++){const t=(x-9)/22,sag=Math.round(2.5*Math.sin(Math.max(0,Math.min(1,t))*Math.PI));dot(c,x,(x<9?21:x>31?24:21+Math.round(t*3)+sag),k.wire)}
- rect(c,4,44,36,4,k.walk);rect(c,4,48,36,8,k.road);for(let x=6;x<40;x+=8)rect(c,x,51,4,1,k.road2);if(wi){[[6,44,8],[20,45,10],[30,44,6]].forEach(([x,y,w])=>rect(c,x,y,w,1,k.sn));rect(c,4,48,36,1,k.sn2)}
- rect(c,21,12,2,44,k.frame);rect(c,4,40,36,1,k.frame2);rect(c,18,34,2,6,k.frame2);rect(c,24,34,2,6,k.frame2);rect(c,2,10,40,1,k.frame2);  // กรอบกลางบานเลื่อน มือจับ
- [[6,23,5,6,k.post],[33,41,6,7,k.post2],[9,41,4,5,k.post3]].forEach(([x,y,w,h,col])=>{rect(c,x,y,w,h,col);rect(c,x+1,y+1,w-2,1,k.pop2);rect(c,x+1,y+3,w-3,1,k.pop2+'aa')}); // โปสเตอร์ติดกระจก (แถบ ไม่มีตัวหนังสือ)
- // ชั้นนิตยสารใต้หน้าต่าง: นิตยสารเรียงเอียง ปกสีต่างๆ
- rect(c,2,58,20,13,k.mag);rect(c,2,58,20,1,k.ctop2);rect(c,2,64,20,1,k.mag2);rect(c,2,70,20,1,k.mag2);
- [k.m1,k.m2,k.m3,k.m4,k.m5].forEach((col,i)=>{const x=3+i*4;rect(c,x,59,3,5,col);dot(c,x,59,k.pop2);rect(c,x+1,65,3,5,[k.m5,k.m3,k.m2,k.m1,k.m4][i%5]);dot(c,x+1,66,k.pop2)});
- // ชั้นขนมแมว (ครึ่งขวาของชั้นนิตยสาร · แตะได้ SPOTS.konbini.snack): แผงหลังสูง ธงโปรโมชันแดง (ไม่มีตัวหนังสือ) ถุงปิดปากหยัก ราวป้ายราคาเหลือง กระป๋อง ถุงอาหารเม็ด
- rect(c,22,51,21,20,k.mag2);rect(c,23,52,19,5,k.mag);rect(c,23,57,19,12,k.wall2);
- rect(c,36,51,6,5,k.flag);rect(c,37,52,4,1,k.pop2);rect(c,38,54,2,1,k.pop2);dot(c,42,51,k.flag);
- [k.sk1,k.sk2,k.sk1,k.sk3].forEach((col,i)=>{const x=23+i*5;rect(c,x,58,4,5,col);for(let u=0;u<4;u+=2)dot(c,x+u,57,col);rect(c,x+1,59,2,1,k.pop2);dot(c,x+1,61,k.pop2)});
- rect(c,22,63,21,1,k.rail);[25,31,37].forEach(x=>dot(c,x,63,k.flag));
- [[23,0],[26,0],[29,1],[35,1]].forEach(([x,t])=>{if(t){rect(c,x,64,5,5,k.kib);rect(c,x+1,65,3,1,k.kib2);rect(c,x+1,67,3,1,k.kib2)}else{rect(c,x,65,3,4,k.can);rect(c,x,65,3,1,k.can2);dot(c,x+1,67,k.can2)}});
- rect(c,41,64,1,5,k.can2);rect(c,22,69,21,1,k.rail);[25,31,37].forEach(x=>dot(c,x,69,k.flag));rect(c,22,70,21,1,k.mag2);
- // ตู้แช่เครื่องดื่มสามบาน: ไฟในตู้ ชั้นวางขวด ฝาขวด มือจับ ประกายกระจกเฉียง
- rect(c,45,9,61,3,k.band);rect(c,45,11,61,1,k.band3);[[47,6],[60,8],[75,5],[88,7]].forEach(([x,w])=>rect(c,x,10,w,1,k.pop2));                          // แถบหมวดบนตู้ (แถบสี)
- if(k.frGlow)blob(c,75,40,38,30,k.frGlow);
- rect(c,45,12,61,59,k.fr2);rect(c,46,13,59,57,k.fr);
- // ชั้นข้าวปั้นแบบเปิด (แทนบานซ้าย · SPOTS.konbini.light): ไฟบน ข้าวปั้นห่อพลาสติก แซนด์วิช ไข่ อกไก่ ราวป้ายราคาเหลือง ฐานทึบ
- rect(c,46,12,19,59,k.osh);rect(c,47,13,17,2,k.olit);rect(c,47,15,17,47,k.frIn);
- const oni=(x,y)=>{poly(c,[[x,y+5],[x+4,y+5],[x+2,y+1]],k.oni);rect(c,x+1,y+4,2,2,k.nori);dot(c,x+2,y+1,k.flag)};
- [16,28,40,52].forEach((y,r)=>{rect(c,47,y+8,17,2,k.rail);[50,56,62].forEach(x=>dot(c,x,y+8,k.flag));rect(c,47,y+10,17,1,k.frSh);
-  if(r===0||r===3)for(let i=0;i<4;i++)oni(48+i*4,y+1);
-  else if(r===1)for(let i=0;i<4;i++){poly(c,[[48+i*4,y+6],[52+i*4,y+6],[50+i*4,y+2]],k.sand);rect(c,49+i*4,y+5,2,1,k.oni)}
-  else{for(let i=0;i<2;i++){rect(c,48+i*4,y+3,4,4,k.chk);rect(c,48+i*4,y+3,4,1,k.oni)}for(let i=0;i<3;i++){blob(c,57.5+i*2.3,y+5,1.3,1.6,k.oni);dot(c,57+i*2,y+5,k.sand)}}});
- rect(c,47,62,17,1,k.rail);rect(c,46,63,19,8,k.cap);
- // ตู้แช่ 2 บาน: บานกลางของหวาน (นมกล่อง พุดดิ้ง ไอติมถ้วย) · บานขวาแช่แข็ง (กล่องอุด้ง ปลา ข้าวกล่อง) น้ำแข็งเกาะมุม · มือจับ ประกายกระจกเฉียง
- [66,85].forEach((x,d)=>{rect(c,x,14,19,52,k.frIn);[24,36,48,60].forEach(y=>rect(c,x,y,19,1,k.frSh));
-  [16,28,40,52].forEach((y,r)=>{for(let i=0;i<3;i++){const bx=x+1+i*6;
-   if(d===0){if(r===0||r===3){rect(c,bx,y+3,5,5,k.mlk);rect(c,bx,y+3,5,1,k.mlk2);dot(c,bx+2,y+5,k.mlk2)}else if(r===1){rect(c,bx+1,y+4,3,4,k.pud);rect(c,bx+1,y+4,3,1,k.pud2);rect(c,bx,y+7,5,1,k.oni)}else{rect(c,bx,y+4,5,4,k.ice);rect(c,bx,y+4,5,1,k.oni);dot(c,bx+2,y+6,k.oni)}}
-   else{const col=[k.fz1,k.fz2,k.fz3,k.fz1][r];rect(c,bx,y+2,5,6,k.fzw);rect(c,bx,y+2,5,3,col);dot(c,bx+2,y+6,col)}}});
-  rect(c,x+16,30,1,12,k.fr2);rect(c,x+17,30,1,12,k.frame);for(let i=0;i<8;i++)dot(c,x+2+i,22-i,k.glare);for(let i=0;i<5;i++)dot(c,x+4+i,46-i,k.glare);
-  [[x,14],[x+1,14],[x+2,14],[x,15],[x,16],[x+1,15],[x+18,64],[x+17,64],[x+16,64],[x+18,63],[x+18,62],[x+17,63]].forEach(([u,v])=>dot(c,u,v,k.frost))});
- rect(c,65,12,1,59,k.fr2);rect(c,45,66,61,5,k.fr2);rect(c,46,67,59,1,k.frame);
- // ผนังหลังเคาน์เตอร์: บอร์ดเมนูของทอด (ภาพ ไม่มีตัวหนังสือ) ชั้นวางของเล็ก
- rect(c,112,14,30,18,k.frame2);rect(c,113,15,28,16,k.ctop2);[[115,17],[124,17],[133,17]].forEach(([x,y],i)=>{blob(c,x+3,y+5,3,2.4,[k.chick,k.broth,k.egg][i]);rect(c,x,y+9,7,1,k.post2);rect(c,x+2,y+11,3,1,k.band)});
- rect(c,146,16,12,1,k.frame2);[[147,k.m1],[150,k.m2],[153,k.m5]].forEach(([x,col])=>{rect(c,x,11,2,5,col);dot(c,x,11,k.pop2)});rect(c,146,26,12,1,k.frame2);[[147,k.b4],[151,k.b6],[155,k.b3]].forEach(([x,col])=>rect(c,x,22,3,4,col));
- // เคาน์เตอร์
- rect(c,108,50,52,3,k.ctop);rect(c,108,50,52,1,k.ctop2);rect(c,109,53,51,18,k.cfront);for(let x=121;x<SW;x+=13)rect(c,x,54,1,15,k.cfront2);rect(c,109,53,51,1,k.cfront2);rect(c,109,68,51,3,k.cfront2);
- // หม้อโอเด้ง: ช่องแบ่ง น้ำซุป หัวไชเท้า ไข่ คอนเนียคุสามเหลี่ยม
- rect(c,110,45,16,5,k.pot2);rect(c,111,45,14,4,k.broth);rect(c,110,44,16,1,k.pot);[115,120].forEach(x=>rect(c,x,45,1,4,k.pot));
- blob(c,112.6,46.4,1.6,1.2,k.daikon);blob(c,117.6,46.4,1.4,1.4,k.egg);poly(c,[[121.5,48],[124.5,48],[123,45.2]],k.kon);dot(c,112,46,k.cup);
- // ตู้ของทอดอุ่น (ไฟอุ่นในตู้)
- rect(c,128,38,12,12,k.frame2);rect(c,129,39,10,10,k.case);rect(c,129,44,10,1,k.case2);[[131,42],[135,42],[133,47],[136,47]].forEach(([x,y])=>{blob(c,x,y,1.6,1.2,k.chick);dot(c,x,y+1,k.chick2)});dot(c,130,40,k.cup);
- // เครื่องคิดเงิน + เครื่องชงกาแฟ
- rect(c,143,8,1,20,k.str);rect(c,151,8,1,20,k.str);rect(c,140,28,15,6,k.rsign);rect(c,140,28,15,1,k.coin);blob(c,147.5,31,2.2,2,k.coin);dot(c,147,31,k.rsign); // ป้ายแคชเชียร์ห้อยเพดาน (รูปเหรียญ · SPOTS.konbini.reg)
- rect(c,143,44,9,6,k.reg);rect(c,144,41,7,3,k.reg2);rect(c,145,42,5,1,k.scr);[[144,46],[146,46],[148,46],[144,48],[146,48],[148,48]].forEach(([x,y])=>dot(c,x,y,k.reg2));
- rect(c,153,34,7,16,k.cof);rect(c,153,34,7,2,k.cof2);rect(c,154,37,5,3,k.scr);rect(c,155,44,3,1,k.cof2);rect(c,155,47,3,3,k.cup);
- for(let y=71;y<SH;y+=5)for(let x=0;x<SW;x+=10)rect(c,x,y,10,5,((x/10+(y-71)/5)&1)?k.floor2:k.floor);rect(c,0,71,SW,1,k.floor2); // พื้นกระเบื้อง
- blob(c,75,72,30,1.2,k.shade);blob(c,150,88.6,10,1.4,k.shade)}
-// ตะกร้าซ้อนกัน (ฉากหน้า แมวแอบได้)
-function kbFg(c,k){for(let i=0;i<3;i++){const y=74-i*3;poly(c,[[142,y],[159,y],[157,86],[144,86]],i?k.bask2:k.bask);rect(c,142,y,17,1,k.bask3);if(!i)for(let x=145;x<157;x+=3)rect(c,x,y+3,1,8,k.bask2)}
- rect(c,148,64,5,1,k.bask2);rect(c,147,65,1,3,k.bask2);rect(c,153,65,1,3,k.bask2)}
-// ขยับ: ไอโอเด้งสามสาย ป้ายโปรโมชันห้อยแกว่งเบาๆ · หิมะ/กลีบ/ใบตกนอกประตูกระจก
-function kbLive(c,k,A){const se=season(A.ms);if(se!=='summer')fallIn(c,k,A,se,[4,12,36,36],se==='winter'?11:4,kbBg);
- const sw=A.P?Math.round(Math.sin(A.ms/900)*1.2):0;for(const x of [70,82]){rect(c,x,0,1,3,k.str);rect(c,x+sw,3,1,3,k.str)}rect(c,66+sw,6,20,6,k.pop);
- rect(c,69+sw,8,14,1,k.pop2);rect(c,71+sw,10,9,1,k.pop2+'aa');
- if(!A.P)return;for(let i=0;i<3;i++){const p=(A.ms/1900+i/3)%1,y=43-p*10,x=114+i*4+Math.sin(p*6+i*2)*1.2;c.globalAlpha=(1-p)*.7;rect(c,Math.round(x),Math.round(y),1,2,k.steam)}c.globalAlpha=1}
-const kbTick=A=>A.P?''+(A.ms/120|0):'';
 // ---------- ตลาดเช้า あさいち หน้าสถานี (js/market.js) ----------
 // ฉากหลังไกล/เมืองใช้ของสถานี · หน้าอาคารสถานีประตูกระจกตรงกลาง (แมวนั่งระหว่างธง) · แผงข้าว (ครามขาว) แผงปลาย่าง (แดงขาว) แผงผักผลไม้ (เขียวขาว)
 // เปิด/ปิดและของตามฤดูวันนี้มาจาก mktOpen mktToday mktVegPx (js/market.js) · ตอนเช้า: นกกระจอกบนหลังคา ลำแสงแดดเฉียง หมอกตอนรุ่งสาง · โคมแดงเรืองแสงตอนฟ้ามืด/รุ่งสาง
@@ -203,5 +133,5 @@ const TKYCOL={light:{...TCOL.light,tw1:'#e0532c',tw2:'#f7f1e6',tw3:'#b3401f',twg
 // หน้าหนาว: หิมะบนหลังคาตึก ขอบทางเท้า และร่องทางเท้า
 const TKYSEA={winter:{light:{tbt:'#f7f9fc',curb:'#f2f5f9',walk2:'#e4e8ee'},dark:{tbt:'#8d99ad',curb:'#7d8796',walk2:'#5a5f68'}}};
 
-return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, kbBg, kbLive, kbFg, kbTick, TKYCOL, TKYSEA };
+return { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, TKYCOL, TKYSEA };
 };

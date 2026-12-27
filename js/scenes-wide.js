@@ -28,24 +28,6 @@ function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!n
 const beam = (c, { top }, a, b) => { if (top < 3) return; const h = Math.min(4, top - 1); rect(c, 0, -top, SW, h, a); rect(c, 0, -top + h, SW, 1, b); };
 const floorRows = (y0, h, G, f) => { for (let y = y0, i = 0; y < SH + G.bot; y += h, i++) f(y, i, Math.min(h, SH + G.bot - y)); };
 
-// ---------- ร้านสะดวกซื้อ: ซ้ายตู้ ATM เครื่องถ่ายเอกสาร · ขวาเคาน์เตอร์ต่อ ตู้อุ่นเครื่องดื่ม ตู้โดนัต ----------
-function konbini(c, p, G) { const { n, top } = G;
-  rect(c, 0, 0, SW, 71, p.wall); cols(n, x => { if (md(x, 14) === 7) rect(c, x, 8, 1, 63, p.wall2); }); rect(c, 0, 0, SW, 5, p.band); rect(c, 0, 5, SW, 1, p.band2); rect(c, 0, 6, SW, 2, p.band3);
-  if (top) { const ce = mix(p.wall, '#ffffff', night(p) ? .06 : .45); rect(c, 0, -top, SW, top, ce); rect(c, 0, -1, SW, 1, p.band3); for (let x = -n; x < SW + n; x++) { if (md(x, 20) === 7) rect(c, x, -top, 1, top - 1, p.frame); if (top > 4 && md(x, 40) >= 10 && md(x, 40) < 25) rect(c, x, -top + 1, 1, Math.min(3, top - 3), mix(ce, '#ffffff', .4)); } }
-  floorRows(71, 5, G, (y, i, h) => { for (let x = -n; x < SW + n; x++) rect(c, x, y, 1, h, (md(Math.floor(x / 10), 2) + i) & 1 ? p.floor2 : p.floor); }); rect(c, 0, 71, SW, 1, p.floor2);
-  rect(c, SW, 50, n, 3, p.ctop); rect(c, SW, 50, n, 1, p.ctop2); rect(c, SW, 53, n, 18, p.cfront); for (let x = SW; x < SW + n; x += 13) rect(c, x, 54, 1, 15, p.cfront2); rect(c, SW, 53, n, 1, p.cfront2); rect(c, SW, 68, n, 3, p.cfront2);
-  if (n < 9) return; const dk = night(p), ax = -13, e = SW + n;
-  blob(c, ax + 6, 71.6, 8, 1.2, p.shade); rect(c, ax, 20, 12, 51, p.fr2); rect(c, ax, 20, 11, 50, p.fr); rect(c, ax, 20, 12, 7, p.band); rect(c, ax, 26, 12, 1, p.band2); blob(c, ax + 6, 23.5, 2.2, 2.2, p.coin); px(c, ax + 5, 23, p.band3); px(c, ax + 6, 23, p.band3);
-  rect(c, ax + 1, 29, 9, 10, p.reg); rect(c, ax + 2, 30, 7, 7, p.scr); rect(c, ax + 2, 30, 7, 1, '#ffffff'); rect(c, ax + 3, 32, 5, 1, p.band3); rect(c, ax + 3, 34, 2, 2, p.b3); rect(c, ax + 6, 34, 2, 2, p.b2);
-  rect(c, ax, 41, 12, 2, p.fr2); rect(c, ax + 1, 43, 9, 4, p.mag); for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) px(c, ax + 2 + x * 2, 44 + y * 2, p.reg); rect(c, ax + 8, 44, 2, 1, p.b4); rect(c, ax + 1, 49, 9, 1, p.reg); rect(c, ax + 1, 52, 5, 1, p.reg); rect(c, ax + 1, 53, 5, 2, '#ffffff');
-  rect(c, ax, 57, 11, 1, p.fr2); rect(c, ax, 66, 12, 5, p.reg2); rect(c, ax + 1, 60, 9, 4, mix(p.band, p.fr, .35)); px(c, ax + 2, 61, p.pop2); rect(c, ax + 4, 62, 5, 1, p.pop2); if (dk) blob(c, ax + 5, 34, 8, 8, 'rgba(159,215,201,.10)');
-  if (n > 15) { const u = -31; blob(c, u + 8, 71.6, 9, 1.2, p.shade); rect(c, u, 44, 16, 27, p.fr); rect(c, u, 44, 16, 2, p.fr2); rect(c, u + 1, 40, 13, 4, p.mag); rect(c, u + 1, 40, 13, 1, p.pop2); rect(c, u + 10, 34, 5, 6, p.reg); rect(c, u + 11, 35, 3, 4, p.scr); [52, 58, 64].forEach(y => { rect(c, u + 1, y, 14, 5, p.mag); rect(c, u + 6, y + 1, 4, 1, p.fr2); }); rect(c, u + 15, 44, 1, 27, p.fr2);
-    rect(c, u + 2, 16, 13, 17, p.frame2); rect(c, u + 3, 17, 11, 15, p.post); blob(c, u + 8, 23, 3.5, 3, '#fbfaf3'); rect(c, u + 4, 28, 9, 1, p.pop2); rect(c, u + 5, 30, 7, 1, p.pop2); }
-  [12, 20].forEach((y, j) => { rect(c, 162, y + 7, n, 1, p.frame2); rect(c, 162, y + 8, n, 1, p.wall2); for (let x = 163, i = j; x < e; i++) { const w = 4 + (i % 3), h = 4 + (i * 2) % 3, q = [p.m1, p.m2, p.m5, p.m3, p.m4, p.b6][i % 6]; rect(c, x, y + 7 - h, w, h, q); rect(c, x, y + 7 - h, w, 1, mix(q, '#ffffff', .35)); rect(c, x + 1, y + 9 - h, w - 2, 1, p.pop2); x += w + 1; } });
-  const w = 162; rect(c, w, 31, 13, 19, p.b1); rect(c, w, 31, 13, 4, p.flag); rect(c, w + 2, 32, 3, 1, p.pop2); rect(c, w + 6, 32, 5, 1, p.pop2); rect(c, w + 1, 35, 11, 14, dk ? '#ffdf9e' : '#fff0cc'); [40, 45].forEach(y => rect(c, w + 1, y, 11, 1, p.fr2));
-  [[36, 4], [41, 4], [46, 3]].forEach(([y, h], j) => { for (let i = 0; i < 4; i++) { const x = w + 1 + i * 3, q = [['#7a4f34', '#d9a75a', '#7a4f34', '#4f8a46'], ['#4f8a46', '#4f8a46', '#d94a42', '#d94a42'], ['#e0883c', '#7a4f34', '#f2c14e', '#7a4f34']][j][i]; rect(c, x, y, 2, h, dk ? mix(q, '#3a2a30', .2) : q); px(c, x, y, '#e8ecef'); } }); rect(c, w + 12, 35, 1, 15, p.bask2);
-  if (n > 16) { const d = 177; rect(c, d, 38, 16, 12, p.frame2); rect(c, d + 1, 39, 14, 10, p.case); rect(c, d + 1, 44, 14, 1, p.case2); [[d + 4, 42, '#c98f45'], [d + 10, 42, '#f0a6b8'], [d + 4, 47, '#7a4a2e'], [d + 10, 47, '#c98f45']].forEach(([x, y, q]) => { blob(c, x, y, 2.6, 1.8, q); px(c, x, y, p.case); }); } }
-
 // ---------- สวน: กอไผ่หลังรั้ว เจดีย์ห้าชั้นคู่กับฟูจิ พุ่มอาซาเลียวาดจบทรง ----------
 // ---------- ห้องเรียน: ซ้ายหน้าต่างบานถัดไป · ขวาช่องเก็บของต่อ ตู้ไม้กวาด ----------
 function classroom(c, p, G) { const { n, top } = G; if (top) rect(c, 0, -top, SW, top, p.wall); for (let y = 4; y > -top; y -= 8) if (y < 0) for (let x = -n; x < SW + n; x++) if (md(x, 8) === (md(y, 16) === 4 ? 2 : 6)) px(c, x, y, p.wall2);
@@ -88,7 +70,7 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  konbini: { own: 1, bg: konbini }, classroom: { bg: classroom },
+  classroom: { bg: classroom },
   shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   market: { bg: market },
 };
@@ -96,8 +78,8 @@ let KEY = '', LAY = null;
 // ฟ้าตามฤดูเหนือฉาก (js/scenes-season.js skyWide) · ที่ที่ไม่มีฟ้าตามฤดูใช้ skyTop
 const seasonTop = (c, id, p, G) => { const g = c.canvas.getContext('2d'), v = cvs(c.canvas.width, c.canvas.height); if (!sea.skyWide(id, v.getContext('2d'), p, G.top, G.A, G.n)) return skyTop(c, p, G); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(v, 0, 0); g.restore(); };
 const layers = (id, s, p, G) => { const W = WIDE[id], H = SH + G.top + G.bot; G.front = cvs(SW + 2 * G.n, H); const mk = f => { const v = cvs(SW + 2 * G.n, H); f(pen(v, G)); return v; };
-  return { front: G.front, far: s.far && mk(c => { seasonTop(c, id, p, G); s.far(c, p); rect(c, 0, 35, SW, 1, p.sky2 + '99'); }), mid: s.mid && !W.own && mk(c => { if (W.mid) W.mid(c, p, G); s.mid(c, p); }),
-    bg: mk(c => { if (!W.own) s.bg(c, p); W.bg(c, p, G); if (W.own) return; outlined(c, G, p.line, g => { s.fg(g, p); if (W.front) W.front(g, p, G); }); }) }; };
+  return { front: G.front, far: s.far && mk(c => { seasonTop(c, id, p, G); s.far(c, p); rect(c, 0, 35, SW, 1, p.sky2 + '99'); }), mid: s.mid && mk(c => { if (W.mid) W.mid(c, p, G); s.mid(c, p); }),
+    bg: mk(c => { s.bg(c, p); W.bg(c, p, G); outlined(c, G, p.line, g => { s.fg(g, p); if (W.front) W.front(g, p, G); }); }) }; };
 // over = ของตามฤดูชุดเดียวกับแนวตั้ง (ผืนโปร่งใสขนาดเท่า c) · c = ผืนผ้าใบ · id = ที่ · s = ฉากใน SCENES · p = ชุดสี · A = เวลา/ช่วงวันของ paint() · G = { n, top, bot } · scene = ผืนฉากที่วาดเสร็จ · warm = สีแสงอุ่น · key = รหัสช่วงวันของฉาก
 function draw(c, id, s, p, A, G, scene, warm, key, over) { if (!WIDE[id]) return; const W = SW + 2 * G.n, H = SH + G.top + G.bot, day = id === 'market' ? mktOpen(A.ms) : ''; G = { ...G, A };
   const k2 = [id, key, new Date(A.ms).toDateString(), season(A.ms), G.n, G.top, G.bot, night(p), day].join('|'); if (k2 !== KEY) { KEY = k2; LAY = layers(id, s, p, G); }
