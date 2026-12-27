@@ -2,7 +2,7 @@
 // ของประจำฤดู: ใบไม้ผลิ ดอกนะโนะฮะนะริมบ่อ · ร้อน ไฮเดรนเยีย แตงโมแช่น้ำ บัว หิ่งห้อย · ใบไม้ร่วง ดังโงะชมจันทร์กับหญ้าซุซุกิ · หนาว กระต่ายหิมะ ดอกคาเมลเลีย · พ.ย.–มี.ค. ยูกิซึริ
 // เครื่องวาด js/world.js · ของร่วม js/world-out.js · คำตัดสินของเจ้าของ docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก"
 (() => {
-const { V, X0, Y0, X1, Y1, W, N, clamp, lerp, ss, bay, hx, mix, mul, css, ramp, tone, rng, hash, vn, fbm, env, curve, Lay, Comp, Light, bake, newCv, canvasOf, shot, blit, made } = PixelWorld, { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, tint, paintSky, setter, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop } = PixelWorld.kit;
+const { V, X0, Y0, X1, Y1, W, N, clamp, lerp, ss, bay, hx, mix, mul, css, ramp, tone, rng, hash, vn, fbm, env, curve, Lay, Comp, Light, bake, newCv, canvasOf, shot, blit, made } = PixelWorld, { SNOW, BARK, STONE, MOSS, SAKURA, GREEN, MAPLE, PINE, HAZE, OUT, LANTERN, tint, paintSky, setter, ridges, drawMoon, clouds, birds, drift, OL, layer, litBy, pools, dapple, snowTop } = PixelWorld.kit;
 // ---------- ชุดสี ----------
 const FUJI = { day: { a: '#a3bde0', b: '#8caad5', c: '#7593c6', d: '#5f7fb6', sn: '#ffffff', s2: '#dbe7f7', s3: '#b9cde9', hz: '#d5e8f3' }, dawn: { a: '#d3a0bd', b: '#ae8fbd', c: '#8b80b8', d: '#6f70ad', sn: '#ffe9e0', s2: '#ffc9cf', s3: '#b8a3d2', hz: '#ffd0bb' }, dusk: { a: '#c1799c', b: '#9b6a9f', c: '#775b98', d: '#5a4c8c', sn: '#ffd9c4', s2: '#e6a3b5', s3: '#9a80b4', hz: '#ffb47e' }, night: { a: '#3e5790', b: '#334a80', c: '#293e70', d: '#203260', sn: '#c9d8f4', s2: '#92a9d8', s3: '#5f78b0', hz: '#4b6ba4' } };
 // ฟูจิแดงตอนรุ่งเช้า (ฤดูร้อน–ใบไม้ร่วง ก่อนหิมะแรก)
@@ -82,7 +82,6 @@ function buildLand(td, se, yuki) {
 }
 
 // ---------- ของในสวน ----------
-const LANTERN = ['.........43........', '........4432.......', '........3321.......', '.........32........', '......34443322.....', '....345544433322...', '4..34555444433322.3', '4434555544443332223', '.33444443333222221.', '...11111111111111..', '....43333333221....', '....432LLpLL221....', '....432LLpLL221....', '....432pppppp21....', '....432LLpLL221....', '....432LLpLL221....', '...4443333332221...', '..344444333333221..', '...23333222222111..', '......4332221......', '.......43321.......', '.......43321.......', '.......43321.......', '......4433221......', '.......33221.......', '.......43321.......', '.......43321.......', '......4433221......', '....44443332221....', '..34444433332222...', '..23333322222211...'];
 function things(C, td, se, yuki) {
   const wi = se === 'winter', S = {}; STONE.forEach((c, i) => { S[i] = c; }); const LX = 96, LY = 41;
   // ต้นไม้คลุมดินหน้ารั้ว: พุ่มตัดกลม เฟิร์น และดอกประจำฤดู

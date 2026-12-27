@@ -5,7 +5,7 @@
 const PixelScenesSeason = k => {
 let CUR = { se: 'spring', dk: false, td: 'day', m: 4, dd: 8 };
 const use = A => { const d = new Date(A.ms); CUR = { se: k.season(A.ms), dk: A.sk === 'dark', td: A.td, m: d.getMonth() + 1, dd: d.getDate() } };
-const night = () => CUR.dk, season = () => CUR.se, month = () => CUR.m, day = () => CUR.dd, tod = () => CUR.td; let SW = 160;
+const night = () => CUR.dk, season = () => CUR.se, month = () => CUR.m, tod = () => CUR.td; let SW = 160;
 // MODE = วาดผืนต่อส่วนไหน: 0 ทั้งผืนของแนวตั้ง · ITEMS เฉพาะของบนพื้น (หาว่าของอยู่ตรงไหน บังตัวสัตว์) · OVER ของทุกชิ้นกับหิมะ/ใบไม้ร่วงเต็มความกว้าง วางบนพื้นและฟ้าของแนวนอน (js/scenes-wide.js)
 // SIDE = ช่องที่เพิ่มข้างละ · SKYX = ระยะเลื่อนของฟ้าที่วาดเต็มความกว้าง · BELOW = แถวใต้การ์ดที่หิมะและใบไม้ต่อลงไป
 const ITEMS = 1, OVER = 2; let MODE = 0, SIDE = 0, SKYX = 0, BELOW = 0;
@@ -42,14 +42,6 @@ function stars(c, top, n, sd = 7) { const R = rng(sd); for (let i = 0; i < n; i+
 function bird(c, x, y, col, f = 0) { if (f) { px(c, x - 2, y + 1, col); px(c, x - 1, y, col); px(c, x, y + 1, col); px(c, x + 1, y, col); px(c, x + 2, y + 1, col); } else { px(c, x - 2, y - 1, col); px(c, x - 1, y, col); px(c, x, y + 1, col); px(c, x + 1, y, col); px(c, x + 2, y - 1, col); } }
 
 // พื้นต่อลงล่าง: ลายเดิมของฉาก แล้วขยายตามระยะ (ใกล้ตา = ช่อง/เส้นห่างขึ้น) · gy = แถวฉาก 90 ในผืนต่อ
-// ศาลเจ้า: แผ่นหินปู ร่องตั้งทุก 12 (x ≡ 5) แถวสูง 5 (แถวขอบบน gravel · ถัดลงมา stone3) ใกล้ตาแผ่นสูงขึ้นและร่องกางออกจากกลางภาพ
-function paving(c, pal, gy, bot) { if (MODE) return; 
-  r(c, 0, gy, SW, bot, pal.path); let hgt = 5, row = 0; // แถวฉาก 86 = ขอบบนของแผ่นแถวสุดท้าย · ผืนต่อเริ่มที่แผ่นนั้นแถวที่ 4
-  const yy = []; { let s = gy - 4; while (s < gy + bot) { yy.push([s, hgt]); s += hgt; row++; hgt = 5 + Math.floor(row / 2); } }
-  yy.forEach(([s, h], i) => { if (s >= gy) { r(c, 0, s, SW, 1, pal.gravel); r(c, 0, s + 1, SW, 1, pal.stone3); }
-    const d = (s + h / 2 - gy) / bot, sp = 1 + d * .55, off = (i % 2) * 6 * sp;
-    for (let gx = 5 - 12 * 8; gx < SW + 12 * 8; gx += 12) { const x = Math.round(80 + (gx - 80) * sp + off * (i >= 4 ? 1 : 0)); for (let yy2 = Math.max(s, gy); yy2 < s + h && yy2 < gy + bot; yy2++) px(c, x, yy2, yy2 === s ? pal.gravel2 : pal.path2); } });
-}
 // หิมะคลุมพื้นแบบสะสมจริง (เจ้าของ 2026-12-18 "หิมะในฉากกองกันแปลกๆ"): ไม่ใช่แผ่นวงรีลอย · ใกล้ตายิ่งหนา (คลุมมากขึ้น) · ขอบหย่อมเป็นเนินนุ่มจากสัญญาณรบกวนความถี่ต่ำ
 // ขอบล่างของหย่อมมีเงา sn2 (ความหนา) ขอบบนสว่าง · path = ทางกวาดหิมะกลางภาพ · banks = กองหิมะที่กวาดไปไว้ชิดสองข้าง · แถวที่ต่อกับฉาก 2 แถวแรกไม่มีหิมะ
 const vnoise = sd => { const R = rng(sd), G = {}, g = (i, j) => G[i + ',' + j] ?? (G[i + ',' + j] = R()), sm = t => t * t * (3 - 2 * t);
@@ -64,7 +56,6 @@ function snowCover(c, pal, gy, bot, o = {}) { if (!pal.sn || MODE === ITEMS) ret
     px(c, x, y, !at(x, y + 1) && y + 1 < H ? S2 : !at(x, y - 1) ? hi : S); }
   const R = rng((o.sd || 13) + 5); for (let i = 0; i < bot * 2; i++) { const x = Math.floor(R() * SW), y = gy + 3 + Math.floor(R() * (bot - 3)); if (at(x, y) && at(x, y + 1) && at(x, y - 1)) px(c, x, y, mix(S, S2, .5)); }
   return at; }
-function snowCap(c, pal, x, y, w) { if (!pal.sn) return; r(c, x, y - 1, w, 2, pal.sn); r(c, x + 1, y - 2, w - 2, 1, pal.sn); r(c, x, y + 1, w, 1, pal.sn2); }
 // ของที่ร่วงตามฤดู (กลีบซากุระ/ใบไม้) บนพื้น
 function fallen(c, pal, gy, bot, n, sd = 5, w) { if (MODE === ITEMS) return; if (MODE === OVER && !w) return wideDo(c, () => fallen(c, pal, gy, bot + BELOW, Math.round(n * SW / 160), sd, 1)); const se = season(), R = rng(sd); const cols = se === 'spring' ? [pal.mp1 || '#f5c4d3', pal.mp3 || '#fde3ec', pal.flower || '#f2a0b4'] : se === 'autumn' ? (night() ? ['#7a3a2a', '#8a5a2a', '#6e4a22'] : ['#d9503c', '#e8873a', '#f2c14e', '#b8452f']) : null; if (!cols) return;
   for (let i = 0; i < n; i++) { const x = Math.floor(R() * SW), y = gy + 2 + Math.floor(R() * (bot - 3)), col = cols[i % cols.length]; px(c, x, y, col); if (se === 'autumn' && R() < .5) { px(c, x + 1, y, col); px(c, x, y + 1, sh(col, .85)); } } }
@@ -93,29 +84,7 @@ function seasonSky(c, pal, top) { if (MODE) return;
 // ของประจำฤดูที่ใช้หลายที่
 const leafPile = (c, x, y, w, h, nt) => { if (MODE === ITEMS) return; const cols = nt ? ['#6a3226', '#7a4a22', '#5e3a1e'] : ['#d9503c', '#e8873a', '#f2c14e', '#b8452f']; const R = rng(x + y); for (let i = 0; i < w * h * 1.4; i++) { const a = R() * Math.PI, rr = Math.sqrt(R()); const xx = x + Math.cos(a) * w * rr, yy = y - Math.sin(a) * h * rr; px(c, Math.round(xx), Math.round(yy), cols[i % cols.length]); } };
 const snowman = (c, x, y, pal) => { const S = pal.sn || '#fbfcfe', S2 = pal.sn2 || '#dbe4ee'; blob(c, x, y + 1, 9, 2, 'rgba(70,90,120,.18)'); blob(c, x, y - 5, 7, 6, S2); blob(c, x - .5, y - 5.5, 6.4, 5.4, S); blob(c, x, y - 15, 5, 4.6, S2); blob(c, x - .5, y - 15.4, 4.4, 4, S); r(c, x - 4, y - 21, 8, 3, '#d9503c'); r(c, x - 3, y - 23, 6, 2, '#a8382a'); px(c, x - 2, y - 16, '#2b2b2b'); px(c, x + 1, y - 16, '#2b2b2b'); r(c, x, y - 14, 2, 1, '#f08a3a'); r(c, x - 5, y - 11, 10, 2, '#3f6fb0'); r(c, x + 2, y - 10, 2, 4, '#3f6fb0'); px(c, x, y - 7, '#2b2b2b'); px(c, x, y - 4, '#2b2b2b'); line(c, x - 6, y - 8, x - 11, y - 12, '#7a5a40'); line(c, x + 6, y - 8, x + 11, y - 13, '#7a5a40'); };
-const tsukimi = (c, x, y, w) => { r(c, x - 1, y, 16, 2, w.wd2); r(c, x, y + 2, 14, 5, w.wd); r(c, x + 4, y + 3, 6, 3, w.wd2); r(c, x + 1, y - 1, 12, 1, w.wd3); [[0, 4], [0, 7], [0, 10], [-2, 5.5], [-2, 8.5], [-4, 7]].forEach(([dy, dx]) => { blob(c, x + dx, y - 2 + dy, 1.6, 1.4, w.dg); px(c, x + dx - 1, y - 3 + dy, '#ffffff'); });
-  const vx = x + 20; r(c, vx, y - 4, 6, 10, w.vase); r(c, vx + 1, y - 4, 2, 10, w.vase2); r(c, vx - 1, y - 5, 8, 1, w.vase2); for (let i = 0; i < 4; i++) { const a = -2.2 + i * .35; line(c, vx + 3, y - 5, vx + 3 + Math.cos(a) * 14, y - 5 + Math.sin(a) * 14, w.sus); blob(c, vx + 3 + Math.cos(a) * 14, y - 5 + Math.sin(a) * 14, 1.6, 1.2, w.sus2); } };
-const kadomatsu = (c, x, y) => { const g = '#5f9a52', g2 = '#3f7040', g3 = '#b8d48a'; [[0, 18], [4, 22], [8, 15]].forEach(([dx, h]) => { r(c, x + dx, y - h, 4, h, g); r(c, x + dx, y - h, 1, h, g3); r(c, x + dx + 3, y - h, 1, h, g2); poly(c, [[x + dx, y - h], [x + dx + 4, y - h - 3], [x + dx + 4, y - h + 1]], '#e8f0c8'); });
-  for (let i = 0; i < 6; i++) blob(c, x + 6 + Math.cos(i) * 7, y - 6 + Math.sin(i) * 2, 3, 1.6, i % 2 ? '#3d6b4a' : '#56895a'); r(c, x - 2, y - 5, 16, 6, '#d9c08a'); for (let xx = x - 1; xx < x + 14; xx += 3) r(c, xx, y - 5, 1, 6, '#b89c62'); r(c, x - 2, y - 3, 16, 1, '#8a6a3a'); px(c, x + 2, y - 7, '#d9503c'); px(c, x + 3, y - 7, '#d9503c'); };
-
 const EXT = {}, DECO = {};
-// ---------- ศาลเจ้า ----------
-EXT.shrine = (c, pal, top, bot) => {
-  const gy = top + 90, se = season(), nt = night(); seasonSky(c, pal, top); paving(c, pal, gy, bot);
-  const k = C({ felt: '#d9503c', felt2: '#a8382a', felt3: '#ef7a62', leg: '#6e4a2e', um: '#d9503c', um2: '#a8382a', um3: '#f4b8a8', pole: '#8a6a4a', cup: '#efe6d2', tea: '#9fb86a', mochi: '#f4b8c8', leaf: '#5f9a52', bam: '#7bab4a', bam2: '#5a8a3a', bam3: '#a9c46a', broom: '#c9b07a', broom2: '#a8875a' });
-  if (se === 'spring') { fallen(c, pal, gy, bot, 90, 7); if (MODE !== ITEMS) { const R = rng(29), pk = [pal.mp1 || '#f5c4d3', pal.mp3 || '#fde3ec', '#f2a0b4']; for (const [cx, cy, rw, rh, n] of [[18, gy + bot - 5, 20, 4, 90], [70, gy + bot - 10, 14, 3, 50], [62, gy + 10, 10, 2, 30]]) for (let i = 0; i < n; i++) { const t = R() * 6.283, d = Math.sqrt(R()); px(c, Math.round(cx + Math.cos(t) * rw * d), Math.round(cy + Math.sin(t) * rh * d), pk[i % 3]); } }
-    // ม้านั่งปูผ้าแดง กับร่มกระดาษแดง (โนดะเตะงาสะ) ชาและขนมโมจิ
-    const bx = 102, by = gy + Math.max(24, bot - 10); blob(c, bx + 20, by + 9, 26, 2.4, pal.shade); r(c, bx, by, 40, 3, k.felt); r(c, bx, by, 40, 1, k.felt3); r(c, bx, by + 3, 40, 2, k.felt2); [bx + 2, bx + 36].forEach(x => r(c, x, by + 5, 2, 5, k.leg)); r(c, bx + 6, by - 3, 4, 3, k.cup); r(c, bx + 6, by - 3, 4, 1, k.tea); blob(c, bx + 16, by - 1.5, 2.6, 1.6, k.mochi); blob(c, bx + 21, by - 1.5, 2.6, 1.6, k.mochi); r(c, bx + 14, by - 1, 10, 1, k.leaf);
-    const ux = bx + 32, uy = Math.max(gy + 2, by - 21); r(c, ux, uy, 1, by + 8 - uy, k.pole); for (let y = 0; y < 8; y++) { const hw = Math.round(4 + y * 2.3); r(c, ux - hw, uy + y, hw * 2 + 1, 1, y % 3 === 2 ? k.um2 : k.um); } r(c, ux - 20, uy + 8, 41, 1, k.um2); for (let i = -18; i <= 18; i += 6) line(c, ux, uy, ux + i, uy + 8, k.um3); r(c, ux - 1, uy - 1, 3, 1, k.pole); }
-  else if (se === 'summer') { const tx = 120; r(c, tx, gy + 2, 2, bot - 4, k.bam2); for (let i = 0; i < 12; i++) { const y = gy + 3 + i * 2, x = tx + (i % 2 ? 4 : -5); line(c, tx + 1, y, x, y + 2, k.bam); r(c, x - 1, y + 2, 2, 5, ['#d9503c', '#f2c14e', '#5aa0d6', '#7bc47f', '#b58ad6'][i % 5]); } }
-  else if (se === 'autumn') { leafPile(c, 40, gy + 22, 20, 8, nt); leafPile(c, 112, gy + 14, 12, 5, nt); fallen(c, pal, gy, bot, 70, 9);
-    const bx = 60; line(c, bx, gy + 26, bx + 22, gy + 4, k.broom2); line(c, bx + 1, gy + 26, bx + 23, gy + 4, k.broom); for (let i = 0; i < 9; i++) line(c, bx - 1 + i, gy + 26, bx - 6 + i * 2, gy + 33, i % 2 ? k.broom : k.broom2);
-    const tw = C({ wd: '#b08754', wd2: '#8a6440', wd3: '#dcb888', dg: '#fbf6ea', vase: '#5a6a8a', vase2: '#3f4c66', sus: '#c9b07a', sus2: '#ecdcae' }); tsukimi(c, 124, gy + 24, tw); }
-  else { snowCover(c, pal, gy, bot, { path: 1, banks: 1, base: .2, grow: .55, sd: 9 }); kadomatsu(c, 12, gy + 28); kadomatsu(c, 134, gy + 28);
-    // เชือกผูกใบเซียมซี (โอมิกุจิ) กลางลาน
-    const ox = 62; r(c, ox, gy + 8, 2, 16, '#8a6a4a'); r(c, ox + 34, gy + 8, 2, 16, '#8a6a4a'); r(c, ox, gy + 9, 36, 1, '#5e4630'); r(c, ox, gy + 14, 36, 1, '#5e4630'); for (let x = ox + 3; x < ox + 34; x += 3) { r(c, x, gy + 10, 2, 3, '#fbf6ea'); px(c, x, gy + 9, '#ffffff'); r(c, x + 1, gy + 15, 2, 3, '#fbf6ea'); } snowCap(c, pal, ox, gy + 8, 36); }
-};
-
 // ---------- พื้นต่อ: ลายเดิมของฉาก ใกล้ตาช่องสูงขึ้นและกางออกจากกลางภาพ ----------
 // rows(s0, ph): ขอบช่องแถวแรกที่ฉากเริ่มไว้ (แถวฉาก) และความสูงช่องเดิม → [[แถวเริ่ม, สูง, ลำดับ]] ถึงขอบล่าง (แถวฉาก)
 const rows = (s0, ph, end) => { const o = []; let s = s0, h = ph, i = 0; while (s < end) { o.push([s, h, i]); s += h; i++; h = ph + Math.floor(i / 2); } return o; };
@@ -184,22 +153,6 @@ EXT.market = (c, pal, top, bot) => {
 // อีกาบินกลับรังตอนพลบค่ำ (夕焼け小焼け) · 3 ตัวเรียงเฉียง ปีกสลับท่า
 const crows = (c, x, y) => { if (tod() !== 'dusk') return; [[0, 0, 0], [9, 3, 1], [17, 1, 0]].forEach(([dx, dy, f]) => SPR(c, x + dx, y + dy, f ? ['k...k', '.k.k.', '..k..'] : ['.....', 'kk.kk', '..k..'], { k: '#2b2833' })); };
 const icicles = (c, x0, x1, y, sd, hm = 4) => { const R = rng(sd); for (let x = x0; x < x1; x += 2 + Math.floor(R() * 3)) { const h = 1 + Math.floor(R() * hm); r(c, x, y, 1, h, night() ? '#9fb0c8' : '#e6f4fc'); px(c, x, y, night() ? '#c3cddc' : '#ffffff'); } };
-const lantern = (c, x, y, lit) => { const k = C({ red: '#d9503c', red2: '#a8382a', cap: '#3a3434' }); if (lit) blob(c, x + 2.5, y + 4, 6, 5, 'rgba(255,190,100,.22)'); r(c, x + 2, y - 2, 1, 2, k.cap); r(c, x, y, 6, 1, k.cap); r(c, x - 1, y + 1, 8, 6, lit ? '#ffcf7a' : k.red); r(c, x - 1, y + 2, 8, 1, lit ? '#f0a84a' : k.red2); r(c, x - 1, y + 5, 8, 1, lit ? '#f0a84a' : k.red2); r(c, x, y + 7, 6, 1, k.cap); if (lit) r(c, x + 1, y + 3, 4, 2, '#fff2c8'); };
-
-// ---------- ศาลเจ้า: คะโดะมัตสึคู่หน้าโทริอิ (1–7 ม.ค.) · ชิโนะวะใต้โทริอิ (25–30 มิ.ย.) · โคมถวายแขวนใต้คานโทริอิ (ก.ค.–ส.ค. กลางคืนติดไฟ) · กระถางเบญจมาศ (ต.ค.–พ.ย.) ----------
-DECO.shrine = c => {
-  const m = month(), d = day(), nt = night(), dk = tod() === 'dusk';
-  if (m === 1 && d <= 7) { const km = (x, y) => { const g = C({ g: '#5f9a52', g2: '#3f7040', g3: '#b8d48a', cut: '#e8f0c8', p: '#3d6b4a', p2: '#56895a', st: '#d9c08a', st2: '#b89c62', rp: '#8a6a3a', ume: '#e86b8a' });
-      [[0, 16], [3, 20], [6, 13]].forEach(([dx, h]) => { r(c, x + dx, y - h, 3, h, g.g); r(c, x + dx, y - h, 1, h, g.g3); px(c, x + dx + 2, y - h + 2, g.g2); poly(c, [[x + dx, y - h], [x + dx + 3, y - h - 2], [x + dx + 3, y - h + 1]], g.cut); });
-      for (let i = 0; i < 6; i++) blob(c, x + 4 + Math.cos(i) * 4, y - 6 + Math.sin(i) * 2, 2.2, 1.4, i % 2 ? g.p : g.p2); px(c, x + 1, y - 9, g.ume); px(c, x + 8, y - 8, g.ume); r(c, x - 1, y - 4, 12, 5, g.st); for (let xx = x; xx < x + 11; xx += 3) r(c, xx, y - 4, 1, 5, g.st2); r(c, x - 1, y - 2, 12, 1, g.rp); };
-    km(3, 70); km(49, 70); }
-  if (m === 6 && d >= 25) { const g = C({ a: '#6f9a4a', b: '#a9c46a', c2: '#4f7a3a' }); for (let t = 0; t < 6.283; t += .04) { const x = 32 + Math.cos(t) * 12, y = 48 + Math.sin(t) * 17; blob(c, x, y, 1.6, 1.6, Math.sin(t * 9) > 0 ? g.a : g.b); px(c, Math.round(x), Math.round(y), g.c2); } }
-  if (m === 7 || m === 8) { for (const x of [21, 29, 37]) { r(c, x + 2, 28, 1, 3, '#3a3434'); lantern(c, x, 31, nt || dk); } }
-  if (m === 10 || m === 11) { const K = C({ pot: '#8a6040', pot2: '#6e4a2e', lf: '#4f7a3a', y: '#f2c14e', y2: '#d9a333', w: '#fbf8f0', w2: '#e2ddd0', pu: '#a86ac9', pu2: '#86509f', st: '#b98a63' });
-    r(c, 104, 70, 32, 2, K.st); r(c, 104, 72, 2, 3, K.st); r(c, 134, 72, 2, 3, K.st);
-    [[107, K.y, K.y2], [115, K.w, K.w2], [123, K.pu, K.pu2], [131, K.y, K.y2]].forEach(([x, a, b]) => { r(c, x - 2, 66, 5, 4, K.pot); r(c, x - 2, 66, 5, 1, K.pot2); px(c, x - 1, 65, K.lf); px(c, x + 1, 64, K.lf); blob(c, x, 62, 3, 2.6, b); blob(c, x - .3, 61.6, 2.4, 2, a); px(c, x, 62, b); }); }
-  crows(c, 64, 6);
-};
 
 // ---------- ออนเซ็น: ส้มยูซุลอยในบ่อแช่เท้า + น้ำแข็งย้อยชายคา (ธ.ค.–ก.พ.) · ธงน้ำแข็งไสที่แผงขนม (ก.ค.–ส.ค.) · พลับตากแห้งห้อยชายคาโรงอาบน้ำ (ต.ค.–ธ.ค.) ----------
 DECO.onsen = c => {

@@ -17,7 +17,7 @@ const SNOW={light:{sn:'#fbfcfe',sn2:'#dbe4ee'},dark:{sn:'#c3cddc',sn2:'#8f9db2'}
 const K = { ...k, handAt, SNOW, GSEA, RSEA, KSEA, TSEA, mktOpen: ms => mktOpen(ms) };
 const { GCOL, KCOL, CLCOL, CLSEA } = PixelScenesHome(K);
 const { MKCOL, mkBg, mkLive, mkFg, mkTick, TCOL, stationFar, stationMid, KBCOL, KBSEA, TKYCOL, TKYSEA } = PixelScenesTown(K);
-const { JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick } = PixelScenesHill(K);
+const { JNCOL, JNSEA, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick } = PixelScenesHill(K);
 const SEA = PixelScenesSeason(K); SEA.wide = PixelScenesWide(K, SEA); // ผืนต่อของฉากสูงและของตามฤดูในฉาก (js/scenes-season.js) · ผืนรอบฉาก iPad แนวนอน (js/scenes-wide.js)
-return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, CLCOL, CLSEA, JNCOL, JNSEA, jnFar, jnMid, jnBg, jnLive, jnFg, jnFront, jnTick, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA };
+return { SEA, MKCOL, mkBg, mkLive, mkFg, mkTick, RSEA, GCOL, GSEA, KCOL, KSEA, TCOL, TSEA, stationFar, stationMid, KBCOL, KBSEA, CLCOL, CLSEA, JNCOL, JNSEA, ONSCOL, ONSSEA, onsFar, onsMid, onsBg, onsLive, onsFg, onsFront, onsTick, TKYCOL, TKYSEA };
 };

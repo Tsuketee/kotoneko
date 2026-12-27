@@ -3,7 +3,7 @@
 // พิกัดเดียวกับฉาก: x < 0 = ซ้าย · x ≥ 160 = ขวา · y < 0 = บน · y ≥ 90 = ล่าง · n = ช่องที่เพิ่มข้างละ · n < 9 วาดเฉพาะพื้นหลังต่อ (ของชิ้นใหญ่จะเหลือเป็นเศษ)
 // ฟังก์ชันวาดเดิมของแต่ละที่วาดซ้ำบนผืนนี้ (แถบเต็มความกว้างยืดเอง ของที่ขอบฉากตัดไว้วาดครบทรง) แล้ว WIDE[ที่] เติมลายที่ซ้ำเป็นคาบและของประจำข้าง
 const PixelScenesWide = (k, sea) => {
-const { SW, SH, rect, blob, poly, clumpPad, fall, season, mktOpen } = k;
+const { SW, SH, rect, blob, poly, fall, season, mktOpen } = k;
 const md = (a, b) => ((a % b) + b) % b, px = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgb = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const A = hx(a), B = hx(b); return rgb(A.map((v, i) => v + (B[i] - v) * t)); };
@@ -22,16 +22,6 @@ function outlined(c, G, col, f) { const W = c.canvas.width, H = c.canvas.height,
 function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187);
   for (let i = 0; i < 5 + n / 2 + top; i++) { const x = R() < .5 ? -n + Math.floor(R() * n) : SW + Math.floor(R() * n), y = -top + 2 + Math.floor(R() * (28 + top)); px(c, x, y, R() < .3 ? '#fff6d0' : 'rgba(255,250,225,.6)'); }
   for (let i = 0; i < top; i++) px(c, Math.floor(R() * SW), -top + Math.floor(R() * top), 'rgba(255,250,225,.55)'); }
-// ---------- ศาลเจ้า: ป่าต่อสองข้าง หอสักการะวาดต่อจนชายคาขวา · ซ้ายโคมหิน ----------
-function shrineMid(c, p) { const wi = !!p.sn; rect(c, 0, 42, SW, 12, p.for0); [[-20, 28, 13], [-34, 31, 13], [-46, 27, 13], [166, 28, 13], [180, 25, 14], [194, 30, 13], [-14, 41, 11], [-30, 40, 12], [-44, 42, 11], [160, 40, 12], [176, 42, 11], [190, 40, 12]].forEach(([x, y, r], i) => { clumpPad(c, x + r / 2, y + r * .5, r, r * .9, [p.for0, p.for1, p.for2, p.for3], 151 + i * 7); if (wi) blob(c, x + r / 2, y, r * .6, 1.2, p.sn); }); }
-function shrine(c, p, G) { const { n, bot } = G, wi = !!p.sn, X = SW;
-  rect(c, 0, SH, SW, bot, p.gravel); for (let y = 57; y < SH + bot; y += 4) for (let x = -n; x < SW + n; x++) if ((y >= SH || x < 0 || x >= SW) && md(x * 3 + y, 17) < 4) px(c, x, y + md(x, 2), p.gravel2);
-  for (let y = 72; y < SH + bot; y += 5) for (let x = -96 + (y % 10 ? -6 : 0); x < SW + 96; x += 12) if (x + 12 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 12)) { rect(c, x, y, 11, 4, p.path); rect(c, x, y, 11, 1, p.stone3); rect(c, x + 11, y, 1, 4, p.path2); }
-  rect(c, X, 64, 22, 8, p.stone2); rect(c, X, 64, 22, 1, p.stone3); rect(c, X, 40, 16, 24, p.dark); rect(c, X, 40, 16, 2, p.wood2); for (let x = 164; x < 176; x += 5) rect(c, x, 46, 1, 12, p.wood2); rect(c, X, 58, 16, 2, p.wood); rect(c, X, 46, 16, 1, p.wood); rect(c, 172, 40, 4, 24, p.wood); rect(c, 172, 40, 1, 24, p.wood3); rect(c, 175, 40, 1, 24, p.wood2); rect(c, X, 36, 16, 4, p.wood); rect(c, X, 36, 16, 1, p.wood3); rect(c, X, 39, 16, 1, p.wood2);
-  poly(c, [[160, 16], [164, 16], [182, 26], [190, 30], [178, 33], [160, 33]], p.roof); poly(c, [[160, 33], [178, 33], [190, 30], [188, 32], [180, 35], [160, 35]], p.eave); for (let x = 162; x < 182; x += 4) { const y = x < 165 ? 17 : 17 + Math.round((x - 164) * .56); rect(c, x, y, 1, 30 - y, p.roof2); } rect(c, X, 15, 4, 2, p.roof3); rect(c, 186, 29, 4, 2, p.roof3);
-  if (wi) { poly(c, [[160, 15], [164, 15], [181, 25], [189, 29], [180, 27], [163, 18], [160, 18]], p.sn); rect(c, X, 33, 18, 1, p.sn2); } blob(c, 172, 72.2, 12, 1.2, p.shade);
-  if (n >= 9) { const d = -8; if (p.glow) blob(c, d, 48, 9, 8, p.glow); rect(c, d - 6, 69, 12, 3, p.stone2); rect(c, d - 2, 60, 4, 9, p.stone); rect(c, d - 5, 58, 10, 2, p.stone2); rect(c, d - 4, 52, 8, 6, p.stone); rect(c, d - 2, 54, 4, 3, p.lwin); poly(c, [[d - 7, 53], [d, 48], [d + 7, 53]], p.stone2); rect(c, d - 1, 46, 2, 2, p.stone2); rect(c, d - 4, 52, 1, 6, p.stone3); if (wi) { poly(c, [[d - 6, 52.6], [d, 47.6], [d + 6, 52.6], [d, 50]], p.sn); rect(c, d - 5, 57, 10, 1, p.sn); } blob(c, d, 72.2, 8, 1, p.shade); } }
-
 // ---------- ออนเซ็น: ภูเขากับป่าต่อสองข้าง · ซ้ายรั้วไผ่กับโคมตั้ง · ขวากอไผ่ ----------
 function onsenMid(c, p) { const wi = !!p.sn; poly(c, [[-50, 30], [-30, 18], [-12, 30], [0, 42], [0, 52], [-50, 52]], p.mtn); poly(c, [[160, 26], [176, 17], [196, 30], [214, 24], [214, 52], [160, 52]], p.mtn); poly(c, [[-50, 40], [-24, 34], [2, 48], [2, 56], [-50, 56]], p.mtn2); poly(c, [[158, 37], [180, 40], [214, 33], [214, 56], [158, 56]], p.mtn2);
   rect(c, 0, 50, SW, 7, p.for0); const R = seedRng(19); for (let i = 0; i < 20; i++) { const x = i < 10 ? -6 - i * 7.4 + R() * 3 : 162 + (i - 10) * 7.4 + R() * 3, y = 44 + R() * 5, r = 5 + R() * 2; blob(c, x, y + 1, r, r * .8, p.for0); blob(c, x - .4, y, r - .8, r * .7 - .6, p.for1); blob(c, x - 1, y - 1, r * .5, r * .35, p.for2); px(c, Math.floor(x - 1), Math.floor(y - r * .6), p.for3); if (wi) blob(c, x, y - r * .5, r * .55, 1, p.sn); } }
@@ -54,7 +44,7 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  shrine: { mid: shrineMid, bg: shrine, drop: 1 }, onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
+  onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   market: { bg: market },
 };
 let KEY = '', LAY = null;
