@@ -17,9 +17,9 @@ for (const se of ['winter', 'summer', 'spring', 'autumn'])
       await p.evaluate(se => PixelCat._t.setSeason(se), se);
       for (const id of ALL) { await go(p, id); await park(p, 57, 85); out[id] = await p.evaluate(() => { const c = document.querySelector('.scwide canvas,canvas.scext'), cv = document.getElementById('petcv').getBoundingClientRect(), q = c.getBoundingClientRect(), Z = cv.width / 160, n = Math.round((cv.left - q.left) / Z), top = Math.round((cv.top - q.top) / Z), g = c.getContext('2d');
         const cols = (x, y, w, h) => { const D = g.getImageData(x + n, y + top, w, h).data, k = {}; for (let i = 0; i < D.length; i += 4) { const v = D[i] << 16 | D[i + 1] << 8 | D[i + 2]; k[v] = (k[v] || 0) + 1 } return k };
-        // ของแต่ละชิ้น: ทุกพิกเซลทึบของภาพของล้วนต้องเห็นบนผืนจริงสีเดียวกัน
+        // ของแต่ละชิ้น: ทุกพิกเซลทึบของภาพของล้วนต้องเห็นบนผืนจริงสีเดียวกัน (flat = เขตห้ามเหยียบ เช่นบ่อน้ำ ไม่มีภาพในชั้นของ)
         const m = PixelCat._t.walk.mask(), seen = o => { const h = Math.min(o.b, 90 + c.height - top - 91) - o.t + 1, w = o.x1 - o.x0 + 1, A = m.getContext('2d').getImageData(o.x0, o.t + top, w, h).data, B = g.getImageData(o.x0 + n, o.t + top, w, h).data; let all = 0, ok = 0; for (let i = 0; i < A.length; i += 4) if (A[i + 3] === 255) { all++; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) < 6) ok++ } return +(ok / all).toFixed(2) };
-        return { top: cols(0, -top, 160, top), items: PixelCat._t.walk.items().map(o => ({ x: o.x0 + '-' + o.x1, seen: seen(o) })) } }) }
+        return { top: cols(0, -top, 160, top), items: PixelCat._t.walk.items().map(o => ({ x: o.x0 + '-' + o.x1, seen: o.flat ? 1 : seen(o) })) } }) }
       assert.deepStrictEqual(p.errors, []); await p.context().close(); return out };
     const [T, W] = await Promise.all([read(TALL), read(WIDE)]);
     // สีเด่นของต้นฉบับ (≥ 3 จุด) ที่หาไม่เจอในอีกแนว

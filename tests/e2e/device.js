@@ -1039,12 +1039,10 @@ test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ท
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (คะโดะมัตสึ ชิโนะวะ โคมถวาย เบญจมาศ ยูซุ ธงน้ำแข็งไส พลับตาก ดอกไม้กระดาษ อีกาพลบค่ำ) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
+test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (อีกาพลบค่ำที่ตลาด) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
   const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
   await p.getByTestId('pet-canvas').waitFor();
-  const cases = [['onsen', '2027-01-03T12:00', 'day', '2026-04-10T12:00', 'day'],
-    ['onsen', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2026-11-10T12:00', 'day', '2026-06-10T12:00', 'day'],
-    ['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
+  const cases = [['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
   const r = await p.evaluate(cases => { const T = PixelCat._t, out = [];
     const draw = (id, d, td, live) => { const s = T.scenes[id], c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), ms = new Date(d).getTime(), sk = td === 'day' ? 'light' : td === 'night' ? 'dark' : td, A = { ms, td, sk, t: 0, P: false, d: new Date(ms) };
       T.setNow(ms); T.setSeason(PixelCat.seasonOf(ms)); if (live) { if (s.live) s.live(g, T.palOf(id, sk), A) } else if (s.deco) s.deco(g, T.palOf(id, sk), A); return g.getImageData(0, 0, 160, 90).data };

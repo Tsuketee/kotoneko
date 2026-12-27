@@ -6,11 +6,9 @@ const PixelScenesWide = (k, sea) => {
 const { SW, SH, rect, blob, poly, fall, season, mktOpen } = k;
 const md = (a, b) => ((a % b) + b) % b, px = (c, x, y, col) => rect(c, x, y, 1, 1, col);
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgb = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-const mix = (a, b, t) => { const A = hx(a), B = hx(b); return rgb(A.map((v, i) => v + (B[i] - v) * t)); };
 // ชุดสีของผืนนี้เอง: กลางคืนแปลงให้มืดอมน้ำเงินแบบเดียวกับ js/scenes-season.js
 const night = c => c.moon != null, nt = h => { const [a, b, d] = hx(h), L = a * .3 + b * .59 + d * .11; return rgb([a * .55 - L * .22 + 10, b * .55 - L * .22 + 10, d * .55 - L * .22 + 18]); };
 const tone = (p, o) => night(p) ? Object.fromEntries(Object.entries(o).map(([i, v]) => [i, nt(v)])) : o;
-const seg = (c, x0, y0, x1, y1, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2) || 1; for (let i = 0; i <= n; i++) px(c, Math.floor(x0 + (x1 - x0) * i / n), Math.floor(y0 + (y1 - y0) * i / n), col); };
 const cvs = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
 // ผืนวาดพิกัดฉาก: แถบที่กว้างเต็มฉาก (x ≤ 0 ถึง ≥ 160) ยืดเต็มผืน
 function pen(v, G) { const c = v.getContext('2d'), raw = c.fillRect.bind(c); c.translate(G.n, G.top); c.fillRect = (x, y, w, h) => x <= 0 && x + w >= SW ? raw(-G.n, y, SW + 2 * G.n, h) : raw(x, y, w, h); return c; }
@@ -22,16 +20,6 @@ function outlined(c, G, col, f) { const W = c.canvas.width, H = c.canvas.height,
 function skyTop(c, p, { n, top }) { rect(c, 0, -top, SW, top + 1, p.sky); if (!night(p)) return; const R = seedRng(1187);
   for (let i = 0; i < 5 + n / 2 + top; i++) { const x = R() < .5 ? -n + Math.floor(R() * n) : SW + Math.floor(R() * n), y = -top + 2 + Math.floor(R() * (28 + top)); px(c, x, y, R() < .3 ? '#fff6d0' : 'rgba(255,250,225,.6)'); }
   for (let i = 0; i < top; i++) px(c, Math.floor(R() * SW), -top + Math.floor(R() * top), 'rgba(255,250,225,.55)'); }
-// ---------- ออนเซ็น: ภูเขากับป่าต่อสองข้าง · ซ้ายรั้วไผ่กับโคมตั้ง · ขวากอไผ่ ----------
-function onsenMid(c, p) { const wi = !!p.sn; poly(c, [[-50, 30], [-30, 18], [-12, 30], [0, 42], [0, 52], [-50, 52]], p.mtn); poly(c, [[160, 26], [176, 17], [196, 30], [214, 24], [214, 52], [160, 52]], p.mtn); poly(c, [[-50, 40], [-24, 34], [2, 48], [2, 56], [-50, 56]], p.mtn2); poly(c, [[158, 37], [180, 40], [214, 33], [214, 56], [158, 56]], p.mtn2);
-  rect(c, 0, 50, SW, 7, p.for0); const R = seedRng(19); for (let i = 0; i < 20; i++) { const x = i < 10 ? -6 - i * 7.4 + R() * 3 : 162 + (i - 10) * 7.4 + R() * 3, y = 44 + R() * 5, r = 5 + R() * 2; blob(c, x, y + 1, r, r * .8, p.for0); blob(c, x - .4, y, r - .8, r * .7 - .6, p.for1); blob(c, x - 1, y - 1, r * .5, r * .35, p.for2); px(c, Math.floor(x - 1), Math.floor(y - r * .6), p.for3); if (wi) blob(c, x, y - r * .5, r * .55, 1, p.sn); } }
-function onsen(c, p, G) { const { n, bot } = G, L = p.line, wi = !!p.sn; rect(c, 0, 56, SW, 2, p.stone);
-  for (let y = 58; y < SH + bot; y += 5) { if (y >= SH) rect(c, 0, y, SW, 5, p.stone); for (let x = -90 + (y % 10 ? -5 : 0); x < SW + 90; x += 10) if (x + 10 > -n && x < SW + n && (y > 86 || x < 1 || x > SW - 10)) { rect(c, x, y, 10, 5, p.stone); rect(c, x, y, 9, 4, p.stone3); rect(c, x + 9, y, 1, 4, p.stone2); rect(c, x, y + 4, 10, 1, p.stone2); } }
-  rect(c, -n, 42, n - 3, 18, p.bamboo2); for (let x = -n; x < -3; x++) { if (md(x, 3) !== 0) rect(c, x, 41, 1, 19, md(x, 3) === 1 ? p.bamboo : mix(p.bamboo, p.bamboo2, .5)); } rect(c, -n, 45, n - 3, 1, p.wood2); rect(c, -n, 55, n - 3, 1, p.wood2); if (wi) rect(c, -n, 40, n - 3, 1, p.sn);
-  if (n >= 9) { if (p.glow) blob(c, -9, 54, 10, 10, p.glow); rect(c, -14, 46, 10, 20, L); rect(c, -13, 47, 8, 18, p.wood); rect(c, -12, 49, 6, 11, night(p) ? '#ffe3a0' : p.norT); rect(c, -10, 51, 2, 7, p.nor); px(c, -11, 53, p.nor); px(c, -8, 55, p.nor); rect(c, -15, 45, 12, 1, p.wood2); rect(c, -13, 66, 2, 2, L); rect(c, -7, 66, 2, 2, L); blob(c, -9, 68.4, 8, 1, p.shade); }
-  rect(c, SW, 42, 1, 20, L); if (n >= 9) { const q = [p.bamboo, p.bamboo2]; [[166, 3], [171, 2], [175, 3], [181, 2], [186, 3]].forEach(([x, w], i) => { rect(c, x, 8 + i % 3 * 4, w, 54, q[i % 2]); rect(c, x, 8 + i % 3 * 4, 1, 54, mix(p.bamboo, '#ffffff', night(p) ? .1 : .3)); for (let y = 56; y > 10; y -= 8) rect(c, x, y - i, w, 1, mix(p.bamboo2, '#000000', .25)); for (let j = 0; j < 5; j++) { const y = 10 + j * 8 + i * 2, d = (i + j) & 1 ? 1 : -1; [[2, 0], [4, 1], [3, 2]].forEach(([dx, dy], z) => seg(c, x + 1 + d * dx, y + dy, x + 1 + d * (dx + 3), y + dy + 2, z % 2 ? p.for2 : p.for1)); if (wi) rect(c, x + (d > 0 ? 3 : -5), y - 1, 3, 1, p.sn); } }); blob(c, 176, 62, 14, 2, p.for0); blob(c, 175, 61.4, 12, 1.4, p.for1); } }
-function onsenFront(c, p, { n }) { for (let x = SW; x < SW + Math.min(n, 9); x++) if (md(x, 3) === 1) { rect(c, x, 78, 1, 8, p.bamboo2); px(c, x, 77, p.bamboo); } }
-
 // ---------- ตลาดเช้า: หน้าอาคารต่อ · ซ้ายแผงดอกไม้ · ขวาแผงขนมปัง ----------
 function stall(c, p, x0, x1, A, B) { const w = x1 - x0; rect(c, x0 + 1, 43, 1, 29, p.wd2); rect(c, x1 - 2, 43, 1, 29, p.wd2); poly(c, [[x0 - 2, 44], [x0 + 3, 38], [x1 - 3, 38], [x1 + 2, 44]], p.tent); rect(c, x0 + 3, 38, w - 6, 1, p.tent2);
   for (let x = x0 - 2, i = 0; x < x1 + 2; x += 4, i++) poly(c, [[x, 44], [x + 4, 44], [x + 4, 47], [x + 2, 48], [x, 47]], i % 2 ? B : A); rect(c, x0 - 2, 44, w + 4, 1, A); poly(c, [[x0, 72], [x1, 72], [x1 + 9, 76], [x0 + 9, 76]], p.shade); rect(c, x0, 61, w, 2, p.wd3); rect(c, x0 + 1, 63, w - 2, 9, p.wd); for (let x = x0 + 5; x < x1; x += 6) rect(c, x, 63, 1, 9, p.wd2); }
@@ -44,7 +32,6 @@ function market(c, p, G) { const { n, bot } = G; [[-n, n - 2, p.c3], [162, n, p.
 
 // ลำดับชั้น: far (หลังเมฆ) → เมฆ → mid (หลังรถไฟ) → รถไฟ → bg · draw วาดเฉพาะของที่นิ่งลงแคช แล้วประกอบกับเมฆ รถไฟ หิมะ ทุกครั้งที่ฉากวาดใหม่
 const WIDE = {
-  onsen: { mid: onsenMid, bg: onsen, front: onsenFront, drop: 1 },
   market: { bg: market },
 };
 let KEY = '', LAY = null;
