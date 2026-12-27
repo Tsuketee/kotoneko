@@ -296,13 +296,15 @@ test('ผู้ดูแล: เห็นคนที่จ่ายซ้ำ �
   db.dup = null; db.dupDown = true; await p.evaluate(() => packCheck()); assert.strictEqual(await d.locator('a').count(), 2, 'ถามไม่ได้ชั่วคราว ใช้รายการเดิม');
   db.dupDown = false; await p.evaluate(async () => { await packCheck(); render() }); assert.match(await d.innerText(), /schema\.sql/, 'ฐานข้อมูลยังไม่มีฟังก์ชัน');
   db.dup = []; await p.evaluate(async () => { await packCheck(); render() }); assert.match(await d.innerText(), /คนที่จ่ายซ้ำ: ไม่มี/);
-  const d2 = mockCloud(); d2.dup = db.dup; const q = await cloudPage(b, base, d2); await q.evaluate(() => goMe('acct')); await login(q); await q.waitForFunction(() => PS.t && !cloudBusy);
+  // ถามไม่ได้ตั้งแต่ครั้งแรก (เซิร์ฟเวอร์ล่ม หรือเปิดแอปตอนไม่มีเน็ต) ไม่ใช่ "ยังไม่ได้รัน schema.sql" ทั้งรายการจ่ายซ้ำและคำขอคืนเงิน
+  db.dup = null; db.dupDown = db.rrDown = true; await p.reload(); await p.waitForFunction(() => PS.t && !cloudBusy); await p.evaluate(async () => { await packCheck(); goMe('acct') }); const u = await p.locator('#cloud').innerText(); assert(!u.includes('schema.sql') && u.split('ยังถามเซิร์ฟเวอร์ไม่ได้').length === 3, u);
+  const d2 = mockCloud(); d2.dup = []; const q = await cloudPage(b, base, d2); await q.evaluate(() => goMe('acct')); await login(q); await q.waitForFunction(() => PS.t && !cloudBusy);
   assert.deepStrictEqual([await q.getByTestId('adm-dup').count(), d2.calls.filter(c => /dup_purchases/.test(c)).length], [0, 0]); assert.deepStrictEqual([...p.errors.filter(e => !/404|503/.test(e)), ...q.errors.filter(e => !/404/.test(e))], []);
 });
 
 test('schema.sql: รายการคนที่จ่ายซ้ำตอบเฉพาะผู้ดูแล ผู้ที่ไม่ได้เข้าสู่ระบบเรียกไม่ได้', async () => {
   const sql = fs.readFileSync(path.join(ROOT, 'supabase/schema.sql'), 'utf8'), f = /create or replace function public\.dup_purchases\(\)[\s\S]*?\$\$;/.exec(sql); assert(f, 'ยังไม่มีฟังก์ชัน');
-  assert(/security definer/.test(f[0]) && /set search_path = ''/.test(f[0]) && /\(select public\.is_admin\(\)\)/.test(f[0]) && /status = 'paid'/.test(f[0]), f[0]);
+  assert(/security definer/.test(f[0]) && /set search_path = ''/.test(f[0]) && /where p\.n > 1 and \(select public\.is_admin\(\)\)\s+order by/.test(f[0]) && /status = 'paid'/.test(f[0]), f[0]);
   assert(sql.includes('revoke all on function public.dup_purchases() from public, anon;') && sql.includes('grant execute on function public.dup_purchases() to authenticated;'));
 });
 

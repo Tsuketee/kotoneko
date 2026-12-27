@@ -77,7 +77,7 @@ test('ซิงก์: เข้าบัญชีที่ยังว่าง
 test('ซิงก์: เข้าบัญชีที่ยังว่างแล้วตอบไม่ย้าย → ไม่ส่งอะไร ออกจากบัญชีนั้น ความคืบหน้าในเครื่องอยู่ครบ · เข้าใหม่ถามอีก · Google ไม่เอาชื่อของบัญชีนั้นมาใส่', async (b, base) => {
   const db = mockCloud(), p = await cloudPage(b, base, db); await learn(p); await p.evaluate(() => goMe('acct')); const was = await p.evaluate(() => JSON.stringify(snapshot()));
   await login(p, '123456', false); await cloudMove(p, false); await p.waitForFunction(() => !cloudIn() && !cloudBusy && !CU.busy);
-  assert.deepStrictEqual([POSTS(db), db.row, Object.keys(db.live).length], [0, null, 0], 'ไม่ส่ง และปิดการเข้าสู่ระบบบนเซิร์ฟเวอร์'); assert.strictEqual(await p.evaluate(() => JSON.stringify(snapshot())), was); await p.waitForSelector('.toast:has-text("ยังอยู่ครบ")', { timeout: 12000 });
+  for (let i = 0; i < 40 && Object.keys(db.live).length; i++) await p.waitForTimeout(50); assert.deepStrictEqual([POSTS(db), db.row, Object.keys(db.live).length], [0, null, 0], 'ไม่ส่ง และปิดการเข้าสู่ระบบบนเซิร์ฟเวอร์'); assert.strictEqual(await p.evaluate(() => JSON.stringify(snapshot())), was); await p.waitForSelector('.toast:has-text("ยังอยู่ครบ")', { timeout: 12000 });
   await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor(); await cloudMove(p, false); await p.waitForFunction(() => !cloudIn() && !cloudBusy && !CU.busy);
   db.google = true; await p.reload(); await p.evaluate(() => goMe('acct')); await p.locator('.sgg').click(); await p.waitForURL(u => !/code=/.test(u)); await cloudMove(p, false); await p.waitForFunction(() => !cloudIn() && !cloudBusy);
   assert.deepStrictEqual(await p.evaluate(() => [cloudIn(), (M.me && M.me.name) || '']), [false, '']); assert.strictEqual(POSTS(db), 0); assert.deepStrictEqual(p.errors.filter(e => !/404/.test(e)), []);
@@ -90,6 +90,18 @@ test('ซิงก์: ยังไม่ตอบแล้วสลับแอ
   await p.reload(); await p.getByTestId('cloud-move').waitFor(); await p.locator('[data-testid="cloud-move"] button[data-p="yes"]').click(); await p.waitForFunction(() => !cloudBusy); assert.strictEqual(db.row, null);
   down = false; assert.strictEqual(await p.evaluate(() => cloudSync(true, { quiet: true })), 'pushed'); assert.strictEqual(await p.getByTestId('cloud-move').count(), 0);
   db.row = null; await p.evaluate(() => { M.goal = 33; saveM() }); assert.strictEqual(await p.evaluate(() => cloudSync(true, { quiet: true })), 'pushed'); assert.strictEqual(db.row.data.kn_meta.goal, 33);
+});
+
+test('ซิงก์: ตอบย้ายให้บัญชีหนึ่งแล้ว เข้าอีกบัญชีที่ยังว่าง (กลับจาก Google ในอีกแท็บ) ต้องถามใหม่ ไม่ส่งขึ้นเอง', async (b, base) => {
+  const db = mockCloud(), p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); const n = POSTS(db); assert.strictEqual(n, 1);
+  db.row = null; db.who = 'u2'; db.google = true; await p.evaluate(() => { void cloudOAuth('google') }); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 }); assert.strictEqual(POSTS(db), n, 'บัญชี 2 ยังไม่ได้ตอบ');
+  assert.deepStrictEqual(await p.evaluate(() => [CS.uid, CS.move, CS.sent, CS.hash]), ['u2', undefined, undefined, undefined], 'สถานะซิงก์ของบัญชีเดิมต้องไม่ติดมา');
+});
+test('ซิงก์: ตอบไม่ย้ายจากหน้าต่างที่ขึ้นตอนซิงก์เงียบ หน้าบัญชีกลับเป็นยังไม่เข้าสู่ระบบ · เซิร์ฟเวอร์ไม่ตอบเรื่องออกจากระบบ หน้าจอไม่ค้าง เข้าใหม่ได้ทันที', async (b, base) => {
+  const db = mockCloud(), p = await cloudPage(b, base, db); await p.evaluate(() => goMe('acct')); await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor(); await p.reload(); await p.getByTestId('cloud-move').waitFor();
+  await p.evaluate(() => { tab = 'me'; meView = 'acct'; render() }); let hung = 0; await p.context().route('https://sb.test/auth/v1/logout**', (r, q) => q.method() === 'OPTIONS' ? r.fallback() : void hung++); // เซิร์ฟเวอร์รับแล้วเงียบ
+  await p.locator('[data-testid="cloud-move"] button[data-p="no"]').click(); await p.waitForFunction(() => !cloudIn() && !cloudBusy, null, { timeout: 4000 }); assert.strictEqual(hung, 1);
+  assert.strictEqual(await p.locator('button:text-is("ออกจากระบบ")').count(), 0, 'หน้าบัญชียังแสดงว่าเข้าสู่ระบบอยู่'); await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
 });
 
 test('ซิงก์: สองเครื่องแก้พร้อมกัน ถามให้เลือก ทั้ง "ใช้ของเครื่องนี้" และ "ใช้ของคลาวด์"', async (b, base) => {
@@ -181,8 +193,8 @@ test('เอกสารกฎหมาย: ใส่อีเมลติดต
 test('เอกสารกฎหมาย: ตรงกับสิ่งที่ระบบทำจริง: ผู้ดูแลดูสถิติรายบัญชีได้ ถามก่อนย้ายความคืบหน้า แพ้ข้อพิพาทแล้วสิทธิ์ถูกยกเลิก', async (b, base) => {
   const has = f => fs.existsSync(path.join(ROOT, f)), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), p = await fresh(b, base), text = async f => { await p.goto(base + f); return p.locator('main.doc').innerText() };
   const pv = await text('privacy.html');
-  if (has('supabase/reports.sql')) assert(pv.split('\n').some(x => ['ผู้ดูแลแอป', 'รายบัญชี', 'อีเมล', 'จำนวนข้อที่ตอบ', 'ตอบผิดบ่อย', 'ไม่ส่งต่อ'].every(w => x.includes(w))), 'privacy.html ต้องบอกในข้อเดียวว่าผู้ดูแลดูอะไรได้และใช้ทำอะไร');
-  if (/cloudMoveAsk/.test(read('js/cloud-sync.js'))) assert(/ถามก่อน.*ย้าย/.test(pv), 'privacy.html ต้องบอกว่าถามก่อนย้าย');
+  if (has('supabase/reports.sql')) assert(pv.split('\n').some(x => ['ผู้ดูแลแอป', 'ข้อมูลทั้งหมด', 'รายบัญชี', 'อีเมล', 'วันที่สมัคร', 'ซิงก์ล่าสุด', 'จำนวนข้อที่ตอบ', 'เป้าหมาย', 'วันต่อเนื่อง', 'จำได้แม่น', 'ค้างทบทวน', 'ตอบผิดบ่อย', 'ชื่อเจ้าของ', 'ไม่ส่งต่อ'].every(w => x.includes(w))), 'privacy.html ต้องบอกในข้อเดียวว่าผู้ดูแลดูอะไรได้และใช้ทำอะไร');
+  if (/cloudMoveAsk/.test(read('js/cloud-sync.js'))) assert(/ถามก่อน.*ย้าย.*ยังอยู่ในระบบ.*ลบ/.test(pv), 'privacy.html ต้องบอกว่าถามก่อนย้าย และไม่ย้ายแล้วบัญชียังอยู่ ขอลบได้');
   if (/charge\.dispute\.closed/.test(read('supabase/functions/stripe-webhook/index.ts'))) assert(/โต้แย้งรายการ.*สิทธิ์.*ยกเลิก/.test(await text('terms.html')), 'terms.html ต้องบอกผลของข้อพิพาท');
 });
 

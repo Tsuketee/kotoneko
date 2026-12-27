@@ -50,7 +50,7 @@ function mockCloud() {
   // db.live = การเข้าสู่ระบบแต่ละครั้ง (หนึ่ง session ต่อเครื่อง) ตามกติกาของ Supabase Auth: refresh token ใช้ได้ครั้งเดียว ตัวก่อนหน้าหนึ่งรุ่นได้ตัวปัจจุบันกลับไป
   // เก่ากว่านั้น = session ถูกปิด · ออกจากระบบแบบไม่ใส่ scope=local = ปิดทุก session (supabase.com/docs/guides/auth/sessions · /signout)
   const tok = (sid = 's' + (db.n + 1)) => { const n = ++db.n, was = db.live[sid]; db.live[sid] = { at: 'at' + n, rt: 'rt' + n, par: was && was.rt, used: [...(was ? was.used : []), 'rt' + n] }; return sess(sid) };
-  const sess = sid => ({ access_token: db.live[sid].at, refresh_token: db.live[sid].rt, expires_in: 3600, user: { id: 'u1', email: 'a@b.co' } });
+  const sess = sid => ({ access_token: db.live[sid].at, refresh_token: db.live[sid].rt, expires_in: 3600, user: { id: db.who || 'u1', email: 'a@b.co' } });
   const sidOf = q => Object.keys(db.live).find(k => q.headers().authorization === 'Bearer ' + db.live[k].at);
   const refresh = rt => { const sid = Object.keys(db.live).find(k => db.live[k].used.includes(rt)), v = sid && db.live[sid]; if (!v) return null; if (rt === v.rt) return tok(sid); if (rt === v.par) return sess(sid); delete db.live[sid]; return null };
   const handler = async route => {
@@ -94,6 +94,7 @@ function mockCloud() {
     }
     // คำขอคืนเงิน: จำลอง RLS ใน schema.sql (ส่งได้เฉพาะระดับที่ซื้อผ่าน Stripe ภายใน 7 วัน · คำขอที่รออยู่ซ้ำไม่ได้ · ผู้ใช้เห็นเฉพาะของตัวเอง)
     if (u.pathname === '/rest/v1/refund_requests') {
+      if (db.rrDown) return json(route, 503, { message: 'upstream timeout' });
       if (db.noRefundTable) return json(route, 404, { code: '42P01', message: 'relation does not exist' });
       if (m === 'GET') return json(route, 200, db.rr.filter(r => db.admin || r.user_id === 'u1'));
       if (m === 'POST') {

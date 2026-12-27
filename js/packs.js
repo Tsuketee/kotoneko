@@ -3,7 +3,8 @@
 //   price:{ระดับ:{amount,currency}} (ระดับที่เปิดขายแล้ว), buy:{l,t} (กำลังไปจ่ายเงิน)}
 // การซื้อ: Edge Function 'checkout' สร้างหน้าชำระเงิน Stripe → 'stripe-webhook' เพิ่มสิทธิ์ใน entitlements (ดู docs/PAYMENT.md)
 const PSK = 'kn_packs';
-let PS = readJSON(PSK, {}), RR = null, PDUP = null; // PDUP = ใบของคนที่จ่ายซ้ำ (ผู้ดูแลเท่านั้น ไม่ลง localStorage)
+const NOFN = 'ยังไม่มี';
+let PS = readJSON(PSK, {}), RR = null, PDUP = null; // PDUP = ใบของคนที่จ่ายซ้ำ (ผู้ดูแลเท่านั้น) · ทั้งสองไม่ลง localStorage: รายการ = ได้คำตอบแล้ว · NOFN = เซิร์ฟเวอร์ตอบว่ายังไม่มี (404) · null = ยังถามไม่ได้
 const psave = () => writeJSON(PSK, PS);
 const PAID = ['n4', 'n3'];  // ระดับเสียเงินที่มีแพ็กเนื้อหาแล้ว
 function packLocal(l) { const p = readJSON(PACKK(l), null); return p && p.level === l ? p : null }
@@ -65,8 +66,8 @@ async function packCheck() {
     const price = {};   // ราคามาจาก Stripe ผ่าน Edge Function 404 = ยังไม่เปิดขาย (หรือยังไม่ติดตั้งฟังก์ชัน) · ถามไม่ได้ด้วยเหตุอื่น = ใช้ราคาเดิม
     for (const l of PAID) if (!ent.includes(l)) { try { const r = await sb(FN, { method: 'POST', body: { action: 'price', level: l } }); if (r && r.amount > 0) price[l] = { amount: r.amount, currency: r.currency } } catch (e) { console.warn('อ่านราคา ' + l + ' ไม่ได้', e); if (e.status !== 404 && was[l]) price[l] = was[l] } }
     // คำขอคืนเงิน: ผู้ใช้เห็นของตัวเอง ผู้ดูแลเห็นทั้งหมด (เก็บในหน่วยความจำเท่านั้น ไม่ลง localStorage) · 404 = ไม่มีตาราง (ยังไม่รัน schema ใหม่) · ถามไม่ได้ด้วยเหตุอื่น = ใช้รายการเดิม
-    let rr = null; try { rr = await sb('/rest/v1/refund_requests?select=id,user_id,email,level,reason,detail,status,created_at&order=created_at.desc&limit=200') } catch (e) { console.warn('อ่านคำขอคืนเงินไม่ได้', e); if (e.status !== 404) rr = RR }
-    let dup = null; if (admin) try { dup = await sb('/rest/v1/rpc/dup_purchases', { method: 'POST', body: {} }) } catch (e) { console.warn('อ่านรายการจ่ายซ้ำไม่ได้', e); if (e.status !== 404) dup = PDUP }
+    let rr = null; try { rr = await sb('/rest/v1/refund_requests?select=id,user_id,email,level,reason,detail,status,created_at&order=created_at.desc&limit=200') } catch (e) { console.warn('อ่านคำขอคืนเงินไม่ได้', e); rr = e.status === 404 ? NOFN : RR }
+    let dup = null; if (admin) try { dup = await sb('/rest/v1/rpc/dup_purchases', { method: 'POST', body: {} }) } catch (e) { console.warn('อ่านรายการจ่ายซ้ำไม่ได้', e); dup = e.status === 404 ? NOFN : PDUP }
     if (CS.uid !== uid) return; // ออกจากระบบหรือเปลี่ยนบัญชีระหว่างรอ: คำตอบนี้เป็นของบัญชีเดิม
     const before = JSON.stringify([PS.ent, PS.admin, PS.price, PS.src, RR, PDUP]);
     RR = rr; PDUP = dup;
@@ -107,7 +108,7 @@ const adDay = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', mon
 // คนที่จ่ายซ้ำ: ใบแรกคือใบที่ใช้อยู่ ใบต่อๆ มาคือใบที่ต้องคืนเงิน (คืนใน Stripe แล้ว webhook ปิดใบให้ รายการหายเอง สิทธิ์ยังอยู่)
 function dupAdminHtml() {
   const box = h => `<div data-testid="adm-dup" class="st" style="margin-top:12px">${h}</div>`, by = {};
-  if (!Array.isArray(PDUP)) return box('คนที่จ่ายซ้ำ: ฐานข้อมูลยังไม่มีฟังก์ชัน dup_purchases (รัน supabase/schema.sql ใหม่ 1 ครั้ง)');
+  if (!Array.isArray(PDUP)) return box('คนที่จ่ายซ้ำ: ' + (PDUP === NOFN ? 'ฐานข้อมูลยังไม่มีฟังก์ชัน dup_purchases (รัน supabase/schema.sql ใหม่ 1 ครั้ง)' : 'ยังถามเซิร์ฟเวอร์ไม่ได้'));
   PDUP.forEach(r => { const k = [r.user_id, r.level, r.livemode]; (by[k] = by[k] || []).push(r) });
   const L = Object.values(by); if (!L.length) return box('<b>คนที่จ่ายซ้ำ: ไม่มี</b>');
   const pay = r => `${adDay(r.created_at)} · ${esc(money(r.amount, r.currency))}`, link = r => /^pi_\w+$/.test(r.payment_intent) ? ` · <a href="https://dashboard.stripe.com/${r.livemode ? '' : 'test/'}payments/${r.payment_intent}" target="_blank" rel="noopener" style="color:var(--ac)">เปิดใบนี้ใน Stripe</a>` : '';
@@ -115,7 +116,7 @@ function dupAdminHtml() {
 }
 // คำขอคืนเงินทั้งหมด: รายการที่รอคืน + สรุปเหตุผล (คืนเงินจริงทำใน Stripe แล้ว webhook เปลี่ยนสถานะให้เอง)
 function refundAdminHtml() {
-  if (!Array.isArray(RR)) return '<div class="st" style="margin-top:10px">คำขอคืนเงิน: ยังไม่มีตาราง refund_requests (รัน supabase/schema.sql ใหม่ 1 ครั้ง)</div>';
+  if (!Array.isArray(RR)) return `<div class="st" style="margin-top:10px">คำขอคืนเงิน: ${RR === NOFN ? 'ยังไม่มีตาราง refund_requests (รัน supabase/schema.sql ใหม่ 1 ครั้ง)' : 'ยังถามเซิร์ฟเวอร์ไม่ได้'}</div>`;
   const pend = RR.filter(r => r.status === 'pending'), cnt = {};
   RR.forEach(r => cnt[r.reason] = (cnt[r.reason] || 0) + 1);
   const sum = RF.filter(([k]) => cnt[k]).sort((a, b) => cnt[b[0]] - cnt[a[0]]).map(([k, t]) => `${t} <b>${cnt[k]}</b>`).join('<br>');

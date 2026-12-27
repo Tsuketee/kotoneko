@@ -76,9 +76,9 @@ function cloudMoveAsk(local) {
     o.querySelectorAll('button').forEach(x => x.onclick = () => { o.remove(); res(x.dataset.p === 'yes') });
   });
 }
-async function cloudDecline() {
-  const at = CS.at; cloudForget(); toast('ไม่ได้ย้าย และออกจากบัญชีนี้แล้วค่ะ ความคืบหน้าในเครื่องยังอยู่ครบ');
-  await cloudBye(at); return 'declined';
+function cloudDecline() {
+  const at = CS.at; cloudForget(); toast('ไม่ได้ย้าย และออกจากบัญชีนี้แล้วค่ะ ความคืบหน้าในเครื่องยังอยู่ครบ'); if (tab === 'me') render();
+  cloudBye(at); return 'declined'; // ไม่รอคำตอบ: เซิร์ฟเวอร์เงียบแล้วหน้าจอและการซิงก์ต้องไม่ค้าง
 }
 // หน้าต่างให้เลือกเมื่อทั้งสองฝั่งมีของใหม่
 function cloudAsk(local, row, cb) {

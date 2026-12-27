@@ -77,7 +77,9 @@ async function sb(path, o = {}) {
     return j;
   } finally { clearTimeout(t) }
 }
+// คนละบัญชีกับที่ค้างอยู่ในเครื่อง (เช่นอีกแท็บเข้าไว้ระหว่างไปหน้า Google): เริ่มใหม่ทั้งก้อน สถานะซิงก์และคำตอบ "ย้าย" ของบัญชีเดิมต้องไม่ติดมา
 function cloudSetSession(j) {
+  if (j.user && CS.uid && j.user.id !== CS.uid) CS = {};
   CS.at = j.access_token; CS.rt = j.refresh_token;
   CS.exp = Date.now() + (j.expires_in || 3600) * 1000;
   if (j.user) { CS.uid = j.user.id; CS.email = j.user.email || CS.email }
