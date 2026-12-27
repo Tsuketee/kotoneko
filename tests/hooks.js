@@ -250,20 +250,41 @@ test('ก่อนจบ turn ที่เปิด PR: เปิดด้วย
   for (const c of [`gh api -X POST ${R}/pulls --input /tmp/ไม่มี/pr.json --jq .number`, `cd /tmp && gh api ${R}/pulls --input=pr.json`, `gh api ${R}/pulls --input - <<'E'\n{"head":"claude/b"}\nE`, `gh api --method=POST ${R}/pulls \\\n  --raw-field title=x \\\n  --field head=claude/b`, `gh api -f head=claude/b "repos/$REPO/pulls"`, `gh pr create --title x --head claude/b`, `gh api ${R}/pulls?state=open; gh api -X POST ${R}/pulls --input pr.json 2>&1 | tail -1`]) assert.match((run(c) || {}).reason || '', /session-wrapup/, 'เปิด PR ต้องบล็อก: ' + c);
   for (const c of [`gh api "${R}/pulls?state=open&per_page=50"`, `gh api -X GET ${R}/pulls -f head=Tsuketee:claude/b -f state=all`, `gh api -X PATCH ${R}/pulls/9 --input body.json`, `gh api -X PUT ${R}/pulls/9/merge --input m.json`, `gh api -X POST ${R}/issues/9/comments --input c.json`, `gh api ${R}/pulls --jq '.[].number'; gh api -X POST ${R}/issues/9/comments --input c.json`, `gh api -X POST ${R}/issues/9/comments -f body="เปิดด้วย gh api ${R}/pulls --input pr.json"`, `gh pr list --head claude/b`]) assert.strictEqual(run(c), null, 'ไม่ใช่การเปิด PR: ' + c);
 });
+// repo ชั่วคราวที่มี origin/<branch> จริง: commit(ref, ไฟล์, parent, ฐานไฟล์) เริ่มจากไฟล์ของฐาน (ค่าเริ่มต้น parent แรก) · prs = ข้อความผลของ hook เมื่อ turn นี้เปิด PR ตามคำสั่งที่ให้มา
+const prRepo = () => {
+  const env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, '.git/idx-pr'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, g = (a, input) => execFileSync('git', a, { cwd: tmp, env, input, encoding: 'utf8' }).trim();
+  let clock = 1767225600; const refs = new Set(), set = (ref, c) => { refs.add(ref); g(['update-ref', 'refs/remotes/origin/' + ref, c]); return c; };
+  const commit = (ref, files, parent, from) => { const P = [parent].flat().filter(Boolean); g(['read-tree', from || P[0] || '--empty']); for (const [f, t] of Object.entries(files)) t === null ? g(['update-index', '--force-remove', f]) : g(['update-index', '--add', '--cacheinfo', '100644,' + g(['hash-object', '-w', '--stdin'], t) + ',' + f]); env.GIT_COMMITTER_DATE = env.GIT_AUTHOR_DATE = (clock += 60) + ' +0000'; return set(ref, g(['commit-tree', g(['write-tree']), ...P.flatMap(p => ['-p', p]), '-m', 'x'])); };
+  const run = head => `gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=${head} -f base=main`, bash = command => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+  const prs = (...cmds) => (stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), ...cmds.flatMap(c => typeof c === 'string' ? [bash(c), toolResult] : [c])]) }) || {}).reason || '';
+  const input = head => { const f = path.join(tmp, '.git/pr.json'); fs.writeFileSync(f, JSON.stringify({ title: 'x', head, base: 'main' })); return `gh api -X POST repos/Tsuketee/kotoneko/pulls --input ${f}`; };
+  return { g, set, commit, run, prs, input, open: head => prs(run(head)), drop: () => { for (const r of refs) g(['update-ref', '-d', 'refs/remotes/origin/' + r]); } };
+};
 test('ก่อนจบ turn ที่เปิด PR: PR ที่ต่างจาก main แค่ไฟล์ .md → ไม่ต้องสรุปท้าย session ซ้ำ · มีโค้ดปน หรือหา branch ไม่เจอ → ยังบล็อก · merge เข้า main แล้วใน turn เดียวกันได้ผลเท่ากัน', () => {
   hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
-  const env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, '.git/idx-pr'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, g = (a, input) => execFileSync('git', a, { cwd: tmp, env, input, encoding: 'utf8' }).trim();
-  const commit = (ref, files, parent) => { for (const [f, t] of Object.entries(files)) g(['update-index', '--add', '--cacheinfo', '100644,' + g(['hash-object', '-w', '--stdin'], t) + ',' + f]); const c = g(['commit-tree', g(['write-tree']), ...[parent].flat().filter(Boolean).flatMap(p => ['-p', p]), '-m', 'x']); g(['update-ref', 'refs/remotes/origin/' + ref, c]); return c };
-  const base = commit('main', { 'app.js': 'let a = 1;\n', 'docs/A.md': 'ก\n' }), docs = commit('claude/docs', { 'docs/A.md': 'ข\n', '.claude/skills/x/SKILL.md': 'ค\n' }, base); const mix = commit('claude/mix', { 'app.js': 'let a = 2;\n' }, docs);
-  const open = head => stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: `gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=${head} -f base=main` } }] } }, toolResult]) });
-  for (const h of ['claude/docs', '"claude/docs"', 'Tsuketee:claude/docs']) assert.strictEqual(open(h), null, h + ' มีแต่ .md');
-  for (const h of ['claude/mix', 'claude/none', '$BR']) assert.match((open(h) || {}).reason || '', /session-wrapup/, h + ' ยังต้องสรุป');
-  const file = head => { const f = path.join(tmp, '.git/pr.json'); fs.writeFileSync(f, JSON.stringify({ title: 'x', head, base: 'main' })); return stop({ last_assistant_message: 'เปิด PR แล้วค่ะ', transcript_path: transcript([prompt('เปิด PR เลย'), { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: `gh api -X POST repos/Tsuketee/kotoneko/pulls --input ${f}` } }] } }, toolResult]) }); };
-  assert.strictEqual(file('claude/docs'), null, '--input ที่ head มีแต่ .md'); assert.match((file('claude/mix') || {}).reason || '', /session-wrapup/, '--input ที่ head มีโค้ดปน');
-  const merged = commit('main', { 'app.js': 'let a = 1;\n' }, [base, docs]); assert.strictEqual(open('claude/docs'), null, 'PR เอกสารที่ merge แล้ว (PR #94)'); assert.strictEqual(file('claude/docs'), null, 'PR เอกสารที่ merge แล้ว เปิดด้วย --input');
-  commit('main', { 'app.js': 'let a = 2;\n' }, [merged, mix]); assert.match((open('claude/mix') || {}).reason || '', /session-wrapup/, 'PR ที่มีโค้ดและ merge แล้ว ยังต้องสรุป'); assert.strictEqual(open('claude/docs'), null, 'PR เอกสารที่ merge แล้ว และ main มี PR โค้ด merge ตามมา');
-  g(['update-ref', 'refs/remotes/origin/claude/same', g(['rev-parse', 'refs/remotes/origin/main'])]); assert.match((open('claude/same') || {}).reason || '', /session-wrapup/, 'branch ที่ไม่ต่างจาก main และไม่มี merge commit = ไม่รู้ว่ามีอะไร ยังต้องสรุป');
-  for (const r of ['main', 'claude/docs', 'claude/mix', 'claude/same']) g(['update-ref', '-d', 'refs/remotes/origin/' + r]);
+  const { g, set, commit, open, input, prs, drop } = prRepo(), file = head => prs(input(head)), W = /session-wrapup/;
+  const base = commit('main', { 'app.js': 'let a = 1;\n', 'docs/A.md': 'ก\n' }), docs = commit('claude/docs', { 'docs/A.md': 'ข\n', '.claude/skills/x/SKILL.md': 'ค\n' }, base), mix = commit('claude/mix', { 'docs/A.md': 'ง\n' }, commit('claude/mix', { 'app.js': 'let a = 2;\n' }, docs));
+  for (const h of ['claude/docs', '"claude/docs"', 'Tsuketee:claude/docs']) assert.strictEqual(open(h), '', h + ' มีแต่ .md');
+  for (const h of ['claude/mix', 'claude/none', '$BR']) assert.match(open(h), W, h + ' ยังต้องสรุป');
+  assert.strictEqual(file('claude/docs'), '', '--input ที่ head มีแต่ .md'); assert.match(file('claude/mix'), W, '--input ที่ head มีโค้ดปน');
+  const m1 = commit('main', {}, [base, docs], docs); assert.strictEqual(open('claude/docs'), '', 'PR เอกสารที่ merge แล้ว (PR #94)'); assert.strictEqual(file('claude/docs'), '', 'PR เอกสารที่ merge แล้ว เปิดด้วย --input');
+  const m2 = commit('main', {}, [m1, mix], mix); assert.match(open('claude/mix'), W, 'PR ที่มีโค้ดและ merge แล้ว ยังต้องสรุป แม้ commit ท้ายของ branch เป็นเอกสาร'); assert.strictEqual(open('claude/docs'), '', 'PR เอกสารที่ merge แล้ว และ main มี PR โค้ด merge ตามมา');
+  set('claude/same', g(['rev-parse', 'refs/remotes/origin/main'])); assert.match(open('claude/same'), W, 'branch ที่ไม่ต่างจาก main และไม่มี merge commit = ไม่รู้ว่ามีอะไร ยังต้องสรุป');
+  const sync = commit('claude/sync', {}, [commit('claude/sync', { 'docs/B.md': 'ก\n' }, base), m2], m2), tip = commit('claude/sync', { 'docs/B.md': 'ก\n' }, sync); commit('main', {}, [m2, tip], tip); assert.strictEqual(open('claude/sync'), '', 'PR เอกสารที่รวม main (มีโค้ดของ PR อื่น) เข้ามาก่อน merge');
+  drop();
+});
+test('ก่อนจบ turn ที่เปิด PR: PR โค้ดไม่หลุดเป็นเอกสารล้วน · branch เดียวเปิดสอง PR ใน turn เดียว · merge ชั้นในของ branch อื่น · เปลี่ยนชื่อ .js เป็น .md', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const { commit, run, input, open, prs, drop } = prRepo(), W = /session-wrapup/, say = text => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } });
+  const base = commit('main', { 'app.js': 'let a = 1;\n', 'docs/A.md': 'ก\n' }), code = commit('claude/re', { 'app.js': 'let a = 2;\n' }, base), m1 = commit('main', {}, [base, code], code), docs = commit('claude/re', { 'docs/A.md': 'ข\n' }, code), m2 = commit('main', {}, [m1, docs], docs);
+  assert.strictEqual(open('claude/re'), '', 'PR เอกสารบน branch ที่เคยใช้กับ PR โค้ดใน turn ก่อน');
+  assert.match(prs(run('claude/re'), run('claude/re')), W, 'PR โค้ดแล้ว PR เอกสารบน branch เดียวกันใน turn เดียว (แบบ PR #106 → #107)');
+  assert.match(prs(run('claude/re'), input('claude/re')), W, 'branch เดียวกัน เปิดคนละรูปแบบคำสั่ง'); assert.match(prs(run('claude/re') + '; ' + run('Tsuketee:claude/re')), W, 'branch เดียวกัน เปิดในคำสั่งเดียว');
+  assert.strictEqual(prs(run('claude/re'), say('A1 … อนุมัติข้อไหนบ้างคะ'), run('claude/re')), '', 'เสนอรายการหลัง PR โค้ดแล้ว จึงเปิด PR เอกสาร');
+  const x1 = commit('claude/x', { 'x.js': 'let x;\n' }, m2), y1 = commit('claude/y', {}, [m2, x1], x1), x2 = commit('claude/x', { 'docs/X.md': 'ก\n' }, x1), m3 = commit('main', {}, [m2, x2], x2), y2 = commit('claude/y', {}, [y1, x2], x2); const m4 = commit('main', {}, [m3, y2], y2);
+  assert.match(open('claude/x'), W, 'PR ที่มีโค้ด และ branch อื่นรวมส่วนเอกสารของมันเข้า main ตามมา');
+  const ren = commit('claude/ren', { 'app.js': null, 'app.md': 'let a = 2;\n' }, m4); assert.match(open('claude/ren'), W, 'เปลี่ยนชื่อ .js เป็น .md ยังไม่ merge'); commit('main', {}, [m4, ren], ren); assert.match(open('claude/ren'), W, 'เปลี่ยนชื่อ .js เป็น .md merge แล้ว');
+  drop();
 });
 test('เครื่องรีสตาร์ตแล้วกลับมาทำงานต่อ (SessionStart resume): ใช้จุดเริ่ม session เดิม ไม่ขอ /session-wrapup ซ้ำหลังสรุปไปแล้ว · เริ่ม session ใหม่ (startup) หรือยังไม่มีไฟล์ → จำใหม่', () => {
   fs.writeFileSync(path.join(tmp, 'docs/HANDOFF.md'), 'ส่งต่องาน\n'); fs.writeFileSync(path.join(tmp, 'docs/corrections-log.md'), '| แถว |\n');
