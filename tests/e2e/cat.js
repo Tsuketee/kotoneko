@@ -209,7 +209,7 @@ test('แมวพิกเซล: หน้าหลักทักทายต
   // รุ่งเช้า/พลบค่ำ: ฟ้าในหน้าต่างไม่ใช่สีกลางวัน ภาพทั้งห้องอุ่นขึ้น และโคมไฟติด (กลางวันโคมดับ)
   const tw = {};
   for (const t of ['day', 'dusk', 'dawn', 'night']) { await p.evaluate(t => { PixelCat._t.setTod(t); render() }, t); await p.waitForTimeout(150);
-    tw[t] = await p.evaluate(() => { const g = (x, y) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3); return { sky: g(100, 30), lamp: g(69, 60), wall: g(60, 5) } }); }
+    tw[t] = await p.evaluate(() => { const g = (x, y) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3); return { sky: g(100, 30), lamp: g(69, 60), wall: g(150, 20) } }); }
   assert.notDeepStrictEqual(tw.dusk.sky, tw.day.sky); assert.notDeepStrictEqual(tw.dawn.sky, tw.day.sky); assert.notDeepStrictEqual(tw.dusk.sky, tw.dawn.sky);
   assert(tw.dusk.sky[0] > tw.dusk.sky[2], 'พลบค่ำฟ้าต้องอมส้ม ' + tw.dusk.sky);
   assert(tw.dusk.wall[2] < tw.day.wall[2], 'พลบค่ำผนังต้องอุ่นขึ้น (ฟ้าลดลง)');
@@ -217,7 +217,7 @@ test('แมวพิกเซล: หน้าหลักทักทายต
   assert(lum(tw.night.lamp) > lum(tw.night.wall) + 200, 'กลางคืนโคมไฟต้องสว่างกว่าผนังชัดเจน ' + tw.night.lamp + ' / ' + tw.night.wall);
   assert(tw.dusk.lamp[2] < tw.day.lamp[2], 'พลบค่ำโคมติด (กระดาษเป็นสีไฟเหลือง)');
   const px = (x, y) => p.evaluate(([x, y]) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(','), [x, y]);
-  const wall = async (theme, tod) => { await p.evaluate(([theme, tod]) => { document.documentElement.setAttribute('data-theme', theme); PixelCat._t.setTod(tod); render() }, [theme, tod]); await p.waitForTimeout(200); return px(60, 5) }, W2 = {};
+  const wall = async (theme, tod) => { await p.evaluate(([theme, tod]) => { document.documentElement.setAttribute('data-theme', theme); PixelCat._t.setTod(tod); render() }, [theme, tod]); await p.waitForTimeout(200); return px(150, 20) }, W2 = {};
   for (const tod of ['day', 'night']) { W2[tod] = await wall('light', tod); assert.strictEqual(await wall('dark', tod), W2[tod], `สีผนังห้องตอน ${tod} ต้องไม่ขึ้นกับโหมดมืดของแอป`); }
   assert.strictEqual(await p.locator('.scn[data-tod]').count(), 1);
   const sum = c => c.split(',').reduce((n, v) => n + +v, 0); assert(sum(W2.day) > 600 && sum(W2.night) < sum(W2.day) - 200, 'กลางวันผนังสว่าง กลางคืนมืดกว่า ' + JSON.stringify(W2));

@@ -940,10 +940,10 @@ function fall(c,A,se,[x0,y0,w,h],n,ok){if(!A.P||!FALLC[se]||!falling(se,A.ms))re
   rx=(((i*37.7)%w+p*w*(wi?.1:.35)+Math.sin(A.ms/(650+i*53)+i)*(wi?1.3:2.6))%w+w)%w,x=Math.floor(x0+rx),y=Math.floor(y0+p*h),f=((A.ms/(wi?400:260))+i)|0;
   const P=wi?(i%5?[[0,0]]:[[0,0],[1,0],[0,1],[1,1]]):se==='spring'?(f%2?[[0,0],[1,0]]:[[0,0],[0,1]]):(f%2?[[0,0],[1,0],[0,1]]:[[1,0],[0,1],[1,1]]);
   c.fillStyle=C[i%C.length];P.forEach(([u,v])=>{if(!ok||ok(x+u,y+v))c.fillRect(x+u,y+v,1,1)})}}
-// หน้ากากช่องฟ้าของภาพแคช: พิกเซลที่เป็นสี sky/sky2 พอดี (แคชต่อผืนผ้าใบ)
-const MASKS=new WeakMap();function skyMask(v,k){let m=MASKS.get(v);if(m)return m;const d=v.getContext('2d').getImageData(0,0,SW,SH).data,S=[k.sky,k.sky2].filter(x=>x&&x[0]==='#').map(x=>parseInt(x.slice(1,7),16));
- m=new Uint8Array(SW*SH);for(let i=0;i<SW*SH;i++)if(d[i*4+3]===255&&S.includes((d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]))m[i]=1;MASKS.set(v,m);return m}
-const fallIn=(c,k,A,se,R,n)=>{if(!A.P||!FALLC[se]||!falling(se,A.ms))return;const M=skyMask(layer('bg',A.sk),k);fall(c,A,se,R,n,(x,y)=>x>=0&&y>=0&&x<SW&&y<SH&&M[y*SW+x])};
+// หน้ากากช่องฟ้าในหน้าต่างของฉาก: พิกเซลที่เป็นสี sky/sky2 พอดีในภาพที่ bg วาดด้วยชุดสี k (แคชต่อชุดสี) · ฉากส่ง bg ของตัวเองมา รูปสถานที่ในแชทจึงวาดได้แม้สัตว์อยู่ที่อื่น
+const MASKS=new WeakMap();function skyMask(bg,k){let m=MASKS.get(k);if(m)return m;const v=canv();bg(v.getContext('2d'),k);const d=v.getContext('2d').getImageData(0,0,SW,SH).data,S=[k.sky,k.sky2].filter(x=>x&&x[0]==='#').map(x=>parseInt(x.slice(1,7),16));
+ m=new Uint8Array(SW*SH);for(let i=0;i<SW*SH;i++)if(d[i*4+3]===255&&S.includes((d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]))m[i]=1;MASKS.set(k,m);return m}
+const fallIn=(c,k,A,se,R,n,bg)=>{if(!A.P||!FALLC[se]||!falling(se,A.ms))return;const M=skyMask(bg,k);fall(c,A,se,R,n,(x,y)=>x>=0&&y>=0&&x<SW&&y<SH&&M[y*SW+x])};
 // ---------- พระจันทร์ตามโลกจริง ----------
 // เฟสคิดจากเดือนจันทรคติเฉลี่ย 29.53 วัน นับจากจันทร์ดับ 6 ม.ค. 2000 18:14 UTC (คลาดจากจริงไม่เกินราวครึ่งวัน)
 // p: 0 = ดับ · .25 = ข้างขึ้นครึ่งดวง · .5 = เต็มดวง · .75 = ข้างแรมครึ่งดวง · ซีกโลกเหนือ: ข้างขึ้นสว่างฝั่งขวา ข้างแรมสว่างฝั่งซ้าย
@@ -1112,6 +1112,7 @@ const cat={fy:FLOOR,legs:[],leg:null,x:52,dir:1,mode:'sit',t:0,dur:2500,dist:0,t
 const rr=(a,b)=>a+Math.random()*(b-a),pickW=w=>{const E=Object.entries(w);let r=Math.random()*E.reduce((a,b)=>a+b[1],0);return(E.find(([,v])=>(r-=v)<0)||E[0])[0]}; // pickW({ชื่อ: น้ำหนัก}) → ชื่อที่สุ่มได้
 function setMode(m,dur=0){if(m==='sit')dur*=pk('sit');else if(m==='nap'||m==='curl')dur*=pk('nap'); // นิสัยยืด/ย่อเวลานั่งและงีบ
  const X=SX();if(X.soft){if(m==='walk')cat.wx=Math.round(cat.x);if(m==='curl'){cat.cp=X.tight&&Math.random()<.65?X.tight:'curl';cat.cb=rr(6000,10000)}if(m==='nap')cat.np=pickW(X.naps)} // wx จุดเริ่มก้าว · cp ขดแล้วบางทีขดแน่นต่อเมื่อครบ cb · np งีบท่าไหน
+ if(X.soft&&m===cat.mode&&(m==='turnOut'||m==='turnIn'))cat.tk='-'; // สั่งหันซ้ำกลางคัน: คิดเฟรมเชื่อมใหม่จากภาพที่เห็นอยู่ (catPose)
  cat.mode=m;cat.t=0;cat.nd=0;cat.dur=dur;cat.ev=null;cat.nx=null;cat.rv=0} // nx ท่าที่ต่อจากท่านี้ · rv เล่นย้อนตอนลุก (act)
 // ty = แถวพื้นที่จะไป (js/petwalk.js) · ไม่ใส่ = เส้นเดิม FLOOR ที่ของในฉากทุกชิ้นอยู่
 function goTo(tx,then,run=false,ty=null){if(cat.on){const a=[tx,then,run,ty];return toyDown(()=>goTo(...a))} // อยู่บนคอนโด: กระโดดลงก่อนแล้วค่อยเดินไป
@@ -1361,7 +1362,7 @@ SPS[0].links=[['T','F',[['wrap']]],
 SPS[0].leave=(k,f)=>{const o=[];if(k==='doze')for(let h=LU.doze[f]-2;h>0;h-=2)o.push(['nod',h,70]);return k.startsWith('rub')?[[k,8,80]]:o}; // สัปหงก: เงยหัวขึ้นก่อน · ถูแก้ม: ดึงหัวกลับก่อน
 softOf(SPS[0]);
 const nodeOf=k=>SX().nav.NODE[k]||'F',anc=n=>{const r=[n],{TREE}=SX().nav;while(TREE[n])r.push(n=TREE[n].par);return r}; // anc = จุดนี้ไล่กลับไปถึง F
-const isTurn=k=>/^(turn|settle)/.test(k),sideAt=(k,f)=>{const a=SX().nav.AT[k+':'+f];return a&&isTurn(k)?a[2]>1?a[0]:'F':anc(a?a[0]:nodeOf(k)).find(n=>n==='R'||n==='L')||'F'}; // ภาพนี้ยืนหันข้างไหน (F = หันหน้า)
+const isTurn=k=>/^(turn|settle)/.test(k),sideAt=(k,f)=>{if(k==='ut')return f<3?'R':'L';const a=SX().nav.AT[k+':'+f];return a&&isTurn(k)?a[2]>1?a[0]:'F':anc(a?a[0]:nodeOf(k)).find(n=>n==='R'||n==='L')||'F'}; // ภาพนี้ยืนหันข้างไหน (F = หันหน้า)
 // เฟรมจากภาพที่เห็นอยู่ (ท่า k เฟรม f) ไปถึงจุด to: ค้างกลางทางอยู่ก็เล่นต่อหรือย้อนจากเฟรมนั้น · ขึ้นไปหาจุดร่วม แล้วลงไปจุดหมาย · R กับ L กลับตัวโดยไม่ต้องนั่ง (ut)
 function route(k,f,to){const{TREE,AT,UT}=SX().nav,out=[],goal=anc(to),a=AT[k+':'+f];let n=nodeOf(k),last;
  if(k==='ut'){const L=goal.includes('L')||!goal.includes('R')&&f>2;out.push(...(L?UT.slice(f+1):rev(UT.slice(0,f))));n=L?'L':'R'}
