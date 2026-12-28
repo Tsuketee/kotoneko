@@ -31,6 +31,8 @@ function psay(p,dn){const k=dstr(new Date()),hr=new Date().getHours();ptr(p);psa
 function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,PixelCat.season());if(l){psayG=false;return l}}
  psayG=true;return pline(p,hr<5?'late':hr<11?'morning':hr<15?'noon':hr<21?'evening':'night')}
 // หลอดความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว)
+// iPhone: คำบอกความสะอาดในแถวชื่อน้อง (จอเตี้ยแถวนี้เป็นป้ายบนฉาก) แทนหลอด
+function pcleanTag(){const d=onsDirt();return d==null?'':`<span class="hcl" data-testid="pet-clean-tag">${icx('sparkle',14,'hl-i')}<small>ความสะอาด</small>${onsDirtN(d)}</span>`}
 function pclean(){const d=onsDirt();if(d==null)return'';return `<div class="hrl">${icx('sparkle',16,'hl-i')} ความสะอาด<b>${onsDirtN(d)}</b></div><div class="bar cbar" data-testid="pet-clean" role="progressbar" aria-label="ความสะอาด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${100-d}"><i style="width:${100-d}%"></i></div>`}
 let hTab='day'; // แท็บในสมุดเควส: day = วันนี้ · week = สัปดาห์นี้
 const QB_SVG='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="16" height="18" fill="#8a4b2a"/><rect x="5" y="4" width="14" height="16" fill="#b8693b"/><rect x="4" y="3" width="3" height="18" fill="#6b351c"/><rect x="18" y="5" width="2" height="14" fill="#f3e8d2"/><rect x="9" y="7" width="7" height="7" fill="#f2c94c"/><rect x="11" y="6" width="3" height="1" fill="#f2c94c"/><rect x="8" y="9" width="1" height="3" fill="#f2c94c"/><rect x="16" y="9" width="1" height="3" fill="#f2c94c"/><rect x="11" y="14" width="3" height="1" fill="#f2c94c"/><rect x="11" y="9" width="3" height="3" fill="#e08a1e"/><rect x="4" y="16" width="16" height="2" fill="#5a2c16"/></svg>';
@@ -144,7 +146,7 @@ function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.p
  const row=(ic,n,v,w,tid,cls)=>`<div class="hrow"${tid?` data-testid="${tid}"`:''}><div class="hrl">${icx(ic,16,'hl-i')} ${n}<b>${v}</b></div><div class="bar ${cls}"><i style="width:${w}%"></i></div></div>`;
  return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,(p.sp||0)===0&&!!window.PixelCat)}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
 <div class="hcols">
-<section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b><button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
+<section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b>${pcleanTag()}<button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
 <div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n.replace(/ \(.*$/,'')}</span></div>
 ${row('heart','ความสนิท',p.bond<120?p.bond+' / 120':p.bond+' · เต็มแล้ว',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
 <div class="hrow"><div class="hrl">${icx('rice',16,'hl-i')} ความหิว<b>${phgN(hg)}</b></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div></div>${pclean()}
