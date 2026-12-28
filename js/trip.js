@@ -44,7 +44,8 @@ function tkoDraw(cv, pc) {
 }
 const tkoDate = d => new Date(d + 'T12:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const tkoPc = (pc, t) => `<div class="tko-pc"><canvas class="tko-pcv" width="160" height="90" data-pc="${M.pcs.indexOf(pc)}"></canvas><div class="tko-pct"><span lang="ja">${t.kana}より</span><span class="st">${tkoDate(pc.d)}</span></div></div>`;
-const tkoPaint = o => o && o.querySelectorAll('canvas[data-pc]').forEach(cv => tkoDraw(cv, M.pcs[+cv.dataset.pc]));
+// ใบแรกวาดทันที ใบถัดไปเฟรมละใบ (แบบ otaDraw ใน js/chatart.js): แต่ละฤดูและกลางคืนต้องสร้างฉากใหม่ วาดรวดเดียวหน้าต่างค้าง · test e2e.js "สมุดเที่ยว: โปสการ์ดหลายใบ"
+const tkoPaint = o => { const L = o ? [...o.querySelectorAll('canvas[data-pc]')] : [], next = () => { const cv = L.shift(); if (!cv) return; if (cv.isConnected) tkoDraw(cv, M.pcs[+cv.dataset.pc]); requestAnimationFrame(next); }; next(); };
 function tripPostcard() {
   const tr = tripNow(); if (!tr) return; const t = tripOf(tr.to);
   M.pcs = M.pcs || [];

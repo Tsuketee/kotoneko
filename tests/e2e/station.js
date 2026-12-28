@@ -177,6 +177,16 @@ test('โตเกียว: แสตมป์แรลลี่ แตะ 3 �
   assert.deepStrictEqual(p.errors, []);
 });
 
+// ภาพโปสการ์ดของแต่ละฤดูและกลางคืนต้องสร้างฉากใหม่ (ราว 50–100 ms บน iPad) เที่ยวครบปีมีได้หลายสิบใบ
+test('สมุดเที่ยว: โปสการ์ดหลายใบ เปิดแล้ววาดเฟรมละใบ หน้าต่างไม่ค้างรอทุกใบ · ขึ้นครบทุกใบ ภาพต่างกันตามฤดูและกลางวันกลางคืน · ปิดก่อนวาดครบไม่มี error', async (b, base) => {
+  const p = await open(b, base, { pet: { energy: 200 }, clock: '2027-01-10T10:00:00' });
+  const r = await p.evaluate(async () => { M.pcs = [['2026-04-10', 'day'], ['2026-04-11', 'night'], ['2026-07-20', 'day'], ['2026-07-21', 'night'], ['2026-10-20', 'day'], ['2026-10-21', 'night'], ['2027-01-05', 'day'], ['2027-01-06', 'night']].map(([d, tod]) => ({ to: 'tokyo', d, tod, coat: 'cream', acc: 'none' }));
+    const pic = c => { const D = new Uint32Array(c.getContext('2d').getImageData(0, 0, 160, 90).data.buffer); return D.some(v => v) ? D.reduce((h, v) => (Math.imul(h, 31) + v) >>> 0, 7) : 0 }, frame = () => new Promise(f => requestAnimationFrame(f));
+    tripBook(); const L = [...document.querySelectorAll('.tko-pcv')], seen = () => L.filter(pic).length, out = { n: L.length, first: seen(), most: 0 }; let had = out.first; for (let i = 0; i < 90 && had < L.length; i++) { await frame(); const k = seen(); out.most = Math.max(out.most, k - had); had = k } out.left = L.length - had; out.kinds = new Set(L.map(pic)).size;
+    document.querySelector('[data-testid="tko-book"] [data-x]').click(); tripBook(); await frame(); document.querySelectorAll('.cov').forEach(e => e.remove()); for (let i = 0; i < 12; i++) await frame(); return out });
+  assert.deepStrictEqual(r, { n: 8, first: 1, most: 1, left: 0, kinds: 8 }); assert.deepStrictEqual(p.errors, []);
+});
+
 test('สถานี: ตราประทับปั๊มฟรีวันละครั้ง · เก็บในสมุด · ข้ามวันปั๊มได้อีก · ลายตามฤดู', async (b, base) => {
   const p = await open(b, base, { clock: '2026-11-29T10:00:00' });
   await tap(p, 'stamp'); await p.getByTestId('station').waitFor();

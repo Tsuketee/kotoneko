@@ -140,6 +140,16 @@ test('ฉากผืนเดียว: รถไฟวิ่งผ่านล
   assert(r.none.n <= 45, 'ไม่มีรถไฟแต่วาดใหม่ ' + r.none.n + ' ครั้งใน 90 ภาพ'); assert.deepStrictEqual(p.errors, []);
 });
 
+test('ฉากผืนเดียว: คืนหน้าร้อนมีหิ่งห้อยกะพริบในสวน ศาลเจ้า ออนเซ็น และดอกไม้ไฟที่โตเกียว · ฤดูอื่นและกลางวันไม่มี · ปิดอนิเมชันไม่ขึ้น', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(() => { const { ctxOf, shotOf } = window, F = [-53, -22, 266, 142], on = v => v.reduce((n, c) => n + (c >>> 24 > 0), 0), out = {};
+    const bug = (pl, td, se, P) => { let n = 0; for (let t = 0; t < 5; t++) n += on(shotOf(pl, { ...ctxOf(pl, td, se, { P, dt: t * 900 }), snow: 0 }, F, ['front'])); return n };
+    for (const pl of ['garden', 'shrine', 'onsen']) { const S = PixelWorld.scenes[pl], base = S.front, rest = bug(pl, 'day', 'summer', true); out[pl] = { night: bug(pl, 'night', 'summer', true) - rest, day: rest, still: bug(pl, 'night', 'summer', false) }; if (base !== S.front) out[pl].x = 1 }
+    // ดอกไม้ไฟ: สีสดของพลุ (ตรงกับ FWC ใน js/world-tokyo.js) ไม่มีในฟ้าคืนอื่น · นับ 16 จังหวะตลอดหนึ่งรอบ 5.2 วิ
+    const FW = new Set(['#ffd95a', '#fff6c8', '#ff6f9e', '#ffd0e0', '#6fd0ff', '#dff5ff', '#9dff9a', '#ecffe0', '#c9a0ff', '#f0e2ff'].map(h => { const v = parseInt(h.slice(1), 16); return ((255 << 24) | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0 })), sky = (se, P) => { let n = 0; for (let t = 0; t < 16; t++) shotOf('tokyo', ctxOf('tokyo', 'night', se, { P, dt: t * 330 }), [-53, -40, 266, 80], ['back']).forEach(c => { if (FW.has(c)) n++ }); return n }; out.tokyo = { summer: sky('summer', true), still: sky('summer', false), autumn: sky('autumn', true) }; return out });
+  for (const pl of ['garden', 'shrine', 'onsen']) assert(r[pl].night > 100, `${pl} ไม่เห็นหิ่งห้อย ` + JSON.stringify(r)); assert(r.garden.day === 0 && r.garden.still === 0, 'หิ่งห้อยขึ้นผิดเวลา ' + JSON.stringify(r)); assert(r.tokyo.summer > 100 && r.tokyo.still === 0 && r.tokyo.autumn === 0, 'ดอกไม้ไฟไม่ขึ้นหรือขึ้นผิดคืน ' + JSON.stringify(r.tokyo)); assert.deepStrictEqual(p.errors, []);
+});
+
 // ---------- หน้าต่างใหญ่กว่าผืน 384×220 (โน้ตบุ๊กจอเตี้ย จอคอมกว้างมากหรือตั้งขึ้น) ----------
 // กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก: กว้าง = 1280×600 · ตั้ง = 1080×1820 · ส่วนที่เกินผืนต้องมีภาพ และส่วนในผืนต้องเท่ากับที่ iPad เห็นทุกพิกเซล · ตั้งมาก = 1440×2400 พื้นที่ต่อลงไปต้องเป็นแถวพื้น (y 124 ขึ้นไป) เท่านั้น ไม่ใช่ผนังหรือร้านกลับหัว
 const BIG = { กว้าง: [-140, -22, 440, 185], ตั้ง: [0, -92, 160, 308], ตั้งมาก: [0, -146, 160, 437] };
@@ -160,7 +170,7 @@ test('ฉากผืนเดียว: หน้าต่างใหญ่ก
     for (const [pl, T, len, rows] of [['station', 120000, 216, [36, 56]], ['tokyo', 26000, 132, [51, 58]]]) { const S = PixelWorld.scenes[pl], t0 = Math.ceil(Date.now() / T) * T, at = o => ({ ...ctxOf(pl, 'day', 'winter', { P: true }), ms: t0 + o, snow: 0 }), run = []; for (let o = -3000; o < 15000; o += 4) { const x = S.fast(at(o)); if (x != null) run.push([o, x]) }
       const edge = x => { const o = run.find(q => q[1] <= x)[0], a = shotOf(pl, at(o), F, ['back']), z = shotOf(pl, at(run[0][0] - 60), F, ['back']); let n = 0; for (let y = rows[0] - F[1]; y < rows[1] - F[1]; y++) for (let u = 0; u < F[2]; u++) if ((u < 28 || u >= F[2] - 28) && a[y * F[2] + u] !== z[y * F[2] + u]) n++; return n };
       out.train.push([pl, run[0][1] - (F[0] + F[2]), F[0] - run[run.length - 1][1] - len, edge(280), edge(-120 - len)]) }
-    for (const se of ['winter', 'spring', 'autumn']) { let n = 0; for (let t = 0; t < 6; t++) shotOf('garden', ctxOf('garden', 'day', se, { P: true, dt: t * 1700 }), F, ['front']).forEach((c, i) => { if (c >>> 24 && (i % F[2] < 28 || i % F[2] >= F[2] - 28)) n++ }); out.fly[se] = n } return out }, BIG.กว้าง);
+    for (const [pl, se] of [['garden', 'winter'], ['garden', 'spring'], ['garden', 'autumn'], ['tokyo', 'autumn']]) { let n = 0; for (let t = 0; t < 6; t++) shotOf(pl, ctxOf(pl, 'day', se, { P: true, dt: t * 1700 }), F, ['front']).forEach((c, i) => { if (c >>> 24 && (i % F[2] < 28 || i % F[2] >= F[2] - 28)) n++ }); out.fly[pl + ' ' + se] = n } return out }, BIG.กว้าง);
   for (const [pl, on, off, right, left] of r.train) { assert(on >= 0 && off >= 0, `${pl} รถไฟโผล่หรือหายกลางจอ (ห่างขอบจอ ${on} ${off} ช่อง)`); assert(right > 40 && (left > 40 || pl === 'station'), `${pl} รถไฟไม่วิ่งถึงขอบจอ (พิกเซลที่เห็นในแถบขวา ${right} ซ้าย ${left})`) }
   for (const [se, n] of Object.entries(r.fly)) assert(n >= 6, `${se} ของปลิวไม่ถึงขอบจอ ` + n); assert.deepStrictEqual(p.errors, []);
 });
@@ -170,6 +180,9 @@ test('ฉากผืนเดียว: หน้าต่างใหญ่ก
     const r = await p.evaluate(() => { const e = document.querySelector('.scwide canvas,canvas.scext'), q = e.getBoundingClientRect(), cv = document.getElementById('petcv').getBoundingClientRect(), Z = cv.width / 160, z = PixelCat._t.walk.zone(), D = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let clear = 0; for (let i = 3; i < D.length; i += 4) if (D[i] < 255) clear++;
       return { clear, big: e.width > 384 || e.height > 220, side: [Math.round(q.left), Math.round(innerWidth - q.right)], zone: z.xl >= PixelWorld.X0 - 4 && z.xr <= PixelWorld.X1 - 44 && z.y1 < PixelWorld.Y1, n: Math.round((cv.left - q.left) / Z) } });
     if (r.clear || !r.zone || over && !r.big || w > h && (r.side[0] > 0 || r.side[1] > 0)) bad.push([at, w + '×' + h, r]) } await snap(p, 'จอตั้ง-' + at) }
+  // จอตั้ง คอนบินิ: พื้นที่ต่อเลยผืนลงไปมีแต่พื้น ไม่มีตู้แช่กับตะกร้าของพื้นหน้ากลับหัว (แถวต้องเหมือนฉากหลังล้วนทุกจุด)
+  await kit(p); const low = await p.evaluate(() => { M.place.at = 'konbini'; M.place.got = ['station', 'konbini']; render(); return new Promise(r => setTimeout(() => { const e = document.querySelector('canvas.scext'), top = Math.round((document.getElementById('petcv').getBoundingClientRect().top - e.getBoundingClientRect().top) / (e.getBoundingClientRect().width / 160)), y0 = PixelWorld.Y1, h = e.height - top - y0, a = new Uint32Array(e.getContext('2d').getImageData(0, top + y0, 160, h).data.buffer), A = window.ctxOf('konbini', PixelCat.tod(), PixelCat.seasonOf(Date.now()), { at: Date.now() }), z = window.shotOf('konbini', A, [0, -top, 160, e.height], ['back']).slice((top + y0) * 160); r({ h, dif: a.reduce((n, v, i) => n + (v !== z[i]), 0) }) }, 300)) });
+  assert(low.h > 40 && low.dif === 0, 'ของพื้นหน้าโผล่ในพื้นที่ต่อ ' + JSON.stringify(low));
   assert.deepStrictEqual(bad, []); assert.deepStrictEqual(p.errors, []);
 });
 

@@ -2,7 +2,7 @@
 // แนวนอนเพิ่มร้านราเม็งซ้าย ร้านดอกไม้ขวา · กรอบแตะ SPOTS.tokyo ใน js/pixelcat.js ต้องตรงกับร้านเครป ร้านของที่ระลึก หอคอย ตู้ไปรษณีย์
 // ของประจำฤดู: ใบไม้ผลิ ซากุระริมทาง · ร้อน ดอกไม้ไฟกลางคืน · ใบไม้ร่วง แปะก๊วยทอง · หนาว กิ่งโล่งประดับไฟ · เครื่องวาด js/world.js · ของร่วม js/world-out.js · คำตัดสินของเจ้าของ docs/PET_PIXEL.md "ยกเครื่องฉากสถานที่ทุกฉาก"
 (() => {
-const { V, X0, Y0, X1, Y1, W, clamp, lerp, ss, hx, pack, mix, css, ramp, quant, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, reflect, newCv, shot, blit, made } = PixelWorld, { SNOW, BARK, SAKURA, GREEN, GINKGO, tint, paintSky, drawMoon, clouds, birds, drift, wrap, OL, layer, litBy, pools } = PixelWorld.kit;
+const { V, X0, Y0, X1, Y1, W, clamp, lerp, ss, hx, pack, mix, css, ramp, quant, rng, hash, vn, fbm, env, Lay, Comp, Light, bake, reflect, newCv, shot, blit, made } = PixelWorld, { SNOW, BARK, SAKURA, GREEN, GINKGO, tint, paintSky, drawMoon, clouds, birds, tiled, drift, wrap, OL, layer, litBy, pools } = PixelWorld.kit;
 const GY = 74; // แนวหน้าร้านจบ พื้นเริ่ม
 
 // ---------- ชุดสีและแสง ----------
@@ -145,5 +145,5 @@ function leaves(c, A) { if (!A.P) return; const C = ['#ffd968', '#f0bb3c', '#fff
 const CLOUDS = [[120, -14, 66, 20, 1, 3], [-34, -36, 60, 17, .8, 7], [36, -26, 40, 12, .66, 5]], BIG = [[128, -18, 74, 40, .7, 21], [-40, -34, 60, 24, .8, 7], [40, -30, 40, 12, .6, 5]];
 PixelWorld.scenes.tokyo = { get, fast: trX,
   back(c, A) { const G = get(A), L = A.se === 'summer' ? BIG : CLOUDS; blit(c, G.sky); drawMoon(c, A, [86, 8, 58, 152, 34], 5); birds(c, A); clouds(c, A, A.td === 'night' ? L.slice(0, 2) : L, DIR[A.td]); fireworks(c, A); blit(c, G.land); live(c, G, A); },
-  items: A => get(A).items, front(c, A) { if (A.se === 'autumn') leaves(c, A); else if (A.se !== 'summer') drift(c, A); } };
+  items: A => get(A).items, front(c, A) { if (A.se === 'autumn') tiled(c, () => leaves(c, A)); else if (A.se !== 'summer') drift(c, A); } };
 })();
