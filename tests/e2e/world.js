@@ -123,6 +123,18 @@ test('ฉากผืนเดียว station: รถไฟวิ่งผ่�
   assert(r.chat > 300, 'รูปสถานีในแชทต้องมีรถไฟ ' + r.chat); assert.deepStrictEqual(p.errors, []);
 });
 
+// จอ 60 ภาพ/วิ ที่โค้ดถูกเรียกช้าเร็วไม่เท่ากัน (Date.now คลาด 0–6 ms) · x = ตำแหน่งรถในภาพที่จอแสดงแต่ละเฟรม
+test('ฉากผืนเดียว: รถไฟวิ่งผ่านลื่น ขยับทุกภาพของจอและก้าวเท่ากันทุกก้าว (สถานี โตเกียว) ภาพบนจอเปลี่ยนจริง · ไม่มีรถไฟไม่วาดถี่ให้เปลืองแบต', async (b, base) => {
+  const p = await fresh(b, base);
+  const r = await p.evaluate(() => { const raf = window.requestAnimationFrame, real = Date.now, cv = document.querySelector('#petcv'), JIT = [0, 1, 3, 0, 5, 2, 0, 6, 1, 4], out = {};
+    const play = (pl, start, band) => { const w = PixelWorld.scenes[pl], back = w.back, x = [], pic = []; let q = [], ms = start, n = 0, at = null; window.requestAnimationFrame = f => q.push(f); Date.now = () => Math.round(ms); w.back = (c, A) => { n++; at = w.fast(A); return back(c, A) };
+      try { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const t0 = performance.now(); n = 0; for (let k = 1; k <= 90; k++) { ms = start + k * 1000 / 60 + JIT[k % 10]; const f = q; q = []; f.forEach(g => g(t0 + k * 1000 / 60)); x.push(at); pic.push(cv.getContext('2d').getImageData(0, band, 160, 6).data.reduce((h, v) => (h * 31 + v) >>> 0, 7)) } } finally { w.back = back; window.requestAnimationFrame = raf; Date.now = real }
+      return { step: x.slice(1).map((v, i) => x[i] - v), same: pic.slice(1).filter((v, i) => v === pic[i]).length, n } };
+    const pass = (T, off) => Math.ceil(real() / T) * T + off; out.station = play('station', pass(120000, 700), 38); out.tokyo = play('tokyo', pass(26000, 3400), 51); out.none = play('station', pass(120000, 60000), 38); PixelCat.unmount(); return out });
+  for (const [pl, px] of [['station', 2], ['tokyo', 1]]) { const q = r[pl]; assert.deepStrictEqual([...new Set(q.step)], [px], `${pl} ก้าวไม่เท่ากัน ` + q.step.join(' ')); assert(q.same <= 3, `${pl} ภาพบนจอค้าง ${q.same} จาก 89 ภาพ`) }
+  assert(r.none.n <= 45, 'ไม่มีรถไฟแต่วาดใหม่ ' + r.none.n + ' ครั้งใน 90 ภาพ'); assert.deepStrictEqual(p.errors, []);
+});
+
 // ---------- เตรียมภาพไว้ก่อนใช้ (PixelWorld.ahead · PixelCat.ahead) ----------
 // หนึ่งช่วงต่อหนึ่งจังหวะพัก (ถ่วงเวลาให้เกิน SLICE) ระหว่างพักจอวาดฉากอื่นและสร้างฉากอื่นแทรกได้ · ภาพที่ได้ต้องเท่ากับสร้างรวดเดียวในอีกหน้าหนึ่ง
 const HALF = Object.keys(WORLD), hashIn = p => p.evaluate(() => { window.hashOf = (pl, A) => window.shotOf(pl, A, [-53, -22, 266, 142]).reduce((h, v) => (h * 31 + v) >>> 0, 7) });

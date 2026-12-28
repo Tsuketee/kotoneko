@@ -142,7 +142,7 @@ function frontItems(C, td, se) { const wi = se === 'winter', nt = td === 'night'
 
 // ---------- รถไฟ ----------
 // ตู้ละ 72 ช่อง หัวรถอยู่ซ้าย · ล้อแตะรางแถว 64 · ผู้โดยสารเป็นเงาแมว · วาดทีละตู้ในกรอบ (x 40–112) แล้วเลื่อนไปวางตามตำแหน่งจริง
-const CAR = 72, CARS = 3, CX = 40, TRAIN_T = 120000, TRAIN_V = .11;
+const CAR = 72, CARS = 3, CX = 40, TRAIN_T = 120000, TRAIN_V = .12; // 120 ช่องต่อวิ = 2 ช่องพอดีต่อเฟรมของจอ 60 ภาพ/วิ ทุกก้าวจึงเท่ากัน
 const HEAD = ['k...k', 'kkkkk', 'kkkkk', 'kkkkk'];
 function car(C, i, td) { const on = td !== 'day', L = new Lay(), x = CX, e = on ? 240 : 0, sky = ramp('#3f7fb4', '#6fb0dc', '#a9d8f0'), gl = on ? hx('#ffeebc') : hx('#a5cde2'), gl2 = on ? hx('#ffdc94') : hx('#7fb0cc');
   L.r(x + 2, 29, 68, 1, STEEL[4]); L.r(x + 1, 30, 70, 2, (X, Y) => STEEL[Y === 30 ? 3 : 2]); for (const [a, w] of [[10, 12], [30, 14], [52, 10]]) { L.r(x + a, 27, w, 3, (X, Y, u, v) => STEEL[v === 0 ? 4 : u > .9 ? 1 : 2]); }
@@ -193,7 +193,7 @@ const BELL = [[4, '#8fd0ef', '#ff8a6a'], [72, '#ffb0c4', '#6fae52'], [87, '#9fe0
 // นกกระจอกบนสันหลังคา (เห็นในกรอบสูงและกว้าง) ตอนกลางวัน
 function sparrows(c, A) { if (A.td === 'night') return; const tn = tint(A.td), [b, w, k] = ['#8a5f42', '#f3e6d2', '#2c2830'].map(tn), t = A.P ? A.ms / 1000 : 0, y0 = A.se === 'winter' ? -27 : -24; [[-30, 1], [32, 1], [38, -1], [45, 1], [104, -1], [190, 1], [196, -1]].forEach(([x, d], i) => { const hop = A.P && (t * .5 + i * .37) % 3 < .12 ? 1 : 0, X = x + (A.P ? Math.floor(((t * .2 + i * .61) % 4)) % 2 : 0), Y = y0 - hop, R = (a, e, W2, H2, col) => { c.fillStyle = col; c.fillRect(X + (d > 0 ? a : 3 - a - W2 + 1), Y + e, W2, H2); }; R(0, 0, 3, 2, b); R(1, -1, 2, 1, b); R(2, 0, 1, 1, w); R(3, -1, 1, 1, k); R(-1, 0, 1, 1, b); R(1, 2, 1, 1, k); }); }
 const CLOUDS = [[100, -34, 76, 24, 1, 3], [-34, -36, 60, 17, .8, 7], [28, -14, 44, 13, .66, 5], [186, 4, 54, 16, .9, 11]], BIG = [[60, -22, 90, 46, .7, 21], [-46, -30, 60, 22, .8, 7], [176, -26, 70, 30, .8, 31]];
-PixelWorld.scenes.station = { get, trainX, TRAIN_T,
+PixelWorld.scenes.station = { get, trainX, TRAIN_T, fast: trainAt,
   ev: A => { const m = new Date(A.ms).getMonth(); return A.se === 'summer' && (m === 6 || m === 7) ? 'furin' : ''; },
   back(c, A) { const G = get(A); blit(c, G.sky); drawMoon(c, A, [79, 16, 72, 86, 9], 4.6); birds(c, A); clouds(c, A, A.td === 'night' ? CLOUDS.slice(1, 3) : A.se === 'summer' ? BIG : CLOUDS, DIR[A.td]); blit(c, G.all); train(c, G, A); led(c, A); sparrows(c, A); air(c, A); if (A.ev === 'furin') chimes(c, G.lit, A, BELL, 6); },
   items: A => get(A).items, fg: A => get(A).fg, front(c, A) { clock(c, get(A), A); drift(c, A); } };

@@ -954,9 +954,9 @@ const MPH=[.035,.11,.19,.28,.36,.45,.5];
 const moonIdx=p=>{const q=p<.5?p:1-p,i=MPH.findIndex(t=>q<t);return i<0?MPH.length-1:i}; // q = .5 พอดี = เต็มดวง
 const moonKey=ms=>{const M=moonAt(ms),n=moonIdx(M.p);return M.up&&n>0?n+'/'+M.k+':'+Math.round(M.ha*6)+':'+Math.round(M.lit*8):'-'}; // เปลี่ยนเมื่อเฟส/แสงโลกเปลี่ยน หรือทุก 10 นาที (ตำแหน่ง)
 // [จุดของในฉากระดับพื้นที่สัตว์เดินไปดม (x ของขอบของ จมูกจะแตะตรงนั้น)] · bed = เบาะนอน มีเฉพาะห้อง (ไปเที่ยวแล้วมีเบาะดูแปลก) ที่อื่นแมวงีบหมอบตรงที่อยู่แทน
-// tick = รหัสที่เปลี่ยนเมื่อต้องวาดใหม่: ทุก 90 ms เมื่อเปิดอนิเมชัน ไม่งั้นนาทีละครั้ง (เข็มนาฬิกา)
+// tick = รหัสที่เปลี่ยนเมื่อต้องวาดใหม่: ทุก 90 ms เมื่อเปิดอนิเมชัน ไม่งั้นนาทีละครั้ง (เข็มนาฬิกา) · fast ของฉาก = ตำแหน่งของที่วิ่งเร็ว (รถไฟ) ขยับเมื่อไหร่วาดเมื่อนั้น
 const SCENES=Object.fromEntries(Object.entries({room:[66,79,100,120,138],garden:[6,31,70,90,99,122,126],cafe:[22,96,103,136],station:[22,60,100,118,144],konbini:[44,50,104,108,141],classroom:[33,54,108,124,130],
- shrine:[10,34,54,108,128,140],onsen:[26,44,70,96,118,140],market:[12,48,74,96,124,140],tokyo:[40,73,98,129]}).map(([id,poi])=>[id,{bed:id==='room'?CUSH:null,poi,tick:A=>(A.P?Math.floor(A.ms/90):'')+':'+new Date(A.ms).getMinutes()+toyKey(A.toy)}]));
+ shrine:[10,34,54,108,128,140],onsen:[26,44,70,96,118,140],market:[12,48,74,96,124,140],tokyo:[40,73,98,129]}).map(([id,poi])=>[id,{bed:id==='room'?CUSH:null,poi,tick:A=>{const w=PixelWorld.scenes[id];return(A.P?Math.floor(A.ms/90):'')+':'+new Date(A.ms).getMinutes()+toyKey(A.toy)+(w.fast?':'+w.fast(A):'')}}]));
 const{sunSkew,birdAt,BIRD_T,BIRD_ON}=PixelWorld.scenes.room,{trainX,TRAIN_T}=PixelWorld.scenes.station,moonGlow=ms=>PixelWorld.scenes.room.moonGlow(moonAt(ms));
 let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room,WLD=()=>PixelWorld.scenes[PLACE]||PixelWorld.scenes.room;
 // บริบทของฉากผืนเดียว: ฤดู พระจันทร์ วันหิมะ ของในห้อง (has) และสิ่งที่ทำให้ภาพต่างจากปกติ เช่น ของเฉพาะช่วงวันที่ (ev)
@@ -1405,8 +1405,10 @@ const skey=t=>t==='day'?'light':t==='night'?'dark':t; // ชุดสีฉา�
 // ตัวสุ่มของทั้งหน้าแบบกำหนด seed (mulberry32) · _t.setRand(seed) ตั้งให้ Math.random ให้ผลเรียงเดิมทุกรอบ · _t.setRand(null) คืนตัวสุ่มจริง
 const RAND0=Math.random,mb32=a=>()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 let NOW=null; // เวลาของสิ่งที่ขยับในฉาก (null = นาฬิกาจริง) ตั้งได้จาก _t.setNow() ไว้ทดสอบ/ทำภาพพรีวิว
+// นาฬิกาของฉากระหว่างเล่น: เดินทีละเฟรมของจอ (นับเป็นจำนวนเต็มของ 1/120 วิ) แล้วค่อยๆ เข้าหาเวลาจริง · Date.now() ตอนวาดคลาดไปมาไม่กี่ ms ของที่วิ่งเร็วจึงก้าวไม่เท่ากัน · ห่างเกิน 14 ms (แท็บเพิ่งกลับมา นาฬิกาเครื่องเปลี่ยน) = ตั้งใหม่
+let CK=0,FMS=null;const frameMs=dt=>{const n=Math.round(dt*.12)/.12||dt,t=Date.now(),e=t-CK-n;return CK=Math.abs(e)>14?t:CK+n+e*.02};
 function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):S.acc;const td=tod(),tm=thm(),sk=skey(td),[k,f]=catPose();cat.k=k;const now=performance.now(),idle=idleAt(cat,now),X=Math.round(cat.x),s=SCN(),
-  A={t:now,ms:NOW??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+Object.entries(PLACE==='room'?homeHas():{}).map(([n,v])=>v?n:'').join(),cat.dy||0,Math.round(cat.ey||0),Math.round(cat.fy),EXT?[EXT.n,EXT.top,EXT.bot]:'',DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
+  A={t:now,ms:NOW??FMS??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+Object.entries(PLACE==='room'?homeHas():{}).map(([n,v])=>v?n:'').join(),cat.dy||0,Math.round(cat.ey||0),Math.round(cat.fy),EXT?[EXT.n,EXT.top,EXT.bot]:'',DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
  cur={k,f,idle,X,tm};if(key===sLast)return;sLast=key;const dy=Math.round(cat.dy||0);
  const D=carryDraw(); // แมวที่ถูกยก/ลงพื้น วาดในชั้นเดียวกับแมวปกติ: แสงอุ่น ชุดสีกลางคืน ของแต่งตัว ฝุ่น ฉากหน้า เหมือนตอนนั่ง
  const body=(sx,out)=>{if(D){const cx=Math.round(D.x),cy=Math.round(D.y),f2=D.f||0;if(D.sh){sx.save();sx.globalAlpha=D.sh.a;sx.fillStyle=SHADOW;sx.beginPath();sx.ellipse(D.sh.cx,D.sh.y??FLOOR,D.sh.w,2.2,0,0,7);sx.fill();sx.restore()}
@@ -1466,8 +1468,8 @@ function bubble(dt){if(!bub||!cur||CARRY)return;const b=headBox(cur.k,cur.f),y0=
  const W2=cv.clientWidth,H2=cv.clientHeight;if(!W2)return;const side=EXT&&EXT.n?EXT.n/SW*W2:0;if(!bw){bw=bub.offsetWidth;bh=bub.offsetHeight;bLast=''}
  const px=bx/SW*W2,L=clamp(px,bw/2+6-side,W2+side-bw/2-6),T=Math.max(by/SH*H2-8,bh+6),tl=clamp(px-L+bw/2,16,bw-16),oy=cv.offsetTop,key=Math.round(L)+'|'+Math.round(T)+'|'+Math.round(tl)+'|'+oy;
  if(key===bLast)return;bLast=key;bub.style.transform=`translate(${Math.round(L-bw/2)}px,${Math.round(T-bh+oy)}px)`;bub.style.setProperty('--tl',Math.round(tl)+'px');bub.classList.add('pl')} // oy = ฉากเดิมเลื่อนลงในกล่องที่สูงขึ้น (js/pet.js hTall) · pl = วางตำแหน่งแล้ว (ก่อนหน้านั้นซ่อนไว้ ไม่ให้กระพริบที่มุมซ้ายบน)
-function loop(now){if(!cv||!cv.isConnected){stop();return}const dt=Math.min(now-last,100);last=now;
- if(vis&&!document.hidden){if(cat.pend&&CALM[cat.mode]){const p=cat.pend;cat.pend=null;doAct(p.k,p.ms)}step(dt);carryStep(dt);fxStep(dt);paint();bubble(dt);if(now-lookAt>LOOK){lookAt=now;ahead(PLACE,(NOW??Date.now())+LEAD)}}
+function loop(now){if(!cv||!cv.isConnected){stop();return}const raw=now-last,dt=Math.min(raw,100);last=now;
+ if(vis&&!document.hidden){if(cat.pend&&CALM[cat.mode]){const p=cat.pend;cat.pend=null;doAct(p.k,p.ms)}step(dt);carryStep(dt);fxStep(dt);FMS=frameMs(raw);paint();FMS=null;bubble(dt);if(now-lookAt>LOOK){lookAt=now;ahead(PLACE,(NOW??Date.now())+LEAD)}}
  raf=requestAnimationFrame(loop)}
 let hold=null;const dropHold=()=>{FXS=FXS.filter(f=>f.type!=='hold'&&f.type!=='lift');sLast=''};
 function endHold(tap){if(!hold)return;clearTimeout(hold.tm);const h=hold;hold=null;dropHold();if(tap&&!h.done)poke(h.lf?h.z:'head',h.x,h.y)} // ปล่อยก่อนครบเวลา = แตะตามโซนเดิม

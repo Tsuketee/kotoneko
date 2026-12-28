@@ -126,7 +126,7 @@ function* build(td, se) { const T = LT[td], nt = td === 'night', on = td !== 'da
 
 // ---------- วาดสด ----------
 // รถไฟ 4 ตู้บนทางยกระดับ วิ่งผ่านทุก 26 วิ กลางคืนหน้าต่างสว่าง
-const TRT = 26000, TV = newCv(W, 10), trX = A => { if (!A.P) return null; const x = X1 + 10 - A.ms % TRT * .052; return x < X0 - 140 ? null : Math.round(x); }, TI = {};
+const TRT = 26000, TV = newCv(W, 10), trX = A => { if (!A.P) return null; const x = X1 + 10 - A.ms % TRT * .06; return x < X0 - 140 ? null : Math.round(x); }, TI = {};
 function trainImg(td) { if (TI[td]) return TI[td]; const v = newCv(132, 9), c = v.getContext('2d'), nt = td !== 'day', T = LT[td].a[0], t = h => { h = hx(h); return css(pack((h >> 16) * (T[0] + .06), (h >> 8 & 255) * (T[1] + .05), (h & 255) * (T[2] + .02))); }, R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }; for (let k = 0; k < 4; k++) { const x = k * 33; R(x, 1, 32, 7, t('#e6ebf2')); R(x, 1, 32, 1, t('#ffffff')); R(x, 5, 32, 1, t('#f0713f')); R(x, 6, 32, 2, t('#b9c3d0')); R(x + 1, 0, 30, 1, t('#8b95a6')); for (let i = 0; i < 6; i++) R(x + 2 + i * 5, 2, 4, 3, nt ? '#ffeeb8' : t('#7fa9cc')); if (nt) for (let i = 0; i < 6; i++) if (hash(i, k, 7) < .5) R(x + 3 + i * 5, 3, 1, 2, '#c99a6a'); R(x + 32, 3, 1, 4, t('#4b5262')); } R(0, 2, 2, 3, nt ? '#fff6d2' : t('#5d7fa6')); R(0, 6, 1, 1, '#fff9e0'); return TI[td] = v; }
 function train(c, G, A) { const x = trX(A); if (x == null) return; const g = TV.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, 10); g.drawImage(trainImg(A.td), x - X0, 1); g.globalCompositeOperation = 'destination-in'; g.drawImage(G.gap, 0, 0); c.drawImage(TV, X0, TRY); }
 // ดอกไม้ไฟคืนหน้าร้อน: พลุขึ้น แตกเป็นวงสามชั้น แล้วโรย
@@ -141,7 +141,7 @@ function live(c, G, A) { const t = A.P ? A.ms / 1000 : 0, on = A.td !== 'day';
 // ใบแปะก๊วยปลิวหน้าใบไม้ร่วง (ฤดูอื่นใช้ของปลิวร่วม)
 function leaves(c, A) { if (!A.P) return; const C = ['#ffd968', '#f0bb3c', '#fff1a8'].map(tint(A.td)); for (let i = 0; i < 26; i++) { const z = i % 3, p = (A.ms / ([13000, 10500, 8200][z] + hash(i, 1, 81) * 5000) + hash(i, 2, 81)) % 1, f = (A.ms / (190 + z * 40) + i | 0) % 4, X = Math.floor(wrap(X0 + hash(i, 3, 81) * W + p * (50 + z * 20) + Math.sin(A.ms / (640 + i * 37) + i) * (3 + z), W)), Y = Math.floor(-20 + p * (150 + z * 10)); c.fillStyle = C[i % 3]; if (f === 0) { c.fillRect(X, Y, 3, 1); c.fillRect(X + 1, Y + 1, 1, 1); } else if (f === 1) c.fillRect(X, Y, 2, 2); else if (f === 2) { c.fillRect(X, Y, 1, 2); c.fillRect(X + 1, Y, 1, 1); } else c.fillRect(X, Y, 2, 1); } }
 const CLOUDS = [[120, -14, 66, 20, 1, 3], [-34, -36, 60, 17, .8, 7], [36, -26, 40, 12, .66, 5]], BIG = [[128, -18, 74, 40, .7, 21], [-40, -34, 60, 24, .8, 7], [40, -30, 40, 12, .6, 5]];
-PixelWorld.scenes.tokyo = { get,
+PixelWorld.scenes.tokyo = { get, fast: trX,
   back(c, A) { const G = get(A), L = A.se === 'summer' ? BIG : CLOUDS; blit(c, G.sky); drawMoon(c, A, [86, 8, 58, 152, 34], 5); birds(c, A); clouds(c, A, A.td === 'night' ? L.slice(0, 2) : L, DIR[A.td]); fireworks(c, A); blit(c, G.land); live(c, G, A); },
   items: A => get(A).items, front(c, A) { if (A.se === 'autumn') leaves(c, A); else if (A.se !== 'summer') drift(c, A); } };
 })();
