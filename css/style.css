@@ -692,21 +692,21 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:120px;z-ind
  .hpet .hact{flex:1 1 100%;margin:0;grid-template-columns:auto minmax(0,1fr)}
  .hpet .hfd{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:48px;padding:0 14px}
  .hcta{position:sticky;bottom:calc(var(--navh) + 8px + env(safe-area-inset-bottom,0px));z-index:4}.hcta small{display:none}}
-/* หน้าแรก iPhone แนวตั้ง (เจ้าของ 2026-12-28 "ฉากที่แสดงมันดูแคบไป พอจะปรับให้เห็นเท่า ipad แนวตั้ง"): ฉากชิดขอบจอบน ซ้าย ขวา สูงจนการ์ดกับปุ่มเรียนชิดแถบล่าง (js/pet.js hTall) · Energy โคบัง ลอยบนฉาก · ป้ายไฟเป็นแถบที่ขอบล่างของฉาก · จอเตี้ย (.hsl) ชื่อน้องย้ายไปเป็นป้ายบนฉาก · test e2e.js "หน้าแรก iPhone" */
+/* หน้าแรก iPhone แนวตั้ง (เจ้าของ 2026-12-28 "ฉากที่แสดงมันดูแคบไป พอจะปรับให้เห็นเท่า ipad แนวตั้ง"): ฉากชิดขอบจอบน ซ้าย ขวา สูงจนการ์ดกับปุ่มเรียนชิดแถบล่าง (js/pet.js hTall) · Energy โคบัง ลอยบนฉาก · ป้ายไฟเป็นแถบที่ขอบล่างของฉาก · จอเตี้ย (.hsl) ชื่อน้องย้ายไปเป็นป้ายบนฉาก · เฉพาะสัตว์ที่มีฉากพิกเซล (.hpx ตั้งใน homeHtml js/core.js) กระต่ายและหมายังใช้หน้าเดิม · test e2e.js "หน้าแรก iPhone" */
 @media(max-width:600px) and (orientation:portrait){
- main[data-tab="home"]{padding-top:0;padding-bottom:calc(var(--navh) + 8px)}
- .hhome{position:relative;gap:10px}.hhome .htop{position:absolute;z-index:1;left:-6px;top:10px;padding:0;pointer-events:none}.htop .wal{pointer-events:auto}
- .hhome .hscn{margin:0 -16px}.hscn .scn{border-radius:0;box-shadow:none}
- .hhome>.bgmask{position:absolute;z-index:4;top:calc(var(--sh,56vw) - 10px);left:-6px;right:-6px;transform:translateY(-100%);margin:0;padding:10px 12px;gap:8px;box-shadow:0 6px 20px rgba(60,40,20,.28)}
- .hscn .nspop{position:absolute;left:50%;top:calc(var(--sh,56vw) - 12px);transform:translate(-50%,-100%);z-index:2;width:auto;margin:0;white-space:nowrap}.hhome:has(>.bgmask) .nspop{top:104px;left:10px;max-width:calc(100% - 78px);transform:none;white-space:normal}
- .hscn .sal-led{margin:0;min-height:36px;border-width:3px 0;border-radius:0;box-shadow:inset 0 0 0 1px #444}
- .hpet .hph{flex-wrap:nowrap;gap:8px;min-width:0}.hph b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hph .hcl{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:13px;font-weight:600}.hcl small{font-size:13px;font-weight:400;color:var(--mut)}.hpet .ppf{flex:none;margin-left:auto}.hpet>.hrl,.hpet .cbar{display:none}
+ main[data-tab="home"]:has(.hpx){padding-top:0;padding-bottom:calc(var(--navh) + 8px)}
+ .hpx{position:relative;gap:10px}.hpx .htop{position:absolute;z-index:1;left:-6px;top:10px;padding:0;pointer-events:none}.hpx .wal{pointer-events:auto}
+ .hpx .hscn{margin:0 -16px}.hpx .scn{border-radius:0;box-shadow:none}
+ .hpx>.bgmask{position:absolute;z-index:4;top:calc(var(--sh,56vw) - 10px);left:-6px;right:-6px;transform:translateY(-100%);margin:0;padding:10px 12px;gap:8px;box-shadow:0 6px 20px rgba(60,40,20,.28)}
+ .hpx .nspop{position:absolute;left:50%;top:calc(var(--sh,56vw) - 12px);transform:translate(-50%,-100%);z-index:2;width:auto;margin:0;white-space:nowrap}.hpx:has(>.bgmask) .nspop{top:104px;left:10px;max-width:calc(100% - 78px);transform:none;white-space:normal}
+ .hpx .sal-led{margin:0;min-height:36px;border-width:3px 0;border-radius:0;box-shadow:inset 0 0 0 1px #444}
+ .hpx .hph{flex-wrap:nowrap;gap:8px;min-width:0}.hpx .hph b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hpx .hcl{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:13px;font-weight:600}.hpx .hcl small{font-size:13px;font-weight:400;color:var(--mut)}.hpx .ppf{flex:none;margin-left:auto}.hpx .hpet>.hrl,.hpx .cbar{display:none}
  .hsl .hpet{padding:8px 10px}.hsl .hcl small{display:none}.hsl .hpet .hph{display:flex;position:absolute;z-index:0;left:-6px;top:56px;gap:8px;max-width:calc(100% - 90px);height:38px;padding:0 4px 0 14px;border-radius:999px;background:color-mix(in srgb,var(--fg) 82%,var(--bg));color:var(--bg)}.hsl .hph b{font-size:16px}.hsl .hpet .ppf{margin:0}
- .scgo .sal-st{right:50px;top:1px}.hsl .sal-led{min-height:32px;padding-block:2px}
+ .hpx .sal-st{right:50px;top:1px}.hsl .sal-led{min-height:32px;padding-block:2px}
  .hsl .hcta{padding:8px 12px 10px}.hsl .pln-t{font-size:18px;line-height:24px}.hsl .pln-st{grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:none;margin-top:4px;font-size:12.5px}.hsl .pln-st::before{display:none}.hsl .pln-st>span:not(.pln-tm){grid-template-columns:24px auto;align-items:center;justify-items:start;gap:0 6px}.hsl .pln-st i{grid-row:1/3;width:24px;height:24px}
 }
 /* จอกว้างไม่เกิน 350 px (iPhone รุ่นเล็กหรือเปิดขยายหน้าจอ): ปุ่มให้อาหารแคบลงให้ตั๋วอ่านครบ ปุ่ม ? ลงมาใต้สมุดเควส ตัวหนังสือใต้ปุ่มเรียนเล็กลง */
-@media(max-width:350px) and (orientation:portrait){.hhome>.bgmask small,.hsl .hcl{display:none}.hpet .hfd{flex-direction:column;gap:0;padding:0 8px;font-size:12px}.hscn .scq{right:68px;top:62px}.hsl .hpet .hph{max-width:calc(100% - 112px)}.hsl .pln-st{font-size:11.5px}.hsl .pln-st>span:not(.pln-tm){grid-template-columns:20px auto;gap:0 4px}.hsl .pln-st i{width:20px;height:20px;font-size:11px}}
+@media(max-width:350px) and (orientation:portrait){.hpx>.bgmask small,.hsl .hcl{display:none}.hpx .hfd{flex-direction:column;gap:0;padding:0 8px;font-size:12px}.hpx .scq{right:68px;top:62px}.hsl .hpet .hph{max-width:calc(100% - 112px)}.hsl .pln-st{font-size:11.5px}.hsl .pln-st>span:not(.pln-tm){grid-template-columns:20px auto;gap:0 4px}.hsl .pln-st i{width:20px;height:20px;font-size:11px}}
 .sta-tix button:not(:disabled){cursor:pointer;border-color:var(--ac);box-shadow:0 3px 0 color-mix(in srgb,var(--ac) 40%,transparent)}.sta-tix button:disabled{opacity:.7}.sta-tpr{display:inline-flex;align-items:center;justify-content:center;gap:2px;font-weight:700;font-variant-numeric:tabular-nums}
 /* เที่ยวไปกลับในวัน: แสตมป์แรลลี่ โปสการ์ด สมุดเที่ยว (js/trip.js · เจ้าของเลือกแบบ ข 2026-12-10) */
 .tko-card{border:2px dashed #b3401f;border-radius:14px;padding:10px;background:#fff8ef;color:#3b2e27;margin:10px 0}

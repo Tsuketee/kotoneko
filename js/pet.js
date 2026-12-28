@@ -140,10 +140,11 @@ function pmisHtml(){const p=M.pet;
  const ms='<div class="hml">'+all.filter(m=>!m.sp).map(mrow).join('')+lk+`<div class="hsp">พิเศษวันนี้ <span>เปลี่ยนทุกวัน</span></div>`+all.filter(m=>m.sp).map(mrow).join('')+`</div><div class="hall">${nd}/${all.length} · ${pall().every(m=>cl[m.id])?'รับโบนัสครบ '+all.length+' อย่างแล้ว':`ครบ ${all.length} อย่างได้อีก +${KB.all}${icx('koban',12)}`}</div>`;
  return `<section class="hmis" aria-label="ภารกิจ"><div class="htabs" role="tablist"><button role="tab" data-testid="home-tab-day" aria-selected="${hTab==='day'}" onclick="hTab='day';render()">วันนี้ <span>${nd}/${all.length}</span></button><button role="tab" data-testid="home-tab-week" aria-selected="${hTab==='week'}" onclick="hTab='week';render()">สัปดาห์นี้ <span>${wn}/${PW.length}</span></button></div>${hTab==='week'?wkv:ms}</section>`}
 // ฉาก (ไอคอนสมุดเควสมุมขวาบน) + แผงแมว ( ชื่อ ร่าง นิสัย ความสนิท ความหิว ให้อาหาร ตั๋วไปเที่ยว) + ปุ่มเรียน
+const petPx=()=>(M.pet.sp||0)===0&&!!window.PixelCat; // สัตว์ที่มีฉากพิกเซล (แมว) · ชนิดอื่นใช้ฉากภาพวาดเดิม หน้าแรก iPhone จึงเป็นแบบเดิมด้วย
 function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.pet.lastTs:0;const p=M.pet,hg=phg(p),st=pstage(p.bond),dn=Object.keys(p.d.done).length,sp=SPC[p.sp||0],say=psay(p,dn),tr=ptr(p);
  plCheck();const pl=placeOf(plState().at),tp=tripNow();
  const row=(ic,n,v,w,tid,cls)=>`<div class="hrow"${tid?` data-testid="${tid}"`:''}><div class="hrl">${icx(ic,16,'hl-i')} ${n}<b>${v}</b></div><div class="bar ${cls}"><i style="width:${w}%"></i></div></div>`;
- return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,(p.sp||0)===0&&!!window.PixelCat)}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
+ return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,petPx())}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
 <div class="hcols">
 <section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b>${pcleanTag()}<button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
 <div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n.replace(/ \(.*$/,'')}</span></div>

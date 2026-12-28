@@ -110,7 +110,7 @@ function scrOn(f){if(SCR_F.push(f)>1)return;for(const e of['resize','orientation
  if(typeof ResizeObserver==='function'){const b=document.createElement('div');b.id='scrbox';b.setAttribute('aria-hidden','true');document.body.appendChild(b);new ResizeObserver(scrRun).observe(b)}}
 // หน้าแรก (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC): ยอดเงินมุมขวาบน · ฉาก · ภารกิจ | แมว · ปุ่มเรียน · พอดีจอ iPad (e2e.js "หน้าแรก: พอดีจอ")
 function homeHtml(){const tot=pmast(),bd=tot>=250?icx('medal',16,'m3'):tot>=100?icx('medal',16,'m2'):tot>=25?icx('medal',16,'m1'):'';
- return `<div class="hhome"><div class="htop"><span class="st">ระดับ ${LEVELS[LV].n} · จำได้แม่นรวม ${tot} ข้อ ${bd}</span>${walHtml()}</div>${sndAskHtml()}${petHtml(planBtn())}</div>`}
+ return `<div class="hhome${petPx()?' hpx':''}"><div class="htop"><span class="st">ระดับ ${LEVELS[LV].n} · จำได้แม่นรวม ${tot} ข้อ ${bd}</span>${walHtml()}</div>${sndAskHtml()}${petHtml(planBtn())}</div>`}
 // ยอดเงินมุมขวาบน (แบบเกม: ไอคอน ตัวเลข ปุ่ม +) · แตะ + = บอกว่าได้จากไหน ใช้ทำอะไร
 function walHtml(){return `<div class="wal"><span class="walb e">${icx('bolt',18)}<b data-testid="pet-energy" aria-label="Energy">${M.pet.energy}</b><button class="walp" aria-label="Energy ได้จากไหน" onclick="walPop('e')">+</button></span><span class="walb k">${icx('koban',18)}<b data-testid="home-koban" aria-label="โคบัง">${kbBal()}</b><button class="walp" aria-label="โคบังได้จากไหน" onclick="walPop('k')">+</button></span></div>`}
 function walPop(w){document.querySelector('.walpop')?.remove();const e=w==='e',b=document.querySelector('.walb.'+w).getBoundingClientRect();

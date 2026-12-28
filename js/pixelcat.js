@@ -962,7 +962,7 @@ let PLACE='room';const SCN=()=>SCENES[PLACE]||SCENES.room,WLD=()=>PixelWorld.sce
 // บริบทของฉากผืนเดียว: ฤดู พระจันทร์ วันหิมะ ของในห้อง (has) และสิ่งที่ทำให้ภาพต่างจากปกติ เช่น ของเฉพาะช่วงวันที่ (ev)
 const worldA=(w,A)=>{const Q={...A,se:season(A.ms),moon:moonAt(A.ms),snow:snowDay(A.ms)?1:0,has:w===PixelWorld.scenes.room?homeHas():null};Q.ev=w.ev?w.ev(Q):'';return Q},TOD_OF={light:'day',dark:'night',dawn:'dawn',dusk:'dusk'};
 // ภาพนิ่ง 160×90 ของฉากผืนเดียว · o = { ms, td, P } · ใช้ในชุดทดสอบ รูปสถานที่ในแชท และโปสการ์ด
-function worldStill(w,{ms=NOW??Date.now(),td=tod(),P=false}={}){const v=canv(),c=v.getContext('2d'),Q=worldA(w,{ms,d:new Date(ms),P,td,sk:skey(td)});PixelWorld.setView();w.back(c,Q);if(w.items)PixelWorld.blit(c,w.items(Q));if(w.fg)PixelWorld.blit(c,w.fg(Q));w.front(c,Q);return v}
+function worldStill(w,{ms=NOW??Date.now(),td=tod(),P=false}={}){const v=canv(),c=v.getContext('2d'),Q=worldA(w,{ms,d:new Date(ms),P,td,sk:skey(td)});PixelWorld.setView();w.back(c,Q);if(w.items)PixelWorld.put(c,w.items(Q));if(w.fg)PixelWorld.put(c,w.fg(Q));w.front(c,Q);return v}
 // เตรียมภาพไว้ก่อนเห็น ทีละช่วงสั้น จอไม่ค้างตอนไปถึง (PixelWorld.ahead) · id = ที่ที่กำลังจะไป (แผนที่เมือง js/place.js · ตู้ขายตั๋ว js/station.js) หรือที่นี่ในอีก LEAD ms (loop: ก่อนเปลี่ยนช่วงวัน ชั่วโมงของแดดในห้อง ตลาดเปิดปิด) · กรอบเดียวกับที่จอเห็นอยู่
 const LEAD=9e4,LOOK=2e4;let lookAt=0;
 function ahead(id,ms=NOW??Date.now()){const w=PixelWorld.scenes[id],d=new Date(ms),td=tod(d);if(!w)return;view();w.get(worldA(w,{ms,d,P:playing,td,sk:skey(td)}),PixelWorld.ahead)}
@@ -974,7 +974,7 @@ const view=()=>{const{n,top,bot}=EXT&&EXT.c.isConnected?EXT:{n:0,top:0,bot:0};Pi
 const WARM={dawn:'#f6e2ee',dusk:'#ffd6b8'};
 // ฉากนิ่งของที่ที่อยู่ตอนนี้ (tm = light dark dawn dusk) · ใช้ในชุดทดสอบ · sceneFg = เฉพาะฉากหน้าเดิม ใช้หาของที่บังตัว
 const sceneBg=tm=>worldStill(WLD(),{td:TOD_OF[tm]});
-function sceneFg(tm){const w=WLD(),v=canv(),ms=NOW??Date.now();if(w.fg)PixelWorld.blit(v.getContext('2d'),w.fg(worldA(w,{ms,d:new Date(ms),P:playing,td:TOD_OF[tm],sk:tm})));return v}
+function sceneFg(tm){const w=WLD(),v=canv(),ms=NOW??Date.now();if(w.fg)PixelWorld.put(v.getContext('2d'),w.fg(worldA(w,{ms,d:new Date(ms),P:playing,td:TOD_OF[tm],sk:tm})));return v}
 const cat={fy:FLOOR,legs:[],leg:null,x:52,dir:1,mode:'sit',t:0,dur:2500,dist:0,target:52,then:null,k:'sit'};
 const rr=(a,b)=>a+Math.random()*(b-a),pickW=w=>{const E=Object.entries(w);let r=Math.random()*E.reduce((a,b)=>a+b[1],0);return(E.find(([,v])=>(r-=v)<0)||E[0])[0]}; // pickW({ชื่อ: น้ำหนัก}) → ชื่อที่สุ่มได้
 function setMode(m,dur=0){if(m==='sit')dur*=pk('sit');else if(m==='nap'||m==='curl')dur*=pk('nap'); // นิสัยยืด/ย่อเวลานั่งและงีบ
@@ -1405,8 +1405,8 @@ const skey=t=>t==='day'?'light':t==='night'?'dark':t; // ชุดสีฉา�
 // ตัวสุ่มของทั้งหน้าแบบกำหนด seed (mulberry32) · _t.setRand(seed) ตั้งให้ Math.random ให้ผลเรียงเดิมทุกรอบ · _t.setRand(null) คืนตัวสุ่มจริง
 const RAND0=Math.random,mb32=a=>()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 let NOW=null; // เวลาของสิ่งที่ขยับในฉาก (null = นาฬิกาจริง) ตั้งได้จาก _t.setNow() ไว้ทดสอบ/ทำภาพพรีวิว
-// นาฬิกาของฉากระหว่างเล่น: เดินทีละเฟรมของจอ (นับเป็นจำนวนเต็มของ 1/120 วิ) แล้วค่อยๆ เข้าหาเวลาจริง · Date.now() ตอนวาดคลาดไปมาไม่กี่ ms ของที่วิ่งเร็วจึงก้าวไม่เท่ากัน · ห่างเกิน 14 ms (แท็บเพิ่งกลับมา นาฬิกาเครื่องเปลี่ยน) = ตั้งใหม่
-let CK=0,FMS=null;const frameMs=dt=>{const n=Math.round(dt*.12)/.12||dt,t=Date.now(),e=t-CK-n;return CK=Math.abs(e)>14?t:CK+n+e*.02};
+// นาฬิกาของฉากระหว่างเล่น: เดินทีละเฟรมของจอ แล้วค่อยๆ เข้าหาเวลาจริง · จอ 60 และ 120 Hz ปัดเป็นจำนวนเต็มของ 1/120 วิ (ก้าวเท่ากันทุกเฟรม) ความถี่อื่น (75 90 144 …) ใช้เวลาจริงของเฟรม · Date.now() ตอนวาดคลาดไปมาไม่กี่ ms ของที่วิ่งเร็วจึงก้าวไม่เท่ากัน · ห่างเกิน 14 ms (แท็บเพิ่งกลับมา นาฬิกาเครื่องเปลี่ยน) = ตั้งใหม่
+let CK=0,FMS=null;const frameMs=dt=>{const q=dt*.12,r=Math.round(q),n=r&&Math.abs(q-r)<.13?r/.12:dt,t=Date.now(),e=t-CK-n;return CK=Math.abs(e)>14?t:CK+n+e*.02};
 function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):S.acc;const td=tod(),tm=thm(),sk=skey(td),[k,f]=catPose();cat.k=k;const now=performance.now(),idle=idleAt(cat,now),X=Math.round(cat.x),s=SCN(),
   A={t:now,ms:NOW??FMS??Date.now(),d:new Date(),P:playing,td,sk,toy:PLACE==='room'?toyA():null},key=[k,f,idle,X,sk,S.coat,acc,S.sp,PLACE,s.tick?s.tick(A):'',sk==='dark'?moonKey(A.ms):'',season(A.ms)+Object.entries(PLACE==='room'?homeHas():{}).map(([n,v])=>v?n:'').join(),cat.dy||0,Math.round(cat.ey||0),Math.round(cat.fy),EXT?[EXT.n,EXT.top,EXT.bot]:'',DUSTN,(D=>D?[D.k,D.f||0,Math.round(D.x),Math.round(D.y),D.sh?Math.round(D.sh.w)+'/'+D.sh.a.toFixed(2):''].join(','):'')(carryDraw()),...(KT?[KT.key(A)]:[])].join('|');
  cur={k,f,idle,X,tm};if(key===sLast)return;sLast=key;const dy=Math.round(cat.dy||0);
@@ -1418,16 +1418,16 @@ function paint(){if(FXS.length)sLast='';const KT=SX().toys,acc=KT?KT.acc(S.acc):
 // ฉากผืนเดียว: ฉากทั้งกรอบที่จอเห็น → ของเล่นของสัตว์ตัวนั้น (KT) → ของพื้นหน้ากับฉากหน้าที่อยู่หลังตัว → ตัว → ของที่ฐานใกล้ตากว่าเท้า → ฉากหน้า → ของปลิว แล้วตัดลง #petcv กับผืนต่อ
 // ตัวและของเล่นวาดบนผืนโปร่ง (VB) ย้อมแสงอุ่น WARM และบวกแสงโคมของห้อง (w.glow) เท่าเดิม แล้วค่อยวางลงฉาก · dy = นั่งในกล่อง ตัดส่วนที่ต่ำกว่าปากกล่อง
 let VC=null,VB=null,VM=null;
-function paintWorld(w,{td,tm,sk,A,dy,KT,body}){const E=EXT&&EXT.c.isConnected?EXT:null,n=E?E.n:0,top=E?E.top:0,cw=SW+2*n,ch=top+SH+(E?E.bot:0),{blit}=PixelWorld;
+function paintWorld(w,{td,tm,sk,A,dy,KT,body}){const E=EXT&&EXT.c.isConnected?EXT:null,n=E?E.n:0,top=E?E.top:0,cw=SW+2*n,ch=top+SH+(E?E.bot:0),{put}=PixelWorld;
  if(!VC||VC.width!==cw||VC.height!==ch)[VC,VB,VM]=[newCv(cw,ch),newCv(cw,ch),newCv(cw,ch)];
  view();zoneSet(sk,A);const Q=worldA(w,A),c=VC.getContext('2d'),g=VB.getContext('2d'),m=VM.getContext('2d'),near=petRow()>FRONT,fg=w.fg&&w.fg(Q),items=w.items&&w.items(Q),gl=w.glow&&w.glow(Q);
  const paste=fn=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(1,0,0,1,n,top);fn(g);g.setTransform(1,0,0,1,0,0);
   if(WARM[td]){m.clearRect(0,0,cw,ch);m.drawImage(VB,0,0);g.globalCompositeOperation='multiply';g.fillStyle=WARM[td];g.fillRect(0,0,cw,ch);g.globalCompositeOperation='destination-in';g.drawImage(VM,0,0);g.globalCompositeOperation='source-over'}
   c.drawImage(VB,-n,-top);if(gl){m.clearRect(0,0,cw,ch);m.drawImage(gl,n,top);m.globalCompositeOperation='destination-in';m.drawImage(VB,0,0);m.globalCompositeOperation='source-over';c.globalCompositeOperation='lighter';c.drawImage(VM,-n,-top);c.globalCompositeOperation='source-over'}};
- c.setTransform(1,0,0,1,n,top);w.back(c,Q);if(KT)paste(g=>KT.back(g,sk,Q));if(items)blit(c,items);if(fg&&near)blit(c,fg);
+ c.setTransform(1,0,0,1,n,top);w.back(c,Q);if(KT)paste(g=>KT.back(g,sk,Q));if(items)put(c,items);if(fg&&near)put(c,fg);
  paste(g=>{if(dy){g.save();g.beginPath();g.rect(-n,-top,cw,top+BOX.top+1);g.clip()}body(g);if(dy)g.restore();if(KT)KT.front(g,sk,Q)});
  if(ITC)for(const q of WK.items())if(!q.flat&&q.b>petRow()){const a=q.x1-q.x0+1,b=q.b-q.t+1;c.drawImage(ITC,q.x0,q.t+top,a,b,q.x0,q.t,a,b)}
- if(fg&&!near)blit(c,fg);w.front(c,Q);if(FXS.length)fxDraw(c,tm);
+ if(fg&&!near)put(c,fg);w.front(c,Q);if(FXS.length)fxDraw(c,tm);
  const p=cv.getContext('2d');p.setTransform(1,0,0,1,0,0);p.drawImage(VC,-n,-top);if(E){const e=E.c;if(e.width!==cw||e.height!==ch){e.width=cw;e.height=ch}const h=e.getContext('2d');h.setTransform(1,0,0,1,0,0);h.drawImage(VC,0,0)}}
 // กล่องคำพูดลอยเหนือหัวสัตว์เลี้ยงและเลื่อนตามเวลาเดิน: หาขอบบนของภาพเฟรมปัจจุบัน แล้วค่อยๆ ไล่ตาม ไม่ให้กระตุก
 // ไม่ให้ล้นขอบฉาก ถ้าชิดขอบ หางกล่องยังชี้ที่หัว · ไม่มีที่ว่างเหนือหัว (หัวสูง/กล่องสูง) จะชิดขอบบนแทน
@@ -1443,10 +1443,10 @@ const newCv=(w,h)=>{const v=document.createElement('canvas');v.width=w;v.height=
 let ITC=null,ZNK='',ZNP='';
 // ของบนพื้นหน้าทีละชิ้น (แถวตามฉาก) · ITC = ภาพของล้วน ไว้วาดบังตัว
 function itemsOf(A){ITC=null;const w=WLD(),{top,vb}=EXT;if(!w.items||vb<8)return[];
- const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d');c.translate(0,top);PixelWorld.setView(EXT.n,top,EXT.bot);PixelWorld.blit(c,w.items(worldA(w,A)));c.clearRect(0,-top,SW,top+SH);ITC=v; // เผื่อขาของที่เลยขอบ
+ const v=newCv(SW,top+SH+vb+14),c=v.getContext('2d');c.translate(0,top);PixelWorld.setView(EXT.n,top,EXT.bot);PixelWorld.put(c,w.items(worldA(w,A)));c.clearRect(0,-top,SW,top+SH);ITC=v; // เผื่อขาของที่เลยขอบ
  return[...WK.solids(v,top+SH).map(o=>({...o,t:o.t-top,b:o.b-top})),...(w.blocks?w.blocks().map(o=>({...o,flat:1})):[])]} // flat = ห้ามเหยียบแต่ไม่บังตัว (บ่อน้ำ)
 // ตั้งเขตเดินใหม่เมื่อที่ ฤดู หรือขนาดผืนเปลี่ยน · ตัวที่อยู่นอกเขตย้ายไปจุดว่างใกล้สุด
-function zoneSet(sk,A){const id=EXT?extKey(sk,A):PLACE;if(id!==ZNK){ZNK=id;WK.set(PLACE,EXT,EXT?itemsOf(A):[],WK.solids(sceneFg(sk),60,20));ZNP=''}
+function zoneSet(sk,A){const id=EXT?extKey(sk,A):PLACE;if(id!==ZNK){ZNK=id;WK.set(PLACE,EXT&&{...EXT,n:Math.min(EXT.n,-PixelWorld.X0),vb:Math.min(EXT.vb,PixelWorld.Y1-SH)},EXT?itemsOf(A):[],WK.solids(sceneFg(sk),60,20));ZNP=''}
  if(ZNP===ZNK||CARRY||cat.on||cat.mode==='play')return;ZNP=ZNK;if(WK.valid())return;const q=WK.near(cat.x,cat.fy);cat.x=q.x;cat.fy=q.y;WK.stop();if(cat.mode==='walk'||cat.mode==='run'){cat.then='sit';cat.target=q.x;setMode('halt',240)}sLast=''}
 
 let cur=null,bub=null,bx=null,by=null,bg=null,bw=0,bh=0,bLast='',ro=null,sayT=0,hideT=0,MAIN='',mainUntil=0,LINE=null,RMS=0,pendGreet=0;

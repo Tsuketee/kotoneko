@@ -11,7 +11,7 @@ const SEASONS = ['spring', 'summer', 'autumn', 'winter'], TODS = ['dawn', 'day',
 // ตัวช่วยในหน้า: วาดฉาก pl ลงผืน w×h ที่มุม (x, y) · layers = ชั้นที่วาด · full = คิดเต็มผืนไม่จำกัดกรอบ
 const kit = p => p.evaluate(() => { const K = PixelWorld, DAY = { spring: [2026, 3, 15], summer: [2026, 6, 15], autumn: [2026, 9, 15], winter: [2027, 0, 15] }, HR = { dawn: 6, day: 10, dusk: 17, night: 21 };
   window.ctxOf = (pl, td, se, o = {}) => { const d = o.at ? new Date(o.at) : new Date(...DAY[se], HR[td], 40), w = K.scenes[pl], A = { ms: +d + (o.dt || 0), d, td, se, P: !!o.P, snow: 1, moon: o.moon || { p: .42, lit: .94, ha: -1.2, up: true, k: 1 }, has: o.has, toy: o.toy, sk: td }; A.ev = w.ev ? w.ev(A) : ''; return A };
-  window.shotOf = (pl, A, [x, y, w, h], layers = ['back', 'items', 'fg', 'front'], full) => { const S = K.scenes[pl], v = document.createElement('canvas'); v.width = w; v.height = h; const c = v.getContext('2d', { willReadFrequently: true }); c.translate(-x, -y); if (full) Object.assign(K.V, { x0: 0, y0: 0, x1: K.W, y1: K.H }); else K.setView(Math.max(0, -x), Math.max(0, -y), Math.max(0, y + h - 90)); if (layers.includes('back')) S.back(c, A); for (const k of ['items', 'fg']) if (layers.includes(k) && S[k]) K.blit(c, S[k](A)); if (layers.includes('front')) S.front(c, A); return new Uint32Array(c.getImageData(0, 0, w, h).data.buffer) } });
+  window.shotOf = (pl, A, [x, y, w, h], layers = ['back', 'items', 'fg', 'front'], full) => { const S = K.scenes[pl], v = document.createElement('canvas'); v.width = w; v.height = h; const c = v.getContext('2d', { willReadFrequently: true }); c.translate(-x, -y); if (full) Object.assign(K.V, { x0: 0, y0: 0, x1: K.W, y1: K.H }); else K.setView(Math.max(0, -x), Math.max(0, -y), Math.max(0, y + h - 90)); if (layers.includes('back')) S.back(c, A); for (const k of ['items', 'fg']) if (layers.includes(k) && S[k]) K.put(c, S[k](A)); if (layers.includes('front')) S.front(c, A); return new Uint32Array(c.getImageData(0, 0, w, h).data.buffer) } });
 
 test('ฉากผืนเดียว: ที่ที่ย้ายแล้วอยู่ในชุดทดสอบครบทุกที่', async (b, base) => {
   const p = await fresh(b, base); assert.deepStrictEqual((await p.evaluate(() => Object.keys(PixelWorld.scenes))).sort(), Object.keys(WORLD).sort()); assert.deepStrictEqual(p.errors, []);
@@ -124,15 +124,53 @@ test('ฉากผืนเดียว station: รถไฟวิ่งผ่�
 });
 
 // จอ 60 ภาพ/วิ ที่โค้ดถูกเรียกช้าเร็วไม่เท่ากัน (Date.now คลาด 0–6 ms) · x = ตำแหน่งรถในภาพที่จอแสดงแต่ละเฟรม
-test('ฉากผืนเดียว: รถไฟวิ่งผ่านลื่น ขยับทุกภาพของจอและก้าวเท่ากันทุกก้าว (สถานี โตเกียว) ภาพบนจอเปลี่ยนจริง · ไม่มีรถไฟไม่วาดถี่ให้เปลืองแบต', async (b, base) => {
+test('ฉากผืนเดียว: รถไฟวิ่งผ่านลื่น ขยับทุกภาพของจอและก้าวเท่ากันทุกก้าว (สถานี โตเกียว) ภาพบนจอเปลี่ยนจริง · จอ 50–240 Hz ไม่ถอยหลังและก้าวต่างกันไม่เกิน 1 ช่อง · ไม่มีรถไฟไม่วาดถี่ให้เปลืองแบต', async (b, base) => {
   const p = await fresh(b, base);
   const r = await p.evaluate(() => { const raf = window.requestAnimationFrame, real = Date.now, cv = document.querySelector('#petcv'), JIT = [0, 1, 3, 0, 5, 2, 0, 6, 1, 4], out = {};
-    const play = (pl, start, band) => { const w = PixelWorld.scenes[pl], back = w.back, x = [], pic = []; let q = [], ms = start, n = 0, at = null; window.requestAnimationFrame = f => q.push(f); Date.now = () => Math.round(ms); w.back = (c, A) => { n++; at = w.fast(A); return back(c, A) };
-      try { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const t0 = performance.now(); n = 0; for (let k = 1; k <= 90; k++) { ms = start + k * 1000 / 60 + JIT[k % 10]; const f = q; q = []; f.forEach(g => g(t0 + k * 1000 / 60)); x.push(at); pic.push(cv.getContext('2d').getImageData(0, band, 160, 6).data.reduce((h, v) => (h * 31 + v) >>> 0, 7)) } } finally { w.back = back; window.requestAnimationFrame = raf; Date.now = real }
+    const play = (pl, start, band, hz = 60, N = 90, rd = v => v, jit = 1) => { const w = PixelWorld.scenes[pl], back = w.back, x = [], pic = []; let q = [], ms = start, n = 0, at = null; window.requestAnimationFrame = f => q.push(f); Date.now = () => Math.round(ms); w.back = (c, A) => { n++; at = w.fast(A); return back(c, A) };
+      try { PixelCat.mount(cv, { place: pl, coat: 'cream' }); const t0 = performance.now(); n = 0; for (let k = 1; k <= N; k++) { ms = start + k * 1000 / hz + jit * JIT[k % 10]; const f = q; q = []; f.forEach(g => g(t0 + rd(k * 1000 / hz))); x.push(at); if (hz === 60) pic.push(cv.getContext('2d').getImageData(0, band, 160, 6).data.reduce((h, v) => (h * 31 + v) >>> 0, 7)) } } finally { w.back = back; window.requestAnimationFrame = raf; Date.now = real }
       return { step: x.slice(1).map((v, i) => x[i] - v), same: pic.slice(1).filter((v, i) => v === pic[i]).length, n } };
-    const pass = (T, off) => Math.ceil(real() / T) * T + off; out.station = play('station', pass(120000, 700), 38); out.tokyo = play('tokyo', pass(26000, 3400), 51); out.none = play('station', pass(120000, 60000), 38); PixelCat.unmount(); return out });
+    const pass = (T, off) => Math.ceil(real() / T) * T + off; out.station = play('station', pass(120000, 700), 38); out.tokyo = play('tokyo', pass(26000, 3400), 51); out.none = play('station', pass(120000, 60000), 38);
+    // Safari ปัดเวลาของเฟรมเป็น 1 ms: รถที่อยู่เกือบกลางสองช่อง (703.9 ms) จะก้าว 1 3 2 สลับกันถ้าใช้เวลาดิบ
+    out.half = play('station', pass(120000, 703.9), 0, 60, 60, Math.round, 0).step.slice(1).filter(v => v !== 2).length;
+    out.hz = [[60, Math.round], [120, Math.round], ...[50, 75, 90, 100, 120, 144, 165, 240].map(h => [h])].flatMap(([h, rd]) => [['station', pass(120000, 700)], ['tokyo', pass(26000, 3400)]].map(([pl, t]) => [pl, h + (rd ? ' (เวลาปัดเป็น 1 ms)' : ''), [...new Set(play(pl, t, 0, h, 60, rd).step.slice(1))].sort((a, b) => a - b)])); PixelCat.unmount(); return out });
   for (const [pl, px] of [['station', 2], ['tokyo', 1]]) { const q = r[pl]; assert.deepStrictEqual([...new Set(q.step)], [px], `${pl} ก้าวไม่เท่ากัน ` + q.step.join(' ')); assert(q.same <= 3, `${pl} ภาพบนจอค้าง ${q.same} จาก 89 ภาพ`) }
+  assert(r.half <= 2, `เวลาเฟรมที่ปัดเป็น 1 ms ทำให้รถไฟก้าวไม่เท่ากัน ${r.half} จาก 58 ก้าว`);
+  assert.deepStrictEqual(r.hz.filter(([, , s]) => s[0] < 0 || s[s.length - 1] - s[0] > 1), [], 'จอความถี่อื่นรถไฟถอยหลังหรือก้าวไม่เท่ากัน'); for (const [pl, h, s] of r.hz) if (/^(60|120)/.test(h) && pl === 'station') assert.strictEqual(s.length, 1, `${pl} จอ ${h} Hz ต้องก้าวเท่ากันทุกก้าว ` + s);
   assert(r.none.n <= 45, 'ไม่มีรถไฟแต่วาดใหม่ ' + r.none.n + ' ครั้งใน 90 ภาพ'); assert.deepStrictEqual(p.errors, []);
+});
+
+// ---------- หน้าต่างใหญ่กว่าผืน 384×220 (โน้ตบุ๊กจอเตี้ย จอคอมกว้างมากหรือตั้งขึ้น) ----------
+// กรอบ [x, y, กว้าง, สูง] ในพิกัดฉาก: กว้าง = 1280×600 · ตั้ง = 1080×1820 · ส่วนที่เกินผืนต้องมีภาพ และส่วนในผืนต้องเท่ากับที่ iPad เห็นทุกพิกเซล · ตั้งมาก = 1440×2400 พื้นที่ต่อลงไปต้องเป็นแถวพื้น (y 124 ขึ้นไป) เท่านั้น ไม่ใช่ผนังหรือร้านกลับหัว
+const BIG = { กว้าง: [-140, -22, 440, 185], ตั้ง: [0, -92, 160, 308], ตั้งมาก: [0, -146, 160, 437] };
+for (const [k, PL] of [['ชุดแรก', Object.keys(WORLD).slice(0, 5)], ['ชุดหลัง', Object.keys(WORLD).slice(5)]]) test(`ฉากผืนเดียว: หน้าต่างใหญ่กว่าผืน ฉากเต็มกรอบ ไม่มีแถบว่างหรือสีล้วน ส่วนเดิมไม่เปลี่ยน · ของพื้นหน้าไม่กลับหัวซ้ำ (${k})`, async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(([PL, BIG]) => { const { ctxOf, shotOf } = window, { X0, X1, Y0, Y1 } = PixelWorld, bad = [];
+    for (const pl of PL) for (const [td, se] of [['day', 'winter'], ['night', 'spring']]) for (const [n, f] of Object.entries(BIG)) { const A = ctxOf(pl, td, se), g = [Math.max(f[0], X0), Math.max(f[1], Y0)]; g.push(Math.min(f[0] + f[2], X1) - g[0], Math.min(f[1] + f[3], Y1) - g[1]);
+      const v = shotOf(pl, A, f), z = shotOf(pl, A, g), it = shotOf(pl, A, f, ['items', 'fg']), col = new Set(); let clear = 0, diff = 0, dup = 0;
+      for (let y = 0; y < f[3]; y++) for (let x = 0; x < f[2]; x++) { const i = y * f[2] + x, u = x + f[0] - g[0], w = y + f[1] - g[1], c = v[i]; if (c >>> 24 !== 255) clear++; if (u >= 0 && u < g[2] && w >= 0 && w < g[3]) { if (c !== z[w * g[2] + u]) diff++ } else { col.add(c); if (it[i] >>> 24) dup++ } }
+      let flip = 0; if (n === 'ตั้งมาก' && ['room', 'cafe', 'classroom'].includes(pl)) { const q = shotOf(pl, A, f, ['back']), row = y => q.slice((y - f[1]) * 160, (y - f[1] + 1) * 160).join(), FL = new Set(); for (let y = 124; y < Y1; y++) FL.add(row(y)); for (let y = Y1; y < f[1] + f[3]; y++) if (!FL.has(row(y))) flip++ }
+      if (clear || diff || dup || flip || col.size < 12) bad.push([pl, td, se, n, { clear, diff, dup, flip, สี: col.size }]) } return bad }, [PL, BIG]);
+  assert.deepStrictEqual(r, []); assert.deepStrictEqual(p.errors, []);
+});
+test('ฉากผืนเดียว: หน้าต่างใหญ่กว่าผืน รถไฟโผล่และหายนอกจอ ไม่ใช่กลางจอ (สถานี โตเกียว) · หิมะและกลีบดอกไม้ปลิวถึงขอบจอ', async (b, base) => {
+  const p = await fresh(b, base); await kit(p);
+  const r = await p.evaluate(F => { const { ctxOf, shotOf } = window, out = { train: [], fly: {} };
+    // len = ความยาวขบวน · rows = แถวของตัวรถ · x ของหัวรถตอนโผล่ต้องเลยขอบขวาของจอ ตอนหายท้ายรถต้องเลยขอบซ้าย · หัวรถในแถบขวาและท้ายรถในแถบซ้าย (นอกผืนเดิม) ต้องเห็น (สถานีฝั่งซ้ายรถวิ่งหลังอาคารไม้ จึงไม่เห็น)
+    for (const [pl, T, len, rows] of [['station', 120000, 216, [36, 56]], ['tokyo', 26000, 132, [51, 58]]]) { const S = PixelWorld.scenes[pl], t0 = Math.ceil(Date.now() / T) * T, at = o => ({ ...ctxOf(pl, 'day', 'winter', { P: true }), ms: t0 + o, snow: 0 }), run = []; for (let o = -3000; o < 15000; o += 4) { const x = S.fast(at(o)); if (x != null) run.push([o, x]) }
+      const edge = x => { const o = run.find(q => q[1] <= x)[0], a = shotOf(pl, at(o), F, ['back']), z = shotOf(pl, at(run[0][0] - 60), F, ['back']); let n = 0; for (let y = rows[0] - F[1]; y < rows[1] - F[1]; y++) for (let u = 0; u < F[2]; u++) if ((u < 28 || u >= F[2] - 28) && a[y * F[2] + u] !== z[y * F[2] + u]) n++; return n };
+      out.train.push([pl, run[0][1] - (F[0] + F[2]), F[0] - run[run.length - 1][1] - len, edge(280), edge(-120 - len)]) }
+    for (const se of ['winter', 'spring', 'autumn']) { let n = 0; for (let t = 0; t < 6; t++) shotOf('garden', ctxOf('garden', 'day', se, { P: true, dt: t * 1700 }), F, ['front']).forEach((c, i) => { if (c >>> 24 && (i % F[2] < 28 || i % F[2] >= F[2] - 28)) n++ }); out.fly[se] = n } return out }, BIG.กว้าง);
+  for (const [pl, on, off, right, left] of r.train) { assert(on >= 0 && off >= 0, `${pl} รถไฟโผล่หรือหายกลางจอ (ห่างขอบจอ ${on} ${off} ช่อง)`); assert(right > 40 && (left > 40 || pl === 'station'), `${pl} รถไฟไม่วิ่งถึงขอบจอ (พิกเซลที่เห็นในแถบขวา ${right} ซ้าย ${left})`) }
+  for (const [se, n] of Object.entries(r.fly)) assert(n >= 6, `${se} ของปลิวไม่ถึงขอบจอ ` + n); assert.deepStrictEqual(p.errors, []);
+});
+test('ฉากผืนเดียว: หน้าต่างใหญ่กว่าผืน หน้าแรกจริงทุกขนาด (โน้ตบุ๊ก iPad mini ใน Safari จอกว้างพิเศษ จอตั้ง) ภาพเต็มกรอบและน้องไม่เดินเลยผืน', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 1280, height: 600 } }), bad = []; await p.clock.setFixedTime(new Date('2027-01-15T14:00:00')); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1, station: 1 }, place: { at: 'room', got: ['station'] } }); await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
+  for (const at of ['room', 'station']) { await p.evaluate(at => { M.place.at = at; render() }, at); for (const [w, h, over] of [[1280, 600, 1], [1366, 657, 1], [1536, 730, 1], [2560, 1080, 1], [1133, 640, 0], [1080, 1820, 1]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { const e = document.querySelector('.scwide canvas,canvas.scext'), q = e.getBoundingClientRect(), cv = document.getElementById('petcv').getBoundingClientRect(), Z = cv.width / 160, z = PixelCat._t.walk.zone(), D = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let clear = 0; for (let i = 3; i < D.length; i += 4) if (D[i] < 255) clear++;
+      return { clear, big: e.width > 384 || e.height > 220, side: [Math.round(q.left), Math.round(innerWidth - q.right)], zone: z.xl >= PixelWorld.X0 - 4 && z.xr <= PixelWorld.X1 - 44 && z.y1 < PixelWorld.Y1, n: Math.round((cv.left - q.left) / Z) } });
+    if (r.clear || !r.zone || over && !r.big || w > h && (r.side[0] > 0 || r.side[1] > 0)) bad.push([at, w + '×' + h, r]) } await snap(p, 'จอตั้ง-' + at) }
+  assert.deepStrictEqual(bad, []); assert.deepStrictEqual(p.errors, []);
 });
 
 // ---------- เตรียมภาพไว้ก่อนใช้ (PixelWorld.ahead · PixelCat.ahead) ----------
