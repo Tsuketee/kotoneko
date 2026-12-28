@@ -93,7 +93,7 @@
 ## 4. แมวพิกเซล
 - **หน้า**: ฉากบนการ์ดหน้าแรก (เฉพาะแมว · กระต่าย/หมาใช้ฉาก SVG)
 - **เข้าถึง**: หน้าแรก เมื่อสัตว์เลี้ยงเป็นแมว
-- **ไฟล์หลัก**: `js/pixelcat.js` (ส่งออก `window.PixelCat` · ตัวช่วย test `PixelCat._t`), ฉากของแต่ละสถานที่: สวน `js/world-garden.js` ห้อง `js/world-room.js` สถานี `js/world-station.js` โตเกียว `js/world-tokyo.js` คาเฟ่ `js/world-cafe.js` ร้านสะดวกซื้อ `js/world-konbini.js` ห้องเรียน `js/world-classroom.js` ศาลเจ้า `js/world-shrine.js` ออนเซ็น `js/world-onsen.js` ตลาดเช้า `js/world-market.js` · จุดที่สัตว์เดินไปดมและเบาะนอน `SCENES` ใน `js/pixelcat.js`
+- **ไฟล์หลัก**: `js/pixelcat.js` (ส่งออก `window.PixelCat` · ตัวช่วย test `PixelCat._t`), ฉากของแต่ละสถานที่: สวน `js/world-garden.js` (ปลาคาร์ป 7 พันธุ์ในบ่อ: ลาย `SKIN` ทางว่าย `KOI` · e2e.js "garden: ปลาคาร์ป") ห้อง `js/world-room.js` สถานี `js/world-station.js` โตเกียว `js/world-tokyo.js` คาเฟ่ `js/world-cafe.js` ร้านสะดวกซื้อ `js/world-konbini.js` ห้องเรียน `js/world-classroom.js` ศาลเจ้า `js/world-shrine.js` ออนเซ็น `js/world-onsen.js` ตลาดเช้า `js/world-market.js` · จุดที่สัตว์เดินไปดมและเบาะนอน `SCENES` ใน `js/pixelcat.js`
 - **data-testid**: `pet-canvas`
 - **selector (e2e เดิม)**: `canvas#petcv` · ฟองคำพูดผ่าน `PixelCat._t.bubblePos()`
 - **flow ที่ต้องไม่พัง**: วาดฉากห้องได้ · เหตุการณ์เรียนเรียกท่าที่ถูก · แตะแล้วตอบสนอง · ไม่เดินออกนอกฉาก · ผลพฤติกรรมต้องเหมือนเดิมทุกรอบเมื่อปิด `_t.setJit(false)` ตรึงเวลา และตรึงตัวสุ่ม `_t.setRand(<seed>)` ที่ต้นช่วงจำลอง
