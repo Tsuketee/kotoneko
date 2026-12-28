@@ -7,7 +7,7 @@
 //  6. log ของ test (test-results/*/*.console.log) มี JavaScript error ของหน้า ([pN pageerror]) → ต้องเป็น 0 (skill verify-app ขั้น 4)
 //  7. โค้ดเปลี่ยนใน turn นี้ แต่ข้อความสุดท้ายไม่บอกว่าอะไรยังไม่ได้ทดสอบ (gate-rules.js UNTESTED)
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
-//  9. turn นี้เปิด PR (gate-rules.js opensPR) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน") และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
+//  9. turn นี้เปิด PR (gate-rules.js opensPR) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน" หรือ "ไม่มีรายการใหม่ให้อนุมัติ" พร้อมครบ 4 หัวข้อ) และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
 //     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
@@ -45,6 +45,9 @@ const docsOnly = head => {
   return files.length > 0 && files.every(f => f.replace(/"$/, '').endsWith('.md'));
 };
 const LISTED = /อนุมัติข้อไหน/;
+// สรุปครบ 4 หัวข้อแล้วไม่มีเรื่องใหม่: จบได้โดยไม่ต้องเสนอรายการ (B5 2026-12-27)
+// ประโยคที่อยู่ในเครื่องหมายคำพูดหรือ backtick = แค่อ้างข้อความของ hook หรืออธิบายกฎ ไม่นับ
+const NOTHING_NEW = t => typeof t === 'string' && /(^|[^"“`'])ไม่มีรายการใหม่ให้อนุมัติ(?!["”`'])/.test(t) && ['corrections-log', 'กฎอัตโนมัติ', 'SKILL', 'CLAUDE.md'].every(w => t.includes(w));
 const prWithoutWrapup = file => {
   let rows;
   try { rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return false; }
@@ -57,6 +60,7 @@ const prWithoutWrapup = file => {
     if (r.type !== 'assistant' || !Array.isArray(c)) return;
     for (const x of c) {
       if (x.type === 'text' && LISTED.test(x.text)) { listed = true; need = false; seen.clear(); }
+      else if (x.type === 'text' && NOTHING_NEW(x.text)) { need = false; seen.clear(); }
       if (x.type !== 'tool_use') continue;
       const command = (x.input || {}).command || '';
       const prs = x.name === 'Bash' ? opensPR(command) : [];
@@ -104,8 +108,8 @@ if (base && base.notes) {
   if (n['docs/HANDOFF.md'] !== base.notes['docs/HANDOFF.md'] && n['docs/corrections-log.md'] === base.notes['docs/corrections-log.md'])
     problems.push('แก้ docs/HANDOFF.md (ส่งต่องานท้าย session) แต่ยังไม่ได้เพิ่มเรื่องที่ต้องบอกซ้ำใน session นี้ลง docs/corrections-log.md · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md → รออนุมัติ)');}
 
-if (input.transcript_path && !LISTED.test(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
-  problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ');
+if (input.transcript_path && !LISTED.test(String(input.last_assistant_message || '')) && !NOTHING_NEW(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
+  problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ · ไม่มีเรื่องใหม่: เขียน "ไม่มีรายการใหม่ให้อนุมัติ" (ไม่ใส่เครื่องหมายคำพูด) พร้อมบอกผลครบทั้ง 4 หัวข้อ');
 
 if (!problems.length) process.exit(0);
 if (input.stop_hook_active) {
