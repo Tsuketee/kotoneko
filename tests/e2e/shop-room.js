@@ -120,7 +120,7 @@ test('คลังสะสม: ของเล่น ของแต่งบ�
   const owned = [['buy:toy:ball', -60, 1, 'ลูกบอลกระดิ่ง'], ['buy:room:rug', -150, 1, 'พรมลายคลื่น']];
   const p = await open(b, base, { meta: { kbl: [['test:seed', 500, 1, 'ทดสอบ'], ...owned] } });
   const room = () => p.evaluate(() => ({ toys: PixelCat._t.toys().sort(), decor: PixelCat._t.decor().sort(), lamp: PixelCat._t.lampOn() }));
-  const bg = () => p.evaluate(() => PixelCat._t.sceneBg('light').toDataURL());
+  const bg = () => p.evaluate(() => { const T = PixelCat._t; T.setNow(+new Date(2026, 11, 4, 10, 20)); const u = T.sceneBg('light').toDataURL(); T.setNow(null); return u }); // ทุกภาพที่เวลาเดียวกัน: เข็มนาฬิกาผนังกับแดดในห้องเดินตามเวลา
   assert.deepStrictEqual(await room(), { toys: ['ball'], decor: ['rug'], lamp: true }, 'ของที่มีวางในห้องตั้งแต่แรก · โคมมีมาตั้งแต่แรก');
   const bg0 = await bg();
   const col = async () => { await p.evaluate(() => goCol()); await p.getByTestId('col-lamp').waitFor(); };
