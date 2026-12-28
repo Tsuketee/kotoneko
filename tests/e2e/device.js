@@ -646,13 +646,16 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
   const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
   const open = async p => { await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor() };
   // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.24 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · 0.42 วิ (ใกล้จบ) วัดว่าอยู่ที่ไอคอน · เล่นต่อจนภาพหาย
+  // ms = เวลาที่แอปตั้งไว้ให้ภาพหาย (ตัวจับเวลาที่เอาภาพออกจริง) · anim = จุดจบของอนิเมชันที่ยาวสุดในภาพ · ไม่ขึ้นกับความเร็วเครื่อง
   const shut = (p, how) => p.evaluate(how => new Promise(res => {
-    const t0 = performance.now(), d = document.querySelector('[data-testid=quest-dlg]'), cov = d.closest('.cov');
+    const later = window.setTimeout, timers = []; window.setTimeout = (fn, ms, ...a) => later(() => { const on = w0 && w0.isConnected; fn(...a); if (on && !w0.isConnected) timers.push(ms) }, ms); let w0 = null;
+    const d = document.querySelector('[data-testid=quest-dlg]'), cov = d.closest('.cov');
     if (how === 'x') d.querySelector('[data-testid=quest-close]').click(); else if (how === 'bg') cov.dispatchEvent(new MouseEvent('click', { bubbles: true })); else cov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    const w = document.querySelector('.qbk-cls'), out = { real: document.querySelectorAll('[data-testid=quest-dlg]').length, fly: !!w };
+    window.setTimeout = later; const w = w0 = document.querySelector('.qbk-cls'), out = { real: document.querySelectorAll('[data-testid=quest-dlg]').length, fly: !!w };
     if (!w) return res(out);
     out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid]').length; out.lid = !!w.querySelector('.qbk-lid');
     out.reopen = !!(qbOpen(), document.querySelector('[data-testid=quest-dlg]')); document.querySelector('[data-testid=quest-dlg]').closest('.cov').remove();
+    out.anim = Math.max(...w.getAnimations({ subtree: true }).map(a => a.effect.getComputedTiming().endTime));
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 240 });
     const lb = w.querySelector('.qbk-lid').getBoundingClientRect(), pb = w.querySelector('.qbk-pg').getBoundingClientRect();
     out.closed = { x: Math.round(lb.x + lb.width / 2 - innerWidth / 2), w: +(lb.width / pb.width).toFixed(2) };
@@ -660,7 +663,7 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
     const cb = w.querySelector('.cdl').getBoundingClientRect(), ib = document.querySelector('[data-testid=quest-open]').getBoundingClientRect();
     out.icon = { d: Math.round(Math.hypot(cb.x + cb.width / 2 - ib.x - ib.width / 2, cb.y + cb.height / 2 - ib.y - ib.height / 2)), w: Math.round(cb.width), iw: Math.round(ib.width) };
     as.forEach(a => { a.currentTime = 240 }); as.forEach(a => a.play());
-    const iv = setInterval(() => { if (!document.querySelector('.qbk-cls')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10);
+    let n = 0; const iv = setInterval(() => { out.gone = !w.isConnected; if (out.gone || ++n > 300) { clearInterval(iv); out.ms = timers[0]; res(out) } }, 10);
   }), how);
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
     const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await prep(p);
@@ -672,7 +675,7 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
       assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
       if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
       assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
-      assert(r.ms >= 300 && r.ms <= 520, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) · ' + Math.round(r.ms) + ' ms');
+      assert(r.gone, n2 + ' ภาพกำลังปิดต้องหายไปจริง'); assert(r.ms >= 300 && r.ms <= 500 && r.anim <= r.ms, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) และอนิเมชันจบก่อนภาพหาย · ' + r.ms + ' ms อนิเมชัน ' + r.anim + ' ms');
     }
     await open(p);
     await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
