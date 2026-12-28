@@ -30,8 +30,7 @@ function psay(p,dn){const k=dstr(new Date()),hr=new Date().getHours();ptr(p);psa
 // ประโยคทั่วไป (ไม่มีเหตุการณ์): ตามช่วงเวลา · ชั่วโมง 05 09 13 17 21 ใช้ประโยคตามฤดูแบบญี่ปุ่นแทน ไม่ชนกับประโยคประจำสถานที่ที่ใช้ชั่วโมงคู่ (plSay)
 function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,PixelCat.season());if(l){psayG=false;return l}}
  psayG=true;return pline(p,hr<5?'late':hr<11?'morning':hr<15?'noon':hr<21?'evening':'night')}
-// หลอดความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว)
-// iPhone: คำบอกความสะอาดในแถวชื่อน้อง (จอเตี้ยแถวนี้เป็นป้ายบนฉาก) แทนหลอด
+// ความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว): pclean = หลอดในการ์ด · pcleanTag = คำในแถวชื่อน้องบน iPhone แทนหลอด (จอเตี้ยแถวนี้เป็นป้ายบนฉาก)
 function pcleanTag(){const d=onsDirt();return d==null?'':`<span class="hcl" data-testid="pet-clean-tag">${icx('sparkle',14,'hl-i')}<small>ความสะอาด</small>${onsDirtN(d)}</span>`}
 function pclean(){const d=onsDirt();if(d==null)return'';return `<div class="hrl">${icx('sparkle',16,'hl-i')} ความสะอาด<b>${onsDirtN(d)}</b></div><div class="bar cbar" data-testid="pet-clean" role="progressbar" aria-label="ความสะอาด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${100-d}"><i style="width:${100-d}%"></i></div>`}
 let hTab='day'; // แท็บในสมุดเควส: day = วันนี้ · week = สัปดาห์นี้
