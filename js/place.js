@@ -75,9 +75,14 @@ function scnTip(text, tid) { const scn = document.querySelector('.scn.px'); if (
   clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
 function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.add('sclabs');
   scnTip(u.tip);
-  for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = `max(28px, ${y / .9}%)`; // ของที่สูงถึงขอบบน (โตเกียวทาวเวอร์) ป้ายไม่ถูกตัด
-    b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
-  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+  for (const id in u.lab) { const b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.dataset.at = S[id].slice(0, 3); b.textContent = u.lab[id]; b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
+  spotPlace(); clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+// วางป้ายเหนือของแต่ละชิ้นตามขนาดฉากตอนนี้ · hFit (js/pet.js) เรียกซ้ำหลังจัดขนาดฉาก เพราะมาที่นั้นครั้งแรกป้ายขึ้นก่อนฉากได้ความสูงจริง
+// ป้ายอยู่ในกรอบฉากทั้งใบ ของที่สูงถึงขอบบน (โตเกียวทาวเวอร์) ป้ายไม่ถูกตัด · ทับป้ายใบก่อนหรือปุ่มบนฉาก (จอแคบ) เลื่อนขึ้นหรือลงไปที่ว่างใกล้สุด
+function spotPlace() { const L = [...document.querySelectorAll('#app .scn.px .sclab')]; if (!L.length) return;
+  const scn = L[0].parentElement, cv = scn.querySelector('#petcv'), f = scn.getBoundingClientRect(), Z = cv.clientWidth / 160, busy = [...document.querySelectorAll('#app .ota-ic, #app .qbk-btn, #app .scq, #app .walb, #app .hsl .hph')].map(e => { const q = e.getBoundingClientRect(); return [q.left - f.left, q.top - f.top, q.right - f.left, q.bottom - f.top] });
+  for (const b of L) { const [x, y, w] = b.dataset.at.split(',').map(Number), W = b.offsetWidth, H = b.offsetHeight, l = Math.max(4, Math.min(scn.clientWidth - W - 4, cv.offsetLeft + (x + w / 2) * Z - W / 2)), t = Math.max(28, cv.offsetTop + y * Z) - H, hit = d => busy.some(q => q[0] < l + W && q[2] > l && q[1] < t + d + H && q[3] > t + d), T = t + ([0, -1, 1, -2, 2, 3, -3, 4].map(k => k * (H + 3)).find(d => t + d >= 0 && !hit(d)) ?? 0);
+    b.style.left = l + W / 2 + 'px'; b.style.top = T + H + 'px'; busy.push([l, T, l + W, T + H]); } }
 function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.querySelector(`.scn.px[data-place="${at}"]`); if (!u || !scn || scn.querySelector('.scq')) return;
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
   M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }

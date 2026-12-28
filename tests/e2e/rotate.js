@@ -44,6 +44,15 @@ for (const [tab, n] of [['home', 'หน้าแรก'], ['learn', 'หน้�
     }));
   });
 
+// iPhone: แนวตั้งฉากเต็มความกว้างจอ (มีผืนต่อ) แนวนอนใช้แบบเดิม (ไม่มี)
+for (const [k, L, P] of [['จอสูง', { width: 844, height: 369 }, { width: 390, height: 797 }], ['จอเตี้ย', { width: 667, height: 331 }, { width: 375, height: 553 }]])
+  test(`หมุนจอ หน้าแรก iPhone ${k}: ทุกแบบที่ค่าใหม่มาไม่พร้อมกัน ทั้งแนวนอน→ตั้ง และตั้ง→นอน → ผังเท่ากับวาดหน้าใหม่`, async (b, base) => {
+    for (const how of [...Object.keys(HOW), 'quiet']) await Promise.all([[L, P], [P, L]].map(async ([from, to]) => {
+      const p = await open(b, base, from, 'home', how === 'quiet'), nm = `${how} ${from.width}→${to.width} `; await rotate(p, to, how === 'quiet' ? 'step' : how); const g = await layout(p), [s] = g.box['.scn'];
+      assert.strictEqual(!!g.box['canvas.scext'], to === P, nm + 'ผืนต่อเฉพาะแนวตั้ง ' + JSON.stringify(g)); if (to === P) assert(s[0] === 0 && s[2] === P.width && s[1] === 0, nm + 'ฉากเต็มความกว้างจอ ' + s); assert.deepStrictEqual(g, await again(p, 'home'), nm + 'เท่ากับวาดใหม่'); assert.deepStrictEqual(p.errors, []); await p.context().close();
+    }));
+  });
+
 test('หมุนจอ ไม่มี resize: ความสูงจอมาทีหลังโดยไม่มีเหตุการณ์ใดบอก หน้าแรก เรียน ร้านค้า ยังจัดใหม่เอง', async (b, base) => {
   for (const tab of ['home', 'learn', 'shop']) await Promise.all([[LAND, PORT], [PORT, LAND]].map(async ([from, to]) => {
     const p = await open(b, base, from, tab, true), nm = `${tab} ${from.width}→${to.width} `; await rotate(p, to, 'step'); const g = await layout(p);

@@ -100,11 +100,15 @@ function qbClose(o){sfx('bookShut');const d=o.querySelector('.cdl.qbk');if(!d||Q
 // หน้าแรก iPad แนวนอน (เจ้าของเลือก "ฉากบน แถบแมวล่าง" 2026-12-16): ฉากกลางจอกว้างขึ้นจนแถบแมว/ปุ่มเรียนชิดแถบล่าง คงสัดส่วนฉาก · วัดใหม่ทุก render และหมุนจอ (test e2e.js "หน้าแรกแนวนอน:")
 let hfitOn=0;
 // ฉากสูงขึ้นบน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): กล่องฉากสูงจนเนื้อหาชิดแถบล่าง ฉากเดิม 160×90 เต็มความกว้างอยู่ช่วงกลาง (แถวที่เพิ่ม: บน 42% ล่าง 58%) ผืนต่อวาดใน PixelCat.ext · test e2e.js "หน้าแรกฉากสูง"
-function hTall(){const sc=document.querySelector('#app .hhome .scn.px'),cv=sc&&sc.querySelector('#petcv');if(!cv||!window.PixelCat||!PixelCat.ext)return;let x=sc.querySelector('canvas.scext');
- sc.classList.remove('tall');sc.style.height='';cv.style.top='';cv.style.height='';const off=()=>{if(x)x.remove();PixelCat.ext(null)};if(!scrTall(700))return off();
- const Z=sc.clientWidth/160,bot=Math.max(...[...document.querySelector('#app .hhome').children].map(e=>e.getBoundingClientRect().bottom)),ex=Math.floor((document.getElementById('nav').getBoundingClientRect().top-12-bot)/Z);if(ex<16)return off();
+// iPhone แนวตั้ง (เจ้าของ 2026-12-28 "พอจะปรับให้เห็นเท่า ipad แนวตั้งได้มั้ย"): ฉากเต็มความกว้างจอ เห็นราว 90 + HPH.want แถวเท่า iPad · การ์ดแมวเต็มแล้วได้ไม่ถึง = จอเตี้ย ใช้ .hsl (ชื่อน้องเป็นป้ายบนฉาก ปุ่มเรียนเตี้ยลง) ไม่นับป้ายไฟที่ขึ้นเฉพาะบางเวลา หน้าตาจึงไม่สลับไปมาในวันเดียว · test e2e.js "หน้าแรก iPhone"
+const HPH={want:76,max:120};
+function hTall(){const sc=document.querySelector('#app .hhome .scn.px'),cv=sc&&sc.querySelector('#petcv');if(!cv||!window.PixelCat||!PixelCat.ext)return;let x=sc.querySelector('canvas.scext');const h=sc.closest('.hhome'),ph=scrTall(0)&&innerWidth<=600;
+ sc.classList.remove('tall');sc.style.height='';cv.style.top='';cv.style.height='';h.classList.remove('hsl');const off=()=>{if(x)x.remove();h.style.removeProperty('--sh');PixelCat.ext(null)};if(!scrTall(700)&&!ph)return off();
+ // ปลายล่างของเนื้อหา · iPhone ปุ่มเรียนเป็น sticky ตำแหน่งที่เห็นเลื่อนได้ จึงคิดจากความสูงต่อท้ายการ์ด
+ const Z=sc.clientWidth/160,end=()=>ph?h.querySelector('.hcols').getBoundingClientRect().bottom+parseFloat(getComputedStyle(h).rowGap)+h.querySelector('.hcta').offsetHeight+8:Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom))+12,free=()=>Math.floor((document.getElementById('nav').getBoundingClientRect().top-end())/Z);let ex=free();
+ if(ph){const led=[...h.querySelectorAll('.sal-led')].reduce((n,e)=>n+e.offsetHeight,0)/Z;if(ex+led<HPH.want){h.classList.add('hsl');ex=free()}ex=Math.min(ex,HPH.max)}if(ex<(ph?3:16))return off();
  const top=Math.round(ex*.42);if(!x){x=document.createElement('canvas');x.className='scext';x.setAttribute('aria-hidden','true');sc.insertBefore(x,sc.firstChild)}
- sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
+ sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';h.style.setProperty('--sh',sc.style.height);cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
 // วัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize (เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน"): ตอนเปิด/กลับเข้าแอป ฟอนต์และการ์ดล่างยังโหลด ความกว้างเปลี่ยนช่วงอนิเมชันเปิดแอป
 // ResizeObserver ดูแอป แถบล่าง และของใต้ฉาก + เหตุการณ์ของจอใน scrOn (js/core.js) · วัดใหม่เฉพาะเมื่อขนาดที่ใช้คำนวณเปลี่ยน (กล่องฉากที่ hTall ตั้งเองไม่นับ จึงไม่วนซ้ำ) · หน้าถูกซ่อนอยู่ (ไม่มีขนาด) = ไม่จัด · test e2e.js "ฉากสูงจัดใหม่" "หน้าแรกถูกซ่อน"
 let hKey='',hRO=null;
@@ -112,7 +116,8 @@ const hSig=()=>{const h=document.querySelector('#app .hhome'),nav=document.getEl
 const hRe=()=>{const k=hSig();if(k&&k!==hKey)hFit()};
 function hWatch(){if(typeof ResizeObserver==='function')hRO=new ResizeObserver(hRe);scrOn(hRe)}
 function hObserve(){if(!hRO)return;hRO.disconnect();const h=document.querySelector('#app .hhome'),nav=document.getElementById('nav');[document.getElementById('app'),nav,...(h?[...h.children].filter(e=>!e.classList.contains('hscn')):[])].forEach(e=>e&&hRO.observe(e))}
-function hFit(){const s=document.querySelector('#app .hhome .hscn');if(!s||!s.getClientRects().length)return;s.style.width='';if(!hfitOn){hfitOn=1;hWatch()}hObserve();if(!scrWide(900,600))hWide(s);hTall();hKey=hSig();if(hWide(s))return hKey=hSig();if(!scrWide(900))return;
+function hFit(){hLay();spotPlace()}
+function hLay(){const s=document.querySelector('#app .hhome .hscn');if(!s||!s.getClientRects().length)return;s.style.width='';if(!hfitOn){hfitOn=1;hWatch()}hObserve();if(!scrWide(900,600))hWide(s);hTall();hKey=hSig();if(hWide(s))return hKey=hSig();if(!scrWide(900))return;
  const h=s.closest('.hhome'),sc=s.querySelector('.scn'),nav=document.getElementById('nav');if(!sc||!nav)return;
  for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}hKey=hSig()}
 // แตะภารกิจในสมุดเพื่อไปทำ: ปิดสมุดก่อน (หน้าต่างไม่เปิดซ้อน · แผนที่เมืองเปิดไม่ได้ถ้าสมุดยังเปิด)

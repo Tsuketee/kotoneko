@@ -65,11 +65,11 @@ test('เดินหน้า–หลัง: แตะตัว หยิบ�
     assert(Math.abs(e[0] - 72) <= 12 && e[1] >= 85 && e[1] < 108, nm + 'วางลงตรงที่ปล่อย ' + e); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
-test('เดินหน้า–หลัง: หมุนจอระหว่างเดิน ตัวอยู่ในเขตเดินทุกครั้ง · iPhone เดินแนวเดียวเหมือนเดิม', async (b, base) => {
+test('เดินหน้า–หลัง: หมุนจอระหว่างเดิน ตัวอยู่ในเขตเดินทุกครั้ง · iPhone แนวตั้งเดินลงพื้นหน้าได้เท่าที่เห็น · จอเตี้ยที่เห็นแค่ฉากเดิมเดินแนวเดียว', async (b, base) => {
   const p = await open(b, base, WIDE); await go(p, 'garden');
-  for (const [vp, x, y] of [[TALL, 150, 112], [WIDE, 20, 120], [{ width: 390, height: 844 }, -30, 112], [WIDE, 40, 85]]) {
+  for (const [vp, x, y] of [[TALL, 150, 112], [WIDE, 20, 120], [{ width: 390, height: 797 }, -30, 112], [{ width: 844, height: 390 }, 60, 112], [WIDE, 40, 85]]) {
     await p.evaluate(([x, y]) => { PixelCat._t.setPlaying(true); PixelCat._t.walk.to(x, y) }, [x, y]); await p.waitForTimeout(500); await p.setViewportSize(vp); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => { const T = PixelCat._t, z = T.walk.zone(), c = T.cat; return { ok: T.walk.free(Math.round(c.x), Math.round(c.fy)), z, x: c.x, fy: c.fy } }); assert(r.ok, vp.width + ' ' + JSON.stringify(r)); if (vp.width === 390) assert(r.fy === 85 && r.z.y0 === 85 && r.z.y1 === 85, 'iPhone เส้นเดียว ' + JSON.stringify(r)) }
+    const r = await p.evaluate(() => { const T = PixelCat._t, z = T.walk.zone(), c = T.cat; return { ok: T.walk.free(Math.round(c.x), Math.round(c.fy)), z, x: c.x, fy: c.fy } }); assert(r.ok, vp.width + ' ' + JSON.stringify(r)); if (vp.width === 390) assert(r.z.y1 >= 110 && r.z.xl >= -4 && r.z.xr <= 116, 'iPhone แนวตั้งเดินลงพื้นหน้าได้ ไม่เลยขอบจอ ' + JSON.stringify(r)); if (vp.width === 844) assert(r.fy === 85 && r.z.y0 === 85 && r.z.y1 === 85, 'iPhone แนวนอนเส้นเดียว ' + JSON.stringify(r)) }
   assert.deepStrictEqual(p.errors, []);
 });
 
