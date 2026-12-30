@@ -64,12 +64,20 @@ test('สัตว์รุ่นนุ่ม: ทุกครั้งที่
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('สัตว์รุ่นนุ่ม: ผังท่าเชื่อมครบทุกคู่ จากทุกภาพที่จอแสดงได้ไปทุกจุดพักได้ ไม่มี error และใช้เฉพาะภาพที่มีจริง', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await each(p, (E, X, sp) => { window.RIGT.at(sp, 'room'); const bad = {}, to = ['F', '-', ...Object.keys(X.nav.TREE)]; let n = 0;
+    for (const k of Object.keys(X.poses)) for (let f = 0; f < (X.dur[k] || [0]).length; f++) for (const t of to) { n++; try { const L = E.route(k, f, t); for (const [q, i] of L) if (!X.poses[q] || i >= (X.dur[q] || [0]).length) bad[`${k} → ${t} ใช้ภาพที่ไม่มี ${q} ${i}`] = 1 } catch (e) { bad[`${k} → ${t} ${e.message}`] = 1 } }
+    return { n, bad: Object.keys(bad).slice(0, 12) } });
+  await p.evaluate(() => window.RIGT.done());
+  all(r, (who, { n, bad }) => { assert(n > 4000, who + ': ตรวจไม่ครบ ' + n); assert.deepStrictEqual(bad, [], who + ': หาท่าเชื่อมไม่ได้') }); assert.deepStrictEqual(p.errors, []);
+});
 test('สัตว์รุ่นนุ่ม: สั่งไปที่ใหม่ระหว่างกำลังกลับตัว ไม่ว่าจังหวะไหน หัวขยับต่อจากภาพที่เห็นอยู่ ไม่เกิน 4 จุดต่อภาพ', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
-  const r = await each(p, (E, X, sp) => { const T = window.RIGT, c = E.cat, bad = {}, hd = {}, go = /^(run|walk|happy|bink)/, head = (k, f) => hd[k + f] ||= X.poses[k](f).parts.find(q => /^head/.test(q.name)).at; let cut = 0; E.setJit(false); E.setNow(1.7e12); E.setRand(7);
+  const r = await each(p, (E, X, sp) => { const T = window.RIGT, c = E.cat, bad = {}, hd = {}, go = X.poses.walkSR ? /^(run|happy|bink)/ : /^(run|walk|happy|bink)/, head = (k, f) => hd[k + f] ||= (E.frame(k, f, 'light', X.coat, 'none', null, sp), T.mid(X.poses[k](f).parts.find(q => /^head/.test(q.name)))); let cut = 0; E.setJit(false); E.setNow(1.7e12); E.setRand(7);
     for (const d of [1, -1]) for (const to of [30, -30]) for (let at = 1; at < 26; at++) { T.at(sp, 'room'); PixelCat.toys([]); E.setBox(false); Object.assign(c, { x: 60 }); E.goTo(60 - d * 24, 'sit'); for (let i = 0; i < 60; i++) { E.step(25); E.catPose(); } // เดินไปทาง −d ก่อน แล้วสั่งกลับตัว
       const x0 = Math.round(c.x); E.goTo(x0 + d * 26, 'sit'); for (let i = 0; i < at; i++) { E.step(25); E.catPose(); } if (c.mode === 'turnOut' || c.pv) cut++; let [k, f] = E.catPose(), last = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }; E.goTo(Math.round(c.x) + to, 'sit');
-      for (let i = 0; i < 50; i++) { E.step(25); [k, f] = E.catPose(); const now = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }, m = Math.max(Math.abs(now.x - last.x), Math.abs(now.y - last.y)); if (m > 4 && !(go.test(k) && !c.pv) && !go.test(last.id)) bad[`${last.id}→${now.id}`] = m; last = now; } }
+      for (let i = 0; i < 50; i++) { E.step(25); [k, f] = E.catPose(); const now = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }, m = Math.max(Math.abs(now.x - last.x), Math.abs(now.y - last.y)); if (m > 4 && !go.test(k) && !go.test(last.id)) bad[`${last.id}→${now.id}`] = m; last = now; } }
     return { bad, cut }; });
   await p.evaluate(() => window.RIGT.done());
   all(r, (who, { bad, cut }) => { assert(cut > 12, who + ': ต้องสั่งซ้ำระหว่างกลับตัวจริง ' + cut); assert.deepStrictEqual(bad, {}, who + ': หัวกระโดด (จุด)'); });

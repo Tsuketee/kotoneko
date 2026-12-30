@@ -8,7 +8,7 @@ const BACK = { room: 78, garden: 77, cafe: 78, station: 82, konbini: 78, classro
 // เท้าอยู่ช่วง x+10 ถึง x+38 ของภาพ · SLIM = เบียดผ่านช่องแคบระหว่างของ ใช้เฉพาะเมื่อทางปกติไปไม่ถึง · STEEP = เดินเฉียงชันได้เท่านี้ (ท่าเดินหันข้าง เท้าจึงไม่ไถลขึ้นลง) · GX GY = ช่องตารางหาทาง · TURN = ค่าใช้จ่ายของการกลับทิศ
 const FEET = [10, 38], SLIM = [17, 31], STEEP = .76, GX = 4, GY = 3, TURN = 26;
 const Z = { xl: XMIN, xr: XMAX, y0: FLOOR, y1: FLOOR };
-let items = [], front = []; const OPEN = new Map(); // OPEN = ช่องไหนยืนได้ (จำไว้จนของในฉากเปลี่ยน)
+let items = [], front = [], last8 = null; const OPEN = new Map(); // OPEN = ช่องไหนยืนได้ · last8 = ทางที่หาครั้งล่าสุด (pick หาแล้ว plan ใช้ต่อ) · จำไว้จนของในฉากเปลี่ยน
 // ของบนผืนโปร่งใส v ตั้งแต่แถว y0: กลุ่มพิกเซลติดกัน (เว้นได้ 2 ช่อง) → { x0, x1, t บนสุด, b ฐาน, cut = เลยขอบล่างของผืน } · ของเตี้ยกว่า 8 แถว (ดอกหญ้า) และของแบน (พรม เบาะ) เดินทับได้ ไม่นับ
 function solids(v, y0, min = 14) {
   const w = v.width, h = v.height, D = v.getContext('2d').getImageData(0, 0, w, h).data, on = (x, y) => D[(y * w + x) * 4 + 3] > 190, seen = new Uint8Array(w * h), out = [];
@@ -23,7 +23,7 @@ function solids(v, y0, min = 14) {
 }
 // L = ของบนพื้นหน้า · F = ของฉากหน้าเดิม (กระถาง พุ่มไม้ เสา) · ext = ผืนต่อ { n ข้างละ, bot, vb แถวใต้ฉากที่เห็น } หรือ null
 function set(place, ext, L, F) {
-  OPEN.clear(); items = L; front = F.filter(o => o.b > 82); const deep = !!ext && ext.vb >= 8;
+  OPEN.clear(); last8 = null; items = L; front = F.filter(o => o.b > 82); const deep = !!ext && ext.vb >= 8;
   Object.assign(Z, { xl: ext && ext.n ? 2 - 6 - ext.n : XMIN, xr: ext && ext.n ? SW + ext.n - 44 : XMAX, y0: deep ? BACK[place] : FLOOR, y1: deep ? SH + ext.vb - 3 : FLOOR });
   if (Z.y1 === FLOOR) front = [];
 }
@@ -80,7 +80,7 @@ function oct(a, b) {
 }
 const octOk = (a, b, f) => oct(a, b).find(L => L.every((q, i) => clear(i ? L[i - 1] : a, q, f)));
 // ทางจาก (x0,y0) ถึง (x1,y1): ตรงไปได้เลย หรือหาทางอ้อมของบนตาราง G8 ช่อง (หันมากเสียค่าใช้จ่ายมาก) · null = ไปไม่ถึง
-const path8 = (x0, y0, x1, y1) => { const A = { x: Math.round(x0), y: Math.round(y0) }, B = { x: x1, y: y1 }, L = octOk(A, B, FEET) || around(A, B, FEET) || octOk(A, B, SLIM) || around(A, B, SLIM); return L && tidy(A, L); };
+const path8 = (x0, y0, x1, y1) => { const A = { x: Math.round(x0), y: Math.round(y0) }, B = { x: x1, y: y1 }, k = [A.x, A.y, x1, y1].join(); if (last8 && last8.k === k) return last8.L; const L = octOk(A, B, FEET) || around(A, B, FEET) || octOk(A, B, SLIM) || around(A, B, SLIM); last8 = { k, L: L && tidy(A, L) }; return last8.L; };
 // A* · ค่าใช้จ่าย = ก้าว (เฉียง 1.25) + ค่าหันตัว BEND ตามมุม 0 45 90 135 180 องศา · ทุกจุดลองต่อถึงที่หมายเลย (far = จุดปลายพร้อมช่วงที่เหลือ) เอาทางที่ถูกที่สุดทั้งเส้น
 const BEND = [0, 4, 12, 24, 30], bend = (a, b) => a < 0 ? 0 : BEND[Math.min((b - a + 8) % 8, (a - b + 8) % 8)], span = (dx, dy) => { const a = Math.abs(dx), b = Math.abs(dy); return Math.max(a, b) + Math.min(a, b) / 4; };
 function around(A, B, f) {
