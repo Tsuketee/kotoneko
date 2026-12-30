@@ -75,9 +75,14 @@ function scnTip(text, tid) { const scn = document.querySelector('.scn.px'); if (
   clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
 function spotLabels(scn, at) { const u = SPOT_UI[at], S = PixelCat._t.SPOTS[at]; scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.add('sclabs');
   scnTip(u.tip);
-  for (const id in u.lab) { const [x, y, w] = S[id], b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.textContent = u.lab[id]; b.style.left = (x + w / 2) / 1.6 + '%'; b.style.top = `max(28px, ${y / .9}%)`; // ของที่สูงถึงขอบบน (โตเกียวทาวเวอร์) ป้ายไม่ถูกตัด
-    b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
-  clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+  for (const id in u.lab) { const b = document.createElement('button'); b.className = 'sclab'; b.dataset.testid = u.pre + '-lab-' + id; b.dataset.at = S[id].slice(0, 3); b.textContent = u.lab[id]; b.onclick = e => { e.stopPropagation(); u.go(id); }; scn.appendChild(b); }
+  spotPlace(); clearTimeout(spotT); spotT = setTimeout(() => { scn.querySelectorAll('.sclab,.sctip').forEach(x => x.remove()); scn.classList.remove('sclabs'); }, 4000); }
+// วางป้ายเหนือของแต่ละชิ้นตามขนาดฉากตอนนี้ · hFit (js/pet.js) เรียกซ้ำหลังจัดขนาดฉาก เพราะมาที่นั้นครั้งแรกป้ายขึ้นก่อนฉากได้ความสูงจริง
+// ป้ายอยู่ในกรอบฉากทั้งใบ ของที่สูงถึงขอบบน (โตเกียวทาวเวอร์) ป้ายไม่ถูกตัด · ทับป้ายใบก่อนหรือปุ่มบนฉาก (จอแคบ) เลื่อนขึ้นหรือลงไปที่ว่างใกล้สุด
+function spotPlace() { const L = [...document.querySelectorAll('#app .scn.px .sclab')]; if (!L.length) return;
+  const scn = L[0].parentElement, cv = scn.querySelector('#petcv'), f = scn.getBoundingClientRect(), Z = cv.clientWidth / 160, busy = [...document.querySelectorAll('#app .ota-ic, #app .qbk-btn, #app .scq, #app .walb, #app .nspop, #app .hsl .hph')].map(e => { const q = e.getBoundingClientRect(); return [q.left - f.left, q.top - f.top, q.right - f.left, q.bottom - f.top] });
+  for (const b of L) { const [x, y, w] = b.dataset.at.split(',').map(Number), W = b.offsetWidth, H = b.offsetHeight, l = Math.max(4, Math.min(scn.clientWidth - W - 4, cv.offsetLeft + (x + w / 2) * Z - W / 2)), t = Math.max(28, cv.offsetTop + y * Z) - H, hit = d => busy.some(q => q[0] < l + W && q[2] > l && q[1] < t + d + H && q[3] > t + d), T = t + ([0, -1, 1, -2, 2, 3, -3, 4].map(k => k * (H + 3)).find(d => t + d >= 0 && !hit(d)) ?? 0);
+    b.style.left = l + W / 2 + 'px'; b.style.top = T + H + 'px'; busy.push([l, T, l + W, T + H]); } }
 function spotDeco() { const at = plState().at, u = SPOT_UI[at], scn = document.querySelector(`.scn.px[data-place="${at}"]`); if (!u || !scn || scn.querySelector('.scq')) return;
   scn.insertAdjacentHTML('beforeend', `<button class="scq" data-testid="${u.pre}-hint" aria-label="${u.hint}">?</button>`); scn.querySelector('.scq').onclick = e => { e.stopPropagation(); spotLabels(scn, at); };
   M.tips = M.tips || {}; if (!M.tips[at]) { M.tips[at] = 1; saveM(); spotLabels(scn, at); } }
@@ -94,7 +99,7 @@ function placeHero(say, pet, size, px) {
 <div class="pzb scb ${p.bub === 'r' && !px ? 'r' : ''}">${say}</div>
 ${px ? '' : `<div class="scp" style="left:${p.pet[0]}%;top:${p.pet[1]}%"><span class="pet" style="font-size:${size}px">${pet}</span></div>`}</div>`;
 }
-// ฉากเต็มจอ iPad แนวนอน (เจ้าของเลือกแบบ ค 2026-12-23 · แบบ ก "ถอยกล้อง" 2026-12-25): เห็นฉากเดิม 90 แถว + HSEE.top แถวบน + HSEE.bot แถวพื้นหน้าเหนือการ์ด (ของตามฤดูชุดเดียวกับแนวตั้ง ที่ให้สัตว์เดิน) ผืนรอบฉาก (js/scenes-wide.js) เต็มจอถึงแถบล่าง · แถบบน การ์ดแมว ปุ่มเรียน ป้ายไฟ ลอยบนภาพ
+// ฉากเต็มจอ iPad แนวนอน (เจ้าของเลือกแบบ ค 2026-12-23 · แบบ ก "ถอยกล้อง" 2026-12-25): เห็นฉากเดิม 90 แถว + HSEE.top แถวบน + HSEE.bot แถวพื้นหน้าเหนือการ์ด (ของตามฤดูชุดเดียวกับแนวตั้ง ที่ให้สัตว์เดิน) ผืนรอบฉาก (js/world.js) เต็มจอถึงแถบล่าง · แถบบน การ์ดแมว ปุ่มเรียน ป้ายไฟ ลอยบนภาพ
 // เรียกจาก hFit() ใน js/pet.js ทุก render และเมื่อจอเปลี่ยน · คืน true = จัดแล้ว · จอเตี้ย (iPhone แนวนอน) และสัตว์ที่ยังไม่มีฉากพิกเซลใช้แบบเดิม · test e2e.js "หน้าแรกแนวนอน:" "ฉากเต็มจอ"
 // ตำแหน่งของที่ลอยบนภาพ (px): edge = ปุ่มสมุดห่างขอบการ์ด · ask = ปุ่ม ? ห่างขอบการ์ด (ซ้ายของสมุด) · book/hint/led = ห่างขอบบนของหน้าแรก (สมุดและปุ่มพัสดุ · ปุ่ม ? · ป้ายไฟ) · gap = ช่องไฟ
 const HW = { edge: 4, ask: 72, book: 64, hint: 75, led: 11, gap: 8 };
@@ -135,7 +140,7 @@ function placeAsk() {
   const st = plState(), sp = (M.pet && M.pet.sp) || 0;
   TownMap.ask({ ...plMapArgs(), at: st.at, count: p => plCount(p.unlock.cats), study: plStudyCats, learn: plStudy, rb, icon: icx,
     cat: sp === 0 && window.PixelCat ? { coat: M.pet.coat, acc: M.pet.acc, dust: onsDustN(onsDirt()) } : null, emoji: SPC[sp][0],
-    sale: salePin, from: () => document.querySelector('.scgo'), rib: QB_RIB.replace('quest-close', 'map-close').replace('ปิดสมุดเควส', 'ปิดแผนที่'),
+    near: id => PixelCat.ahead(id), sale: salePin, from: () => document.querySelector('.scgo'), rib: QB_RIB.replace('quest-close', 'map-close').replace('ปิดสมุดเควส', 'ปิดแผนที่'),
     go: (id, close) => { const u = SPOT_UI[st.at]; if (u && u.leave && id !== st.at) u.leave(); st.at = id; if (!st.fam) st.fam = {}; plSave(st); close(); render(); toast(icx('paw', 16) + ' ถึง' + placeOf(id).n + 'แล้ว') } }); // เรียกตอนแมวเดินไปถึงแล้ว
 }
 
@@ -145,7 +150,7 @@ const PG_OUT = ['garden', 'shrine', 'onsen', 'market', 'tokyo'];
 const PG_SHP = { spring: 'M2 0h2v1h1v2h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v-1z', autumn: 'M3 0h1v2h1v-1h2v2h-1v1h1v1h-2v2h-1v-2h-2v-1h1v-1h-1v-2h2v1h1z', winter: 'M3 0h1v2h1v-1h1v1h-1v1h2v1h-2v1h1v1h-1v-1h-1v2h-1v-2h-1v1h-1v-1h1v-1h-2v-1h2v-1h-1v-1h1v1h1z' };
 const PG_RM = matchMedia('(prefers-reduced-motion: reduce)');
 function pgBg() {
-  const b = document.body, sk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark' ? 'dark' : 'light', k = PixelCat.pal('room', sk);
+  const b = document.body, sk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark' ? 'dark' : 'light', k = PixelCat.roomPal(sk);
   ['wall', 'wall2', 'floor', 'floor2'].forEach(n => b.style.setProperty('--pg-' + n, k[n]));
   const se = PixelCat.season(), C = PG_OUT.includes(plState().at) && !PG_RM.matches && PG_SHP[se] && PixelCat.falling() && PixelCat.fallC(se, sk), key = C ? se + C.join() : '';
   let f = document.getElementById('pgfall'); if ((f ? f.dataset.k : '') === key) return; if (f) f.remove(); if (!C) return;

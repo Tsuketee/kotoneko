@@ -207,6 +207,10 @@ const RIG = () => {
     // กลางของชิ้นในภาพจริง (ท่าหันซ้ายกลับด้านแล้ว) จากกรอบเนื้อใน · head(ท่า, เฟรม) = กลางหัว
     mid(q) { let a = 99, z = -1, t = 99, b = -1; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < -2) { a = Math.min(a, x); z = Math.max(z, x); t = Math.min(t, y); b = Math.max(b, y); } return [(a + z + 1) / 2, (t + b + 1) / 2]; },
     head(k, f) { const m = this.heads ||= {}; return m[k + ' ' + f] ||= this.mid(E.POSES[k](f).parts.find(q => q.name === 'head' || q.name === 'headSide')); },
+    // สีของเล่นในภาพฉาก (pic = 0xRRGGBB ต่อพิกเซลของฉาก 160×90) ตรงกับชุดสีกลางวัน/กลางคืนของชิ้นนั้นกี่พิกเซล (กลางคืนบวกแสงโคมของห้อง) · นับเฉพาะพิกเซลทึบที่ x < x1 (ตัวสัตว์ไม่บัง) → [ตรง, ทั้งหมด]
+    tone(K, night, pic, x1 = 160) { const v = document.createElement('canvas'); v.width = 160; v.height = 90; const c = v.getContext('2d'), sk = night ? 'dark' : 'light'; K.back(c, sk, {}); K.front(c, sk, {}); const D = c.getImageData(0, 0, 160, 90).data; let all = 0, same = 0;
+      for (let i = 0; i < 14400; i++) { const x = i % 160, y = i / 160 | 0; if (D[i * 4 + 3] !== 255 || x >= x1) continue; all++; const lamp = night ? [[24, 20, .07], [14, 12, .06]].reduce((s, [a, b, w]) => s + (((x + .5 - 72) / a) ** 2 + ((y + .5 - 64) / b) ** 2 <= 1 ? w : 0), 0) : 0; if ([255, 170, 90].every((w, j) => Math.abs(Math.min(255, D[i * 4 + j] + lamp * w) - (pic[i] >> 16 - 8 * j & 255)) <= 3)) same++; }
+      return [same, all]; },
     done() { E.setRand(null); PixelCat.unmount(); box.remove(); } };
 };
 const rig = async p => p.evaluate(RIG);

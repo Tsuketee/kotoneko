@@ -103,7 +103,7 @@ ${shortK>0?`<p class="shnote">มี ${bal} โคบัง · ขาดอี�
 // บน = กล่องพัสดุตามคำสั่งซื้อ (ใบปะหน้า สติกเกอร์ด่วน ป้ายเวลาถึง · แตะ = ติดตามพัสดุ) · ล่าง = ขวดโหลอาหารในตู้ (ป้ายจำนวน) · กระบองเพชร แมวกวัก · test e2e.js "ร้านออนไลน์ชั้นวาง" "ร้านออนไลน์แนวนอน"
 const NS_WOOD={light:['#9a6a3e','#7d532e','#c79461','#5e3b1e','#6e4626','#76502c','#d9a35b','#c48d48','#e6b46c','#ead7a8'],dark:['#6e4a2c','#5a3b22','#8a6440','#2e1c0e','#3e2816','#46301b','#a8794a','#94683a','#b98a58','#c9b48a']};
 function nsShelf(){const s=document.querySelector('[data-testid=ns-shelf]');if(!s||!s.offsetHeight||!window.PixelCat)return;
- const S=4,cw=Math.floor(s.clientWidth/S),ch=Math.floor(s.clientHeight/S),dk=pdark(),k=PixelCat._t.palOf('room',dk?'dark':'light'),[wood,wood2,hi,ink,back,back2,box,box2,box3,tape]=NS_WOOD[dk?'dark':'light'];
+ const S=4,cw=Math.floor(s.clientWidth/S),ch=Math.floor(s.clientHeight/S),dk=pdark(),k=PixelCat.roomPal(dk?'dark':'light'),[wood,wood2,hi,ink,back,back2,box,box2,box3,tape]=NS_WOOD[dk?'dark':'light'];
  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;cv.style.width=cw*S+'px';cv.style.height=ch*S+'px';const g=cv.getContext('2d'),R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
  const E=(cx,cy,rx,ry,c)=>{g.fillStyle=c;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2,1)}},sh=(x,y,w)=>R(x+1,y,w,1,'rgba(30,15,4,.35)');
  const side=innerWidth>innerHeight,m0=side?1:4,in0=side?7:10;if(!side){R(0,0,cw,ch,k.wall);for(let y=3;y<ch;y+=6)for(let x=y%12===3?1:4;x<cw;x+=6)R(x,y,1,1,k.wall2)}

@@ -13,29 +13,32 @@ async function open(b, base, { pet = {}, at = 'shrine', reduce } = {}) {
   return p;
 }
 const seat = (p, x, o) => poseCat(p, { x, ...o });
+// x ของสัตว์ที่นั่งบังกลางแผงเอมะพอดี (กรอบแตะจริงของฉาก) · ตัวกว้าง 48 ช่อง กลางตัว = x + 24
+const EMA = p => p.evaluate(() => { const [x, , w] = PixelCat._t.SPOTS.shrine.ema; return Math.round(x + w / 2) - 24; });
 const canvasAt = async p => { const box = await p.locator('#petcv').boundingBox(), sc = box.width / 160; return (x, y) => [box.x + x * sc, box.y + y * sc]; };
 
 test('หยิบย้ายแมว: กดค้างที่ตัว 0.5 วิ ยกแมวขึ้นติดนิ้ว ลากไปวาง ปล่อยแล้วตกลงพื้นนั่งที่ใหม่ แผงเอมะกลับมาแตะได้ · ปล่อยนิ้วบนของในฉากไม่เปิดของนั้น', async (b, base) => {
-  const p = await open(b, base);
-  await seat(p, 52);
+  const p = await open(b, base), X = await EMA(p), C = X + 24, D = 72;
+  await seat(p, X);
   const ema = await p.evaluate(() => { const [x, y, w, h] = PixelCat._t.SPOTS.shrine.ema; return [x + w / 2, y + h - 4]; });
   assert.strictEqual(await p.evaluate(([x, y]) => PixelCat._t.spotAt(x, y), ema), null, 'ก่อนย้าย แมวบังแผงเอมะ');
   const at = await canvasAt(p);
-  await p.mouse.move(...at(76, 76)); await p.mouse.down(); await p.waitForTimeout(250);
+  assert.strictEqual(await p.evaluate(([x, y]) => PixelCat._t.spotAt(x, y), [C - D, 64]), 'luck', 'จุดที่จะปล่อยนิ้วเป็นของเซียมซีวันนี้');
+  await p.mouse.move(...at(C, 76)); await p.mouse.down(); await p.waitForTimeout(250);
   let s = await p.evaluate(() => ({ c: PixelCat._t.carry(), fx: PixelCat._t.fxs().map(f => f.type), m: PixelCat._t.cat.mode }));
   assert.strictEqual(s.c, null, 'ยังไม่ครบ 0.5 วิ ต้องยังไม่ยก'); assert(s.fx.includes('lift'), 'ระหว่างกดค้างที่ตัวมีวงแหวน: ' + s.fx); assert.strictEqual(s.m, 'sit', 'กดค้างที่ตัวยังไม่ใช่แตะตัว');
   await p.waitForTimeout(450);
   s = await p.evaluate(() => PixelCat._t.carry());
   assert(s && s.ph === 'carry' && /^hang/.test(s.k), 'ครบ 0.5 วิแล้วยกขึ้นเป็นท่าห้อย: ' + JSON.stringify(s));
   const g0 = s.gx;
-  for (let i = 1; i <= 12; i++) { await p.mouse.move(...at(76 - 3 * i, 76 - i)); await p.waitForTimeout(30); }
+  for (let i = 1; i <= D / 3; i++) { await p.mouse.move(...at(C - 3 * i, 76 - i / 2)); await p.waitForTimeout(30); }
   s = await p.evaluate(() => PixelCat._t.carry());
-  assert(Math.abs(g0 - s.gx - 36) <= 1, 'จุดจับเลื่อนตามนิ้ว (ระยะนิ้วถึงจุดจับคงที่) ' + (g0 - s.gx));
+  assert(Math.abs(g0 - s.gx - D) <= 1, 'จุดจับเลื่อนตามนิ้ว (ระยะนิ้วถึงจุดจับคงที่) ' + (g0 - s.gx));
   await p.waitForTimeout(300); await snap(p, 'carry-drag');
   await p.mouse.up();
   await p.waitForFunction(() => !PixelCat._t.carry(), null, { timeout: 4000 });
   s = await p.evaluate(() => ({ x: PixelCat._t.cat.x, ey: PixelCat._t.cat.ey, seat: PixelCat._t.HANG.SEAT }));
-  assert(Math.abs(s.x - Math.round(g0 - 36 - s.seat)) <= 1 && s.ey === 0, 'นั่งบนพื้นใต้จุดที่ปล่อย ' + JSON.stringify(s));
+  assert(Math.abs(s.x - Math.round(g0 - D - s.seat)) <= 1 && s.ey === 0, 'นั่งบนพื้นใต้จุดที่ปล่อย ' + JSON.stringify(s));
   assert.strictEqual(await p.getByTestId('shrine').count(), 0, 'ปล่อยนิ้วบนเซียมซีวันนี้ต้องไม่เปิดหน้าต่าง');
   assert.strictEqual(await p.evaluate(([x, y]) => PixelCat._t.spotAt(x, y), ema), 'ema', 'ย้ายแล้วแผงเอมะแตะได้');
   await snap(p, 'carry-placed');
@@ -264,7 +267,7 @@ test('หยิบย้ายแมว: ข้อความใต้ฉาก
 
 test('หยิบย้ายแมว: กรอบแตะแมวนับเฉพาะรูปทรงแมว (เผื่อขอบ 2 px) · แตะช่องว่างข้างหูในกรอบเดิม 40 px = แตะของในฉากข้างหลัง ไม่ยก ไม่นับแตะตัว', async (b, base) => {
   const p = await open(b, base);
-  await seat(p, 52);
+  await seat(p, await EMA(p) - 16); // หูขวาอยู่หน้าแผงเอมะ
   const pt = await p.evaluate(() => {
     const T = PixelCat._t, [x0, y0, w, h] = T.SPOTS.shrine.ema, X = Math.round(T.cat.x), Y = T.CY, co = M.pet.coat || 'cream', acc = M.pet.acc || 'none', on = new Set();
     for (let f = 0; f < 8; f++) for (const id of [null, ...T.IDLE_NAMES]) T.frame('sit', f, 'light', co, acc, id).forEach((row, y) => row.forEach((v, x) => { if (v) on.add(x + ',' + y); }));
@@ -274,7 +277,7 @@ test('หยิบย้ายแมว: กรอบแตะแมวนับ
   });
   assert(pt, 'ต้องมีจุดว่างข้างตัวแมวในกรอบเดิมที่ทับแผงเอมะ');
   assert.strictEqual(await p.evaluate(([x, y]) => PixelCat._t.spotAt(x, y), pt), 'ema', 'จุดว่างข้างหูเป็นของแผงเอมะ ' + pt);
-  assert.strictEqual(await p.evaluate(() => PixelCat._t.spotAt(76, 76)), null, 'ตัวแมวยังบังของข้างหลัง');
+  assert.strictEqual(await p.evaluate(() => { const T = PixelCat._t, [x, y, , h] = T.SPOTS.shrine.ema; return T.spotAt(x + 3, y + h - 4); }), null, 'ตัวแมวยังบังของข้างหลัง');
   const a = await canvasAt(p);
   await p.mouse.move(...a(...pt)); await p.mouse.down(); await p.waitForTimeout(700);
   const s = await p.evaluate(() => ({ c: PixelCat._t.carry(), fx: PixelCat._t.fxs().map(f => f.type), m: PixelCat._t.cat.mode }));

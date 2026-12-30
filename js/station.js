@@ -20,7 +20,7 @@ function staBenView(){const p=M.pet,tk=M.staTk,food=p.food||{};
 function staPress(k){const p=M.pet,f=FOOD.find(x=>x.k===k);if(M.staTk||!f||p.energy<f.me||((p.food||{})[k]||0)>=FMAX)return;p.energy-=f.me;M.staTk={k,t:Date.now()};saveM();staBenView()}
 function staTake(){const t=M.staTk;if(!t)return;const p=M.pet,f=FOOD.find(x=>x.k===t.k);p.food=p.food||{};p.food[t.k]=(p.food[t.k]||0)+1;delete M.staTk;saveM();staBenView();toast(IC.rice+' ได้'+f.n+'แล้ว · เข้าตู้กับข้าว')}
 // ---------- ตู้ขายตั๋ว: เที่ยวไปกลับในวัน (js/trip.js · TRIPS) ----------
-function staTixView(){const n=(M.pcs||[]).length;
+function staTixView(){const n=(M.pcs||[]).length,to=TRIPS.find(t=>!tripWhy(t));if(to)PixelCat.ahead(to.id);
  staView(`<h2>ตู้ขายตั๋ว <span class="st" lang="ja">きっぷ</span></h2><p class="st">รถไฟไปเที่ยวเมืองใหญ่ ไปกลับในวัน · จ่าย Energy ทุกเที่ยว · กลับบ้านเองตอนเที่ยงคืน</p>
 <div class="sta-tix">${TRIPS.map(t=>{const why=tripWhy(t);return `<button data-testid="sta-dest-${t.id}" ${why?'disabled':''} onclick="tripGo('${t.id}')"><b lang="ja">${t.kana}</b><span>${t.n}</span><span class="sta-tpr">${t.price} ${icx('bolt',12)}</span>${why?`<span class="sta-soon">${why}</span>`:''}</button>`}).join('')}</div>
 <div class="btns"><button class="sec" onclick="tripBook()">${icx('mail',16)} สมุดเที่ยว · ${n} ใบ</button></div>`)}

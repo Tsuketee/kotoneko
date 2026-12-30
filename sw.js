@@ -1,5 +1,5 @@
 // Service worker: ทำให้แอปเปิดได้ตอนออฟไลน์
-const VERSION = 'v308';
+const VERSION = 'v309';
 const CACHE = 'kotoneko-' + VERSION;
 const FILES = [
   './',
@@ -39,12 +39,7 @@ const FILES = [
   'js/kanachart.js',
   'js/dialogue.js',
   'js/write.js',
-  'js/scenes.js',
-  'js/scenes-home.js',
-  'js/scenes-town.js',
-  'js/scenes-hill.js',
-  'js/scenes-season.js',
-  'js/scenes-wide.js',
+  'js/world.js', 'js/world-out.js', 'js/world-garden.js', 'js/world-room.js', 'js/world-station.js', 'js/world-tokyo.js', 'js/world-cafe.js', 'js/world-konbini.js', 'js/world-classroom.js', 'js/world-shrine.js', 'js/world-onsen.js', 'js/world-market.js',
   'js/petwalk.js', 'js/pixelcat.js',
   'js/pixeldog.js',
   'js/pixelrabbit.js',

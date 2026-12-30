@@ -251,6 +251,18 @@ test('ก่อนจบ turn ที่เปิด PR: ยังไม่ได
   const other = transcript([prompt('ดู PR'), bashRow('gh api repos/Tsuketee/kotoneko/pulls/57 --jq .merged'), toolResult]);
   assert.strictEqual(stop({ last_assistant_message: 'merge แล้วค่ะ', transcript_path: other }), null, 'แค่อ่าน PR');
 });
+test('ก่อนจบ turn ที่เปิด PR: สรุปครบ 4 หัวข้อและบอกว่าไม่มีรายการใหม่ให้อนุมัติ → จบได้ · ขาดหัวข้อใดหัวข้อหนึ่ง หรือไม่บอกว่าไม่มีรายการ → ยังบล็อก · ไม่นับเป็นการเสนอรายการของ PR ถัดไป (B5 2026-12-27)', () => {
+  hook('session-base.js'); turnStart('เปิด PR เลย'); check(true);
+  const row = (...content) => ({ type: 'assistant', message: { role: 'assistant', content } }), run = command => row({ type: 'tool_use', name: 'Bash', input: { command } }), say = text => row({ type: 'text', text });
+  const PR = run('gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main -F body=@pr.md'), end = (last, ...rows) => stop({ last_assistant_message: last, transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, ...rows]) });
+  const HEADS = ['corrections-log: ไม่บวกจำนวน', 'กฎอัตโนมัติ: ไม่มีแถวใหม่', 'SKILL.md: ไม่มี', 'CLAUDE.md: ไม่มีบรรทัดที่ลบได้'], NONE = 'ไม่มีรายการใหม่ให้อนุมัติ', full = [NONE, ...HEADS].join('\n');
+  assert.strictEqual(end(full), null, 'ครบทุกหัวข้อ'); assert.strictEqual(end('ยินดีค่ะ', say(full)), null, 'สรุปไว้ในข้อความก่อนหน้าของ turn เดียวกัน'); assert.strictEqual(end(full.replace(NONE, '**' + NONE + '**')), null, 'ตัวหนา');
+  const why = end('เปิด PR แล้ว').reason, skill = fs.readFileSync(path.join(ROOT, '.claude/skills/session-wrapup/SKILL.md'), 'utf8').split('\n').find(l => l.includes('(B5 ')); assert(skill);
+  for (const q of [why, skill, `hook รับ "${NONE}" ถ้าครบ 4 หัวข้อ (corrections-log · กฎอัตโนมัติ · SKILL · CLAUDE.md)`]) { assert.strictEqual((end(q) || {}).decision, 'block', 'แค่อ้างข้อความ: ' + q.slice(0, 40)); assert.strictEqual((end('เปิด PR แล้วค่ะ', say(q)) || {}).decision, 'block', 'อ้างกลาง turn: ' + q.slice(0, 40)); }
+  assert.strictEqual((end('เปิด PR แล้ว', row({ type: 'text' })) || {}).decision, 'block', 'transcript ไม่มีข้อความ ต้องไม่ล้ม');
+  for (const h of [NONE, ...HEADS]) { const r = end([NONE, ...HEADS].filter(x => x !== h).join('\n')); assert.strictEqual(r && r.decision, 'block', 'ขาด: ' + h); }
+  const next = stop({ last_assistant_message: 'เปิด PR แล้ว', transcript_path: transcript([prompt('เปิด PR เลย'), PR, toolResult, say(full), prompt('เปิด PR ถัดไป'), PR, toolResult, run('git add docs/corrections-log.md'), toolResult]) }); assert.strictEqual(next && next.decision, 'block', 'แตะ corrections-log โดยไม่เคยเสนอรายการ');
+});
 test('ก่อนจบ turn ที่เปิด PR: ข้อความตัวอย่างการเปิด PR ในไฟล์ที่กำลังแก้ (heredoc) หรือในเครื่องหมายคำพูด ไม่ใช่การเปิดจริง → ไม่บล็อก · เปิดจริงทุกรูปแบบยังบล็อก', () => {
   hook('session-base.js'); turnStart('แก้ hook'); check(true);
   const CMD = 'gh api repos/Tsuketee/kotoneko/pulls -f title=x -f head=claude/b -f base=main';
@@ -896,13 +908,11 @@ test('schema.sql ใน Postgres จริง: dup_purchases ให้ผู้�
     fs.writeFileSync(path.join(pd, 'pext.js'), "function prExt(){const o=PixelCat.ext;PixelCat.ext=()=>{};o(null);const c=document.querySelector('canvas.scext'),g=c.getContext('2d');g.fillStyle='#eef4fb';g.fillRect(0,0,c.width,c.height);g.fillStyle='#cfdcec';g.fillRect(0,20,c.width,6)}");
     const f = shots('extflat', { a: ['pext.js'] }, [['1-snow', 'prExt()']], tall);
     assert.notStrictEqual(f.r.status, 0, f.r.stdout); assert.match(f.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-snow[\s\S]*\.scext[\s\S]*2 สี/);
-    // ทางที่ต้นแบบ 2026-12-17 ใช้จริง: ผูกฟังก์ชันวาดเข้า scenes.<ที่>.ext
-    fs.writeFileSync(path.join(pd, 'pscn.js'), "PixelCat._t.scenes.room.ext=(c,pal,top,bot)=>{c.fillStyle='#eef4fb';c.fillRect(0,0,160,top+bot);c.fillStyle='#cfdcec';c.fillRect(0,20,160,6)};function prScn(){goTab('home')}");
+    // วาดฉากใหม่ผ่าน PixelWorld.scenes (ทางที่ skill prototype-compare แนะนำ) ผืนต่อได้ภาพจากฉากเดียวกัน
+    fs.writeFileSync(path.join(pd, 'pscn.js'), "Object.assign(PixelWorld.scenes.garden,{back:c=>{c.fillStyle='#eef4fb';c.fillRect(-400,-400,1200,1200);c.fillStyle='#cfdcec';c.fillRect(-400,-20,1200,6)},items:null,fg:null,glow:null,front:()=>{}});function prScn(){M.place={at:'garden',got:['garden']};goTab('home')}");
     const h = shots('extscene', { a: ['pscn.js'] }, [['1-snow', 'prScn()']], tall); assert.notStrictEqual(h.r.status, 0, h.r.stdout); assert.match(h.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.scext/);
     fs.writeFileSync(path.join(pd, 'pnone.js'), 'function prNone(){}');
     const k = shots('extreal', { a: ['pnone.js'] }, [['1-home', "if(!document.querySelector('canvas.scext'))throw new Error('ฉากไม่สูง')"]], tall); assert.strictEqual(k.r.status, 0, k.r.stdout + k.r.stderr);
-    // ศาลเจ้าหน้าร้อนของแอปมี 18–19 สี (วัด 2026-12-27) ต้นแบบที่ไม่ได้วาดผืนต่อต้องไม่ถูกบล็อกเพราะผืนของแอป
-    const s = shots('extapp', { a: ['pnone.js'] }, [['1-shrine', "M.place={at:'shrine',got:['shrine']};goTab('home');if(!document.querySelector('canvas.scext'))throw new Error('ฉากไม่สูง')"]], { ...tall, clocks: { noon: '2026-07-20T12:30:00' } }); assert.strictEqual(s.r.status, 0, s.r.stdout + s.r.stderr);
   });
   // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
   test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {

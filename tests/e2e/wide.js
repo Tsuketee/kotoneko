@@ -72,7 +72,7 @@ test('ก่อนขาย: หน้าแรก iPad แนวนอน ช�
   }
 });
 
-// ---------- ฉากเต็มจอ iPad แนวนอน (js/scenes-wide.js · hWide ใน js/place.js) ----------
+// ---------- ฉากเต็มจอ iPad แนวนอน (js/world.js · hWide ใน js/place.js) ----------
 // rows = แถวของฉากที่ตรวจรอยต่อซ้าย [ตั้งแต่, ถึงก่อน] · ค่าเริ่มต้นทุกแถว
 const look = (p, rows = [[0, 90]]) => p.evaluate(rows => {
   const cv = document.querySelector('#petcv'), bx = document.querySelector('.scwide'); if (!bx) return null;
@@ -85,15 +85,13 @@ const look = (p, rows = [[0, 90]]) => p.evaluate(rows => {
   let under = 0; for (let y = 0; y < 90; y++) for (let i = 0; i < 160; i++) if ((i < 1 || i > 158 || y < 1 || y > 88) && !near(at(D, W, i + n, y + top), at(M, 160, i, y))) under++;
   const R = document.getElementById('nav').getBoundingClientRect(); let lum = 0; for (let i = 0; i < D.length; i += 4) lum += D[i] + D[i + 1] + D[i + 2];
   return { n, top, hole, full: b.left <= 0 && b.right >= innerWidth && b.top <= 0 && Math.abs(b.bottom - R.top) < 1, cover: q.left <= 0.5 && q.right >= innerWidth - .5 && q.top <= .5 && q.bottom >= R.top - .5, ratio: +(r.width / r.height).toFixed(2), sq: Math.abs(q.width / W - q.height / H) < .02, L: n ? Math.max(seam(n - 1, 0, rows), seam(n - 2, 0, rows)) : 1, R: n ? Math.max(seam(n + 160, 146, ALL), seam(n + 161, 146, ALL)) : 1, lum: Math.round(lum / (W * H * 3)), scroll: document.documentElement.scrollHeight - innerHeight, sx: document.documentElement.scrollWidth - innerWidth, pe: getComputedStyle(bx).pointerEvents, under, zoom: +Z.toFixed(3) } }, rows);
-// แถวฟ้าและพื้นของโรงอาบน้ำ: อาคารในฉาก (แถว 23–58) จบที่ขอบซ้ายพอดี
-const ROWS = { onsen: [[0, 23], [59, 90]] };
 const at = async (p, id) => { await p.evaluate(id => { M.place.at = id; saveM(); render() }, id); await p.waitForFunction(() => { const c = document.querySelector('.scwide canvas'), r = c && c.getBoundingClientRect(); return !c || c.width !== 300 && Math.abs(r.width / c.width - r.height / c.height) < .02 }) };
 
 for (const [name, w, h] of [['iPad 11"', 1194, 834], ['iPad mini', 1133, 744], ['iPad 13"', 1366, 1024], ['iPad 9.7"', 1024, 768]])
   test(`ฉากเต็มจอ ${name}: ทุกสถานที่ กลางวัน/กลางคืน ภาพเต็มถึงขอบจอและแถบล่าง ไม่มีช่องว่าง ฉากเดิม 16:9 ไม่ถูกตัด รอยต่อสีเดียวกับขอบฉาก ไม่ต้องเลื่อน`, async (b, base) => {
     const day = {}; for (const t of ['2026-12-23T13:00:00', '2026-05-12T20:00:00']) {
       const p = await open(b, base, { width: w, height: h }, seed(), t), out = {};
-      for (const id of ['room', ...PLACES]) { await at(p, id); await p.waitForTimeout(60); out[id] = await look(p, ROWS[id]); if (w === 1194 && ['garden', 'konbini'].includes(id)) await snap(p, id + '-' + t.slice(11, 13)) }
+      for (const id of ['room', ...PLACES]) { await at(p, id); await p.waitForTimeout(60); out[id] = await look(p); if (w === 1194 && ['garden', 'konbini'].includes(id)) await snap(p, id + '-' + t.slice(11, 13)) }
       await p.evaluate(d => { M.trip = { to: 'tokyo', d, got: [], n: 1 }; saveM() }, t.slice(0, 10)); await at(p, 'room'); await p.waitForTimeout(60); assert.strictEqual(await p.locator('.scn.px').getAttribute('data-place'), 'tokyo'); out.tokyo = await look(p);
       await p.evaluate(() => { document.querySelectorAll('.sclab').forEach(e => e.remove()); document.querySelector('.scq').click() }); assert.deepStrictEqual(await p.evaluate(() => { const s = document.querySelector('.scn.px').getBoundingClientRect(); return [...document.querySelectorAll('.sclab')].filter(e => { const r = e.getBoundingClientRect(); return r.top < s.top || r.bottom > s.bottom }).map(e => e.textContent) }), [], 'ป้ายชื่อของในฉากโตเกียวไม่ถูกตัดขอบบน'); if (w === 1133) await snap(p, 'tokyo-' + t.slice(11, 13));
       for (const [id, g] of Object.entries(out)) {
@@ -175,13 +173,13 @@ const RIGHT = [162, 174], LEFT = [-14, -2];
 
 test('ผืนรอบฉากทีละชั้น: รถไฟวิ่งผ่านสองข้าง · เมฆลอยสองข้าง · กลีบ/ใบ/หิมะร่วงสองข้าง', async (b, base) => {
   const p = await open(b, base, SMALL), T0 = 120000 * 14850000; await p.evaluate(() => { PixelCat._t.setPlaying(true); PixelCat._t.setSnow(false) });
-  await at(p, 'station'); const rail = [34, 44], none = await strip(p, { setNow: T0 + 60000 }, [...RIGHT, ...rail]);
+  await at(p, 'station'); const rail = [27, 32], none = await strip(p, { setNow: T0 + 60000 }, [...RIGHT, ...rail]);
   assert.strictEqual((await strip(p, { setNow: T0 + 90000 }, [...RIGHT, ...rail])).px, none.px, 'ไม่มีรถไฟ แถวรถไฟนิ่ง');
   assert.notStrictEqual((await strip(p, { setNow: T0 + 700 }, [...RIGHT, ...rail])).px, none.px, 'รถไฟโผล่ทางขวา');
   const l0 = await strip(p, { setNow: T0 + 60000 }, [...LEFT, ...rail]); assert.notStrictEqual((await strip(p, { setNow: T0 + 2500 }, [...LEFT, ...rail])).px, l0.px, 'รถไฟออกทางซ้าย');
   await at(p, 'garden');
   for (const [nm, side] of [['ซ้าย', LEFT], ['ขวา', RIGHT]]) {
-    const sky = new Set(); for (let i = 0; i < 8; i++) sky.add((await strip(p, { setSeason: 'summer', setNow: T0 + i * 47000 }, [...side, 1, 9])).px); assert(sky.size > 1, 'เมฆลอยข้าง' + nm);
+    const sky = new Set(); for (let i = 0; i < 8; i++) sky.add((await strip(p, { setSeason: 'summer', setNow: T0 + i * 160000 }, [...side, -20, 9])).px); assert(sky.size > 1, 'เมฆลอยข้าง' + nm);
     for (const se of ['spring', 'autumn', 'winter']) { const f = new Set(); for (let i = 0; i < 10; i++) f.add((await strip(p, { setSnow: se === 'winter', setSeason: se, setNow: T0 + i * 900 }, [...side, 33, 80])).px); assert(f.size > 1, se + ' ของร่วงข้าง' + nm) }
   }
   assert.deepStrictEqual(p.errors, []);
