@@ -581,7 +581,7 @@ test('ชนิดสัตว์: ตา จมูก แก้มไม่ท�
     }
     return { over: Object.fromEntries(Object.entries(over).filter(([, v]) => v.some(Boolean))), seen, none: Object.fromEntries(Object.entries(none).map(([k, v]) => [k, [...v].sort()])) };
   });
-  assert.deepStrictEqual(r.none, { แมว: ['gomen', 'lieG', 'rear', 'rrIn', 'upG'], ชิบะ: ['rear', 'shiri', 'srIn'], กระต่าย: ['lash', 'rearIn', 'rrInR'] }, 'ท่าที่ไม่เห็นหน้าต้องเป็นท่าหันหลัง หรือท่าคว่ำหน้านอนเท่านั้น ' + JSON.stringify(r.none));
+  assert.deepStrictEqual(r.none, { แมว: ['gomen', 'lieG', 'rear', 'rrIn', 'standN', 'standNR', 'upG', 'walkN', 'walkNR'], ชิบะ: ['rear', 'shiri', 'srIn'], กระต่าย: ['lash', 'rearIn', 'rrInR'] }, 'ท่าที่ไม่เห็นหน้าต้องเป็นท่าหันหลัง หรือท่าคว่ำหน้านอนเท่านั้น ' + JSON.stringify(r.none));
   for (const who of ['แมว', 'ชิบะ', 'กระต่าย']) assert(r.seen[who] > 200, `ตรวจ${who}ครบทุกท่า ${r.seen[who]}`);
   assert.deepStrictEqual(r.over, FACE_OVER, 'ตา/จมูก/แก้มโผล่บนชิ้นที่อยู่หน้าหัว (พิกเซลต่อเฟรม): ' + JSON.stringify(r.over));
   assert.deepStrictEqual(p.errors, []);

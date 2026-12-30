@@ -66,10 +66,10 @@ test('สัตว์รุ่นนุ่ม: ทุกครั้งที่
 
 test('สัตว์รุ่นนุ่ม: สั่งไปที่ใหม่ระหว่างกำลังกลับตัว ไม่ว่าจังหวะไหน หัวขยับต่อจากภาพที่เห็นอยู่ ไม่เกิน 4 จุดต่อภาพ', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
-  const r = await each(p, (E, X, sp) => { const T = window.RIGT, c = E.cat, bad = {}, hd = {}, head = (k, f) => hd[k + f] ||= X.poses[k](f).parts.find(q => /^head/.test(q.name)).at; let cut = 0; E.setJit(false); E.setNow(1.7e12); E.setRand(7);
+  const r = await each(p, (E, X, sp) => { const T = window.RIGT, c = E.cat, bad = {}, hd = {}, go = /^(run|walk|happy|bink)/, head = (k, f) => hd[k + f] ||= X.poses[k](f).parts.find(q => /^head/.test(q.name)).at; let cut = 0; E.setJit(false); E.setNow(1.7e12); E.setRand(7);
     for (const d of [1, -1]) for (const to of [30, -30]) for (let at = 1; at < 26; at++) { T.at(sp, 'room'); PixelCat.toys([]); E.setBox(false); Object.assign(c, { x: 60 }); E.goTo(60 - d * 24, 'sit'); for (let i = 0; i < 60; i++) { E.step(25); E.catPose(); } // เดินไปทาง −d ก่อน แล้วสั่งกลับตัว
-      const x0 = Math.round(c.x); E.goTo(x0 + d * 26, 'sit'); for (let i = 0; i < at; i++) { E.step(25); E.catPose(); } if (c.mode === 'turnOut') cut++; let [k, f] = E.catPose(), last = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }; E.goTo(Math.round(c.x) + to, 'sit');
-      for (let i = 0; i < 50; i++) { E.step(25); [k, f] = E.catPose(); const now = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }, m = Math.max(Math.abs(now.x - last.x), Math.abs(now.y - last.y)); if (m > 4 && !/^(run|walk|happy|bink)/.test(k) && !/^(run|walk|happy|bink)/.test(last.id)) bad[`${last.id}→${now.id}`] = m; last = now; } }
+      const x0 = Math.round(c.x); E.goTo(x0 + d * 26, 'sit'); for (let i = 0; i < at; i++) { E.step(25); E.catPose(); } if (c.mode === 'turnOut' || c.pv) cut++; let [k, f] = E.catPose(), last = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }; E.goTo(Math.round(c.x) + to, 'sit');
+      for (let i = 0; i < 50; i++) { E.step(25); [k, f] = E.catPose(); const now = { x: Math.round(c.x) + head(k, f)[0], y: head(k, f)[1], id: k + f }, m = Math.max(Math.abs(now.x - last.x), Math.abs(now.y - last.y)); if (m > 4 && !(go.test(k) && !c.pv) && !go.test(last.id)) bad[`${last.id}→${now.id}`] = m; last = now; } }
     return { bad, cut }; });
   await p.evaluate(() => window.RIGT.done());
   all(r, (who, { bad, cut }) => { assert(cut > 12, who + ': ต้องสั่งซ้ำระหว่างกลับตัวจริง ' + cut); assert.deepStrictEqual(bad, {}, who + ': หัวกระโดด (จุด)'); });
