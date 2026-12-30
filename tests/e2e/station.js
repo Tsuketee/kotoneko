@@ -37,10 +37,10 @@ test('สถานี: แตะของในฉาก (แผงข้าว�
     await p.getByTestId('sta-close').click();
     assert.strictEqual(await p.getByTestId('station').count(), 0, id + ' ปิดแล้ว');
   }
-  const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('station', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-    const count = (r, col) => { const [x, y, w, h] = r, d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hex(d.slice(i, i + 3)) === col) n++; return n; };
-    const S = T.SPOTS.station; return { ben: count(S.ben, K.sgn1), tix: count(S.tix, K.signb), stamp: count(S.stamp, K.sgn1) }; });
-  assert(scene.ben >= 30 && scene.tix >= 30 && scene.stamp >= 4, 'ฉาก ' + JSON.stringify(scene));
+  // กรอบแตะตรงกับของที่วาดจริง: ซุ้มข้าวกล่องมีโคมกับผ้าแดงและแผ่นภาพ ตู้ตั๋วมีจอฟ้า ป้ายปั๊มตรามีวงแดง · จอฟ้ากับวงแดงไม่เลยกรอบของมัน (หน้าหนาว: ฉากหลังไม่มีดอกฟ้าใบแดงปน)
+  const scene = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.station; T.setSeason('winter'); T.setSnow(false); const g = T.sceneBg('light').getContext('2d'), RED = (r, g, b) => r > 165 && g < 105 && b < 100, BLUE = (r, g, b) => b > 150 && b - r > 70, near = ([x, y, w, h], m, hit) => { const d = g.getImageData(x - m, y - m, w + 2 * m, h + 2 * m).data, W = w + 2 * m, o = { in: 0, out: 0 }; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) { const X = i / 4 % W - m, Y = (i / 4 / W | 0) - m; o[X >= 0 && Y >= 0 && X < w && Y < h ? 'in' : 'out']++ } return o };
+    const out = { ben: near(S.ben, 0, RED), tix: near(S.tix, 3, BLUE), stamp: near(S.stamp, 3, RED) }; T.setSeason(null); T.setSnow(null); return out });
+  assert(scene.ben.in >= 60 && scene.tix.in >= 25 && scene.stamp.in >= 25 && !scene.tix.out && !scene.stamp.out, 'ฉาก ' + JSON.stringify(scene));
   const q = await open(b, base, { at: 'room' });
   assert.strictEqual(await q.getByTestId('sta-hint').count(), 0, 'อยู่ห้องไม่มีปุ่ม ? ของสถานี');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
@@ -175,6 +175,16 @@ test('โตเกียว: แสตมป์แรลลี่ แตะ 3 �
   assert.strictEqual((await kmeta(p)).pcs.length, 1);
   await tap(p, 'tix'); assert.match(await p.getByTestId('station').innerText(), /สมุดเที่ยว · 1 ใบ/);
   assert.deepStrictEqual(p.errors, []);
+});
+
+// ภาพโปสการ์ดของแต่ละฤดูและกลางคืนต้องสร้างฉากใหม่ (ราว 50–100 ms บน iPad) เที่ยวครบปีมีได้หลายสิบใบ
+test('สมุดเที่ยว: โปสการ์ดหลายใบ เปิดแล้ววาดเฟรมละใบ หน้าต่างไม่ค้างรอทุกใบ · ขึ้นครบทุกใบ ภาพต่างกันตามฤดูและกลางวันกลางคืน · ปิดก่อนวาดครบไม่มี error', async (b, base) => {
+  const p = await open(b, base, { pet: { energy: 200 }, clock: '2027-01-10T10:00:00' });
+  const r = await p.evaluate(async () => { M.pcs = [['2026-04-10', 'day'], ['2026-04-11', 'night'], ['2026-07-20', 'day'], ['2026-07-21', 'night'], ['2026-10-20', 'day'], ['2026-10-21', 'night'], ['2027-01-05', 'day'], ['2027-01-06', 'night']].map(([d, tod]) => ({ to: 'tokyo', d, tod, coat: 'cream', acc: 'none' }));
+    const pic = c => { const D = new Uint32Array(c.getContext('2d').getImageData(0, 0, 160, 90).data.buffer); return D.some(v => v) ? D.reduce((h, v) => (Math.imul(h, 31) + v) >>> 0, 7) : 0 }, frame = () => new Promise(f => requestAnimationFrame(f));
+    tripBook(); const L = [...document.querySelectorAll('.tko-pcv')], seen = () => L.filter(pic).length, out = { n: L.length, first: seen(), most: 0 }; let had = out.first; for (let i = 0; i < 90 && had < L.length; i++) { await frame(); const k = seen(); out.most = Math.max(out.most, k - had); had = k } out.left = L.length - had; out.kinds = new Set(L.map(pic)).size;
+    document.querySelector('[data-testid="tko-book"] [data-x]').click(); tripBook(); await frame(); document.querySelectorAll('.cov').forEach(e => e.remove()); for (let i = 0; i < 12; i++) await frame(); return out });
+  assert.deepStrictEqual(r, { n: 8, first: 1, most: 1, left: 0, kinds: 8 }); assert.deepStrictEqual(p.errors, []);
 });
 
 test('สถานี: ตราประทับปั๊มฟรีวันละครั้ง · เก็บในสมุด · ข้ามวันปั๊มได้อีก · ลายตามฤดู', async (b, base) => {

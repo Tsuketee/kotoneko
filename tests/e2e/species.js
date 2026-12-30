@@ -338,12 +338,12 @@ const toyRig = async p => { await rig(p); await p.evaluate(TOYT); };
 test('ชิบะ: ห้องที่มีของเล่นวาดลูกเทนนิส เชือกดึง บ้านหมา แทนของแมว ทั้งกลางวันและกลางคืน · แมวยังได้ของแมวเหมือนเดิม', async (b, base) => {
   const p = await fresh(b, base); await toyRig(p);
   const r = await p.evaluate(() => {
-    const { E, start, pic, box } = window.TOYT, out = {}, bg = () => { const d = E.sceneBg('light').getContext('2d').getImageData(0, 0, 160, 90).data; return Array.from(d).join(); };
-    for (const tod of ['day', 'night']) for (const k of ['ball', 'wand', 'tower']) { const shot = toys => { start(null, { toys, x: 112, ball: 72, rope: 96 }); E.setTod(tod); return pic(); }, a = shot([]), c = shot([k]); out[tod + k] = { ...box(a, c, 45), lum: c.filter((v, i) => v !== a[i]).reduce((m, v, i, L) => m + ((v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11) / L.length, 0) }; }
+    const { E, K, start, pic, box } = window.TOYT, out = {}, bg = () => { const d = E.sceneBg('light').getContext('2d').getImageData(0, 0, 160, 90).data; return Array.from(d).join(); };
+    for (const tod of ['day', 'night']) for (const k of ['ball', 'wand', 'tower']) { const shot = toys => { start(null, { toys, x: 112, ball: 72, rope: 96 }); E.setTod(tod); return pic(); }, a = shot([]), c = shot([k]); out[tod + k] = { ...box(a, c, 45), tone: window.RIGT.tone(K, tod === 'night', c, 112) }; }
     start(null, { toys: [] }); const d0 = bg(); start(null, { toys: ['tower'] }); out.dogBg = bg() === d0; start(null, { toys: [], sp: 0 }); const c0 = bg(); start(null, { toys: ['tower'], sp: 0 }); out.catBg = bg() === c0; window.RIGT.done(); return out;
   });
   const IN = { ball: [66, 78, 74, 90], wand: [80, 124, 78, 90], tower: [0, 60, 45, 83] };
-  for (const tod of ['day', 'night']) for (const [k, [x0, x1, y0, y1]] of Object.entries(IN)) { const q = r[tod + k]; assert(q.n > 30 && q.x0 >= x0 && q.x1 <= x1 && q.y0 >= y0 && q.y1 <= y1, `${tod} ${k} ต้องเห็นในกรอบ ${[x0, x1, y0, y1]}: ${JSON.stringify(q)}`); assert(r['night' + k].lum < r['day' + k].lum * .72, `${k} กลางคืนต้องใช้สีกลางคืน ความสว่าง ${r['day' + k].lum} → ${r['night' + k].lum}`); }
+  for (const tod of ['day', 'night']) for (const [k, [x0, x1, y0, y1]] of Object.entries(IN)) { const q = r[tod + k]; assert(q.n > 30 && q.x0 >= x0 && q.x1 <= x1 && q.y0 >= y0 && q.y1 <= y1, `${tod} ${k} ต้องเห็นในกรอบ ${[x0, x1, y0, y1]}: ${JSON.stringify(q)}`); assert(q.tone[1] > 30 && q.tone[0] === q.tone[1], `${tod} ${k} ต้องใช้ชุดสีของช่วงวันนั้นทุกพิกเซล ${q.tone}`); }
   assert.strictEqual(r.dogBg, true, 'ฉากหลังของหมาต้องไม่มีคอนโดแมว'); assert.strictEqual(r.catBg, false, 'ฉากหลังของแมวต้องมีคอนโดแมว');
   assert.deepStrictEqual(p.errors, []);
 });
@@ -716,11 +716,11 @@ test('กระต่าย: ห้องวาดของเล่นทั้
     const { E, T, K, ALL } = window.BTOY, out = {}, cv = () => document.querySelector('div[style*="z-index: 99"] canvas');
     const pic = () => { PixelCat.mount(cv(), { sp: 1, place: 'room', stage: 2, label: 'ทดสอบ' }); const d = cv().getContext('2d').getImageData(0, 0, 160, 90).data; return Array.from({ length: 14400 }, (_, i) => d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2]); };
     for (const tod of ['day', 'night']) for (const [k, kind] of ALL) { const shot = toys => { PixelCat.toys(toys); T.at(1, 'room', { stage: 2 }); E.setPlaying(false); E.setBox(false); E.setTod(tod); K.use({ [k]: kind }); E.cat.x = 300; return pic(); }, a = shot([]), c = shot([k]), P = []; c.forEach((v, i) => { if (v !== a[i]) P.push([i % 160, Math.floor(i / 160), v]); });
-      out[tod + ' ' + kind] = { n: P.length, x0: Math.min(...P.map(q => q[0])), x1: Math.max(...P.map(q => q[0])), y0: Math.min(...P.map(q => q[1])), y1: Math.max(...P.map(q => q[1])), lum: P.reduce((m, [, , v]) => m + ((v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11) / P.length, 0) }; }
+      out[tod + ' ' + kind] = { n: P.length, x0: Math.min(...P.map(q => q[0])), x1: Math.max(...P.map(q => q[0])), y0: Math.min(...P.map(q => q[1])), y1: Math.max(...P.map(q => q[1])), tone: T.tone(K, tod === 'night', c) }; }
     E.setPlaying(true); T.done(); return out;
   });
   const IN = { hay: [62, 82, 70, 88], cups: [66, 88, 62, 88], carrot: [62, 92, 72, 88], twig: [88, 128, 74, 88], dig: [84, 136, 58, 84], hang: [102, 141, 26, 84], hut: [0, 72, 40, 84], tunnel: [0, 70, 50, 86], castle: [0, 62, 29, 84] };
-  for (const tod of ['day', 'night']) for (const [k, [x0, x1, y0, y1]] of Object.entries(IN)) { const q = r[tod + ' ' + k]; assert(q.n > 60 && q.x0 >= x0 && q.x1 <= x1 && q.y0 >= y0 && q.y1 <= y1, `${tod} ${k} ต้องเห็นในกรอบ ${IN[k]}: ${JSON.stringify(q)}`); assert(r['night ' + k].lum < r['day ' + k].lum * .75, `${k} กลางคืนต้องใช้สีกลางคืน ความสว่าง ${r['day ' + k].lum} → ${r['night ' + k].lum}`); }
+  for (const tod of ['day', 'night']) for (const [k, [x0, x1, y0, y1]] of Object.entries(IN)) { const q = r[tod + ' ' + k]; assert(q.n > 60 && q.x0 >= x0 && q.x1 <= x1 && q.y0 >= y0 && q.y1 <= y1, `${tod} ${k} ต้องเห็นในกรอบ ${IN[k]}: ${JSON.stringify(q)}`); assert(q.tone[1] > 40 && q.tone[0] >= q.tone[1] * .97, `${tod} ${k} ต้องใช้ชุดสีของช่วงวันนั้น ${q.tone}`); }
   assert.deepStrictEqual(p.errors, []);
 });
 

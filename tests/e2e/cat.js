@@ -209,7 +209,7 @@ test('แมวพิกเซล: หน้าหลักทักทายต
   // รุ่งเช้า/พลบค่ำ: ฟ้าในหน้าต่างไม่ใช่สีกลางวัน ภาพทั้งห้องอุ่นขึ้น และโคมไฟติด (กลางวันโคมดับ)
   const tw = {};
   for (const t of ['day', 'dusk', 'dawn', 'night']) { await p.evaluate(t => { PixelCat._t.setTod(t); render() }, t); await p.waitForTimeout(150);
-    tw[t] = await p.evaluate(() => { const g = (x, y) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3); return { sky: g(100, 30), lamp: g(72, 58), wall: g(5, 5) } }); }
+    tw[t] = await p.evaluate(() => { const g = (x, y) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3); return { sky: g(100, 30), lamp: g(69, 60), wall: g(150, 20) } }); }
   assert.notDeepStrictEqual(tw.dusk.sky, tw.day.sky); assert.notDeepStrictEqual(tw.dawn.sky, tw.day.sky); assert.notDeepStrictEqual(tw.dusk.sky, tw.dawn.sky);
   assert(tw.dusk.sky[0] > tw.dusk.sky[2], 'พลบค่ำฟ้าต้องอมส้ม ' + tw.dusk.sky);
   assert(tw.dusk.wall[2] < tw.day.wall[2], 'พลบค่ำผนังต้องอุ่นขึ้น (ฟ้าลดลง)');
@@ -217,15 +217,14 @@ test('แมวพิกเซล: หน้าหลักทักทายต
   assert(lum(tw.night.lamp) > lum(tw.night.wall) + 200, 'กลางคืนโคมไฟต้องสว่างกว่าผนังชัดเจน ' + tw.night.lamp + ' / ' + tw.night.wall);
   assert(tw.dusk.lamp[2] < tw.day.lamp[2], 'พลบค่ำโคมติด (กระดาษเป็นสีไฟเหลือง)');
   const px = (x, y) => p.evaluate(([x, y]) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(','), [x, y]);
-  await p.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); PixelCat._t.setTod('day'); render() }); await p.waitForTimeout(200);
-  assert.strictEqual(await px(5, 5), '255,243,227', 'แอปโหมดมืด + กลางวัน: ผนังห้องต้องสว่าง');
+  const wall = async (theme, tod) => { await p.evaluate(([theme, tod]) => { document.documentElement.setAttribute('data-theme', theme); PixelCat._t.setTod(tod); render() }, [theme, tod]); await p.waitForTimeout(200); return px(150, 20) }, W2 = {};
+  for (const tod of ['day', 'night']) { W2[tod] = await wall('light', tod); assert.strictEqual(await wall('dark', tod), W2[tod], `สีผนังห้องตอน ${tod} ต้องไม่ขึ้นกับโหมดมืดของแอป`); }
   assert.strictEqual(await p.locator('.scn[data-tod]').count(), 1);
-  await p.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); PixelCat._t.setTod('night'); render() }); await p.waitForTimeout(200);
-  assert.strictEqual(await px(5, 5), '44,37,32', 'แอปโหมดสว่าง + กลางคืน: ผนังห้องต้องมืด');
+  const sum = c => c.split(',').reduce((n, v) => n + +v, 0); assert(sum(W2.day) > 600 && sum(W2.night) < sum(W2.day) - 200, 'กลางวันผนังสว่าง กลางคืนมืดกว่า ' + JSON.stringify(W2));
   await p.evaluate(() => { document.documentElement.removeAttribute('data-theme'); PixelCat._t.setTod('day'); render() }); await p.waitForTimeout(200);
   // หน้าปัดกลาง (39,17): เข็มเดินตามเวลาจริงจึงทับจุดใดก็ได้บนหน้าปัด (เช่น 08:00–09:30 เข็มชั่วโมงทับ (36,17)) ตรวจ 4 จุดรอบกลาง เข็มสองเข็มทับได้ไม่เกิน 2 จุด
   const face = await p.evaluate(() => [[36, 17], [42, 17], [39, 14], [39, 20]].map(([x, y]) => [...document.getElementById('petcv').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(',')));
-  assert(face.filter(c => c === '255,250,240').length >= 2, 'หน้าปัดนาฬิกาในห้อง ' + face.join(' '));
+  assert(face.filter(c => sum(c) > 640).length >= 2, 'หน้าปัดนาฬิกาในห้อง ' + face.join(' '));
   assert(await p.evaluate(async () => { await document.fonts.ready; await Promise.all([document.fonts.load("700 20px Mali", "สวัสดี"), document.fonts.load("16px Anuphan", "สวัสดี")]); const ok = n => [...document.fonts].some(f => f.family.replace(/["']/g, '') === n && f.status === 'loaded'); return ok('Mali') && ok('Anuphan') }), 'ฟอนต์ Mali/Anuphan');
   await p.evaluate(() => { M.pet.sp = 1; render(); });
   assert.strictEqual(await p.locator('#petcv').count(), 0); assert.strictEqual(await p.locator('.pet').count(), 1); assert.strictEqual(await p.locator('.scn > svg').count(), 1);

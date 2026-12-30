@@ -333,7 +333,7 @@ function paint(cv, o, now) { const c = cv.getContext('2d'), se = o.season(), d =
   if (P && window.PixelCat && PixelCat.fall) PixelCat.fall(c, se, [0, 36, W, H - 36], se === 'winter' ? 50 : 20, ms) }
 function mount(cv, o) { let raf = 0; const loop = now => { if (!cv.isConnected) return; paint(cv, o, now || 0); if (o.out) paintOut(o.out, o); if (o.onFrame) o.onFrame(now || 0); if (!RMQ.matches) raf = requestAnimationFrame(loop) }; loop(performance.now()); return { stop: () => cancelAnimationFrame(raf), redraw: () => paint(cv, o, performance.now()) } }
 // ---------- หน้าต่าง "ไปเที่ยวที่ไหนดี": แผนที่ + ป้ายเป็นปุ่ม HTML (ตัวหนังสือจริง) + เส้นชี้ + กล่องข้อมูล ----------
-// a: {places, at, has(p), count(p), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
+// a: {places, at, has(p), count(p), near(id) เปิดกล่องของที่ที่ไปได้ (เตรียมฉากไว้ก่อน), go(id), rb(s), icon(k, s), cat: {coat, acc, dust} | null, emoji, season(), tod(), date()} · host = ใส่ในกล่องที่ให้ (พรีวิว) แทนหน้าต่างลอย
 const MARKS = [['ふじさん', 56, 22], ['ねこがわ', 116, 131], ['たんぼ', 11, 238]];
 // ---------- หน้าต่างแบบแผนที่พับ (เจ้าของเลือกแบบ ค 2026-12-17 · หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) ----------
 // เปิด: แผ่นพับสี่ลอยออกจากตั๋ว 0.16 → กางฝาขวา 0.24 → กางฝาล่าง 0.24 (รวม 0.64 วิ) · ปิด: พับฝาล่าง 0.13 → พับฝาขวา 0.13 → ลอยกลับเข้าตั๋ว 0.18 (0.44 วิ) ตั๋วเด้งรับ
@@ -426,6 +426,7 @@ ${pl.map(p => `<button type="button" class="tmp" data-p="${p.id}"></button>`).jo
     else { const ok = a.has(p), hr = p.id === o.here, n = p.unlock ? Math.min(a.count(p), p.unlock.n) : 0;
       s.innerHTML = `<div class="tmh"><b>${esc(p.n)}</b><span class="j" lang="ja">${a.rb(p.jp)}</span></div><div class="st">${p.cats.length ? 'ทบทวนคำหมวด' + esc(p.note) + 'ก่อน' : esc(p.note)}</div>${ok ? '' : `<div class="st">${lk} ${esc(p.unlock.t)} ${n}/${p.unlock.n} คำ</div><div class="bar"><i style="width:${n / p.unlock.n * 100}%"></i></div>${a.study ? `<div class="st">จำได้แม่น = ทบทวนถูกต่อเนื่องจนเว้นระยะได้ 7 วัน (เร็วสุดราว 4 วันต่อคำ · ตอบผิดถอยลงครึ่งหนึ่ง)</div><div class="tmcs">${a.study(p).map(x => `<button type="button" data-testid="tm-study-${esc(x.c)}" data-study="${esc(x.c)}">เรียนคำหมวด${esc(x.c)} <b>${x.n}/${x.t}</b></button>`).join('')}</div>` : ''}`}
 <div class="btns"><button type="button" class="go"${ok && !hr ? '' : ' disabled'}>${hr ? 'อยู่ที่นี่แล้ว' : ok ? 'ไปเที่ยวที่นี่' : 'ยังล็อกอยู่'}</button><button type="button" class="g" data-c="1">ปิด</button></div>` }
+    if (p && p.id !== o.here && a.has(p) && a.near) a.near(p.id);
     s.setAttribute('role', 'group'); s.setAttribute('aria-label', p ? p.n : 'แปลงว่าง'); d.appendChild(s); slideIn(s); const f = s.querySelector('.go:not(:disabled)') || s.querySelector('[data-c]'); if (f) f.focus({ preventScroll: true });
     s.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.c) return unInfo(); if (b.dataset.study && a.learn) { close(); return a.learn(b.dataset.study) } if (b.classList.contains('go') && p) { s.remove(); go(p) } } };
   // เดินทาง: แมว (หรืออิโมจิของกระต่าย/หมา) เดินตามถนนไปที่ใหม่ แผนที่เลื่อนตาม กล่องบอกระยะทางกับเวลาเดิน (1 px ≈ 8 ม. · เดิน 80 ม./นาที)

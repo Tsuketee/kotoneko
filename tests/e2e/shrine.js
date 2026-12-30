@@ -54,11 +54,12 @@ test('ศาลเจ้า: แตะของในฉากศาลเจ้
   const hit = await p.evaluate(() => { const T = PixelCat._t, [x, y, w, h] = T.SPOTS.shrine.ema; Object.assign(T.cat, { mode: 'sit', t: 0, dur: 1e9, x: x + w / 2 - 24, ey: 0, then: null, tr: null, tk: null }); return [T.spotAt(x + w / 2, y + h - 3), T.spotAt(x + w / 2, y + 1)]; });
   assert.deepStrictEqual(hit, [null, 'ema'], 'แมวบังของ');
   // ฉาก: หลังคาหอไหว้ทองแดงเขียว · ของที่แตะได้วาดอยู่ในกรอบแตะของมัน
-  const scene = await p.evaluate(() => { const T = PixelCat._t, K = T.palOf('shrine', 'light'), g = T.sceneBg('light').getContext('2d'), hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-    const count = (r, col) => { const [x, y, w, h] = r, d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hex(d.slice(i, i + 3)) === col) n++; return n; };
-    const roof = g.getImageData(130, 25, 1, 1).data, S = T.SPOTS.shrine;
-    return { roofGreen: roof[1] > roof[0] + 20, luck: count(S.luck, K.wall), kuji: count(S.kuji, K.tor), oma: count(S.oma, K.tor) }; });
-  assert(scene.roofGreen && scene.luck >= 20 && scene.kuji >= 30 && scene.oma >= 20, 'ฉาก ' + JSON.stringify(scene));
+  // near = จำนวนจุดสีของสิ่งนั้น: ในกรอบแตะ และในคอลัมน์ที่ชิดนอกกรอบสองข้าง (8 แถวล่าง = ฐานของของชิ้นนั้น)
+  const scene = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.shrine; T.setSeason('summer'); const g = T.sceneBg('light').getContext('2d'), at = (x, y, w, h) => g.getImageData(x, y, w, h).data, cnt = (d, hit) => { let n = 0; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) n++; return n };
+    const near = ([x, y, w, h], hit) => [cnt(at(x, y, w, h), hit), cnt(at(x - 2, y + h - 9, 1, 7), hit) + cnt(at(x + w + 1, y + h - 9, 1, 7), hit)], WHITE = (r, g, b) => r > 235 && g > 228 && b > 215, RED = (r, g, b) => r > 185 && g < 120 && b < 100, WOOD = (r, g, b) => r > 222 && g > 180 && g < 232 && b > 120 && b < 190;
+    const [ox, oy, ow] = S.oma, hue = [RED, (r, g, b) => r > 215 && g > 175 && b < 130, (r, g, b) => b > 170 && r < 120, (r, g, b) => g > 140 && r < 130 && b < 140, (r, g, b) => b > 175 && r > 130 && g < 150], r = at(60, 34, 1, 1), out = { roof: r[1] > r[0] + 20, luck: near(S.luck, WHITE), kuji: near(S.kuji, RED), ema: near(S.ema, WOOD), oma: hue.filter(h => cnt(at(ox + 1, oy + 7, ow - 2, 12), h) >= 4).length }; T.setSeason(null); return out });
+  assert(scene.roof && scene.luck[0] >= 60 && scene.kuji[0] >= 80 && scene.ema[0] >= 50 && scene.oma >= 4, 'ของที่แตะได้อยู่ในกรอบแตะ ' + JSON.stringify(scene));
+  assert.deepStrictEqual([scene.luck[1], scene.kuji[1], scene.ema[1]], [0, 0, 0], 'ของล้นนอกกรอบแตะ ' + JSON.stringify(scene));
   // เซียมซีวันนี้ (ปิดอนิเมชัน): ปุ่มใต้ใบเซียมซีปิดหน้าต่าง ไม่กลับไปลานศาลเจ้า
   const r = await open(b, base, { rand: 0.3, reduce: true });
   await tap(r, 'luck'); await r.getByTestId('shr-slip').waitFor(); await r.getByTestId('shr-luck-ok').click();

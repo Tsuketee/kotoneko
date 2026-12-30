@@ -30,7 +30,8 @@ function psay(p,dn){const k=dstr(new Date()),hr=new Date().getHours();ptr(p);psa
 // ประโยคทั่วไป (ไม่มีเหตุการณ์): ตามช่วงเวลา · ชั่วโมง 05 09 13 17 21 ใช้ประโยคตามฤดูแบบญี่ปุ่นแทน ไม่ชนกับประโยคประจำสถานที่ที่ใช้ชั่วโมงคู่ (plSay)
 function pgen(p,hr){if(hr>=5&&hr%4===1){const l=pline(p,PixelCat.season());if(l){psayG=false;return l}}
  psayG=true;return pline(p,hr<5?'late':hr<11?'morning':hr<15?'noon':hr<21?'evening':'night')}
-// หลอดความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว)
+// ความสะอาด (ออนเซ็น js/onsen.js · ปลดล็อกออนเซ็นแล้ว เฉพาะแมว): pclean = หลอดในการ์ด · pcleanTag = คำในแถวชื่อน้องบน iPhone แทนหลอด (จอเตี้ยแถวนี้เป็นป้ายบนฉาก)
+function pcleanTag(){const d=onsDirt();return d==null?'':`<span class="hcl" data-testid="pet-clean-tag">${icx('sparkle',14,'hl-i')}<small>ความสะอาด</small>${onsDirtN(d)}</span>`}
 function pclean(){const d=onsDirt();if(d==null)return'';return `<div class="hrl">${icx('sparkle',16,'hl-i')} ความสะอาด<b>${onsDirtN(d)}</b></div><div class="bar cbar" data-testid="pet-clean" role="progressbar" aria-label="ความสะอาด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${100-d}"><i style="width:${100-d}%"></i></div>`}
 let hTab='day'; // แท็บในสมุดเควส: day = วันนี้ · week = สัปดาห์นี้
 const QB_SVG='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="16" height="18" fill="#8a4b2a"/><rect x="5" y="4" width="14" height="16" fill="#b8693b"/><rect x="4" y="3" width="3" height="18" fill="#6b351c"/><rect x="18" y="5" width="2" height="14" fill="#f3e8d2"/><rect x="9" y="7" width="7" height="7" fill="#f2c94c"/><rect x="11" y="6" width="3" height="1" fill="#f2c94c"/><rect x="8" y="9" width="1" height="3" fill="#f2c94c"/><rect x="16" y="9" width="1" height="3" fill="#f2c94c"/><rect x="11" y="14" width="3" height="1" fill="#f2c94c"/><rect x="11" y="9" width="3" height="3" fill="#e08a1e"/><rect x="4" y="16" width="16" height="2" fill="#5a2c16"/></svg>';
@@ -100,11 +101,15 @@ function qbClose(o){sfx('bookShut');const d=o.querySelector('.cdl.qbk');if(!d||Q
 // หน้าแรก iPad แนวนอน (เจ้าของเลือก "ฉากบน แถบแมวล่าง" 2026-12-16): ฉากกลางจอกว้างขึ้นจนแถบแมว/ปุ่มเรียนชิดแถบล่าง คงสัดส่วนฉาก · วัดใหม่ทุก render และหมุนจอ (test e2e.js "หน้าแรกแนวนอน:")
 let hfitOn=0;
 // ฉากสูงขึ้นบน iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17): กล่องฉากสูงจนเนื้อหาชิดแถบล่าง ฉากเดิม 160×90 เต็มความกว้างอยู่ช่วงกลาง (แถวที่เพิ่ม: บน 42% ล่าง 58%) ผืนต่อวาดใน PixelCat.ext · test e2e.js "หน้าแรกฉากสูง"
-function hTall(){const sc=document.querySelector('#app .hhome .scn.px'),cv=sc&&sc.querySelector('#petcv');if(!cv||!window.PixelCat||!PixelCat.ext)return;let x=sc.querySelector('canvas.scext');
- sc.classList.remove('tall');sc.style.height='';cv.style.top='';cv.style.height='';const off=()=>{if(x)x.remove();PixelCat.ext(null)};if(!scrTall(700))return off();
- const Z=sc.clientWidth/160,bot=Math.max(...[...document.querySelector('#app .hhome').children].map(e=>e.getBoundingClientRect().bottom)),ex=Math.floor((document.getElementById('nav').getBoundingClientRect().top-12-bot)/Z);if(ex<16)return off();
+// iPhone แนวตั้ง (เจ้าของ 2026-12-28 "พอจะปรับให้เห็นเท่า ipad แนวตั้งได้มั้ย"): ฉากเต็มความกว้างจอ เห็นราว 90 + HPH.want แถวเท่า iPad · การ์ดแมวเต็มแล้วได้ไม่ถึง = จอเตี้ย ใช้ .hsl (ชื่อน้องเป็นป้ายบนฉาก ปุ่มเรียนเตี้ยลง) ไม่นับป้ายไฟที่ขึ้นเฉพาะบางเวลา หน้าตาจึงไม่สลับไปมาในวันเดียว · test e2e.js "หน้าแรก iPhone"
+const HPH={want:76,max:120};
+function hTall(){const sc=document.querySelector('#app .hhome .scn.px'),cv=sc&&sc.querySelector('#petcv');if(!cv||!window.PixelCat||!PixelCat.ext)return;let x=sc.querySelector('canvas.scext');const h=sc.closest('.hhome'),ph=scrTall(0)&&innerWidth<=600;
+ sc.classList.remove('tall');sc.style.height='';cv.style.top='';cv.style.height='';h.classList.remove('hsl');const off=()=>{if(x)x.remove();h.style.removeProperty('--sh');PixelCat.ext(null)};if(!scrTall(700)&&!ph)return off();
+ // ปลายล่างของเนื้อหา · iPhone ปุ่มเรียนเป็น sticky ตำแหน่งที่เห็นเลื่อนได้ จึงคิดจากความสูงต่อท้ายการ์ด
+ const Z=sc.clientWidth/160,end=()=>ph?h.querySelector('.hcols').getBoundingClientRect().bottom+parseFloat(getComputedStyle(h).rowGap)+h.querySelector('.hcta').offsetHeight+8:Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom))+12,free=()=>Math.floor((document.getElementById('nav').getBoundingClientRect().top-end())/Z);let ex=free();
+ if(ph){const led=[...h.querySelectorAll('.sal-led')].reduce((n,e)=>n+e.offsetHeight,0)/Z;if(ex+led<HPH.want){h.classList.add('hsl');ex=free()}ex=Math.min(ex,HPH.max)}if(ex<(ph?3:16))return off();
  const top=Math.round(ex*.42);if(!x){x=document.createElement('canvas');x.className='scext';x.setAttribute('aria-hidden','true');sc.insertBefore(x,sc.firstChild)}
- sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
+ sc.classList.add('tall');sc.style.height=Math.round((90+ex)*Z)+'px';h.style.setProperty('--sh',sc.style.height);cv.style.top=Math.round(top*Z)+'px';cv.style.height=Math.round(90*Z)+'px';PixelCat.ext(x,top,ex-top)}
 // วัดใหม่เมื่อหน้าจอเปลี่ยนโดยไม่มี resize (เจ้าของส่งวิดีโอ iPad 2026-12-18 "บางทีเวลาเข้าแอปละหน้าจอมันขยายเกิน"): ตอนเปิด/กลับเข้าแอป ฟอนต์และการ์ดล่างยังโหลด ความกว้างเปลี่ยนช่วงอนิเมชันเปิดแอป
 // ResizeObserver ดูแอป แถบล่าง และของใต้ฉาก + เหตุการณ์ของจอใน scrOn (js/core.js) · วัดใหม่เฉพาะเมื่อขนาดที่ใช้คำนวณเปลี่ยน (กล่องฉากที่ hTall ตั้งเองไม่นับ จึงไม่วนซ้ำ) · หน้าถูกซ่อนอยู่ (ไม่มีขนาด) = ไม่จัด · test e2e.js "ฉากสูงจัดใหม่" "หน้าแรกถูกซ่อน"
 let hKey='',hRO=null;
@@ -112,7 +117,8 @@ const hSig=()=>{const h=document.querySelector('#app .hhome'),nav=document.getEl
 const hRe=()=>{const k=hSig();if(k&&k!==hKey)hFit()};
 function hWatch(){if(typeof ResizeObserver==='function')hRO=new ResizeObserver(hRe);scrOn(hRe)}
 function hObserve(){if(!hRO)return;hRO.disconnect();const h=document.querySelector('#app .hhome'),nav=document.getElementById('nav');[document.getElementById('app'),nav,...(h?[...h.children].filter(e=>!e.classList.contains('hscn')):[])].forEach(e=>e&&hRO.observe(e))}
-function hFit(){const s=document.querySelector('#app .hhome .hscn');if(!s||!s.getClientRects().length)return;s.style.width='';if(!hfitOn){hfitOn=1;hWatch()}hObserve();if(!scrWide(900,600))hWide(s);hTall();hKey=hSig();if(hWide(s))return hKey=hSig();if(!scrWide(900))return;
+function hFit(){hLay();spotPlace()}
+function hLay(){const s=document.querySelector('#app .hhome .hscn');if(!s||!s.getClientRects().length)return;s.style.width='';if(!hfitOn){hfitOn=1;hWatch()}hObserve();if(!scrWide(900,600))hWide(s);hTall();hKey=hSig();if(hWide(s))return hKey=hSig();if(!scrWide(900))return;
  const h=s.closest('.hhome'),sc=s.querySelector('.scn'),nav=document.getElementById('nav');if(!sc||!nav)return;
  for(let i=0;i<2;i++){const bot=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().bottom)),free=nav.getBoundingClientRect().top-12-bot,hh=sc.getBoundingClientRect().height;s.style.width=Math.min(h.clientWidth,Math.max(320,(hh+free)*16/9))+'px'}hKey=hSig()}
 // แตะภารกิจในสมุดเพื่อไปทำ: ปิดสมุดก่อน (หน้าต่างไม่เปิดซ้อน · แผนที่เมืองเปิดไม่ได้ถ้าสมุดยังเปิด)
@@ -134,12 +140,13 @@ function pmisHtml(){const p=M.pet;
  const ms='<div class="hml">'+all.filter(m=>!m.sp).map(mrow).join('')+lk+`<div class="hsp">พิเศษวันนี้ <span>เปลี่ยนทุกวัน</span></div>`+all.filter(m=>m.sp).map(mrow).join('')+`</div><div class="hall">${nd}/${all.length} · ${pall().every(m=>cl[m.id])?'รับโบนัสครบ '+all.length+' อย่างแล้ว':`ครบ ${all.length} อย่างได้อีก +${KB.all}${icx('koban',12)}`}</div>`;
  return `<section class="hmis" aria-label="ภารกิจ"><div class="htabs" role="tablist"><button role="tab" data-testid="home-tab-day" aria-selected="${hTab==='day'}" onclick="hTab='day';render()">วันนี้ <span>${nd}/${all.length}</span></button><button role="tab" data-testid="home-tab-week" aria-selected="${hTab==='week'}" onclick="hTab='week';render()">สัปดาห์นี้ <span>${wn}/${PW.length}</span></button></div>${hTab==='week'?wkv:ms}</section>`}
 // ฉาก (ไอคอนสมุดเควสมุมขวาบน) + แผงแมว ( ชื่อ ร่าง นิสัย ความสนิท ความหิว ให้อาหาร ตั๋วไปเที่ยว) + ปุ่มเรียน
+const petPx=()=>(M.pet.sp||0)===0&&!!window.PixelCat; // สัตว์ที่มีฉากพิกเซล (แมว) · ชนิดอื่นใช้ฉากภาพวาดเดิม หน้าแรก iPhone จึงเป็นแบบเดิมด้วย
 function petHtml(cta=''){pens();if(pAway==null)pAway=M.pet.lastTs?Date.now()-M.pet.lastTs:0;const p=M.pet,hg=phg(p),st=pstage(p.bond),dn=Object.keys(p.d.done).length,sp=SPC[p.sp||0],say=psay(p,dn),tr=ptr(p);
  plCheck();const pl=placeOf(plState().at),tp=tripNow();
  const row=(ic,n,v,w,tid,cls)=>`<div class="hrow"${tid?` data-testid="${tid}"`:''}><div class="hrl">${icx(ic,16,'hl-i')} ${n}<b>${v}</b></div><div class="bar ${cls}"><i style="width:${w}%"></i></div></div>`;
- return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,(p.sp||0)===0&&!!window.PixelCat)}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
+ return `<div class="hscn">${placeHero(plSay(say,psayG),sp[0],28+st*14,petPx())}${nsParcelBtn()}${qbBtn()}${saleLed()}</div>
 <div class="hcols">
-<section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b><button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
+<section class="hpet" aria-label="${esc(p.name)}"><div class="hph"><b>${esc(p.name)}</b>${pcleanTag()}<button class="pch ppf" onclick="goProf()">${icx('paw',14)} โปรไฟล์</button></div>
 <div class="hchips"><span class="pch">ร่าง ${st}</span><span class="pch">${icx(tr.i,14)} ${tr.n.replace(/ \(.*$/,'')}</span></div>
 ${row('heart','ความสนิท',p.bond<120?p.bond+' / 120':p.bond+' · เต็มแล้ว',Math.min(100,p.bond/1.2),'pet-bond','pbar')}
 <div class="hrow"><div class="hrl">${icx('rice',16,'hl-i')} ความหิว<b>${phgN(hg)}</b></div><div class="bar hbar" data-testid="pet-hunger" role="progressbar" aria-label="ความหิว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hg}"><i style="width:${hg}%"></i></div></div>${pclean()}
@@ -156,4 +163,4 @@ function ptip(k){const p=M.pet;if(k==='carry'){const h=document.querySelector('[
 // แมวพิกเซลเลื่อนช่วงคึก/ง่วงของวันไป 2 ชม. (ตื่นเช้า: คึกตอนตี 3–7 ง่วงตั้งแต่ 1 ทุ่ม · นอนดึก: คึกถึง 5 ทุ่ม ง่วงถึง 7 โมง) · โอกาส (ตื่นเช้า, นอนดึก) ตามนิสัย ค่าของเกม
 const PCT={0:[.4,.15],4:[.1,.45],8:[.15,.4],9:[.35,.15]},PCTN=['ตื่นเช้า','ตามเวลาปกติ','นอนดึก'],PCTS=['คึกตอนเช้ามืด ง่วงเร็วตั้งแต่หัวค่ำ','คึกตอนเช้ากับตอนเย็น งีบตอนเที่ยง','ตื่นสาย คึกยาวถึงสี่ห้าทุ่ม'];
 function pchrono(p){const[e,l]=PCT[p.trait]||[.25,.25];const r=(strHash(String(p.rv||'')+'|'+p.trait,7)%1000)/1000;return r<e?-1:r<e+l?1:0}
-function petMount(){nsSync();const c=document.getElementById('petcv');if(!c||!window.PixelCat)return;ptr(M.pet);const ct=pchrono(M.pet),h=(new Date().getHours()-2*ct+24)%24;PixelCat.mount(c,{coat:M.pet.coat,acc:M.pet.acc,dust:onsDustN(onsDirt()),label:M.pet.name,place:plState().at,fam:plVisit(),sleepy:h>=22||h<5,chrono:ct,stage:pstage(M.pet.bond||0),trait:ptr(M.pet)&&M.pet.trait,onTip:ptip,onSpot:id=>spotGo(id),line:k=>pline(M.pet,k,false),bubble:c.parentElement.querySelector('.scb')});if(pAway){PixelCat.greet(pAway);pAway=0}spotDeco();carryTip()}
+function petMount(){nsSync();const c=document.getElementById('petcv');if(!c||!window.PixelCat)return;ptr(M.pet);const ct=pchrono(M.pet),h=(new Date().getHours()-2*ct+24)%24;PixelCat.mount(c,{coat:M.pet.coat,acc:M.pet.acc,dust:onsDustN(onsDirt()),label:M.pet.name,place:plState().at,fam:plVisit(),sleepy:h>=22||h<5,chrono:ct,stage:pstage(M.pet.bond||0),trait:ptr(M.pet)&&M.pet.trait,onTip:ptip,onSpot:id=>spotGo(id),line:k=>pline(M.pet,k,false),bubble:c.parentElement.querySelector('.scb'),later:true});if(pAway){PixelCat.greet(pAway);pAway=0}spotDeco();carryTip()}

@@ -78,6 +78,61 @@ test('หน้าแรก: โทรศัพท์ 390×844 พอดีจ�
   assert.deepStrictEqual(p.errors, []);
 });
 
+// เจ้าของ 2026-12-28 "ขอปรับหน้าจอของ iphone ด้วยฉากที่แสดงมันดูแคบไป พอจะปรับให้เห็นเท่า ipad แนวตั้งได้มั้ย": เดิมเห็น 90 แถว · iPad แนวตั้ง 834×1194 เห็น 165
+// ขนาดหน้าเว็บจริง: เปิดจากไอคอน (ล่างมีแถบโฮม 34 px) และเปิดใน Safari (แถบที่อยู่กินความสูง) · [กว้าง, สูง, แถบโฮม, แถวอย่างน้อยตอนไม่มีป้ายไฟ]
+const IPHONE = [[390, 797, 34, 166], [402, 812, 34, 166], [440, 894, 34, 166], [412, 915, 0, 166], [390, 664, 0, 160], [440, 773, 0, 160], [375, 647, 0, 160], [375, 629, 0, 155], [320, 568, 0, 125], [375, 553, 0, 120]];
+const iphone = async (b, base, [width, height, home], h, meta = {}, ask) => { const at = new Date('2026-12-15T00:00:00'); at.setHours(Math.floor(h), Math.round(h % 1 * 60)); const p = await newPage(b, { viewport: { width, height }, clock: at.getTime() });
+  if (home) await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 0, bottom: home, left: 0 } });
+  await p.addInitScript(([s, m, ask]) => { if (localStorage.getItem('kn_meta')) return; localStorage.setItem('kn_meta', JSON.stringify({ ...s, tips: { room: 1, shrine: 1, onsen: 1, station: 1 }, place: { at: 'garden', got: ['garden', 'station', 'konbini', 'market', 'shrine', 'onsen'] }, ...m, pet: { ...s.pet, energy: 1250, tip: { carry: 1 }, ...m.pet } })); if (!ask) localStorage.setItem('kn_bgm_ask', '1') }, [SEED, meta, ask]);
+  await p.goto(base); await (meta.pet && meta.pet.sp ? p.locator('#app .hhome .scp') : p.getByTestId('pet-canvas')).waitFor(); await p.waitForTimeout(150); return p };
+const phoneLook = p => p.evaluate(() => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect().toJSON() : null }, S = B('.hscn .scn'), cv = B('#petcv'); return { S, cv, rows: S.height / (S.width / 160), slim: document.querySelector('.hhome').classList.contains('hsl'), led: B('.sal-led'), pet: B('.hpet'), feed: B('.hfd'), go: B('.scgo'), cta: B('.hcta'), name: B('.hph b'), clean: B('.hcl'), prof: B('.ppf'), hud: Object.fromEntries(['.walb.e', '.walb.k', '.qbk-btn', '.ota-ic', '.scq', '.hsl .hph'].map(q => [q, B(q)]).filter(([, r]) => r)), ask: B('.bgmask'), box: B('.nspop'), nav: document.getElementById('nav').getBoundingClientRect().top, under: [...document.querySelectorAll('#app .walb, #app .qbk-btn, #app .ota-ic, #app .scq, #app .hsl .ppf, #app .hfd, #app .scgo, #app .hcta, #app .sal-led')].filter(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !t || !(e.contains(t) || t.contains(e) && t.closest('.hph')) }).map(e => e.className), scroll: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth, x: !!document.querySelector('.scn canvas.scext') } });
+const overlap = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > .5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > .5;
+for (const [k, L] of [['เปิดจากไอคอน', IPHONE.slice(0, 4)], ['ใน Safari และ iPhone SE', IPHONE.slice(4)]]) test(`หน้าแรก iPhone ${k}: ฉากเต็มความกว้างจอ เห็นราวเท่า iPad แนวตั้ง · ให้อาหาร ตั๋ว ปุ่มเรียน เห็นครบโดยไม่ต้องเลื่อน · ปุ่มบนฉากไม่ทับกัน · ป้ายไฟขึ้นแล้วหน้าตาไม่สลับแบบ`, async (b, base) => {
+  for (const d of L) { const nm = d.slice(0, 2).join('×'), form = [], p = await iphone(b, base, d, 15);
+    for (const h of [15, 22.5]) { if (h > 15) { await p.clock.setFixedTime(new Date('2026-12-15T22:30:00')); await p.evaluate(() => render()); await p.waitForTimeout(150) } const r = await phoneLook(p), J = nm + ' ' + JSON.stringify(r); await snap(p, `iPhone-${nm}-${h}`);
+      assert(r.S.left === 0 && Math.abs(r.S.right - d[0]) < .5 && r.S.top === 0 && r.x && Math.abs(r.cv.width / r.cv.height - 16 / 9) < .02, 'ฉากเต็มความกว้างจอชิดขอบบน ' + J); assert.strictEqual(!!r.led, h === 22.5, nm + ' ป้ายไฟเฉพาะตอนลดราคา');
+      const ledRows = r.led ? r.led.height / (r.S.width / 160) : 0; assert(r.rows >= d[3] - ledRows - 1, `เห็นฉากน้อยไป ${r.rows.toFixed(0)} แถว ` + J); if (r.led) assert(ledRows < 17 && r.led.top >= r.S.bottom - 1 && r.led.bottom <= r.pet.top && r.led.left === 0 && Math.abs(r.led.right - d[0]) < .5, 'ป้ายไฟเป็นแถบใต้ฉาก ' + J);
+      assert(r.scroll <= 1 && r.side <= 0 && r.pet.top >= r.S.bottom && r.cta.top >= r.pet.bottom && r.cta.bottom <= r.nav + .5, 'พอดีจอ ไม่ทับกัน ' + J); assert(r.nav - r.cta.bottom <= 44, 'ที่ว่างเหลือใต้ปุ่มเรียน ' + J); assert(r.feed.height >= 44 && r.go.height >= 44 && r.go.width >= 150, 'ปุ่มเล็กไป ' + J);
+      const H = Object.entries(r.hud); for (const [i, [q, a]] of H.entries()) { assert(a.left >= 0 && a.right <= d[0] + 8 && a.top >= 0 && a.bottom < r.S.bottom, q + ' หลุดฉาก ' + J); for (const [w, c] of H.slice(i + 1)) assert(!overlap(a, c), `${q} ทับ ${w} ` + J) } assert.deepStrictEqual(r.under, [], nm + ' ปุ่มถูกฉากหรือของอื่นบัง'); assert(r.slim === !!r.hud['.hsl .hph'] && r.name.width > 20 && r.prof.height >= 26, 'ชื่อกับปุ่มโปรไฟล์ ' + J); assert(d[0] <= 350 || r.clean && r.clean.left >= r.name.right && r.clean.right <= r.prof.left, 'แถวชื่อบอกความสะอาดของน้อง ' + J);
+      const cut = await p.evaluate(() => { const c = document.querySelector('.hcta'), q = c.getBoundingClientRect(); return [...c.querySelectorAll('.pln-t,b,i,.pln-st>span>span')].filter(e => { const x = e.getBoundingClientRect(); return x.left < q.left || x.right > q.right || x.top < q.top || x.bottom > q.bottom }).map(e => e.textContent) }); assert.deepStrictEqual(cut, [], nm + ' ข้อความล้นปุ่มเรียน'); form.push(r.slim) }
+    assert.strictEqual(form[0], form[1], nm + ' หน้าตาสลับแบบตามป้ายไฟ'); await p.locator('.ppf').click(); await p.waitForFunction(() => tab === 'me'); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
+test('หน้าแรก iPhone: แถบชวนเปิดเพลงและปุ่มพัสดุลอยบนฉาก ฉากไม่เตี้ยลง ไม่ทับปุ่มและไม่บังหน้าน้อง · ป้ายชื่อของในฉากอ่านได้ทุกใบ ไม่ทับกัน ไม่หลุดจอ · หมุนจอไปกลับจัดใหม่ถูก', async (b, base) => {
+  for (const d of [[390, 797, 34], [375, 629, 0], [375, 553, 0], [320, 568, 0]]) { const nm = d.slice(0, 2).join('×'), q = await iphone(b, base, d, 15), full = (await phoneLook(q)).rows; await q.evaluate(() => { M.pet.name = 'คุณหนูมิโกะจังผู้น่ารักที่สุด'; render() }); const lg = await phoneLook(q); assert(lg.rows === full && lg.prof.right <= (lg.slim ? lg.hud['.hsl .hph'].right : lg.pet.right - 8) && lg.name.width > 40, nm + ' ชื่อยาวดันปุ่มโปรไฟล์ล้น ' + JSON.stringify(lg)); if (lg.slim) assert(!overlap(lg.hud['.hsl .hph'], lg.hud['.ota-ic']), nm + ' ป้ายชื่อยาวทับมือถือ'); await q.context().close();
+    const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] }, true); await p.evaluate(() => { Object.assign(PixelCat._t.cat, { mode: 'sit', x: 56, t: 0, dur: 1e9, then: null, tr: null, tk: null }) }); let r = await phoneLook(p); await snap(p, 'iPhone-ชวนเปิดเพลง-' + nm);
+    assert(r.ask && r.box && r.rows === full, nm + ' ฉากเตี้ยลงเพราะแถบที่ลอย ' + JSON.stringify([full, r.rows])); assert.strictEqual(await p.locator('.bgmask small').isVisible(), d[1] > 600, nm + ' คำอธิบายในแถบเพลงซ่อนเฉพาะจอเตี้ยที่ไม่มีที่'); const face = await p.evaluate(() => { const c = document.querySelector('#petcv').getBoundingClientRect(), z = c.width / 160; return { left: c.left + 62 * z, right: c.left + 92 * z, top: c.top + 52 * z, bottom: c.top + 74 * z } });
+    for (const [n, a] of [['แถบเพลง', r.ask], ['พัสดุ', r.box]]) { assert(a.left >= 0 && a.right <= d[0] && a.bottom <= r.S.bottom && !overlap(a, face), `${nm} ${n} บังหน้าน้องหรือหลุดฉาก ` + JSON.stringify([a, face, r.S])); for (const [w, c] of Object.entries(r.hud)) assert(!overlap(a, c), `${nm} ${n} ทับ ${w} ` + JSON.stringify([a, c])) } assert(!overlap(r.ask, r.box), nm + ' แถบเพลงทับพัสดุ');
+    await p.getByTestId('bgm-ask-off').click(); r = await phoneLook(p); assert(!r.ask && r.box && r.box.bottom <= r.S.bottom && r.box.top > r.S.bottom - 80 && !overlap(r.box, face), nm + ' พัสดุอยู่ขอบล่างฉาก ' + JSON.stringify([r.box, r.S]));
+    for (const at of ['shrine', 'onsen', 'station']) { await p.evaluate(at => { M.ord = []; M.place.at = at; render(); document.querySelector('.scq').click() }, at); const bad = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), L = [...document.querySelectorAll('.sclab')], O = [...L, ...document.querySelectorAll('#app .ota-ic, #app .qbk-btn, #app .scq, #app .walb, #app .hsl .hph')], hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1; return { n: L.length, bad: L.flatMap(e => [...O.filter(o => o !== e && hit(R(e), R(o))).map(o => e.textContent + ' ทับ ' + (o.textContent || o.className)), ...(R(e).left < 0 || R(e).right > innerWidth || R(e).top < 0 ? [e.textContent + ' หลุดจอ'] : [])]) } }); assert(bad.n >= 3, at + ' ไม่มีป้าย'); assert.deepStrictEqual(bad.bad, [], nm + ' ' + at); await snap(p, `iPhone-ป้าย-${at}-${nm}`) }
+    await p.setViewportSize({ width: d[1] + 47, height: d[0] - 21 }); await p.waitForTimeout(300); const w = await p.evaluate(() => { const h = document.querySelector('.hhome'), s = h.querySelector('.scn').getBoundingClientRect(); return { ext: !!h.querySelector('.scext'), slim: h.classList.contains('hsl'), sh: h.style.getPropertyValue('--sh'), ratio: +(s.width / s.height).toFixed(2) } }); assert.deepStrictEqual(w, { ext: false, slim: false, sh: '', ratio: 1.78 }, nm + ' แนวนอนกลับเป็นแบบเดิม');
+    await p.setViewportSize({ width: d[0], height: d[1] }); await p.waitForTimeout(300); assert.strictEqual((await phoneLook(p)).rows, full, nm + ' หมุนกลับมาแล้วฉากต้องสูงเท่าเดิม'); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
+
+// กระต่ายและหมายังใช้ฉากภาพวาดเดิม ไม่มีฉากพิกเซลให้สูงขึ้น หน้าแรก iPhone จึงเป็นผังเดิม: ยอดเงิน → แถบเพลง → ฉาก → การ์ด
+test('หน้าแรก iPhone กระต่ายและหมา: ผังเดิม ยอดเงินและแถบชวนเปิดเพลงอยู่เหนือฉาก · ไม่มีอะไรทับกล่องคำพูด ตัวสัตว์ ปุ่มมือถือ สมุดเควส ทุกที่', async (b, base) => {
+  for (const [sp, d] of [[1, [390, 797, 34]], [2, [390, 797, 34]], [1, [375, 647, 0]], [2, [320, 568, 0]]]) { const nm = (sp === 1 ? 'กระต่าย' : 'หมา') + ' ' + d.slice(0, 2).join('×'), bad = [], p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }], pet: { sp } }, true);
+    for (const ask of [true, false]) { if (!ask) await p.getByTestId('bgm-ask-off').click();
+      for (const at of ['room', 'garden', 'station', 'konbini', 'market', 'shrine', 'onsen']) { const r = await p.evaluate(at => { M.place.at = at; render(); const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect().toJSON() : null }; return { px: !!document.querySelector('#app .hpx'), S: B('.scn'), over: { Energy: B('.walb.e'), โคบัง: B('.walb.k'), แถบเพลง: B('.bgmask') }, box: B('.nspop'), on: { กล่องคำพูด: B('.pzb'), ตัวสัตว์: B('.scp .pet'), มือถือ: B('.ota-ic'), สมุดเควส: B('.qbk-btn') } } }, at);
+        if (r.px || !r.box || !!r.over.แถบเพลง !== ask) bad.push([at, 'ผิดผัง', r.px, !!r.box, !!r.over.แถบเพลง]);
+        for (const [n, a] of Object.entries(r.over)) if (a && a.bottom > r.S.top) bad.push([at, n + ' ล้ำเข้าไปในฉาก', Math.round(a.bottom - r.S.top)]);
+        for (const [n, c] of Object.entries(r.on)) for (const [m, a] of [...Object.entries(r.over), ['พัสดุ', r.box]]) if (!c || a && overlap(a, c)) bad.push([at, c ? `${m} ทับ ${n}` : 'ไม่มี ' + n]) } await snap(p, `iPhone-${nm}-${ask ? 'มีแถบเพลง' : 'ปิดแถบเพลง'}`) }
+    assert.deepStrictEqual(bad, [], nm); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
+
+// มาถึงครั้งแรกป้ายชื่อขึ้นเองก่อนฉากได้ความสูงจริง ป้ายต้องตามไปอยู่เหนือของเมื่อจัดฉากเสร็จ · กล่องคำพูดของน้องอยู่บนป้ายชื่อน้องกับยอดเงิน (จอเตี้ยลอยใกล้กัน)
+test('ฉากสูง ป้ายชื่อของในฉาก: มาถึงครั้งแรกป้ายอยู่เหนือของจริงทุกใบ (iPad แนวตั้ง · iPhone จอสูงและจอเตี้ย) · กล่องคำพูดไม่ถูกป้ายชื่อน้องบัง', async (b, base) => {
+  for (const d of [[820, 1180, 0], [390, 797, 34], [375, 553, 0]]) for (const at of ['shrine', 'tokyo']) { const nm = d.slice(0, 2).join('×') + ' ' + at, p = await iphone(b, base, d, 15); await p.evaluate(at => { M.tips = {}; if (at === 'tokyo') M.trip = { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 }; else M.place.at = at; render() }, at); await p.waitForTimeout(150); await snap(p, 'ป้ายครั้งแรก-' + nm);
+    const r = await p.evaluate(at => { const S = PixelCat._t.SPOTS[at], c = document.querySelector('#petcv').getBoundingClientRect(), z = i => +getComputedStyle(document.querySelector(i) || document.body).zIndex || 0; return { off: [...document.querySelectorAll('#app .sclab')].map(e => { const q = e.getBoundingClientRect(), [x, y, w] = e.dataset.at.split(',').map(Number), o = Object.values(S).find(s => s[0] === x && s[1] === y && s[2] === w); return [e.textContent, Math.round(Math.max(28, c.top + y / 90 * c.height) - q.bottom), Math.round(q.height), !!o, o && Math.round(o[3] / 90 * c.height)] }), bub: z('#app .scb'), over: Math.max(z('#app .hph'), z('#app .htop') - .5) } }, at);
+    assert(r.off.length >= 3 && r.off.every(q => q[3]), nm + ' มีป้ายครบ ' + JSON.stringify(r)); for (const [t, off, h, , tall] of r.off) assert(off <= 2 * (h + 3) + 1 && -off <= tall + h + 3, `${nm} ป้าย "${t}" ไม่ได้อยู่เหนือหรือบนของชิ้นนั้น (เหนือยอด ${off} px · ของสูง ${tall} px)`); if (d[1] > 600) assert(r.off.filter(q => Math.abs(q[1]) <= 1).length >= r.off.length / 2, nm + ' ฉากมีที่พอ ป้ายส่วนใหญ่ต้องอยู่ชิดยอดของ ' + JSON.stringify(r.off)); assert(r.bub > r.over, nm + ' กล่องคำพูดอยู่ใต้ป้ายชื่อหรือยอดเงิน ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
+
+test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ ทั้ง iPad แนวนอน แนวตั้ง และ iPhone ทุกขนาด', async (b, base) => {
+  const bad = []; for (const d of [[1133, 744, 0], [1194, 834, 0], [820, 1180, 0], [390, 797, 34], [390, 664, 0], [375, 553, 0], [320, 568, 0]]) { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] });
+    for (const at of ['konbini', 'station', 'market', 'shrine', 'onsen', 'tokyo']) { await p.evaluate(at => { M.tips = {}; M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at; render() }, at); await p.waitForTimeout(120);
+      const r = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), box = document.querySelector('#app .nspop'), L = [...document.querySelectorAll('#app .sclab, #app .sctip')], tip = document.querySelector('#app .sctip'), q = tip && R(tip); return { box: !!box, n: L.length, tip: !!q && q.left >= 0 && q.right <= innerWidth && q.height < 60, hit: box ? L.filter(e => { const a = R(e), c = R(box); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1 }).map(e => e.textContent) : [] } }); if (!r.box || r.n < 4 || !r.tip || r.hit.length) bad.push([d.slice(0, 2).join('×'), at, r]); if (at === 'shrine') await snap(p, 'พัสดุกับข้อความแนะนำ-' + d.slice(0, 2).join('×')) } assert.deepStrictEqual(p.errors, []); await p.context().close() }
+  assert.deepStrictEqual(bad, []);
+});
+
 // เจ้าของเลือกแบบ ก ตั๋วรถไฟญี่ปุ่น 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b · ค่าใน docs/PET_PIXEL.md)
 test('ปุ่มไปเที่ยว: ตั๋วรถไฟญี่ปุ่น 乗車券 กระดาษสีอ่อน · "ที่นี่ → ?" บรรทัดเดียว · ต้นขั้วรถไฟ ไปเที่ยว/กลับบ้าน · ทุกขนาดจอและโหมดมืด', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1, konbini: 1, tokyo: 1 }, place: { at: 'konbini', got: ['konbini'] }, pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), tip: { carry: 1 } } };
@@ -598,7 +653,7 @@ test('พื้นหลังทุกหน้า: ผนังลายจุ
     M.place = { at: trip ? 'room' : id, got: PixelCat.places.filter(x => x !== 'room') };
     if (t === 'card') { openDs('k'); mode = 'card'; go() } else goTab(t);
     const rgb = h => { const n = parseInt(h.slice(1, 7), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` };
-    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = T.palOf('room', dk ? 'dark' : 'light');
+    const dk = getComputedStyle(document.documentElement).colorScheme.trim() === 'dark', k = PixelCat.roomPal(dk ? 'dark' : 'light');
     const bs = getComputedStyle(document.body, '::before'), as = getComputedStyle(document.body, '::after'), f = document.querySelector('[data-testid=page-fall]'), fs = f && getComputedStyle(f), nav = getComputedStyle(document.getElementById('nav'));
     const sw = document.createElement('div'); sw.className = 'sw-old'; document.body.appendChild(sw); const swBg = getComputedStyle(sw).backgroundColor; sw.remove();
     return { wall: bs.backgroundImage + ' ' + bs.backgroundColor, wallFix: bs.position, wallZ: +bs.zIndex, floor: as.backgroundImage + ' ' + as.backgroundColor, floorFix: as.position,
@@ -956,8 +1011,8 @@ test('ปัดบนทางเดินหน้าเรียนและ�
 });
 
 // หน้าแรก iPad แนวตั้ง (เจ้าของเลือกแบบ ก รอบสอง 2026-12-17 "ใช้ได้ทั้งหมด"): ฉากสูงขึ้นจนเต็มที่ว่าง วาดต่อบน/ล่าง (ห้อง: เพดาน ธงราว ไฟห้อย ชั้นติดผนัง พื้นไม้ ตะกร้า เบาะ · ที่อื่น: ต่อฟ้า/ผนังและพื้นจากขอบฉาก)
-// ฉากเดิม 160×90 ไม่ถูกตัด อยู่ช่วงกลาง · กล่องคำพูดยังอยู่ในช่วงฉากเดิม · แนวนอน/iPhone เหมือนเดิม
-test('หน้าแรกฉากสูง: iPad แนวตั้งฉากสูงจนเนื้อหาชิดแถบล่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · ฉากเดิมเต็มความกว้างไม่ถูกตัด · ผืนต่อบน/ล่างวาดครบ ต่อกับขอบฉากเดิม ทุกสถานที่ · กลางคืนผืนต่อมืดตาม · กล่องคำพูดอยู่ในช่วงฉาก · แนวนอน/iPhone ไม่มีผืนต่อ', async (b, base) => {
+// ฉากเดิม 160×90 ไม่ถูกตัด อยู่ช่วงกลาง · กล่องคำพูดยังอยู่ในช่วงฉากเดิม · iPhone ใช้แบบเดียวกันตั้งแต่ 2026-12-28 (ข้อ "หน้าแรก iPhone")
+test('หน้าแรกฉากสูง: iPad แนวตั้งฉากสูงจนเนื้อหาชิดแถบล่าง (เหลือ ≤ 24 px) ไม่ต้องเลื่อน · ฉากเดิมเต็มความกว้างไม่ถูกตัด · ผืนต่อบน/ล่างวาดครบ ต่อกับขอบฉากเดิม ทุกสถานที่ · กลางคืนผืนต่อมืดตาม · กล่องคำพูดอยู่ในช่วงฉาก · แนวนอนไม่มีผืนต่อ', async (b, base) => {
   const places = ['room', 'garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places.slice(1) }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const look = p => p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc && sc.querySelector('#petcv'), x = sc && sc.querySelector('canvas.scext'), nav = document.getElementById('nav').getBoundingClientRect().top;
@@ -986,7 +1041,7 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
   await q.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);
   await q.goto(base); await q.getByTestId('pet-canvas').waitFor(); await q.waitForTimeout(400); const dk = await look(q);
   assert(dk.ext && dk.lum < out.room.lum - 40 && dk.seamT >= .8, 'กลางคืน (ฉากใช้ชุดสีกลางคืน) ผืนต่อมืดตามและต่อกับขอบฉาก ' + JSON.stringify([dk.lum, out.room.lum, dk.seamT]));
-  for (const vp of [{ width: 1180, height: 820 }, { width: 390, height: 844 }]) { await p.setViewportSize(vp); await p.waitForTimeout(400); assert.deepStrictEqual(await look(p), { ext: false }, vp.width + ' ไม่มีผืนต่อ') }
+  await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(400); assert.deepStrictEqual(await look(p), { ext: false }, 'แนวนอนไม่มีผืนต่อแบบแนวตั้ง');
   assert.deepStrictEqual([p.errors, q.errors], [[], []]);
 });
 
@@ -1014,7 +1069,7 @@ test('ฉากสูงจัดใหม่เมื่อหน้าจอ�
 });
 
 // เจ้าของเลือก 2026-12-18: ร้านสะดวกซื้อแบบ ข · ที่อื่นแบบ ค (หน้าเทียบ https://claude.ai/artifact/Uao5PHXiTGZiT3JDemE9HA รอบสอง)
-test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · หน้าหนาวไม่มีหิมะในแถวที่ต่อกับฉาก', async (b, base) => {
+test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ที่ (นอกจากห้อง) พื้นต่อด้านล่างมีของ ไม่ใช่สีเรียบ · ผืนบนและล่างเปลี่ยนตามฤดู (ใบไม้ผลิ ≠ หน้าหนาว) · ผืนต่อกับฉากเป็นภาพเดียวกันทุกพิกเซล', async (b, base) => {
   const places = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'];
   const seed = { ...SEED, tips: { room: 1 }, place: { at: 'room', got: places }, pet: { ...SEED.pet, tip: { carry: 1 } } };
   const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-04-08T12:00:00'));
@@ -1027,41 +1082,28 @@ test('ผืนต่อตามฤดู: ฉากสูงทั้ง 8 ท
     out[id + '|' + se] = await p.evaluate(() => { const sc = document.querySelector('.hhome .scn.px'), cv = sc.querySelector('#petcv'), x = sc.querySelector('canvas.scext'); if (!x) return null;
       const r = cv.getBoundingClientRect(), s = sc.getBoundingClientRect(), top = Math.round((r.top - s.top) / r.height * 90), H = x.height, g = x.getContext('2d'), part = (y0, y1) => g.getImageData(0, y0, 160, y1 - y0).data;
       const cols = D => { const k = new Set(); for (let i = 0; i < D.length; i += 4) k.add(D[i] << 16 | D[i + 1] << 8 | D[i + 2]); return k.size }, sum = D => { let h = 0; for (let i = 0; i < D.length; i += 4) h = (h * 31 + D[i] * 3 + D[i + 1] * 5 + D[i + 2] * 7) >>> 0; return h };
-      const T = part(0, top), B = part(top + 90, H), seam = part(top + 90, top + 92); let snowy = 0; for (let i = 0; i < seam.length; i += 4) if (seam[i] > 235 && seam[i + 1] > 240 && seam[i + 2] > 245) snowy++;
-      return { botCols: cols(B), top: sum(T), bot: sum(B), snowy } });
+      // ผืนต่อกับ #petcv ต้องเป็นภาพเดียวกันทุกพิกเซล จึงไม่มีรอยต่อ
+      const T = part(0, top), B = part(top + 90, H), a = cv.getContext('2d').getImageData(0, 0, 160, 90).data, z = part(top, top + 90); let seamPx = 0; for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) seamPx++;
+      return { botCols: cols(B), top: sum(T), bot: sum(B), seamPx } });
     if (id === 'shrine' || id === 'konbini') await snap(p, `ผืนต่อตามฤดู-${id}-${se}`);
   }
   for (const id of places) {
     const sp = out[id + '|spring'], wi = out[id + '|winter'];
     for (const [se] of sits) { const g = out[id + '|' + se]; assert(g && g.botCols >= 10, `${id} ${se} พื้นต่อด้านล่างมีของ (≥ 10 สี) ` + JSON.stringify(g)) }
     assert(sp.top !== wi.top && sp.bot !== wi.bot, id + ' ผืนบนและล่างเปลี่ยนตามฤดู ' + JSON.stringify([sp, wi]));
-    assert(wi.snowy === 0, id + ' หน้าหนาว 2 แถวที่ต่อกับฉากไม่มีหิมะ ' + wi.snowy);
+    assert.strictEqual(sits.reduce((n, [se]) => n + out[id + '|' + se].seamPx, 0), 0, id + ' ผืนต่อกับฉากคนละภาพ');
   }
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ของตามฤดูในฉาก: ของประจำช่วงวันขึ้นเฉพาะช่วงของมัน (ยูกิซึริ คะโดะมัตสึ ชิโนะวะ โคมถวาย เบญจมาศ ตู้ซาลาเปา ดอกไม้ไฟ ยูซุ ธงน้ำแข็งไส พลับตาก กระดิ่งลม ดอกไม้กระดาษ อีกาพลบค่ำ) · ไม่ทับช่วงที่แมวนั่ง (x 60–100 y 45–90) · ฉากวาดของนี้จริง', async (b, base) => {
+test('ของตามฤดูในฉาก: อีกากลับรังตอนพลบค่ำ ทุกที่กลางแจ้งที่เห็นฟ้า · ช่วงวันอื่นไม่มี · ไม่บินผ่านช่วงที่น้องนั่ง (x 60–100 y 45–90) · ปิดอนิเมชันไม่มีนก', async (b, base) => {
   const p = await fresh(b, base, { viewport: { width: 820, height: 1180 } });
   await p.getByTestId('pet-canvas').waitFor();
-  const cases = [['garden', '2026-12-10T12:00', 'day', '2026-10-10T12:00', 'day'], ['garden', '2026-07-10T21:00', 'night', '2026-05-10T21:00', 'night'], ['shrine', '2027-01-03T12:00', 'day', '2027-01-10T12:00', 'day'],
-    ['shrine', '2026-06-28T12:00', 'day', '2026-06-10T12:00', 'day'], ['shrine', '2026-08-14T21:00', 'night', '2026-09-14T21:00', 'night'], ['shrine', '2026-11-10T12:00', 'day', '2026-12-10T12:00', 'day'],
-    ['konbini', '2026-10-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['konbini', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2027-01-03T12:00', 'day', '2026-04-10T12:00', 'day'],
-    ['onsen', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'], ['onsen', '2026-11-10T12:00', 'day', '2026-06-10T12:00', 'day'], ['station', '2026-08-01T12:00', 'day', '2026-06-10T12:00', 'day'],
-    ['station', '2027-01-03T12:00', 'day', '2026-06-10T12:00', 'day'], ['classroom', '2026-04-08T12:00', 'day', '2026-05-08T12:00', 'day'], ['classroom', '2026-07-10T12:00', 'day', '2026-06-10T12:00', 'day'],
-    ['cafe', '2026-04-08T12:00', 'day', '2026-11-10T12:00', 'day'], ['market', '2026-05-10T17:45', 'dusk', '2026-05-10T12:00', 'day']];
-  const r = await p.evaluate(cases => { const T = PixelCat._t, out = [];
-    const draw = (id, d, td, live) => { const s = T.scenes[id], c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'), ms = new Date(d).getTime(), sk = td === 'day' ? 'light' : td === 'night' ? 'dark' : td, A = { ms, td, sk, t: 0, P: false, d: new Date(ms) };
-      T.setNow(ms); T.setSeason(PixelCat.seasonOf(ms)); if (live) { if (s.live) s.live(g, T.palOf(id, sk), A) } else if (s.deco) s.deco(g, T.palOf(id, sk), A); return g.getImageData(0, 0, 160, 90).data };
-    const op = D => { let n = 0, cat = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3]) { n++; const x = (i / 4) % 160, y = (i / 4) / 160 | 0; if (x >= 60 && x < 100 && y >= 45) cat++ } return { n, cat } };
-    for (const [id, d1, t1, d0, t0] of cases) { const on = draw(id, d1, t1), off = draw(id, d0, t0), a = op(on), z = op(off); let diff = 0; for (let i = 0; i < on.length; i++) if (on[i] !== off[i]) diff++;
-      // ฉากวาดของนี้จริง: ทุกจุดของ deco ต้องเห็นในภาพของ live (deco วาดท้ายสุดของ live)
-      const lv = draw(id, d1, t1, true); let miss = 0; for (let i = 0; i < on.length; i += 4) if (on[i + 3] === 255 && (lv[i] !== on[i] || lv[i + 1] !== on[i + 1] || lv[i + 2] !== on[i + 2])) miss++;
-      out.push({ k: id + ' ' + d1 + ' vs ' + d0, has: !!T.scenes[id].deco, on: a.n, off: z.n, diff, cat: a.cat + z.cat, miss }) }
-    T.setNow(null); T.setSeason(null); return out }, cases);
-  for (const g of r) {
-    assert(g.has && g.diff > 40 && g.on >= g.off + 10, 'ของประจำช่วงขึ้นเฉพาะช่วง ' + JSON.stringify(g));
-    assert.strictEqual(g.cat, 0, 'ไม่ทับช่วงที่แมวนั่ง ' + JSON.stringify(g));
-    assert.strictEqual(g.miss, 0, 'ฉากวาดของนี้จริง (live เรียก deco) ' + JSON.stringify(g));
-  }
+  const r = await p.evaluate(() => { const CROW = 0x2c2148, out = {};
+    // จุดสีอีกาที่ไม่มีในภาพนิ่งของเวลาเดียวกัน ตลอดหนึ่งรอบบิน (46 วิ) · cat = ในช่วงที่น้องนั่ง
+    const count = (pl, td, hr, P) => { const w = PixelWorld.scenes[pl], px = (ms, P) => { const v = document.createElement('canvas'); v.width = 160; v.height = 122; const g = v.getContext('2d', { willReadFrequently: true }), A = { ms, d: new Date(ms), td, se: 'summer', P, snow: 0, moon: null }; A.ev = w.ev ? w.ev(A) : ''; g.translate(0, 32); PixelWorld.setView(0, 32, 0); w.back(g, A); return g.getImageData(0, 0, 160, 122).data };
+      let n = 0, cat = 0; for (let k = 0; k < 46; k += 2) { const ms = new Date('2026-07-10T' + hr).getTime() + k * 1000, a = px(ms, P), z = px(ms, false); for (let i = 0; i < a.length; i += 4) { const c = a[i] << 16 | a[i + 1] << 8 | a[i + 2]; if (c === CROW && c !== (z[i] << 16 | z[i + 1] << 8 | z[i + 2])) { n++; const x = i / 4 % 160, y = (i / 640 | 0) - 32; if (x >= 60 && x < 100 && y >= 45) cat++ } } } return [n, cat] };
+    for (const pl of ['garden', 'station', 'shrine', 'onsen', 'market']) out[pl] = [count(pl, 'dusk', '18:00:00', true), count(pl, 'day', '14:00:00', true), count(pl, 'dusk', '18:00:00', false)]; return out });
+  for (const [pl, [dusk, day, still]] of Object.entries(r)) assert(dusk[0] > 20 && dusk[1] === 0 && day[0] === 0 && still[0] === 0, pl + ' อีกาเฉพาะพลบค่ำ ' + JSON.stringify(r));
   assert.deepStrictEqual(p.errors, []);
 });

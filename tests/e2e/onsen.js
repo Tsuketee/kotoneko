@@ -59,6 +59,11 @@ test('ออนเซ็น: แตะของในฉาก (มุมสั�
     await p.getByTestId('ons-close').click();
     assert.strictEqual(await p.getByTestId('onsen').count(), 0, id + ' ปิดแล้ว');
   }
+  // ของที่แตะได้วาดอยู่ในกรอบแตะของมัน: [จุดสีเฉพาะของสิ่งนั้นในกรอบ, ในคอลัมน์ที่ชิดนอกกรอบสองข้าง]
+  const seen = await p.evaluate(() => { const T = PixelCat._t, S = T.SPOTS.onsen; T.setSeason('summer'); const g = T.sceneBg('light').getContext('2d'), cnt = (x, y, w, h, hit) => { const d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (hit(d[i], d[i + 1], d[i + 2])) n++; return n };
+    const near = ([x, y, w, h], hit) => [cnt(x, y, w, h, hit), cnt(x - 2, y, 1, h, hit) + (x + w + 1 < 160 ? cnt(x + w + 1, y, 1, h, hit) : 0)];
+    const out = { น้ำในบ่อ: near(S.foot, (r, g, b) => g > 180 && b > 180 && r < 170), จอตู้ตั๋ว: near(S.tix, (r, g, b) => g > r + 20 && g > b + 14 && g < 150 && r < 110), หัวตู้นม: near(S.milk, (r, g, b) => r > 215 && g < 100 && b < 80), ลูกดังโงะเขียว: near(S.dango, (r, g, b) => g > 170 && r < 190 && b < 140), ป้ายอุ้งเท้า: [near(S.pet, (r, g, b) => r > 215 && g > 100 && g < 190 && b < 125)[0], 0] }; T.setSeason(null); return out });
+  for (const [k, min] of Object.entries({ น้ำในบ่อ: 60, จอตู้ตั๋ว: 20, หัวตู้นม: 25, ลูกดังโงะเขียว: 9, ป้ายอุ้งเท้า: 60 })) assert(seen[k][0] >= min && seen[k][1] === 0, `${k} ต้องอยู่ในกรอบแตะของมัน ` + JSON.stringify(seen));
   const q = await open(b, base, { at: 'room' });
   assert.strictEqual(await q.getByTestId('ons-hint').count(), 0, 'อยู่ห้องไม่มีปุ่ม ? ของออนเซ็น');
   assert.deepStrictEqual([...p.errors, ...q.errors], []);
