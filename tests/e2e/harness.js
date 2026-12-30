@@ -193,8 +193,8 @@ const RIG = () => {
   window.RIGT = {
     at(sp, place = 'room', o = {}) {
       E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
-      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null };
+      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน) · ล้างทางเดินและงานค้างของแมวหน้าแรก ซึ่งเริ่มเดินเองหลังเปิดหน้า 2.5 วินาที
+      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null, leg: null, legs: [], by8: false, pv: null, q8: null, hop: null, nx: null, after: null, beg: 0, gA: 0, hideA: 0, sbx: 0 };
       Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
     },
     sim(min) {

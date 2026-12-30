@@ -624,7 +624,7 @@ test('ปัดเปลี่ยนแท็บลื่น: หน้าเก
         const w = document.querySelector('.sw-old'), old = w && w.firstElementChild, anims = document.getAnimations().filter(a => a.effect && (a.effect.target === w || a.effect.target === app));
         anims.forEach(a => { a.pause(); a.currentTime = 170; });
         const mid = boxes(app), during = old ? boxes(old) : [], sh = document.scrollingElement.scrollHeight;
-        anims.forEach(a => a.finish()); await new Promise(f => setTimeout(f, 30));
+        const done = Promise.all(anims.map(a => new Promise(f => a.addEventListener('finish', f)))); anims.forEach(a => a.finish()); await done; // เบราว์เซอร์แจ้งว่าจบตอนวาดเฟรมถัดไป เครื่องช้าเฟรมนั้นมาช้ากว่าเวลาที่กะไว้ได้
         return { before, during, anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
       }, [dir, boxes.toString()]);
       const what = `${nm} ${TABS[i]} → ${TABS[j]}`;

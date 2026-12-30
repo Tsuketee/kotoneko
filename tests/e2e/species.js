@@ -944,6 +944,26 @@ for (const [hold, who] of HOLDS) test(`กระต่าย: ท่าอุ้
   assert.deepStrictEqual(p.errors, []);
 });
 
+test('ชนิดสัตว์: โต๊ะทดสอบ (RIGT) เริ่มจากท่านั่งเดียวกันเสมอ แม้เครื่องช้าจนแมวหน้าแรกเริ่มเดินหรือทำท่าอื่นไปแล้ว', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let walk = 0; E.setRand(9); // T.at ตรึงตัวสุ่มเป็นเลข seed ของแต่ละรอบอีกที
+    for (const sp of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) { T.at(0, 'room', { seed }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); PixelCat.toys(['ball', 'wand', 'tower']); if (seed % 2) E.walk.to(20 + seed, 85); for (let i = 0; i < seed * 7; i++) E.step(50); const was = c.mode + (c.leg ? ' มีทางค้าง' : ''); if (c.leg) walk++;
+      PixelCat.toys([]); T.at(sp); Object.assign(c, { x: 10, dir: 1, target: 24, mode: 'walk', t: 0, dur: 0, then: 'sit' }); for (let i = 0; i < 600 && c.mode === 'walk'; i++) E.step(10); if (c.mode !== 'halt' || Math.abs(c.x - 24) > 1e-6) bad.push(`ชนิด ${sp} หลังแมว ${was} → ${c.mode} ${c.x}`) }
+    T.done(); return { bad: bad.slice(0, 6), walk } });
+  assert(r.walk > 30, 'ต้องมีจังหวะที่แมวกำลังเดินอยู่ ' + r.walk); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
+});
+test('ชนิดสัตว์: เล่นจบแล้วสั่งไปที่ใหม่ทันที (ลงจากคอนโดแล้วเดินต่อ) ทำได้แม้ยังไม่ได้วาดภาพระหว่างทาง', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, c = E.cat, out = []; for (const run of [false, true]) { window.RIGT.at(0); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(3); PixelCat.toys(['tower']); E.toyGo('tower'); for (let i = 0; i < 4000 && !(c.on && c.mode !== 'play'); i++) E.step(20); const on = c.on; c.tv = null; E.goTo(90, 'sit', run); for (let i = 0; i < 4000 && (c.mode !== 'sit' || c.on); i++) E.step(20); out.push([on, c.mode, Math.round(c.x), c.ey, c.on]) } PixelCat.toys([]); window.RIGT.done(); return out });
+  assert.deepStrictEqual(r, [['tower', 'sit', 90, 0, null], ['tower', 'sit', 90, 0, null]]); assert.deepStrictEqual(p.errors, []);
+});
+test('ชนิดสัตว์: กลับเข้าแอปตอนน้องค้างกลางการกระโดดขึ้นหรือลงคอนโด น้องเดินมาทักบนพื้น ไม่ลอย', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await p.evaluate(() => { const E = PixelCat._t, c = E.cat, out = [], go = f => { for (let i = 0; i < 6000 && !f(); i++) { E.step(16.7); E.catPose() } return f() }, air = () => c.mode === 'play' && !c.on && c.ey > 5;
+    for (const down of [false, true]) { window.RIGT.at(0); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setRand(3); PixelCat.toys(['tower']); E.toyGo('tower'); if (down) { go(() => c.on && c.mode !== 'play'); E.goTo(30, 'sit') } const up = go(air); PixelCat.greet(2e6); let high = 0; const met = go(() => { if (c.mode !== 'play') high = Math.max(high, c.ey); return c.mode === 'pose' && c.pose === 'happy' }); out.push([up, met, high]) }
+    PixelCat.toys([]); window.RIGT.done(); return out });
+  assert.deepStrictEqual(r, [[true, true, 0], [true, true, 0]]); assert.deepStrictEqual(p.errors, []);
+});
 test('ชนิดสัตว์: ท่าอุ้มแบบพิเศษใช้ได้เฉพาะชนิดที่มีแบบนั้น ค่าที่ไม่รู้จักใช้ท่าปกติ · แมวและชิบะส่ง hold มาก็เหมือนเดิม', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, at = (sp, hold) => { T.at(sp, 'room', { hold }); return E.hangKey(0, 0, 0, 2); }, out = { cat: [at(0), at(0, 'basket')], dog: [at(2), at(2, 'furo')], bun: [at(1), at(1, 'basket'), at(1, 'furo'), at(1, 'xxx'), at(1)], names: E.speciesOf(1).holds }; T.done(); return out; });
