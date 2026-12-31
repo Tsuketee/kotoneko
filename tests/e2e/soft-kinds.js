@@ -1,8 +1,8 @@
 // e2e: กติกาภาพและจังหวะที่ใช้กับสัตว์รุ่นนุ่มทุกชนิด (ลงทะเบียน soft ใน PixelCat.species) · ชนิดที่เปลี่ยนเป็นรุ่นนุ่มถูกตรวจเองทันที · เกณฑ์มาจากแมวที่เจ้าของอนุมัติ 2026-12-24 · รันผ่าน node tests/e2e.js "สัตว์รุ่นนุ่ม:"
 const { assert, test, fresh, rig } = require('./harness');
 // เรียก fn(E, X, sp) ในหน้าให้ครบทุกชนิดที่ soft → { ชื่อชนิด: ผล }
-const each = (p, fn, arg) => p.evaluate(([src, arg]) => { const E = PixelCat._t, f = new Function('return ' + src)(), out = {}; for (const sp of [0, 1, 2]) { const X = E.speciesOf(sp); if (X.soft) out[X.name] = f(E, X, sp, arg); } return out; }, [fn.toString(), arg]);
-const all = (r, check) => { assert(r['แมว'], 'แมวต้องถูกตรวจ'); for (const [who, v] of Object.entries(r)) check(who, v); };
+const each = (p, fn, arg, sps = [0, 1, 2]) => p.evaluate(([src, arg, sps]) => { const E = PixelCat._t, f = new Function('return ' + src)(), out = {}; for (const sp of sps) { const X = E.speciesOf(sp); if (X.soft) out[X.name] = f(E, X, sp, arg); } return out; }, [fn.toString(), arg, sps]);
+const all = (r, check, must = 'แมว') => { assert(r[must], must + 'ต้องถูกตรวจ'); for (const [who, v] of Object.entries(r)) check(who, v); };
 
 test('สัตว์รุ่นนุ่ม: ตาสองข้างอยู่ระดับเดียวกันและห่างจมูกเท่ากันทุกเฟรมที่เห็นสองตา (เจ้าของ: "ขอทำให้ตาอยู่ในระดับเดี๋ยวกัน" · เอียงได้เฉพาะท่าเอียงคอ ไม่เกิน 3 จุด)', async (b, base) => {
   const p = await fresh(b, base);
@@ -18,17 +18,20 @@ test('สัตว์รุ่นนุ่ม: ตาสองข้างอย
 
 // หางแกว่งแตะเส้นแบ่งพิกเซลแค่เฟรมเดียว = ปุ่ม 1–2 จุดโผล่บนขอบตรง เห็นเป็นหางกระตุก · TAILS = จำนวนเฟรมขั้นต่ำที่ต้องเห็นชิ้นหาง (กระต่ายหางเป็นเนื้อเดียวกับตัว)
 const TAILS = { แมว: 700, ชิบะ: 200 };
-test('สัตว์รุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก)', async (b, base) => {
+const smoothTail = (who, sp) => async (b, base) => {
   const p = await fresh(b, base);
   const r = await each(p, (E, X, sp) => { const bad = []; let n = 0;
     for (const [k, D] of Object.entries(X.dur)) D.forEach((_, f) => { const g = E.frame(k, f, 'light', X.coat, 'none', null, sp), tail = X.poses[k](f).parts.find(q => q.name === 'tail'); if (!tail) return; n++; const on = (x, y) => !!(g[y] && g[y][x]) && g[y][x][0] === '#';
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const [ex, ey] = [Math.abs(dy), Math.abs(dx)], at = (i, d) => on(x + ex * i + dx * d, y + ey * i + dy * d);
         if (!at(0, 0) || at(0, 1) || at(-1, 0) || tail.sdf(x - dx + .5, y - dy + .5) >= 0) continue; let len = 1; while (len < 3 && at(len, 0) && !at(len, 1)) len++;
         if (len < 3 && [-2, len, len + 1].every(i => !at(i, 0)) && [-2, -1, len, len + 1].every(i => at(i, -1))) bad.push(`${k} ${f} (${x},${y})`); } });
-    return { n, bad }; });
-  all(r, (who, { n, bad }) => { assert(n > (TAILS[who] || 0), `${who}: ชิ้นหางต้องชื่อ tail ทุกท่าที่เห็นหาง (เจอ ${n} เฟรม)`); assert.deepStrictEqual(bad, [], `${who}: หางมีปุ่ม ${bad.length} เฟรม`); });
+    return { n, bad }; }, null, [sp]);
+  all(r, (who, { n, bad }) => { assert(n > (TAILS[who] || 0), `${who}: ชิ้นหางต้องชื่อ tail ทุกท่าที่เห็นหาง (เจอ ${n} เฟรม)`); assert.deepStrictEqual(bad, [], `${who}: หางมีปุ่ม ${bad.length} เฟรม`); }, who);
   assert.deepStrictEqual(p.errors, []);
-});
+};
+test('สัตว์รุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก) · แมว', smoothTail('แมว', 0));
+test('สัตว์รุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก) · กระต่าย', smoothTail('กระต่าย', 1));
+test('สัตว์รุ่นนุ่ม: ขอบหางเรียบทุกเฟรมทุกท่า ไม่มีปุ่ม 1–2 จุดโผล่บนขอบตรง (หางไม่กระตุก) · ชิบะ', smoothTail('ชิบะ', 2));
 
 // เกณฑ์ปกติ 80 จุดต่อวินาที · ค่าที่วัดได้ตอนอนุมัติแมว: shake 480 scratch 163 peek 116 pet 98 ท่าอื่นไม่เกิน 90 (แมวตัวเดิมถึง 2,700)
 // ชิบะ: หางม้วนตั้งอยู่ในกรอบที่วัดด้วย ตอนอนุมัติ happy 361 (หาง 340) walkUpR 277 (หัว 0) curious 105 groom 148 groomLeg 1082 (เกาหูแล้วสะบัดหัว) · หัวล้วนของทุกท่าตรวจใน shiba-soft.js

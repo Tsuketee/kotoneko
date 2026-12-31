@@ -126,12 +126,14 @@ test('ฉากสูง ป้ายชื่อของในฉาก: ม�
     assert(r.off.length >= 3 && r.off.every(q => q[3]), nm + ' มีป้ายครบ ' + JSON.stringify(r)); for (const [t, off, h, , tall] of r.off) assert(off <= 2 * (h + 3) + 1 && -off <= tall + h + 3, `${nm} ป้าย "${t}" ไม่ได้อยู่เหนือหรือบนของชิ้นนั้น (เหนือยอด ${off} px · ของสูง ${tall} px)`); if (d[1] > 600) assert(r.off.filter(q => Math.abs(q[1]) <= 1).length >= r.off.length / 2, nm + ' ฉากมีที่พอ ป้ายส่วนใหญ่ต้องอยู่ชิดยอดของ ' + JSON.stringify(r.off)); assert(r.bub > r.over, nm + ' กล่องคำพูดอยู่ใต้ป้ายชื่อหรือยอดเงิน ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
-test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ ทั้ง iPad แนวนอน แนวตั้ง และ iPhone ทุกขนาด', async (b, base) => {
-  const bad = []; for (const d of [[1133, 744, 0], [1194, 834, 0], [820, 1180, 0], [390, 797, 34], [390, 664, 0], [375, 553, 0], [320, 568, 0]]) { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] });
+const parcelTips = list => async (b, base) => {
+  const bad = []; for (const d of list) { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] });
     for (const at of ['konbini', 'station', 'market', 'shrine', 'onsen', 'tokyo']) { await p.evaluate(at => { M.tips = {}; M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at; render() }, at); await p.waitForTimeout(120);
       const r = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), box = document.querySelector('#app .nspop'), L = [...document.querySelectorAll('#app .sclab, #app .sctip')], tip = document.querySelector('#app .sctip'), q = tip && R(tip); return { box: !!box, n: L.length, tip: !!q && q.left >= 0 && q.right <= innerWidth && q.height < 60, hit: box ? L.filter(e => { const a = R(e), c = R(box); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1 }).map(e => e.textContent) : [] } }); if (!r.box || r.n < 4 || !r.tip || r.hit.length) bad.push([d.slice(0, 2).join('×'), at, r]); if (at === 'shrine') await snap(p, 'พัสดุกับข้อความแนะนำ-' + d.slice(0, 2).join('×')) } assert.deepStrictEqual(p.errors, []); await p.context().close() }
   assert.deepStrictEqual(bad, []);
-});
+};
+test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ (iPad แนวนอนและแนวตั้ง)', parcelTips([[1133, 744, 0], [1194, 834, 0], [820, 1180, 0]]));
+test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ (iPhone ทุกขนาด)', parcelTips([[390, 797, 34], [390, 664, 0], [375, 553, 0], [320, 568, 0]]));
 
 // เจ้าของเลือกแบบ ก ตั๋วรถไฟญี่ปุ่น 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b · ค่าใน docs/PET_PIXEL.md)
 test('ปุ่มไปเที่ยว: ตั๋วรถไฟญี่ปุ่น 乗車券 กระดาษสีอ่อน · "ที่นี่ → ?" บรรทัดเดียว · ต้นขั้วรถไฟ ไปเที่ยว/กลับบ้าน · ทุกขนาดจอและโหมดมืด', async (b, base) => {
@@ -696,9 +698,8 @@ test('พื้นหลังทุกหน้า: ผนังลายจุ
 });
 
 // เจ้าของสั่ง 2026-12-16: "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วยดีกว่า" (กลับด้านของตอนเปิด v254) · 2026-12-17: "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า" · "ทำตอนปิดให้เร็วกว่านี้หน่อย"
-test('สมุดเควสปิด: กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ · ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ', async (b, base) => {
-  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
-  const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+const questPrep = async (p, base) => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } }); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+const questShut = vp => async (b, base) => {
   const open = async p => { await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor() };
   // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.24 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · 0.42 วิ (ใกล้จบ) วัดว่าอยู่ที่ไอคอน · เล่นต่อจนภาพหาย
   // ms = เวลาที่แอปตั้งไว้ให้ภาพหาย (ตัวจับเวลาที่เอาภาพออกจริง) · anim = จุดจบของอนิเมชันที่ยาวสุดในภาพ · ไม่ขึ้นกับความเร็วเครื่อง
@@ -720,26 +721,28 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
     as.forEach(a => { a.currentTime = 240 }); as.forEach(a => a.play());
     let n = 0; const iv = setInterval(() => { out.gone = !w.isConnected; if (out.gone || ++n > 300) { clearInterval(iv); out.ms = timers[0]; res(out) } }, 10);
   }), how);
-  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
-    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await prep(p);
-    for (const how of ['x', 'bg', 'esc']) {
-      await open(p);
-      const r = await shut(p, how), n2 = nm + ' ' + how;
-      assert(r.real === 0 && r.fly, n2 + ' สมุดจริงหายทันที เหลือภาพกำลังปิด ' + JSON.stringify(r));
-      assert(r.hidden === 'true' && r.pe === 'none' && r.tids === 0 && r.lid, n2 + ' ภาพปิดกดทะลุ ไม่มี testid ซ้ำ มีปก ' + JSON.stringify(r));
-      assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
-      if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
-      assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
-      assert(r.gone, n2 + ' ภาพกำลังปิดต้องหายไปจริง'); assert(r.ms >= 300 && r.ms <= 500 && r.anim <= r.ms, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) และอนิเมชันจบก่อนภาพหาย · ' + r.ms + ' ms อนิเมชัน ' + r.anim + ' ms');
-    }
+  const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await questPrep(p, base);
+  for (const how of ['x', 'bg', 'esc']) {
     await open(p);
-    await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
-    await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
-    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
-    assert.deepStrictEqual(p.errors, []);
-    await p.context().close();
+    const r = await shut(p, how), n2 = nm + ' ' + how;
+    assert(r.real === 0 && r.fly, n2 + ' สมุดจริงหายทันที เหลือภาพกำลังปิด ' + JSON.stringify(r));
+    assert(r.hidden === 'true' && r.pe === 'none' && r.tids === 0 && r.lid, n2 + ' ภาพปิดกดทะลุ ไม่มี testid ซ้ำ มีปก ' + JSON.stringify(r));
+    assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
+    if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
+    assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
+    assert(r.gone, n2 + ' ภาพกำลังปิดต้องหายไปจริง'); assert(r.ms >= 300 && r.ms <= 500 && r.anim <= r.ms, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) และอนิเมชันจบก่อนภาพหาย · ' + r.ms + ' ms อนิเมชัน ' + r.anim + ' ms');
   }
-  const q = await newPage(b, { reduce: true }); await prep(q);
+  await open(p);
+  await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
+  await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
+  await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
+  assert.deepStrictEqual(p.errors, []);
+};
+test('สมุดเควสปิด (iPad แนวตั้ง): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 820, height: 1180 }));
+test('สมุดเควสปิด (iPad แนวนอน): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 1180, height: 820 }));
+test('สมุดเควสปิด (iPhone): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 390, height: 844 }));
+test('สมุดเควสปิด (ปิดอนิเมชันในระบบ): ปิดทันทีไม่มีภาพ', async (b, base) => {
+  const q = await newPage(b, { reduce: true }); await questPrep(q, base);
   await q.getByTestId('quest-open').click(); await q.getByTestId('quest-dlg').waitFor();
   const r = await q.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); return [document.querySelectorAll('[data-testid=quest-dlg]').length, document.querySelectorAll('.qbk-cls').length] });
   assert.deepStrictEqual(r, [0, 0], 'ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ');

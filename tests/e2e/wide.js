@@ -246,18 +246,21 @@ const homeText = async (b, base, list) => {
   assert.strictEqual(bad.length, 0, 'ตัวหนังสือจาง ' + bad.length + ' จุด: ' + bad.join(' | '));
 };
 test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางวัน/เย็น ธีมสว่าง/มืด (iPad แนวนอน)', (b, base) => homeText(b, base, DAY3.slice(0, 2).map(t => [IPAD, ALL9, t])));
-test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉากกลางคืน ธีมสว่าง/มืด · แนวตั้งและโทรศัพท์ กลางวัน/เย็น/กลางคืน', (b, base) => homeText(b, base, [[IPAD, ALL9, DAY3[2]], ...[{ width: 834, height: 1194 }, PHONE].flatMap(vp => DAY3.map(t => [vp, ['room'], t]))]));
+test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 ทุกฉาก กลางคืน ธีมสว่าง/มืด (iPad แนวนอน)', (b, base) => homeText(b, base, [[IPAD, ALL9, DAY3[2]]]));
+test('ตัวหนังสือบนหน้าแรกอ่านชัด: ป้ายระดับและคำใบ้ยกแมว contrast ≥ 7 กลางวัน/เย็น/กลางคืน ธีมสว่าง/มืด (iPad แนวตั้งและโทรศัพท์)', (b, base) => homeText(b, base, [{ width: 834, height: 1194 }, PHONE].flatMap(vp => DAY3.map(t => [vp, ['room'], t]))));
 
 // ---------- ตรวจความพร้อมก่อนขายรอบสอง (เจ้าของอนุมัติ 2026-12-23 "แก้ทุกจุดที่ควรแก้ก่อนเปิดขายเลย" · P1–P6 ใน docs/HANDOFF.md) ----------
-test('ก่อนขาย: ตั้งค่าครั้งแรกบน iPhone ทุกขั้นเห็นคำถามล่าสุดและตัวเลือกครบโดยไม่ต้องเลื่อนเอง · จบแล้วหน้าแรกอยู่บนสุด', async (b, base) => {
-  for (const vp of [{ width: 390, height: 664 }, { width: 375, height: 667 }, { width: 320, height: 568 }, PHONE]) for (const reduce of vp.width === 390 && vp.height === 664 ? [true, false] : [true]) {
+const firstRun = list => async (b, base) => {
+  for (const [vp, reduce] of list) {
     const p = await newPage(b, { viewport: vp, reduce }); await p.goto(base); await p.locator('.ch button').first().waitFor();
     const see = async n => { await p.waitForTimeout(reduce ? 60 : 700); const r = await p.evaluate(() => { const q = [...document.querySelectorAll('#app .pzb')].pop(), all = [q, ...document.querySelectorAll('#app .ch button, #app #nm, #app .row button')]; return all.map(e => [e.textContent.slice(0, 14) || 'ช่องพิมพ์', Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom)]).filter(x => x[1] < 0 || x[2] > innerHeight) }); assert.deepStrictEqual(r, [], `${vp.width}×${vp.height} ขั้น ${n} อยู่นอกจอ`) };
     await see('สัตว์'); await p.locator('.ch button').first().click(); await see('ชื่อสัตว์'); await p.fill('#nm', 'โมจิ'); await p.locator('button:text-is("ต่อไป")').click(); await see('ชื่อเจ้าของ'); await p.locator('button:text-is("ข้ามไปก่อน")').click();
     await see('ระดับ'); await p.locator('.ch button').nth(2).click(); await see('เหตุผล'); await p.locator('.ch button').first().click(); await see('กี่ข้อ'); if (vp.height === 664) await snap(p, 'onboard-last' + (reduce ? '' : '-anim'));
     await p.locator('.ch button').nth(1).click(); await p.getByTestId('pet-canvas').waitFor(); await p.waitForTimeout(500); assert.strictEqual(await p.evaluate(() => scrollY), 0, 'หน้าแรกอยู่บนสุด'); assert.deepStrictEqual(p.errors, []); await p.context().close();
   }
-});
+};
+test('ก่อนขาย: ตั้งค่าครั้งแรกบน iPhone ทุกขั้นเห็นคำถามล่าสุดและตัวเลือกครบโดยไม่ต้องเลื่อนเอง · จบแล้วหน้าแรกอยู่บนสุด (390×664 เปิดและปิดอนิเมชัน)', firstRun([[{ width: 390, height: 664 }, true], [{ width: 390, height: 664 }, false]]));
+test('ก่อนขาย: ตั้งค่าครั้งแรกบน iPhone ทุกขั้นเห็นคำถามล่าสุดและตัวเลือกครบโดยไม่ต้องเลื่อนเอง · จบแล้วหน้าแรกอยู่บนสุด (375×667 · 320×568 · เต็มจอ)', firstRun([[{ width: 375, height: 667 }, true], [{ width: 320, height: 568 }, true], [PHONE, true]]));
 
 test('ก่อนขาย: การ์ด N4/N3 ที่กดไปต่อได้ไม่จาง (ยังไม่เข้าสู่ระบบ · มีราคา) ตัวหนังสือ contrast ≥ 4.5 สองธีม · ที่ยังกดซื้อไม่ได้ยังจาง', async (b, base) => {
   const db = mockCloud(); db.packs.n4 = FAKE_PACK; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE);
@@ -352,11 +355,18 @@ test('ซื้อ: หน้าต่างบอกคืนเงินได
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ซื้อสำเร็จ: หน้าต่างขอบคุณมีปุ่ม "เริ่มเรียน N4" กดแล้วเข้าเรียนทันที · ไว้ทีหลังก็ปิดได้ · เนื้อหายังไม่พร้อมไม่มีปุ่มเริ่ม · มีหน้าต่างอื่นเปิดอยู่ไม่ซ้อนทับ', async (b, base) => {
-  const start = async (packs, ent = ['n4']) => { const db = mockCloud(); if (packs) db.packs.n4 = FAKE_PACK; db.price = { amount: 24900, currency: 'thb' }; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); db.ent = ent; return p };
-  let p = await start(true); await p.goto(base + '?paid=n4'); const d = p.getByTestId('buy-done'); await d.waitFor({ timeout: 12000 }); await snap(p, 'done'); assert(/ปลดล็อก N4 แล้ว/.test(await d.innerText()) && /ขอบคุณ/.test(await d.innerText()));
-  await p.waitForTimeout(3000); assert.strictEqual(await d.count(), 1, 'ไม่หายเอง'); await Promise.all([p.waitForNavigation(), p.getByTestId('buy-start').click()]); await p.waitForFunction(() => LV === 'n4'); assert.deepStrictEqual(await p.evaluate(() => [tab, document.querySelectorAll('.cov').length]), ['learn', 0], 'เข้าหน้าเรียน N4'); assert.deepStrictEqual(p.errors, []); await p.context().close();
-  p = await start(true); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); await p.locator('.cdl button:text-is("ไว้ทีหลัง")').click(); assert.deepStrictEqual(await p.evaluate(() => [LV, document.querySelectorAll('.cov').length]), ['n5', 0]); await p.context().close();
-  p = await start(false); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); assert.strictEqual(await p.getByTestId('buy-start').count(), 0); assert(/ยังไม่พร้อม/.test(await p.getByTestId('buy-done').innerText())); await p.context().close();
-  p = await start(true); await p.evaluate(() => { setGoal(); buyWatch('n4') }); await p.locator('.toast:has-text("ปลดล็อก N4 แล้ว")').waitFor({ timeout: 12000 }); assert.strictEqual(await p.locator('.cov').count(), 1); assert.deepStrictEqual(p.errors, []);
+// กลับจากหน้าจ่ายเงินแล้วมีสิทธิ์ N4 · ready = เนื้อหา N4 ขึ้นเซิร์ฟเวอร์แล้ว
+const paidN4 = async (b, base, ready) => { const db = mockCloud(); if (ready) db.packs.n4 = FAKE_PACK; db.price = { amount: 24900, currency: 'thb' }; const p = await cloudPage(b, base, db); await p.setViewportSize(PHONE); await p.evaluate(() => goMe('acct')); await login(p); await p.waitForFunction(() => PS.t && !cloudBusy); db.ent = ['n4']; return p };
+test('ซื้อสำเร็จ: หน้าต่างขอบคุณมีปุ่ม "เริ่มเรียน N4" ไม่หายเอง กดแล้วเข้าเรียนทันที', async (b, base) => {
+  const p = await paidN4(b, base, true), d = p.getByTestId('buy-done'); await p.goto(base + '?paid=n4'); await d.waitFor({ timeout: 12000 }); await snap(p, 'done'); assert(/ปลดล็อก N4 แล้ว/.test(await d.innerText()) && /ขอบคุณ/.test(await d.innerText()));
+  await p.waitForTimeout(3000); assert.strictEqual(await d.count(), 1, 'ไม่หายเอง'); await Promise.all([p.waitForNavigation(), p.getByTestId('buy-start').click()]); await p.waitForFunction(() => LV === 'n4'); assert.deepStrictEqual(await p.evaluate(() => [tab, document.querySelectorAll('.cov').length]), ['learn', 0], 'เข้าหน้าเรียน N4'); assert.deepStrictEqual(p.errors, []);
+});
+test('ซื้อสำเร็จ: กด "ไว้ทีหลัง" ก็ปิดได้ ยังอยู่ระดับเดิม', async (b, base) => {
+  const p = await paidN4(b, base, true); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); await p.locator('.cdl button:text-is("ไว้ทีหลัง")').click(); assert.deepStrictEqual(await p.evaluate(() => [LV, document.querySelectorAll('.cov').length]), ['n5', 0]);
+});
+test('ซื้อสำเร็จ: เนื้อหายังไม่พร้อมไม่มีปุ่มเริ่ม', async (b, base) => {
+  const p = await paidN4(b, base, false); await p.goto(base + '?paid=n4'); await p.getByTestId('buy-done').waitFor({ timeout: 12000 }); assert.strictEqual(await p.getByTestId('buy-start').count(), 0); assert(/ยังไม่พร้อม/.test(await p.getByTestId('buy-done').innerText()));
+});
+test('ซื้อสำเร็จ: มีหน้าต่างอื่นเปิดอยู่ไม่ซ้อนทับ บอกด้วยข้อความลอย', async (b, base) => {
+  const p = await paidN4(b, base, true); await p.evaluate(() => { setGoal(); buyWatch('n4') }); await p.locator('.toast:has-text("ปลดล็อก N4 แล้ว")').waitFor({ timeout: 12000 }); assert.strictEqual(await p.locator('.cov').count(), 1); assert.deepStrictEqual(p.errors, []);
 });

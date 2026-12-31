@@ -137,7 +137,7 @@ function otaStay() {
   const x = otaCat() ? otaSpot() : null; if (!OTA || x == null || PixelCat._t.carry()) return; const c = PixelCat._t.cat;
   if (Math.abs(c.x - x) <= 2) { if (c.mode === 'sit') { c.t = 0; c.dur = 9000 } return }
   if (otaRM()) return Object.assign(c, { x, target: x, on: null, then: null, mode: 'sit', t: 0, dur: 9000 });
-  if (!['turnOut', 'rise', 'walk', 'halt', 'turnIn', 'pose', 'play'].includes(c.mode)) { c.pend = null; c.str = 0; PixelCat._t.goTo(x, 'come') }
+  if (!['turnOut', 'rise', 'walk', 'halt', 'turnIn', 'pose', 'play'].includes(c.mode)) { c.pend = null; PixelCat._t.goTo(x, 'come') }
 }
 function otaSay(t, ms) { if (otaCat()) PixelCat.say([[t, ms]]) }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'home' && !OTA) otaIcon() });
