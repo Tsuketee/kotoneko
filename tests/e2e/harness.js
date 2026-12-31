@@ -44,7 +44,7 @@ const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] }); // ใส
 
 // เซิร์ฟเวอร์จำลองใช้ร่วมกันหลายเครื่อง (หลาย browser context) เพื่อทดสอบการซิงก์ข้ามเครื่อง
 function mockCloud() {
-  const db = { row: null, calls: [], n: 0, live: {}, ent: [], others: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0 };
+  const db = { row: null, calls: [], n: 0, live: {}, ent: [], others: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0, now: () => Date.now() }; // now = นาฬิกาของเซิร์ฟเวอร์ · หน้าที่ตรึงวันที่ (tools/buyer-walk.js) ตั้งให้ตรงกับหน้า
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, prefer', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' };
   const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   // db.live = การเข้าสู่ระบบแต่ละครั้ง (หนึ่ง session ต่อเครื่อง) ตามกติกาของ Supabase Auth: refresh token ใช้ได้ครั้งเดียว ตัวก่อนหน้าหนึ่งรุ่นได้ตัวปัจจุบันกลับไป
@@ -99,10 +99,10 @@ function mockCloud() {
       if (m === 'GET') return json(route, 200, db.rr.filter(r => db.admin || r.user_id === 'u1'));
       if (m === 'POST') {
         const e = db.src[body.level];
-        if (!db.ent.includes(body.level) || !e || e.source !== 'stripe' || Date.now() - Date.parse(e.created_at) > 7 * 864e5) return json(route, 403, { code: '42501', message: 'new row violates row-level security policy' });
+        if (!db.ent.includes(body.level) || !e || e.source !== 'stripe' || db.now() - Date.parse(e.created_at) > 7 * 864e5) return json(route, 403, { code: '42501', message: 'new row violates row-level security policy' });
         if (db.rr.some(r => r.user_id === 'u1' && r.level === body.level && r.status === 'pending')) return json(route, 409, { code: '23505', message: 'duplicate key' });
         if (Object.keys(body).some(k => !['level', 'reason', 'detail'].includes(k))) return json(route, 403, { message: 'permission denied' });
-        db.rr.unshift({ id: db.rr.length + 1, user_id: 'u1', email: 'a@b.co', status: 'pending', created_at: new Date().toISOString(), ...body });
+        db.rr.unshift({ id: db.rr.length + 1, user_id: 'u1', email: 'a@b.co', status: 'pending', created_at: new Date(db.now()).toISOString(), ...body });
         return route.fulfill({ status: 201, headers: cors });
       }
     }
@@ -118,11 +118,11 @@ function mockCloud() {
     if (u.pathname === '/rest/v1/progress') {
       if (!sidOf(q)) return json(route, 401, { message: 'JWT expired' });
       if (m === 'GET') return json(route, 200, db.row ? [db.row] : []);
-      if (m === 'POST') { if (db.row) return json(route, 409, { message: 'duplicate key' }); db.row = { ...body, updated_at: new Date().toISOString() }; return json(route, 201, [db.row]); }
+      if (m === 'POST') { if (db.row) return json(route, 409, { message: 'duplicate key' }); db.row = { ...body, updated_at: new Date(db.now()).toISOString() }; return json(route, 201, [db.row]); }
       if (m === 'PATCH') {
         const rev = +u.searchParams.get('rev').replace('eq.', '');
         if (!db.row || db.row.rev !== rev) return json(route, 200, []);
-        db.row = { ...db.row, ...body, updated_at: new Date().toISOString() }; return db.loseReply ? route.abort() : json(route, 200, [db.row]);
+        db.row = { ...db.row, ...body, updated_at: new Date(db.now()).toISOString() }; return db.loseReply ? route.abort() : json(route, 200, [db.row]);
       }
     }
     return json(route, 404, { message: 'not mocked' });
@@ -193,8 +193,8 @@ const RIG = () => {
   window.RIGT = {
     at(sp, place = 'room', o = {}) {
       E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
-      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null };
+      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน) · ล้างทางเดินและงานค้างของแมวหน้าแรก ซึ่งเริ่มเดินเองหลังเปิดหน้า 2.5 วินาที
+      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null, leg: null, legs: [], by8: false, pv: null, q8: null, hop: null, nx: null, after: null, beg: 0, gA: 0, hideA: 0, sbx: 0 };
       Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
     },
     sim(min) {

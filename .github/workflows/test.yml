@@ -24,7 +24,7 @@ jobs:
   check:
     name: npm run check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # ทั้งชุดใช้ถึง 28 นาทีบนเครื่องช้าของ GitHub (2026-12-30)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
