@@ -324,6 +324,47 @@ PixelCat.species(2, lib => {
     return { wear: { H: H.wear, N: { a: [15.8, 38.8], b: [32.2, 38.8], short: 1 }, B: { S: bS, top: 28, bot: 41.6, cx: 24, view: 'front', a: [16, 36], b: [32, 36], pack: [24, 33, 25, 9] } }, crown: [24, 13 + (hy || 0)], parts: [skin(bS, two((x, y) => E(24, 38, 6, 6)(x, y) < 0), { contour: () => line(3) }), H.part, paw(17.4, 2.3), paw(30.6, 2.31)], decals: a, shadow: null, ground: 43 };
   }
 
+  // ---------- เดิน 8 ทิศ (เจ้าของสั่ง 2026-12-28 · คำตัดสินท้าย docs/PET_PIXEL.md) ----------
+  // เดินซ้ายขวาใช้ท่าเดิม (sideDog) · เพิ่มหน้าตรง southDog หลังตรง northDog เฉียงหน้า seDog เฉียงหลัง neDog · จังหวะก้าวชุดเดียวกับเดินข้าง · G = [หน้าขวา หน้าซ้าย หลังขวา หลังซ้าย] ของตัวหมา
+  // ขา: โคน (sx, sy) · (x, y) กลางเท้าตอนก้าวไปครึ่งทาง · g = step8 [ระยะไปหน้า, ยก] · v = [ข้าง, ลึก] เท้าเลื่อนบนจอกี่ส่วนของระยะก้าว (น้อยกว่า 1 ขาสั้นจึงไม่ยืดหด) เท้าขึ้นลงบนจอไม่เกิน 2 จุด · ปัดเป็นพิกเซลเต็ม ทรงเท้าจึงเหมือนกันทุกเฟรม
+  const VS = .4, VD = [.8, .25], STAND = [0, 0, 0, 0].map(() => [0, 0]);
+  const legV = (sx, sy, x, y, [d, up], v) => { const px = x + Math.round(d * v[0] - .01), py = y + Math.max(-1, Math.round(d * v[1]) - Math.round(up)); return { px, py, sdf: S(1.2, C(sx, sy, px, py - 1.2, 3, 2.6), E(px, py, 3.1, 2.4)), sock: (u, w) => w > py - 1.5 && Math.abs(u - px) < 4 }; };
+  const nearV = (bS, L, white, wide) => { const mat = (x, y) => white(x, y) < 0 || L.some(q => q.sock(x, y) && q.sdf(x, y) < 1); return skin(floor(S(1.4, bS, ...L.map(q => q.sdf))), two(mat), { wide, contour: (x, y) => mat(x, y) ? creamLine() : line(3) }); };
+  const farV = (q, z = -1) => part(z, 2.9, floor(q.sdf), (x, y) => q.sock(x, y) ? W : F, { dim: 1, ground: false, skipUp: true, shade: false, cast: false, contour: (x, y) => q.sock(x, y) ? creamLine() : line(3) });
+  // เดินเข้าหาคนดู: หางม้วนอยู่ตรงกับตัว จึงซ่อนหลังหัวกับตัวพอดี (เจ้าของ 2026-12-30 "ทำให้หางมันตรงกับตัว")
+  function southDog({ G = STAND } = {}) {
+    const a = [], H = headF(24, 22, { z: 2 }), v = [0, VS], bS = floor(S(3, E(24, 31.6, 8.8, 7.4), E(24, 34.4, 9.2, 5.2)), 40), tl = maki(24, 27, -2, 1); a.push(...H.a);
+    const body = nearV(bS, [legV(20, 34, 20, 40.5, G[0], v), legV(28, 34, 28, 40.5, G[1], v)], bibF(24, 32, 5.4, 5, bS), -1.4);
+    return { wear: { H: H.wear, N: neckF(H), B: { S: bS, top: 28, bot: 38.2, cx: 24, view: 'front', a: [16.4, 30.6], b: [31.6, 30.6], pack: [24, 30.6, 26, 9] } }, parts: [body, H.part, farV(legV(21, 35, 21, 39, G[2], v)), farV(legV(27, 35, 27, 39, G[3], v)), tl.ring], decals: a, shadow: [24, 44.4, 13, 2.2], ground: 44 };
+  }
+  // เดินออกไป: ก้นกับหางม้วนอยู่กลางตัวใกล้ตา หัวอยู่ไกลโผล่เหนือหลัง
+  // หัวเห็นจากหลัง · side = หันไปทางขวา เห็นแก้มกับปลายปากข้างเดียว
+  const headB = (H, z, side) => { const mz = E(H.hx + 11, H.hy + 3.8, 2.6, 2.2); return part(z, 8.5, side ? (x, y) => smin(H.part.sdf(x, y), mz(x, y), 1.6) : H.part.sdf, side ? two((x, y) => x > H.hx + 7 && y > H.hy + 4.2) : F, { name: 'headBack', at: [H.hx, H.hy + .4], contour: () => line(3) }); };
+  const backH = (x0, y0) => ({ T: (x, y) => [x0 - x, y - y0 - .4], sc: 1, eyes: [[-6, .6], [6, .6]], bow: [7.2, -7.2, .5] }); // ช่อง wear.H ของหัวที่เห็นจากหลัง
+  function northDog({ t = 0, G = STAND } = {}) {
+    const a = [], w = Math.round(wv(t)), v = [0, -VS], H = headF(24, 22), bS = floor(S(3, E(24, 34.2, 11.2, 7.4), E(24, 29.6, 8.8, 6)), 40.4), tl = maki(24 + w, 29.4, 3, 1, true); tl.marks(a);
+    const body = nearV(bS, [legV(29.2, 36, 29, 40.5, G[2], v), legV(18.8, 36, 19, 40.5, G[3], v)], E(24, 37.6, 3.8, 4));
+    return { wear: { back: 1, nape: 1, N: { a: [16.6, 26.2], b: [31.4, 26.2], short: 1 }, H: backH(24, 22), B: { S: cloth(bS, (x, y) => 26 - y), top: 25, bot: 38.4, cx: 60, view: 'side', pack: [24, 31.4, 12, 10], cape: [[17, 25.6], [31, 25.6], [34.4, 37.6], [13.6, 37.6]] } }, parts: [headB(H, -1.5), body, farV(legV(27, 35, 27, 39, G[0], v), -1.6), farV(legV(21, 35, 21, 39, G[1], v), -1.6), tl.ring], decals: a, shadow: [24, 44.4, 13, 2.2], ground: 44 };
+  }
+  // เฉียงเข้าหาคนดู (วาดหันขวา): อกกับหัวอยู่ใกล้ตา ก้นอยู่ไกล หางม้วนโผล่เหนือสะโพก
+  function seDog({ t = 0, G = STAND } = {}) {
+    const a = [], v = VD, H = headF(28, 23, { z: 2, lx: 2 }), hp = [17, 32.8], ch = [25.6, 33], bS = floor(S(3, E(hp[0], hp[1], 8.8, 7), E(ch[0], ch[1], 8, 7.2)), 40.2), tl = maki(13.4 + Math.round(wv(t)), 23, 1.7, 1); tl.marks(a); a.push(...H.a);
+    const body = nearV(S(2.4, bS, tl.root(12.6, 30.6)), [legV(23.6, 35, 23, 41.4, G[0], v), legV(12.6, 34.6, 12, 40.5, G[2], v)], E(28.6, 33.4, 4.6, 5.4));
+    return { wear: { H: H.wear, N: neckF(H), B: { S: cloth(bS, above([9.2, 38], [11.8, 24])), top: 30, cut: 0, bot: 38.2, cx: 28.6, view: 'side', pack: [15.8, 29, 10, 8], cape: [[H.hx - 8.4, 31], [14, 26.4], [9.6, 37.4], [22, 37.8], [27.4, 34.8]] } }, parts: [body, H.part, farV(legV(29.6, 35, 30, 40.4, G[1], v)), farV(legV(18.4, 35, 19, 39.5, G[3], v)), tl.ring], decals: a, shadow: [22.5, 44.4, 14.5, 2.3], ground: 44 };
+  }
+  // เฉียงออกไป (วาดหันขวา): ก้นกับหางอยู่ใกล้ตา หัวอยู่ไกลมุมขวาบน เห็นแก้มกับปลายปากข้างเดียว
+  function neDog({ t = 0, G = STAND } = {}) {
+    const a = [], v = [VD[0], -VD[1]], H = headF(27, 22, { lx: 2 }), hp = [17.4, 34], ch = [25.6, 31.6], bS = floor(S(3, E(hp[0], hp[1], 9.6, 7.2), E(ch[0], ch[1], 7.6, 6.8)), 40.4), tl = maki(15.4 + Math.round(wv(t)), 26.6, 3, 1, true); tl.marks(a);
+    const body = nearV(bS, [legV(21.4, 36, 21, 41.4, G[2], v), legV(12.6, 36, 13, 40.5, G[3], v)], E(15, 36.8, 3.2, 3.8));
+    return { wear: { back: 1, nape: 1, N: { a: [20.4, 26], b: [32.6, 27], short: 1 }, H: backH(27, 22), B: { S: cloth(bS, (x, y) => 26 - y), top: 25, bot: 38.4, cx: 60, view: 'side', pack: [17, 32, 12, 10], cape: [[17, 25.8], [31.4, 27], [26.6, 37.8], [7.4, 37.4], [9.4, 29]] } }, parts: [headB(H, -1.5, 1), body, farV(legV(29.2, 35, 29, 40.4, G[0], v), -1.4), farV(legV(24, 35, 24, 39.5, G[1], v), -1.6), tl.ring], decals: a, shadow: [22.5, 44.4, 14.5, 2.3], ground: 44 };
+  }
+
+  // ภาพคั่นตอนเลี้ยวระหว่างมุมข้างกับมุมเฉียง (ปากชิบะยื่น หัวสองมุมนี้ห่างกัน 5.5 จุด): ตัวหันข้างแล้ว หัวยังหันหาคนดู (หน้าเดียวกับ tqR) หรือยังหันออกไป (back)
+  function halfDog({ t = 0, G, back } = {}) {
+    const x = back ? 30 : 31, p = sideDog({ G, tw: Math.round(wv(t)), front: { x, y: 22, lx: 2 } }); if (!back) return p;
+    return { ...p, wear: { ...p.wear, back: 2, nape: 1, N: { ...p.wear.N, short: 1 }, H: backH(x, 22) }, parts: p.parts.map(q => q.name === 'head' ? headB(headF(x, 22, { lx: 2 }), 1.8, 1) : q), decals: p.decals.filter(d => d[3] === 'tail') };
+  }
+
   // ---------- ท่าทั้งหมด: def(ชื่อ, [ms ต่อเฟรม], (t 0–1, เฟรม) → รูปทรง) ----------
   const poses = {}, dur = {}, EV = (n, ms) => Array(n).fill(ms), def = (k, d, fn) => { dur[k] = d; const n = d.length; poses[k] = f => { const i = ((f % n) + n) % n; return fn(i / n, i, n); }; };
   const key = (t, K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) { const [a, u] = K[i - 1], [b, v] = K[i]; if (t <= b) return lerp(u, v, ez((t - a) / (b - a || 1))); } return K[K.length - 1][1]; };
@@ -417,6 +458,7 @@ PixelCat.species(2, lib => {
   def('standR', EV(20, 160), t => sideDog({ br: breath(t), tw: wv(t) * 1.2 }));
   def('walkR', EV(16, 83), (t, f) => sideDog({ G: LEGS(f), tw: Math.round(wv(t)) }));
   def('walkUpR', EV(16, 83), (t, f) => sideDog({ G: LEGS(f), tw: full(f), head: { dy: -1 } }));
+  for (const [d, fn] of [['S', southDog], ['N', northDog], ['SR', seDog], ['NR', neDog], ['HR', halfDog], ['BR', o => halfDog({ ...o, back: 1 })]]) { def('walk' + d, EV(16, 83), (t, f) => fn({ t, G: LEGS(f) })); def('stand' + d, [160], () => fn({})); }
   def('fetchR', EV(16, 45), (t, f) => sideDog({ G: LEGS(f), tw: full(f), head: { dy: -1, e: 'happy' } }));
   def('runR', EV(6, 60), (t, f) => { const R = RUN[f]; return sideDog({ G: R.L, by: R.by, e: R.e, head: { eb: .45, dy: R.by === -2 ? 1 : 0 }, fx: a => { if (f === 2 || f === 3) put(a, 0, 36, [[0, 0], [1, 0], [2, 0], [1, 3], [2, 3], [3, 3]], FX); if (f === 1) put(a, 5, 42, [[0, 0], [1, -1], [2, 0]], lib.DUST()); } }); });
   // เบรก: เท้าหน้ายันพื้น ตัวเอนหลัง → ตั้งหลัก · เฟรม 2 = ย่อก่อนออกวิ่ง
@@ -464,11 +506,11 @@ PixelCat.species(2, lib => {
 
   // ---------- ท่าเชื่อม (รูปแบบแถวดู navOf ใน js/pixelcat.js) · H หมอบเงยหัว · ท่าในบ้าน ในถัง และตอนถูกอุ้มเปลี่ยนทันที ----------
   const row = (n, k, at, par = 'F') => [n, par, [[k]], null, [at]], side = D => (...L) => L.map(k => k + D);
-  const links = [...['R', 'L'].flatMap(D => { const on = side(D); return [[D, 'F', [['turn' + D]], null, on('walk', 'walkUp', 'fetch', 'stand', 'tq', 'turnB', 'stretch', 'hind', 'shake')], ['rn' + D, D, [['brk' + D, 2, 2]], [['brk' + D, 0, 1]], on('run', 'brk')], row('sn' + D, 'snIn' + D, 'sniff' + D, D), ['pk' + D, D, [['snIn' + D, 0, 0]], null, on('pick')], ['bw' + D, D, [['bowIn' + D]], null, on('bow', 'tug')]]; }),
+  const links = [...['R', 'L'].flatMap(D => { const on = side(D); return [[D, 'F', [['turn' + D]], null, on('walk', 'walkUp', 'fetch', 'stand', 'tq', 'turnB', 'stretch', 'hind', 'shake', ...['S', 'N', 'H', 'B'].flatMap(d => ['walk' + d, 'stand' + d]))], ['rn' + D, D, [['brk' + D, 2, 2]], [['brk' + D, 0, 1]], on('run', 'brk')], row('sn' + D, 'snIn' + D, 'sniff' + D, D), ['pk' + D, D, [['snIn' + D, 0, 0]], null, on('pick')], ['bw' + D, D, [['bowIn' + D]], null, on('bow', 'tug')]]; }),
     row('H', 'lieIn', 'bask'), row('C', 'lieC', 'curl', 'H'), row('B', 'coilIn', 'coil', 'C'), row('G', 'splIn', 'sploot', 'H'), row('P', 'rollIn', 'belly'), ['hp', 'F', [['turnR', 0, 1], ['hpIn']], null, ['happy']], row('kn', 'knIn', 'knead', 'R'),
     ['dz', 'F', [], null, ['doze']], row('gr', 'grIn', 'groom'), row('sh', 'shIn', 'shy'), row('et', 'etIn', 'eat'), row('rd', 'rdIn', 'read'), row('pw', 'pwIn', 'paw'), row('sr', 'srIn', 'shiri'), ['-', null, [], null, 'den denZ denHi denYawn denMad denSlow bath bathZ rear out land hang'.split(' ')]];
-  // สัปหงก: เงยหัวขึ้นก่อน (ถูกแตะระหว่างเงยก็เงยต่อจนสุด) · นั่งหันหลังแล้วหันหน้ามาอยู่: หันกลับก่อน · ถูกเรียกกลางท่ายืดตัว: ยืดตัวกลับขึ้นก่อน
-  const leave = (k, f) => k === 'doze' || k === 'nod' ? [3, 2, 1].filter(h => h < (k === 'nod' ? f + 1 : DZ[f][1])).map(h => ['nod', h - 1, 70]) : k === 'shiri' && f > 12 && f < 23 ? [['shiri', 23, 70], ['shiri', 24, 70]] : /^stretch/.test(k) && f > 0 && f < 12 ? (f < 5 ? [4, 3, 2, 1].filter(h => h < f) : [9, 10, 11].filter(h => h > f)).map(h => [k, h, 60]) : [];
+  // สัปหงก: เงยหัวขึ้นก่อน (ถูกแตะระหว่างเงยก็เงยต่อจนสุด) · นั่งหันหลังแล้วหันหน้ามาอยู่: หันกลับก่อน · ถูกเรียกกลางท่ายืดตัว: ยืดตัวกลับขึ้นก่อน · ก้มคาบของ: เงยหัวกลับทีละภาพ · ดึงเชือกจนสุดหรือสะบัดไปสุดข้าง: กลับมาตรงก่อน
+  const leave = (k, f) => k === 'doze' || k === 'nod' ? [3, 2, 1].filter(h => h < (k === 'nod' ? f + 1 : DZ[f][1])).map(h => ['nod', h - 1, 70]) : k === 'shiri' && f > 12 && f < 23 ? [['shiri', 23, 70], ['shiri', 24, 70]] : /^stretch/.test(k) && f > 0 && f < 12 ? (f < 5 ? [4, 3, 2, 1].filter(h => h < f) : [9, 10, 11].filter(h => h > f)).map(h => [k, h, 60]) : /^pick/.test(k) ? [2, 1, 0].filter(h => h < f).map(h => [k, h, 50]) : /^tug/.test(k) && (f === 4 || f === 5) ? [[k, 3, 50]] : /^shake/.test(k) && (f < 2 || f > 6) ? [['turn' + k.slice(-1), 3, 50]] : [];
   const still = { curious: 6, slowBlink: 5, doze: 5, paw: 5, tilt: 5, show: 12, shiri: 17, yawn: 5 }, naps = { doze: 34, bask: 22, sploot: 26, belly: 18 }, rest = { coil: ['twitch', 'flick', 'dream'], sploot: ['twitch', 'flick'] }, prog = { rollIn: [0, 1, 2, 3, 4, 5, 6, 7, 7] }; // prog: ถูกแตะตอนโชว์พุง ข้ามเฟรมเด้งท้ายท่า
   // ลูกเล่นที่เจ้าของอนุมัติ 2026-12-25 (ไม่เอาท่าถูหลังกับพื้น): พลิกโชว์พุง · สะบัดตัว · เอียงหัวฟัง · คาบกิ่งไม้มาอวด · หันก้นให้ · จาม
   const tricks = {
@@ -610,6 +652,6 @@ PixelCat.species(2, lib => {
   // เสียงของแมวในตัวควบคุม → เสียงหมา · คำบรรยากาศที่ใช้ร่วมกันได้ (ぽかぽか… ビクッ！ ふわぁ〜) ไม่เปลี่ยน
   const VOICE = { 'ふみふみ…': 'ホリホリ…', 'ゴロゴロ…': 'クゥーン…', 'ゴロゴロ♪': 'ワフッ♪', 'カカカッ': 'クーン？', 'フシャー！': 'フンッ', '…ぺろぺろ': '…ブルブル', 'ムッ': 'ムゥ' };
   const voice = t => VOICE[t] || t.replace(/ンニャ/g, 'ウゥ').replace(/ニャッ/g, 'ワンッ').replace(/ニャー/g, 'ワン').replace(/ニャン/g, 'ワン').replace(/ニャ/g, 'ワン');
-  return { name: 'ชิบะ', soft: 1, links, leave, tricks, naps, tight: 'coil', sulk: 'shiri', calm: ['belly', 'shiri', 'tilt'], bare: ['belly'], rest, still, prog, poses, dur, coats: COATS, coat: 'aka', gait: { walk: { v: 12, step: 1, n: 16 }, run: { v: 84, step: 4.4, n: RUN.length } }, voice, beg: 'paw', hold: [24, 25], chase: true, toys,
+  return { name: 'ชิบะ', soft: 1, links, leave, tricks, naps, tight: 'coil', sulk: 'shiri', calm: ['belly', 'shiri', 'tilt'], bare: ['belly'], rest, still, prog, poses, dur, coats: COATS, coat: 'aka', gait: { walk: { v: 12, step: 1, n: 16 }, run: { v: 84, step: 4.4, n: RUN.length } }, up8: [4, 2, 0, 2, 4, 4, 4, 4], voice, beg: 'paw', hold: [24, 25], chase: true, toys,
     off: { daruma: 1 } };
 });

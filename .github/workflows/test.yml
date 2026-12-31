@@ -1,6 +1,9 @@
 # ตรวจทุก push และทุก PR (main ขึ้น GitHub Pages ทันที จึงต้องกันโค้ดพังก่อนถึงผู้ใช้)
-# - check: npm run check = type (tsc strict) → lint (ESLint) → schema (tests/data-schema.js) → data (npm run validate:data ข้อมูลคันจิ คำศัพท์ บทสนทนา ตาม schema) → determinism (tests/check-determinism.js) → featuremap (tests/check-feature-map.js) → version (tests/check-version.js) → test-count (tests/check-test-count.js) ทั้งสองขั้นเทียบกับ main หรือ branch ปลายทางของ PR → unit (tests/payment.mjs) → hooks (tests/hooks.js) → e2e (tests/e2e.js) → flows (tests/flows.js)
-#          ผิดกฎข้อไหน ขั้นนั้นไม่ผ่าน และ job นี้แดง · ภาพหน้าจอและ console log อัปโหลดเป็น artifact "test-results"
+# - part: npm run check แบ่งเป็นสามงานขนานกัน (เจ้าของอนุมัติ 2026-12-31 B2 · เดิมงานเดียว 28 นาที): e2e ครึ่งแรก · e2e ครึ่งหลัง (E2E_PART) · ขั้นอื่นทั้งหมด (--not e2e ขั้นที่เพิ่มใหม่จึงถูกรันเอง)
+# - check: งานชื่อ "npm run check" ที่ ruleset ของ main บังคับก่อน merge · ผ่านเมื่องานย่อยของ part ผ่านครบเท่านั้น
+#          ชื่อนี้มีเฉพาะรอบ PR (รอบ push ชื่อ "npm run check (push)") GitHub สร้างงานนี้หลัง part จบ ถ้ารอบ push จบก่อนด้วยชื่อเดียวกัน จะ merge ได้ทั้งที่รอบ PR ยังไม่จบ
+#          npm run check = type (tsc strict) → lint (ESLint) → schema (tests/data-schema.js) → data (npm run validate:data ข้อมูลคันจิ คำศัพท์ บทสนทนา ตาม schema) → determinism (tests/check-determinism.js) → featuremap (tests/check-feature-map.js) → version (tests/check-version.js) → test-count (tests/check-test-count.js) ทั้งสองขั้นเทียบกับ main หรือ branch ปลายทางของ PR → unit (tests/payment.mjs) → hooks (tests/hooks.js) → e2e (tests/e2e.js) → flows (tests/flows.js)
+#          ผิดกฎข้อไหน ขั้นนั้นไม่ผ่าน งานย่อยนั้นและ check แดง · ภาพหน้าจอและ console log อัปโหลดเป็น artifact "test-results-<ลำดับงาน>"
 # - version (เฉพาะ PR): VERSION ใน sw.js ต้องมากกว่าของ branch ปลายทาง (tests/check-version.js)
 #          เป็น job ที่ ruleset ของ main บังคับก่อน merge จึงไม่ผ่านตาม job review ด้วย
 # - review (เฉพาะ PR): ประโยคญี่ปุ่นที่ AI ร่างต้องมีผู้รู้ตรวจครบ (tests/check-review.js)
@@ -21,10 +24,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: npm run check
+  part:
+    name: ตรวจโค้ด · ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'e2e 1/2', run: 'e2e', part: '1/2' }
+          - { name: 'e2e 2/2', run: 'e2e', part: '2/2' }
+          - { name: 'ขั้นอื่นทั้งหมด', run: '--not e2e', part: '1/1' }
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # ทั้งชุดใช้ถึง 28 นาทีบนเครื่องช้าของ GitHub (2026-12-30)
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,17 +55,30 @@ jobs:
         run: sudo env "PATH=$PATH" bash tools/retry.sh 180 3 bash tools/ci-packages.sh && fc-match "serif:lang=ja"
       - name: ติดตั้ง Chromium ของ Playwright
         run: bash tools/retry.sh 120 2 npx playwright install chromium
-      - run: npm run check
+      - run: npm run check -- ${{ matrix.run }}
         env:
           CHECK_BASE: origin/${{ github.base_ref || 'main' }}
+          E2E_PART: ${{ matrix.part }}
       - name: เก็บภาพหน้าจอและ console log (test-results/)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ strategy.job-index }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  check:
+    name: ${{ github.event_name == 'pull_request' && 'npm run check' || 'npm run check (push)' }}
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: งานย่อยต้องผ่านครบ
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: test "$RESULT" = success || { echo "::error title=npm run check ไม่ผ่าน::ดูงาน ตรวจโค้ด ที่แดง (e2e 1/2 · e2e 2/2 · ขั้นอื่นทั้งหมด)"; exit 1; }
 
   review:
     name: ประโยคญี่ปุ่นตรวจครบแล้ว

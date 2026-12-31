@@ -210,14 +210,17 @@ test('ชิบะรุ่นนุ่ม: ช่องลงทะเบีย
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชิบะรุ่นนุ่ม: เปลี่ยนชนิดสัตว์กลางคัน (กำลังทำลูกเล่น งีบ ขดแน่น เดินไปทำลูกเล่น เดินไปหาของเล่น) ฉากวาดต่อได้ไม่ error ทั้งจากชิบะและมาเป็นชิบะ', async (b, base) => {
+test('ชิบะรุ่นนุ่ม: เปลี่ยนชนิดสัตว์กลางคัน (กำลังทำลูกเล่น งีบ ขดแน่น เดินไปทำลูกเล่น เดินไปหาของเล่น เลี้ยวผ่านภาพที่ชนิดใหม่ไม่มี) ฉากวาดต่อได้ไม่ error ทั้งจากชิบะและมาเป็นชิบะ', async (b, base) => {
   const p = await open(b, base);
   const r = await p.evaluate(() => { const { E, T, c } = window.DOG, bad = []; E.setJit(false); E.setNow(new Date('2026-11-22T12:00:00').getTime()); E.setRand(5); let n = 0; const cv = document.createElement('canvas'); document.body.append(cv);
     const DO = { 2: [...['shiri', 'tilt', 'show', 'achoo', 'belly', 'groomLeg'].map(k => ['pose', { pose: k }]), ['nap', { np: 'sploot' }], ['curl', { cp: 'coil', cb: 0 }], ['bow', null, () => E.toyGo('ball')], ['house', null, () => E.toyGo('tower')]], 0: [['pose', { pose: 'scratch' }], ['nap', { np: 'gomen' }], ['curl', { cp: 'ball', cb: 0 }], ['rub', null, () => E.trick('rub')], ['box', { bz: true }], ['bask', {}]] };
     for (const from of [2, 0]) for (const to of [0, 1, 2].filter(s => s !== from)) for (const [m, o, go] of DO[from]) for (const wait of [2, 60]) { PixelCat.toys(['ball', 'wand', 'tower']); T.at(from); E.setBox(false); Object.assign(c, { mode: 'sit', dur: 1e9 });
       try { if (go) go(); else { E.setMode(m, 1e9); Object.assign(c, o); } for (let i = 0; i < wait; i++) { E.step(50); E.catPose(); } PixelCat.mount(cv, { sp: to, bubble: null }); for (let i = 0; i < 240; i++) { E.step(50); const [k, f] = E.catPose(); if (i % 6 === 0) E.frame(k, f, 'light'); } n++; } catch (e) { bad.push(`${E.speciesOf(from).name} ${m} ${o ? o.pose || o.np || o.cp || '' : ''} → ${E.speciesOf(to).name}: ${e.message}`); } }
-    PixelCat.toys([]); cv.remove(); T.done(); return { bad: [...new Set(bad)], n }; });
-  assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 64); assert.deepStrictEqual(p.errors, []);
+    // กำลังเดินหรือเลี้ยว (ครึ่งหนึ่งค้างที่ภาพคั่นของชิบะกับกระต่าย) แล้วถูกเรียกหรือสั่งให้อยู่ตรงนี้ก่อนวาดภาพแรกของตัวใหม่
+    PixelCat.toys([]); let half = 0; const HALF = () => /(HR|HL|BR|BL)$/.test(c.tv && c.tv[0]); for (const [from, to] of [[2, 0], [1, 0], [2, 1], [1, 2], [0, 1], [0, 2]]) for (let a = 0; a < 24; a++) { T.at(from, 'garden', { seed: a + 1 }); try { E.walk.to(8 + a * 4, 80 + a * 7 % 22); for (let i = 0; i < 300 && !(a % 2 && from ? HALF() : c.mode === 'walk' && i > 24 + a); i++) { E.step(20); E.catPose(); } if (HALF()) half++;
+      PixelCat.mount(cv, { sp: to, place: 'garden', bubble: null, later: true }); if (a % 4 < 2) PixelCat.greet(2e6); else E.goTo(c.x, 'sit', false, Math.round(c.fy)); for (let i = 0; i < 160; i++) { E.step(25); const [k, f] = E.catPose(); if (!E.speciesOf(to).poses[k]) throw new Error('ไม่มีท่า ' + k); if (i % 8 === 0) E.frame(k, f, 'light'); } } catch (e) { bad.push(`${E.speciesOf(from).name} เดินอยู่ → ${E.speciesOf(to).name}: ${e.message}`); } }
+    cv.remove(); T.done(); return { bad: [...new Set(bad)], n, half }; });
+  assert.deepStrictEqual(r.bad, []); assert.strictEqual(r.n, 64); assert(r.half >= 12, 'ต้องมีจังหวะที่ค้างอยู่ภาพคั่น ' + r.half); assert.deepStrictEqual(p.errors, []);
 });
 
 test('ชิบะรุ่นนุ่ม: เดินถึงของเล่นแล้วเล่นต่อจากท่ายืนเลย ไม่หันกลับมานั่งก่อน · ลูกบอลกลิ้งต่อระหว่างเฟรมเชื่อม ไม่หยุดค้างแล้วกระตุก · ภาพที่จำไว้ไม่โตเกินกำหนด และวาดเฟรมใหม่เฉลี่ยไม่เกิน 40 ms', async (b, base) => {

@@ -9,12 +9,16 @@ test('ชนิดสัตว์: ลงทะเบียนไม่ครบ
     const base = { name: 'หุ่น', dur, coats: { a: { name: 'ก', fur: 'white' } }, coat: 'a', gait: E.speciesOf(0).gait, voice: t => t, off: { lift: 1 } };
     const { yawn, sit, ...some } = all; void yawn; void sit;
     const noDur = { ...dur }; delete noDur.eat;
-    return { short: tryIt(() => ({ ...base, poses: some })), noDur: tryIt(() => ({ ...base, poses: all, dur: noDur })), lift: tryIt(() => ({ ...base, off: {}, poses: all })), ok: tryIt(() => ({ ...base, poses: all })), used: (() => { try { E.frame('ไม่มีท่านี้', 0, 'light', 'a', 'none', null, 9); return ''; } catch (e) { return e.message; } })() };
+    // เดิน 8 ทิศ: มีท่า walkSR แล้วต้องมีครบทั้งชุด · มีภาพคั่น walkHR แล้วต้องมีครบสี่ภาพ
+    const set = (L, skip) => Object.fromEntries(L.flatMap(d => ['walk' + d, 'stand' + d]).filter(k => k !== skip).map(k => [k, pose])), D8 = ['S', 'N', 'SR', 'SL', 'NR', 'NL'], H8 = ['HR', 'HL', 'BR', 'BL'], two = Object.fromEntries(Object.entries(all).filter(([k]) => !/^(walk|stand)[SN]/.test(k)));
+    const turn = (a, b, hop) => tryIt(() => { const more = { ...set(D8, a), ...(b === undefined ? {} : set(H8, b)) }; if (hop) H8.forEach(d => delete more['walk' + d]); return { ...base, ...(hop ? { gait: E.speciesOf(1).gait } : {}), poses: { ...two, ...more }, dur: { ...dur, ...Object.fromEntries(Object.keys(more).map(k => [k, [100]])) } }; });
+    return { short: tryIt(() => ({ ...base, poses: some })), noDur: tryIt(() => ({ ...base, poses: all, dur: noDur })), lift: tryIt(() => ({ ...base, off: {}, poses: all })), ok: tryIt(() => ({ ...base, poses: all })), eight: [tryIt(() => ({ ...base, poses: two })), turn(null), turn('standN'), turn(null, null), turn(null, 'walkBL'), turn(null, null, true), turn(null, 'standHL', true)], used: (() => { try { E.frame('ไม่มีท่านี้', 0, 'light', 'a', 'none', null, 9); return ''; } catch (e) { return e.message; } })() };
   });
   assert(/หุ่น/.test(r.short) && /sit/.test(r.short) && /yawn/.test(r.short) && !/walkR/.test(r.short), 'ต้องบอกชื่อชนิดและท่าที่ขาด: ' + r.short);
   assert(/eat/.test(r.noDur) && /จังหวะ/.test(r.noDur), 'ท่าที่ไม่มีจังหวะเฟรมต้องบอก: ' + r.noDur);
   assert(/hang/.test(r.lift) && /land/.test(r.lift), 'เปิดให้หยิบย้ายแต่ไม่มีท่าถูกหิ้วต้องบอก: ' + r.lift);
   assert.strictEqual(r.ok, 'ลงทะเบียนได้');
+  assert.deepStrictEqual(r.eight.map(m => m === 'ลงทะเบียนได้' ? 'ครบ' : (/8 ทิศ.*: (.*)$/.exec(m) || ['', m])[1]), ['ครบ', 'ครบ', 'standN', 'ครบ', 'walkBL', 'ครบ', 'standHL'], 'ท่าเดิน 8 ทิศไม่ครบต้องบอกชื่อท่าที่ขาด (ไม่มีเลยก็ได้ = เดินซ้ายขวา)');
   assert(/ไม่มีท่านี้/.test(r.used) && /หุ่น/.test(r.used), 'เรียกท่าที่ไม่ได้ลงทะเบียนต้องบอกชื่อ: ' + r.used);
   assert.deepStrictEqual(p.errors, []);
 });
@@ -114,9 +118,9 @@ for (const [sp, who, least, part, only] of [[2, 'ชิบะ', 2000, ' · ท�
   assert.deepStrictEqual(p.errors, []);
 });
 
-// ลายนิ้วมือชิบะรุ่นนุ่มที่เจ้าของอนุมัติ 2026-12-25 ("ชิบะรุ่นใหม่: ใช้ทั้งหมด" แล้ว "8 จุดที่เปลี่ยน: ใช้ทั้งหมด" "หูพับครึ่ง: ข กางออกข้าง" · คำนวณจากไฟล์ js/dog-ear.js ที่เจ้าของดูในหน้าเทียบ https://claude.ai/artifact/3yCYPgR8qzd5CjExQxYyL2): ทุกเฟรม สองโหมด · สีแดงทีละท่า · SHIBA_COAT = ดำแทน งา ขาว ครบทุกท่ารวมกันต่อสี · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น
-const SHIBA = { sit: '601a8ed4f0', think: '57bf166442', read: 'd6cecb1f50', sad: 'c2ad52e966', doze: 'fac1481299', eat: 'f370a95aa4', shy: 'f9b0caf1e1', curious: '04086430b9', birdwatch: '935ed5be46', groom: '3220bf7e8e', groomLeg: '4bbc4b842e', paw: '4eb979290b', pet: '0a8bf4a23f', annoyed: '22c38088a1', lash: '926b7db56f', slowBlink: 'aeb2f5decc', yawn: 'e411736abc', startle: '0e1bfd79c5', tilt: 'e1103d59e5', achoo: '6ad3e849b7', show: '61127ae751', shiri: '812ce81a63', bask: '8e08ee3b94', curl: '08a8a6cc78', coil: 'adebd5bf28', sploot: 'a89bedbcf5', belly: 'b067f7850a', lieIn: 'c24c24aacf', lieC: 'e773346fe7', coilIn: '71325eba2b', splIn: 'a4449e5d0d', rollIn: 'c198ab6cc3', rear: '39ef605785', out: '1ba3ea0e6e', den: '3fa5d4dde1', denZ: '0aa2fb1753', denHi: '3ccd985619', denYawn: 'b66f84c94b', denMad: '882af86f23', denSlow: 'd0a35ed89a', bath: '001365b2b3', bathZ: '717f7caf7c', standR: '1c97690741', walkR: '093b7077aa', walkUpR: '823ec836d8', fetchR: 'fccef322af', runR: '6f7aa7e98b', brkR: '255273865b', sniffR: '527a3121ad', snInR: 'de7a54ef66', pickR: 'cfbd7a48ec', stretchR: '884953cf31', hindR: '6b56cfc540', turnR: 'c814d559e5', settleR: '6980d422a3', tqR: '8f8a270dea', turnBR: '64d41b9a29', ut: '835d3ffb6b', happy: '6307fc8923', hpIn: '33e522596a', bowR: '42a8187304', bowInR: '3cfd4de0b1', tugR: '3d892c8702', shakeR: '454e11e06c', knead: '47f56ee39c', knIn: 'c38faf47e5', grIn: '2ef2e66ac8', shIn: '9bfa43b722', pwIn: '913d7f16e4', etIn: 'df6e90afec', rdIn: 'c4d5db825b', srIn: 'ef016c536f', nod: 'a7a555fafc' };
-const SHIBA_COAT = { kuro: '6864b5947d', goma: 'ae900b4804', shiro: '6061f30ff5' };
+// ลายนิ้วมือชิบะรุ่นนุ่มที่เจ้าของอนุมัติ 2026-12-25 ("ชิบะรุ่นใหม่: ใช้ทั้งหมด" แล้ว "8 จุดที่เปลี่ยน: ใช้ทั้งหมด" "หูพับครึ่ง: ข กางออกข้าง" · คำนวณจากไฟล์ js/dog-ear.js ที่เจ้าของดูในหน้าเทียบ https://claude.ai/artifact/3yCYPgR8qzd5CjExQxYyL2): ทุกเฟรม สองโหมด · สีแดงทีละท่า · SHIBA_COAT = ดำแทน งา ขาว ครบทุกท่ารวมกันต่อสี · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าเดิน 8 ทิศ (walkS ถึง standBR) อนุมัติ 2026-12-30 คำนวณจาก commit 0fbb1ae ที่เจ้าของดู
+const SHIBA = { sit: '601a8ed4f0', think: '57bf166442', read: 'd6cecb1f50', sad: 'c2ad52e966', doze: 'fac1481299', eat: 'f370a95aa4', shy: 'f9b0caf1e1', curious: '04086430b9', birdwatch: '935ed5be46', groom: '3220bf7e8e', groomLeg: '4bbc4b842e', paw: '4eb979290b', pet: '0a8bf4a23f', annoyed: '22c38088a1', lash: '926b7db56f', slowBlink: 'aeb2f5decc', yawn: 'e411736abc', startle: '0e1bfd79c5', tilt: 'e1103d59e5', achoo: '6ad3e849b7', show: '61127ae751', shiri: '812ce81a63', bask: '8e08ee3b94', curl: '08a8a6cc78', coil: 'adebd5bf28', sploot: 'a89bedbcf5', belly: 'b067f7850a', lieIn: 'c24c24aacf', lieC: 'e773346fe7', coilIn: '71325eba2b', splIn: 'a4449e5d0d', rollIn: 'c198ab6cc3', rear: '39ef605785', out: '1ba3ea0e6e', den: '3fa5d4dde1', denZ: '0aa2fb1753', denHi: '3ccd985619', denYawn: 'b66f84c94b', denMad: '882af86f23', denSlow: 'd0a35ed89a', bath: '001365b2b3', bathZ: '717f7caf7c', standR: '1c97690741', walkR: '093b7077aa', walkUpR: '823ec836d8', fetchR: 'fccef322af', runR: '6f7aa7e98b', brkR: '255273865b', sniffR: '527a3121ad', snInR: 'de7a54ef66', pickR: 'cfbd7a48ec', stretchR: '884953cf31', hindR: '6b56cfc540', turnR: 'c814d559e5', settleR: '6980d422a3', tqR: '8f8a270dea', turnBR: '64d41b9a29', ut: '835d3ffb6b', happy: '6307fc8923', hpIn: '33e522596a', bowR: '42a8187304', bowInR: '3cfd4de0b1', tugR: '3d892c8702', shakeR: '454e11e06c', knead: '47f56ee39c', knIn: 'c38faf47e5', grIn: '2ef2e66ac8', shIn: '9bfa43b722', pwIn: '913d7f16e4', etIn: 'df6e90afec', rdIn: 'c4d5db825b', srIn: 'ef016c536f', nod: 'a7a555fafc', walkS: '3263895adb', standS: 'f7612bd0f8', walkN: 'b2baadc42e', standN: '00e5c32fea', walkSR: 'b29fe14ba4', standSR: 'a5963fa94a', walkNR: '3a7ec2ba21', standNR: '5e123207a6', walkHR: '6a13657ea0', standHR: '418640e8ca', walkBR: '14dc7e9911', standBR: '3cda32da06' };
+const SHIBA_COAT = { kuro: 'f962243a33', goma: '1b7c0f211d', shiro: '7dc29aace7' };
 // ท่าและสีที่ภาพเปลี่ยนหลังอนุมัติและเจ้าของยังไม่ได้ดู ใส่ชื่อในรายการนี้ (ไม่มีลายนิ้วมือจนกว่าจะอนุมัติ)
 const WAIT = [], WAIT_COAT = [];
 for (const [coat, title] of [['aka', 'สีแดง (บอกชื่อท่าที่เปลี่ยน)'], ['kuro', 'สีดำแทน'], ['goma', 'สีงา'], ['shiro', 'สีขาว']]) test('ชิบะ: ภาพทุกท่าทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล · ' + title, async (b, base) => {
@@ -127,7 +131,7 @@ for (const [coat, title] of [['aka', 'สีแดง (บอกชื่อท�
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชิบะ: หัวหน้าตรงและหูขนาดเท่าท่านั่งทุกท่า หูไม่แหลม · หางม้วนไม่เกินครึ่งหัวและกลางวงเป็นรูเข้ม (หางหลบหลังตัวได้เฉพาะท่าที่กำลังหันหรือยกขาเกา) · ตัว ขาข้างใกล้ โคนหางเป็นเนื้อเดียว', async (b, base) => {
+test('ชิบะ: หัวหน้าตรงและหูขนาดเท่าท่านั่งทุกท่า หูไม่แหลม · หางม้วนไม่เกินครึ่งหัวและกลางวงเป็นรูเข้ม (หางหลบหลังตัวได้เฉพาะท่าที่กำลังหัน ยกขาเกา หรือเดินเข้าหาคนดู) · ตัว ขาข้างใกล้ โคนหางเป็นเนื้อเดียว', async (b, base) => {
   const p = await fresh(b, base);
   const r = await p.evaluate(() => {
     const E = PixelCat._t, X = E.speciesOf(2), bad = [], n = { head: 0, tail: 0, side: 0 }, tuck = new Set(), lum = h => [1, 3, 5].reduce((s, i, j) => s + parseInt(h.slice(i, i + 2), 16) * [.2126, .7152, .0722][j], 0);
@@ -147,7 +151,7 @@ test('ชิบะ: หัวหน้าตรงและหูขนาดเ
     });
     return { bad: bad.slice(0, 10), total: bad.length, n, H, tuck: [...tuck].sort() };
   });
-  assert.deepStrictEqual(r.tuck, ['grIn', 'groom', 'pwIn', 'settleR', 'srIn', 'turnR', 'ut'], 'ท่าที่หางหลบหลังตัว'); assert(r.n.head > 150 && r.n.tail > 500 && r.n.side > 200, 'ต้องตรวจครบ: ' + JSON.stringify(r.n));
+  assert.deepStrictEqual(r.tuck, ['grIn', 'groom', 'pwIn', 'settleR', 'srIn', 'standS', 'turnR', 'ut', 'walkS'], 'ท่าที่หางหลบหลังตัว'); assert(r.n.head > 150 && r.n.tail > 500 && r.n.side > 200, 'ต้องตรวจครบ: ' + JSON.stringify(r.n));
   assert(r.H.earL <= 4 && r.H.earR <= 4 && r.H.tipL >= 3 && r.H.tipR >= 3, 'หูท่านั่งแหลมหรือสูงเกินแบบที่อนุมัติ: ' + JSON.stringify(r.H));
   assert.deepStrictEqual(r.bad, [], `รูปร่างผิด ${r.total} จุด: ${r.bad.slice(0, 3).join(' · ')}`);
   assert.deepStrictEqual(p.errors, []);
@@ -186,7 +190,7 @@ test('ชิบะ: ลายขน 4 สี (แดง ดำแทน งา �
 });
 
 // ท่าเล่นของเล่นของกระต่าย (5จ): ข้อที่ไล่วาดทุกท่าแยกท่าทั่วไปกับท่าเล่น ให้แต่ละข้อไม่ใกล้เพดาน 30 วินาที · WAIT_BUN = ท่าที่เจ้าของยังไม่ได้ดู ไม่นับในลายนิ้วมือที่อนุมัติแล้วจนกว่าจะผ่าน
-const BUN_PLAY = ['gnaw', 'nudgeR', 'digR', 'tossR', 'reachR', 'rearIn', 'hugR', 'nest', 'low', 'sitUp', 'petUp', 'curiousUp', 'yawnUp', 'slowBlinkUp', 'annoyedUp', 'nestUp', 'nestIn', 'nestInUp', 'snInR', 'rcInR', 'hgInR'], WAIT_BUN = [];
+const BUN_PLAY = ['gnaw', 'nudgeR', 'digR', 'tossR', 'reachR', 'rearIn', 'hugR', 'nest', 'low', 'sitUp', 'petUp', 'curiousUp', 'yawnUp', 'slowBlinkUp', 'annoyedUp', 'nestUp', 'nestIn', 'nestInUp', 'snInR', 'rcInR', 'hgInR'], WAIT_BUN = [...['S', 'N', 'SR', 'NR'].flatMap(d => ['walk' + d, 'stand' + d]), 'standHR', 'standBR'];
 // ของที่ใส่ = พิกเซลที่ต่างจากภาพไม่ใส่ของ · หน้าถูกวาดทับของเสมอ จึงตรวจการบังตาด้วยภาพที่ถอดหน้าออก (decals ว่าง): ของต้องไม่อยู่ตรงจุดที่เป็นตาหรือจมูก
 // ท่าหันซ้ายเป็นภาพกลับด้าน ตรวจแค่ ยืน เดิน (โบว์ย้ายหู) · โหมดมืดต่างแค่เส้นขอบ ตรวจเฟรมแรกของทุกท่า · แยกตามช่อง หัว / คอ / ตัว ให้แต่ละข้อไม่ใกล้เพดานเวลา 30 วินาที
 for (const [sp, who, coat, back, part] of [[2, 'ชิบะ', 'aka', 'rear', ''], [1, 'กระต่าย', 'nousagi', 'lash', ' · ท่าทั่วไป'], [1, 'กระต่าย', 'nousagi', 'rearIn', ' · ท่าเล่นของเล่น']]) for (const [slot, count, title, from = 0] of [[['head'], 5, 'ของบนหัว 9 ชิ้น (ชิ้นที่ 1–5) เห็นทุกท่าทั้งสองโหมด ไม่บังตา (แว่นเห็นตาในเลนส์) ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว'], [['head'], 4, 'ของบนหัว 9 ชิ้น (ชิ้นที่ 6–9) เห็นทุกท่าทั้งสองโหมด ไม่บังตา (แว่นเห็นตาในเลนส์) ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว', 5], [['neck'], 11, 'ของที่คอ 11 ชิ้นเห็นทุกท่าทั้งสองโหมด ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว'], [['body'], 6, 'ของที่ตัว 6 ชิ้นเห็นทุกท่าทั้งสองโหมด ไม่ชนขอบภาพ ไม่ลอยหลุดจากตัว · เสื้อไม่ยื่นนอกทรงตัวและไม่ทับเท้า']]) test(who + ': เครื่องประดับ ' + title + part, async (b, base) => {
@@ -213,7 +217,7 @@ for (const [sp, who, coat, back, part] of [[2, 'ชิบะ', 'aka', 'rear', ''
 });
 
 // ลายนิ้วมือเครื่องประดับบนชิบะรุ่นนุ่มที่เจ้าของอนุมัติ 2026-12-25 (ป้ายชื่อของหมา = รูปกระดูก): สีแดง โหมดสว่าง ทุกท่า เฟรมแรกกับเฟรมกลาง ต่อชิ้น · ชิ้นที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_ACC
-const SHIBA_ACC = { scarf: '29c03133', bow: '8635a99f', 'oma-gaku': '64c76e9a', 'oma-ken': 'e79f3b15', 'oma-kotsu': 'dc861f38', 'oma-en': '538b9810', straw: '45c59e1c', knit: '3676bc2b', sakura: 'bb7d62a0', momiji: '4ea6e6d6', kitsune: '8d350cd1', hachimaki: '762ea86e', megane: 'fd1c0e6e', hanakan: '1f50b8b3', suzu: '33d9deab', yodare: 'e66fdf78', bowtie: 'ec02854b', muffler: '221b17d1', tenugui: 'df669650', tag: '1784121f', hanten: 'b123eed3', yukata: '540cd865', rain: 'd338f6ec', happi: '9d575f2a', randoseru: '9fff0a7c', mant: '65484b33' }, WAIT_ACC = [];
+const SHIBA_ACC = { scarf: '3862b750', bow: '19cc0736', 'oma-gaku': 'e300310f', 'oma-ken': 'e5aca05b', 'oma-kotsu': '9f834f3b', 'oma-en': '4320b0f4', straw: '21deabc4', knit: '4e3c180f', sakura: '693515b6', momiji: '83c08ad7', kitsune: 'd57212fd', hachimaki: 'b71cd5bb', megane: '6130b17e', hanakan: 'a02725b2', suzu: '53469d94', yodare: 'e3b7b880', bowtie: 'ac5a8637', muffler: '9b4bbbbe', tenugui: 'cc471d79', tag: '5c8126dc', hanten: '5c234980', yukata: '4b82e097', rain: '2e5c3efd', happi: '37572b17', randoseru: 'f28b7090', mant: '399d0497' }, WAIT_ACC = [];
 // กระต่ายรุ่นนุ่มที่เจ้าของอนุมัติ 2026-12-25: ลายกระต่ายป่า วิธีคำนวณเดียวกัน · ชิ้นที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN_ACC
 const BUN_ACC = { scarf: 'ff6498cf', bow: 'e793823b', 'oma-gaku': '8a9a18e7', 'oma-ken': '0ed86df5', 'oma-kotsu': '1f3ab6cc', 'oma-en': '325a6e06', straw: 'ca880abb', knit: 'db69ba63', sakura: '86aa33f8', momiji: 'f708b8ea', kitsune: '2812ec2c', hachimaki: '1e804035', megane: '56f2f1cb', hanakan: '517e1b29', suzu: '79b4b8bd', yodare: '3be4ddb9', bowtie: 'be4a67e4', muffler: '2e5fbc89', tenugui: '794537a2', tag: '40aee69a', hanten: '4b0219e8', yukata: 'da6d7c9f', rain: '6321ed02', happi: 'aa95e318', randoseru: 'e4ecbbc0', mant: '39f3aa04' }, WAIT_BUN_ACC = [];
 for (const [sp, who, coat, FP, name, skipPose, skipItem] of [[2, 'ชิบะ', 'aka', SHIBA_ACC, 'SHIBA_ACC', WAIT, WAIT_ACC], [1, 'กระต่าย', 'nousagi', BUN_ACC, 'BUN_ACC', WAIT_BUN, WAIT_BUN_ACC]]) for (const [slots, count, label] of [[['neck'], 11, 'ของที่คอ 11 ชิ้น'], [['head', 'body'], 15, 'ของบนหัวและตัว 15 ชิ้น']]) test(`${who}: เครื่องประดับ 26 ชิ้นตรงกับภาพที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อชิ้นที่เปลี่ยน) · ${label}`, async (b, base) => {
@@ -497,6 +501,16 @@ test('ชิบะ: แอปยังไม่เปิดให้ผู้ใ
 });
 
 // ---------- กระต่าย (js/pixelrabbit.js · M.pet.sp = 1) ----------
+test('กระต่าย: ท่าเฉียง (เจ้าของ 2026-12-30 "ท่าเฉียงลงซ้ายขวาขาหน้าแปลกๆ และท่าเฉียงขึ้น ช่วงตัวแปลกมาก"): เฉียงลงเห็นขาหน้าสองข้างแยกกัน มีแขนสีขนเหนืออุ้งเท้า ไม่กลืนกับอก · เฉียงขึ้นหัวเห็นเต็มใบ ตัวไม่ทับหัว สะโพกโผล่ทางหาง', async (b, base) => {
+  const p = await fresh(b, base), r = await p.evaluate(() => { const X = PixelCat._t.speciesOf(1), out = [];
+    for (const [k, f] of [...X.dur.walkSR.map((_, f) => ['walkSR', f]), ['standSR', 0], ...X.dur.walkNR.map((_, f) => ['walkNR', f]), ['standNR', 0]]) { PixelCat._t.frame(k, f, 'light', X.coat, 'none', null, 1); const L = X.poses[k](f).parts, top = (x, y) => L.reduce((a, q) => q.sdf(x + .5, y + .5) < 0 && (!a || q.z > a.z) ? q : a, null), o = { id: k + ' ' + f, fore: L.filter(q => q.name === 'fore').map(() => ({ arm: 0, paw: 0, x0: 99, x1: -1 })), head: 0, seen: 0, rump: 0 }, F = L.filter(q => q.name === 'fore'), H = L.find(q => /^head/.test(q.name));
+      let hx = 99; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const t = top(x, y); if (!t) continue; if (H.sdf(x + .5, y + .5) < 0) { o.head++; if (t === H) { o.seen++; if (y > H.at[1]) hx = Math.min(hx, x) } } const i = F.indexOf(t); if (i >= 0) { const q = o.fore[i]; if (t.mat(x + .5, y + .5) === 'rbArm') q.arm++; else { q.paw++; q.x0 = Math.min(q.x0, x); q.x1 = Math.max(q.x1, x) } } }
+      for (let y = 0; y < 48; y++) for (let x = 0; x < hx - 1; x++) if (top(x, y) && top(x, y).name === 'skin') o.rump++; out.push(o) } return out });
+  assert.strictEqual(r.length, 18); for (const q of r) { const J = JSON.stringify(q); assert(q.seen >= q.head * .97, 'หัวถูกบัง ' + J); assert(q.rump > 40, 'ไม่เห็นสะโพก ' + J);
+    if (/SR/.test(q.id)) { assert.strictEqual(q.fore.length, 2, J); const [n, f] = q.fore; assert(n.arm >= 4 && f.arm >= 2 && n.paw >= 12 && f.paw >= 12, 'ขาหน้าเห็นไม่ครบสองข้าง ' + J); assert(f.x0 - n.x1 > 1, 'ขาหน้าสองข้างต้องเห็นช่องว่างคั่น ' + J) } }
+  assert.deepStrictEqual(p.errors, []);
+});
+
 // ลายนิ้วมือกระต่ายรุ่นนุ่มที่เจ้าของอนุมัติ 2026-12-25 ("เอาลงแอพเลย โอเคละ" · ตรงกับโค้ดของหน้าเทียบ https://claude.ai/artifact/6v12LNHuszWgfcXcDAEcd7 ไฟล์ js/rabbit-bink8.js): ทุกเฟรม สองโหมด · เปลี่ยนค่าได้หลังส่งภาพให้เจ้าของอนุมัติเท่านั้น · ท่าที่เจ้าของยังไม่ได้ดูใส่ชื่อใน WAIT_BUN
 const BUN = { sit: '3c17fcea35', curl: '6b7b3be05c', happy: '2270a40b73', standR: 'e62541386a', walkR: 'e335f2d6c2', walkUpR: 'c474fc08c8', runR: 'b10bc83788', turnR: '8517081ce2', think: 'e2e43c0710', read: '195210606c', sad: '88ab8d4ec6', bask: '9cba901b04', doze: '48620a4ded', eat: '50f1fdd7ee', shy: '1973a27147', curious: '95d98a2ba7', birdwatch: '9927f0d199', beg: '9db5be99e3', pet: '6ca8aca6e2', annoyed: '8c46c83285', lash: 'df4bc73e13', slowBlink: '85b167116c', yawn: '47ad1a76ec', startle: 'a6fea67143', belly: '0af8a03206', sniffR: '01bf034a7d', stretchR: 'ccd67f301b', hindR: 'a61ebb47cf', groom: '146e77a663', groomLeg: '9c40657579', gnaw: 'cbec13763d', nudgeR: '5fe311bdaf', digR: 'c3554fabb7', tossR: '0f6f145c79', reachR: 'a0924ce64b', rearIn: 'c4f68a52b5', hugR: '28f1cc205d', nest: '9495831e39', low: '715c17b25d', sitUp: '15b4aeb4c8', petUp: '6102fd8b55', curiousUp: 'e40b81a890', yawnUp: '2802d434b9', slowBlinkUp: 'e2f8a603c9', annoyedUp: '040327ac7f', nestUp: 'b7885f7fc0', settleR: '9e674f02b0', tqR: 'b2d46e264c', lieC: '92b938b200', loafIn: '1e4ae6b567', hgInR: '3cf45c86c2', flopIn: 'e895fa02cd', st2In: '53448f0628', rrInR: '58fa1c564e', grIn: 'a1fe3dfb09', glIn: '4c900fe5a8', shIn: '281a5c38f2', etIn: 'b312cb8cee', nod: 'f92c273490', listen: '257cfdd0f8', stand2: 'daf493b0fa', binkR: '3851e910a7', rubR: '94bb432ea8', glad: '242cac4e08', loaf: '1ad9abb9ba', sideIn: '6baf5a45bc', side: 'bd1b39f7ec', snInR: '1ba6324df3', rbInR: '8c693a0396', rcInR: 'ffb637fc4c', nestIn: 'c7d96ca6f9', nestInUp: 'b61bb01083', ut: '9cd2094558' };
 // ลายขนอื่นนอกจากกระต่ายป่า ครบทุกท่ารวมกันต่อลาย · ลายที่เจ้าของยังไม่ได้ดูครบทุกท่าใส่ชื่อใน WAIT_BUN_COAT
@@ -581,7 +595,7 @@ test('ชนิดสัตว์: ตา จมูก แก้มไม่ท�
     }
     return { over: Object.fromEntries(Object.entries(over).filter(([, v]) => v.some(Boolean))), seen, none: Object.fromEntries(Object.entries(none).map(([k, v]) => [k, [...v].sort()])) };
   });
-  assert.deepStrictEqual(r.none, { แมว: ['gomen', 'lieG', 'rear', 'rrIn', 'standN', 'standNR', 'upG', 'walkN', 'walkNR'], ชิบะ: ['rear', 'shiri', 'srIn'], กระต่าย: ['lash', 'rearIn', 'rrInR'] }, 'ท่าที่ไม่เห็นหน้าต้องเป็นท่าหันหลัง หรือท่าคว่ำหน้านอนเท่านั้น ' + JSON.stringify(r.none));
+  assert.deepStrictEqual(r.none, { แมว: ['gomen', 'lieG', 'rear', 'rrIn', 'standN', 'standNR', 'upG', 'walkN', 'walkNR'], ชิบะ: ['rear', 'shiri', 'srIn', 'standBR', 'standN', 'standNR', 'walkBR', 'walkN', 'walkNR'], กระต่าย: ['lash', 'rearIn', 'rrInR', 'standBR', 'standN', 'standNR', 'walkN', 'walkNR'] }, 'ท่าที่ไม่เห็นหน้าต้องเป็นท่าหันหลัง หรือท่าคว่ำหน้านอนเท่านั้น ' + JSON.stringify(r.none));
   for (const who of ['แมว', 'ชิบะ', 'กระต่าย']) assert(r.seen[who] > 200, `ตรวจ${who}ครบทุกท่า ${r.seen[who]}`);
   assert.deepStrictEqual(r.over, FACE_OVER, 'ตา/จมูก/แก้มโผล่บนชิ้นที่อยู่หน้าหัว (พิกเซลต่อเฟรม): ' + JSON.stringify(r.over));
   assert.deepStrictEqual(p.errors, []);
@@ -618,7 +632,7 @@ test('กระต่าย: ตัว ขาข้างใกล้ และ�
     const X = PixelCat._t.speciesOf(1), bad = [], mask = q => { const m = []; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < 0) m.push([x, y]); return m; }, size = {};
     const byHand = Object.keys(X.poses).filter(k => !X.dur[k]); // ท่าอุ้มเดินตามนิ้ว ไม่มีจังหวะเฟรม
     for (const k of Object.keys(X.poses).filter(k => !/L$/.test(k))) (X.dur[k] || [0, 0]).forEach((_, f) => { const { parts } = X.poses[k](f), id = k + ' ' + f, hd = parts.find(q => /^head/.test(q.name)), far = parts.find(q => q.name === 'earFar');
-      if (!/^(hang|land_)/.test(k) && parts.filter(q => q.name === 'skin').length !== 1) bad.push(id + ' ตัวไม่เป็นชิ้นเดียว'); if (/R$/.test(k) && !/^(hug|hgIn)R$/.test(k) && hd.name !== 'headBack' || k === 'happy') { const ex = parts.filter(q => q.z >= 0 && !['skin', 'head', 'headSide', 'earFar'].includes(q.name)); if (ex.length) bad.push(`${id} มีชิ้นแยกทับตัว ${ex.length}`); }
+      if (!/^(hang|land_)/.test(k) && parts.filter(q => q.name === 'skin').length !== 1) bad.push(id + ' ตัวไม่เป็นชิ้นเดียว'); if (/R$/.test(k) && !/^(hug|hgIn)R$/.test(k) && hd.name !== 'headBack' || k === 'happy') { const legs = /^(walk|stand)SR$/.test(k) ? ['fore', 'fore'] : [], ex = parts.filter(q => q.z >= 0 && !['skin', 'head', 'headSide', 'earFar'].includes(q.name)).map(q => q.name); if (ex.join() !== legs.join()) bad.push(`${id} มีชิ้นแยกทับตัว ${ex}`); } // เฉียงลง: เห็นขาหน้าสองข้างแยกจากตัว (เจ้าของ 2026-12-30)
       for (const q of [hd, far].filter(Boolean)) { const m = mask(q), top = Math.min(...m.map(v => v[1])), w = m.filter(v => v[1] === top).length; if (w < 2) bad.push(`${id} ปลายหูมีติ่ง ${w} px`); }
       if (hd.name === 'head') { const on = (x, y) => hd.sdf(x + .5, y + .5) < 0; for (const [x, y] of mask(hd)) if (!on(x, y - 1) && !on(x, y + 1) && (!on(x - 1, y) || !on(x + 1, y))) bad.push(`${id} หัวมีติ่ง 1 จุดที่ ${x},${y}`); }
       if (hd.name === 'head') { const m = mask(hd), low = Math.max(...m.map(v => v[1])), row = m.filter(v => v[1] > low - 14).map(v => v[0]); size[id] = Math.max(...row) - Math.min(...row) + 1; } });
@@ -944,13 +958,13 @@ for (const [hold, who] of HOLDS) test(`กระต่าย: ท่าอุ้
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชนิดสัตว์: โต๊ะทดสอบ (RIGT) เริ่มจากท่านั่งเดียวกันเสมอ แม้เครื่องช้าจนแมวหน้าแรกเริ่มเดินหรือทำท่าอื่นไปแล้ว', async (b, base) => {
+test('ชนิดสัตว์: โต๊ะทดสอบ (RIGT) เริ่มจากท่านั่งที่จุดเดียวกันเสมอ แม้เครื่องช้าจนแมวหน้าแรกเริ่มเดินหรือทำท่าอื่นไปแล้ว', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
-  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let walk = 0; E.setRand(9); // T.at ตรึงตัวสุ่มเป็นเลข seed ของแต่ละรอบอีกที
-    for (const sp of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) { T.at(0, 'room', { seed }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); PixelCat.toys(['ball', 'wand', 'tower']); if (seed % 2) E.walk.to(20 + seed, 85); for (let i = 0; i < seed * 7; i++) E.step(50); const was = c.mode + (c.leg ? ' มีทางค้าง' : ''); if (c.leg) walk++;
-      PixelCat.toys([]); T.at(sp); Object.assign(c, { x: 10, dir: 1, target: 24, mode: 'walk', t: 0, dur: 0, then: 'sit' }); for (let i = 0; i < 600 && c.mode === 'walk'; i++) E.step(10); if (c.mode !== 'halt' || Math.abs(c.x - 24) > 1e-6) bad.push(`ชนิด ${sp} หลังแมว ${was} → ${c.mode} ${c.x}`) }
-    T.done(); return { bad: bad.slice(0, 6), walk } });
-  assert(r.walk > 30, 'ต้องมีจังหวะที่แมวกำลังเดินอยู่ ' + r.walk); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let walk = 0, deep = 0; E.setRand(9); // T.at ตรึงตัวสุ่มเป็นเลข seed ของแต่ละรอบอีกที
+    for (const sp of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) { T.at(0, 'room', { seed }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); PixelCat.toys(['ball', 'wand', 'tower']); if (seed % 2) E.walk.to(20 + seed, 80 + seed % 20); for (let i = 0; i < seed * 7; i++) E.step(50); const was = c.mode + (c.leg ? ' มีทางค้าง' : ''); if (c.leg) walk++; if (c.fy !== 85) deep++;
+      PixelCat.toys([]); T.at(sp); if (c.x !== 52 || c.fy !== 85) bad.push(`ชนิด ${sp} หลังแมว ${was} เริ่มที่ ${c.x},${c.fy}`); Object.assign(c, { x: 10, dir: 1, target: 24, mode: 'walk', t: 0, dur: 0, then: 'sit' }); for (let i = 0; i < 600 && c.mode === 'walk'; i++) E.step(10); if (c.mode !== 'halt' || Math.abs(c.x - 24) > 1e-6) bad.push(`ชนิด ${sp} หลังแมว ${was} → ${c.mode} ${c.x}`) }
+    T.done(); return { bad: bad.slice(0, 6), walk, deep } });
+  assert(r.walk > 30, 'ต้องมีจังหวะที่แมวกำลังเดินอยู่ ' + r.walk); assert(r.deep > 30, 'ต้องมีจังหวะที่แมวอยู่คนละความลึก ' + r.deep); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
 });
 test('ชนิดสัตว์: เล่นจบแล้วสั่งไปที่ใหม่ทันที (ลงจากคอนโดแล้วเดินต่อ) ทำได้แม้ยังไม่ได้วาดภาพระหว่างทาง', async (b, base) => {
   const p = await fresh(b, base); await rig(p);

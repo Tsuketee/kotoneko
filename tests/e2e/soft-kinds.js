@@ -75,6 +75,16 @@ test('สัตว์รุ่นนุ่ม: ผังท่าเชื่อ
   await p.evaluate(() => window.RIGT.done());
   all(r, (who, { n, bad }) => { assert(n > 4000, who + ': ตรวจไม่ครบ ' + n); assert.deepStrictEqual(bad, [], who + ': หาท่าเชื่อมไม่ได้') }); assert.deepStrictEqual(p.errors, []);
 });
+test('สัตว์รุ่นนุ่ม: สั่งท่าเดิมซ้ำตอนกำลังเข้าท่า เล่นต่อเฉพาะภาพที่เหลือ · ออกจากท่าที่หัวอยู่ไกลจากท่ายืนข้าง (กอดของ งอน) ไปท่าไหนต่อก็ได้ หัวเลื่อนไม่เกิน 4 ช่อง', async (b, base) => {
+  const p = await fresh(b, base); await rig(p);
+  const r = await each(p, (E, X, sp) => { const T = window.RIGT, { TREE, AT, NODE } = X.nav, id = L => L.map(v => v[0] + ':' + v[1]).join(' '), bad = {}, hd = {}, head = ([k, f]) => hd[k + f] ||= (E.frame(k, f, 'light', X.coat, 'none', null, sp), T.mid(X.poses[k](f).parts.find(q => /^head/.test(q.name)))); T.at(sp, 'room'); let same = 0, away = 0;
+    for (const at in AT) { const [x, down, i] = AT[at], [k, f] = at.split(':'), E1 = TREE[x]; if (/^(walk|settle)/.test(k)) continue; same++; const want = id(down ? E1.dn.slice(i + 1) : E1.up.slice(0, i).reverse()), got = id(E.route(k, +f, x)); if (got !== want) bad[`${at} → ${x}`] = `${got} · ควรเป็น ${want}` }
+    const under = (t, x) => { for (; t; t = (TREE[t] || {}).par) if (t === x) return true; return false };
+    for (const x in TREE) if (TREE[x].end.length) { const k = Object.keys(NODE).find(k => NODE[k] === x), z = TREE[x].up.slice(-1)[0]; for (const t of ['F', ...Object.keys(TREE)]) if (!under(t, x)) { const L = E.route(k, 0, t), i = L.findIndex(v => v[0] === z[0] && v[1] === z[1]), q = L[i + 1]; away++; if (i < 0 || !q) { bad[`${k} → ${t}`] = 'ไม่มีภาพต่อหลังออกจากท่า ' + id(L); continue } const a = head(z), c = head(q), m = Math.max(Math.abs(a[0] - c[0]), Math.abs(a[1] - c[1])); if (m > 4) bad[`${k} → ${t}`] = `${id([z, q])} หัวเลื่อน ${m}` } }
+    return { bad, same, away } });
+  await p.evaluate(() => window.RIGT.done());
+  all(r, (who, { bad, same }) => { assert(same > 40, who + ': ตรวจไม่ครบ ' + same); assert.deepStrictEqual(bad, {}, who) }); assert(r.กระต่าย.away > 60, 'ท่าที่ใส่ภาพต่อท่ายืนตรวจไม่ครบ ' + r.กระต่าย.away); assert.deepStrictEqual(p.errors, []);
+});
 test('สัตว์รุ่นนุ่ม: สั่งไปที่ใหม่ระหว่างกำลังกลับตัว ไม่ว่าจังหวะไหน หัวขยับต่อจากภาพที่เห็นอยู่ ไม่เกิน 4 จุดต่อภาพ', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
   const r = await each(p, (E, X, sp) => { const T = window.RIGT, c = E.cat, bad = {}, hd = {}, go = X.poses.walkSR ? /^(run|happy|bink)/ : /^(run|walk|happy|bink)/, head = (k, f) => hd[k + f] ||= (E.frame(k, f, 'light', X.coat, 'none', null, sp), T.mid(X.poses[k](f).parts.find(q => /^head/.test(q.name)))); let cut = 0; E.setJit(false); E.setNow(1.7e12); E.setRand(7);
