@@ -10,10 +10,12 @@ if (lost.length) { console.error(`ไฟล์ทดสอบที่ยัง�
 for (const f of FILES) require('./e2e/' + f);
 
 // ทั้งชุด: แบ่งข้อเป็นกลุ่มรันพร้อมกัน (ปกติจำนวนคอร์ − 1 ไม่เกิน 4 · E2E_JOBS=1 = ทีละข้อ) · ใส่คำในชื่อข้อ = โปรเซสเดียว
-const shard = process.env.SHARD, only = process.argv[2];
-if (!shard && !only && jobs() > 1) runShards(__filename, jobs(), tests.length, require('path').join(ROOT, 'e2e')).then(r => {
+const shard = process.env.SHARD, only = process.argv[2], part = process.env.E2E_PART || '1/1', [p, P] = part.split('/').map(Number); // E2E_PART=1/2 = ครึ่งแรกของทุกข้อ (.github/workflows/test.yml)
+if (!(p >= 1 && p <= P)) { console.error(`E2E_PART ต้องเป็น <ส่วนที่>/<จำนวนส่วน> เช่น 1/2 · ได้ "${part}"`); process.exit(2); }
+const count = mine(tests, `${p - 1}/${P}`).length;
+if (!shard && !only && (jobs() > 1 || P > 1)) runShards(__filename, jobs(), count, require('path').join(ROOT, 'e2e'), part).then(r => {
   summary('e2e', r.rows); console.log('หลักฐาน: test-results/e2e/summary.md'); const w = slowNote(r.rows); if (w) console.log(w);
-  console.log(r.ok ? `\nผ่านทั้งหมด ${r.rows.length} ข้อ` : `\nไม่ผ่าน ${r.bad}/${tests.length}`); process.exit(r.ok ? 0 : 1);
+  console.log(r.ok ? `\nผ่านทั้งหมด ${r.rows.length} ข้อ` : `\nไม่ผ่าน ${r.bad}/${count}`); process.exit(r.ok ? 0 : 1);
 });
 else (async () => {
   await new Promise(r => server.listen(0, r));
