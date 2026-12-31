@@ -2,11 +2,11 @@
 const { assert, tplRe, test, fresh, poseCat } = require('./harness');
 
 test('แมวพิกเซล: setRand(seed) ตรึงตัวสุ่ม · เปิดหน้าใหม่แล้วจำลองด้วย seed เดิมได้ท่าเรียงเหมือนเดิมทุกครั้ง (แม้รอนานไม่เท่ากัน หรือน้องกำลังเดินไปทางไหนอยู่ตอนเริ่ม) · seed ต่างกันได้ต่างกัน · setRand(null) คืนตัวสุ่มจริง', async (b, base) => {
-  const sim = async (seed, wait, go) => { // go = ภาพล่าสุดของหน้าจริงตอนเริ่มจำลอง: 'sit' นั่งอยู่ · [x, y] กำลังเดินไปจุดนั้น (2026-12-31 CI ล้มเพราะจังหวะนี้) · ไม่ใส่ = ตามที่หน้าทำอยู่
+  const sim = async (seed, wait, go) => { // go = ภาพล่าสุดของหน้าจริงตอนเริ่มจำลอง: 'sit' นั่งอยู่ · [x, y] กำลังเดินไปจุดนั้น (2026-12-31 CI ล้มเพราะจังหวะนี้) · สองแบบนี้เริ่มจากนั่งเสมอ เพราะสี่ทุ่มถึงตีห้าน้องหลับอยู่ตอนเปิดหน้า · ไม่ใส่ = ตามที่หน้าทำอยู่
     const p = await fresh(b, base);
     await p.waitForTimeout(wait);
     const r = await p.evaluate(([seed, go]) => {
-      const T = PixelCat._t, { cat } = T, native = Math.random; if (go === 'sit') { Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, leg: null, legs: [], tr: null, tk: null, tv: null }); T.catPose() } else if (go) { T.goTo(go[0], 'sit', false, go[1]); for (let i = 0; i < 100 && !(cat.mode === 'walk' && i > 30); i++) { T.step(20); T.catPose() } if (!/^walk/.test(cat.tv[0])) throw new Error('ภาพล่าสุดของหน้าจริงต้องเป็นท่าเดิน: ' + cat.tv) }
+      const T = PixelCat._t, { cat } = T, native = Math.random; if (go) { Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, leg: null, legs: [], tr: null, tk: null, tv: null }); T.catPose() } if (go && go !== 'sit') { T.goTo(go[0], 'sit', false, go[1]); for (let i = 0; i < 100 && !(cat.mode === 'walk' && i > 30); i++) { T.step(20); T.catPose() } if (!/^walk/.test(cat.tv[0])) throw new Error('ภาพล่าสุดของหน้าจริงต้องเป็นท่าเดิน: ' + cat.tv) }
       T.setJit(false); T.setNow(new Date('2026-11-22T12:00:00').getTime()); T.setBox(false); T.setFam(99, 0); T.setPart('day'); T.setRand(seed);
       Object.assign(cat, { mode: 'sit', t: 0, dur: 100, x: 52, fy: 85, leg: null, legs: [], dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0 });
       const seq = []; for (let i = 0; i < 12000; i++) { T.step(50); if (seq[seq.length - 1] !== cat.mode) seq.push(cat.mode); }
