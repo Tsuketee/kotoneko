@@ -119,6 +119,15 @@ test('หน้าแรก iPhone กระต่ายและหมา: ผ�
     assert.deepStrictEqual(bad, [], nm); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
+// คาเฟ่ คอนบินิ ห้องเรียน วางกล่องคำพูดฝั่งขวา เคยอยู่ใต้ปุ่มสมุดเควสจนอ่านไม่ออกทุกจอ (เจ้าของอนุมัติให้แก้ 2026-12-31 E1)
+test('กล่องคำพูดของกระต่ายและหมา: อ่านได้เต็มกล่อง ไม่อยู่ใต้ปุ่มสมุดเควสหรือมือถือ ไม่ล้นฉาก ตัวสัตว์ไม่ทับตัวหนังสือ ทุกที่ทุกประโยคประจำที่ (iPhone ทุกขนาด · iPad สองแนว)', async (b, base) => {
+  const run = async (sp, d) => { const p = await iphone(b, base, d, 15, { pet: { sp } }), nm = (sp === 1 ? 'กระต่าย ' : 'หมา ') + d.slice(0, 2).join('×'), bad = []; let n = 0;
+    for (const at of Object.keys(await p.evaluate(() => PLACE_LINES))) for (const r of await p.evaluate(at => { M.place.at = at; render(); const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect().toJSON() : null }, e = document.querySelector('#app .pzb'); return [e.innerHTML, ...PLACE_LINES[at].map(rb)].map(h => { e.innerHTML = h; const g = document.createRange(); g.selectNodeContents(e); return { say: e.textContent.slice(0, 24), S: B('.scn'), c: B('.pzb'), txt: [...g.getClientRects()].map(q => q.toJSON()), pet: B('.scp .pet'), on: { สมุดเควส: B('.qbk-btn'), มือถือ: B('.ota-ic') } } }) }, at)) { n++;
+      for (const [k, a] of Object.entries(r.on)) if (!a || overlap(a, r.c)) bad.push([at, a ? 'อยู่ใต้ปุ่ม' + k : 'ไม่มีปุ่ม' + k, r.say]); if (r.c.left < r.S.left || r.c.right > r.S.right || r.c.top < r.S.top) bad.push([at, 'ล้นฉาก', r.say]); const w = r.pet.width * .15, body = { left: r.pet.left + w, right: r.pet.right - w, top: r.pet.top + 4, bottom: r.pet.bottom }; if (!r.txt.length || r.txt.some(q => overlap(body, q))) bad.push([at, 'ตัวสัตว์ทับตัวหนังสือ', r.say]) }
+    await p.evaluate(() => { M.place.at = 'konbini'; render() }); await snap(p, 'กล่องคำพูด-' + nm); assert.deepStrictEqual(p.errors, []); await p.context().close(); return { nm, n, bad } };
+  for (const r of await Promise.all([[1, [320, 568, 0]], [2, [375, 553, 0]], [1, [390, 797, 34]], [2, [844, 390, 0]], [1, [820, 1180, 0]], [2, [1194, 834, 0]]].map(q => run(...q)))) { assert(r.n > 30, r.nm + ' ตรวจไม่ครบ ' + r.n); assert.deepStrictEqual(r.bad, [], r.nm) }
+});
+
 // มาถึงครั้งแรกป้ายชื่อขึ้นเองก่อนฉากได้ความสูงจริง ป้ายต้องตามไปอยู่เหนือของเมื่อจัดฉากเสร็จ · กล่องคำพูดของน้องอยู่บนป้ายชื่อน้องกับยอดเงิน (จอเตี้ยลอยใกล้กัน)
 test('ฉากสูง ป้ายชื่อของในฉาก: มาถึงครั้งแรกป้ายอยู่เหนือของจริงทุกใบ (iPad แนวตั้ง · iPhone จอสูงและจอเตี้ย) · กล่องคำพูดไม่ถูกป้ายชื่อน้องบัง', async (b, base) => {
   for (const d of [[820, 1180, 0], [390, 797, 34], [375, 553, 0]]) for (const at of ['shrine', 'tokyo']) { const nm = d.slice(0, 2).join('×') + ' ' + at, p = await iphone(b, base, d, 15); await p.evaluate(at => { M.tips = {}; if (at === 'tokyo') M.trip = { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 }; else M.place.at = at; render() }, at); await p.waitForTimeout(150); await snap(p, 'ป้ายครั้งแรก-' + nm);
