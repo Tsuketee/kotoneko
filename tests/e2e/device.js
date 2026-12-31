@@ -119,14 +119,23 @@ test('หน้าแรก iPhone กระต่ายและหมา: ผ�
     assert.deepStrictEqual(bad, [], nm); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
-// คาเฟ่ คอนบินิ ห้องเรียน วางกล่องคำพูดฝั่งขวา เคยอยู่ใต้ปุ่มสมุดเควสจนอ่านไม่ออกทุกจอ (เจ้าของอนุมัติให้แก้ 2026-12-31 E1)
-test('กล่องคำพูดของกระต่ายและหมา: อ่านได้เต็มกล่อง ไม่อยู่ใต้ปุ่มสมุดเควสหรือมือถือ ไม่ล้นฉาก ตัวสัตว์ไม่ทับตัวหนังสือ ทุกที่ทุกประโยคประจำที่ (iPhone ทุกขนาด · iPad สองแนว)', async (b, base) => {
-  const run = async (sp, d) => { const p = await iphone(b, base, d, 15, { pet: { sp } }), nm = (sp === 1 ? 'กระต่าย ' : 'หมา ') + d.slice(0, 2).join('×'), bad = []; let n = 0;
-    for (const at of Object.keys(await p.evaluate(() => PLACE_LINES))) for (const r of await p.evaluate(at => { M.place.at = at; render(); const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect().toJSON() : null }, e = document.querySelector('#app .pzb'); return [e.innerHTML, ...PLACE_LINES[at].map(rb)].map(h => { e.innerHTML = h; const g = document.createRange(); g.selectNodeContents(e); return { say: e.textContent.slice(0, 24), S: B('.scn'), c: B('.pzb'), txt: [...g.getClientRects()].map(q => q.toJSON()), pet: B('.scp .pet'), on: { สมุดเควส: B('.qbk-btn'), มือถือ: B('.ota-ic') } } }) }, at)) { n++;
-      for (const [k, a] of Object.entries(r.on)) if (!a || overlap(a, r.c)) bad.push([at, a ? 'อยู่ใต้ปุ่ม' + k : 'ไม่มีปุ่ม' + k, r.say]); if (r.c.left < r.S.left || r.c.right > r.S.right || r.c.top < r.S.top) bad.push([at, 'ล้นฉาก', r.say]); const w = r.pet.width * .15, body = { left: r.pet.left + w, right: r.pet.right - w, top: r.pet.top + 4, bottom: r.pet.bottom }; if (!r.txt.length || r.txt.some(q => overlap(body, q))) bad.push([at, 'ตัวสัตว์ทับตัวหนังสือ', r.say]) }
-    await p.evaluate(() => { M.place.at = 'konbini'; render() }); await snap(p, 'กล่องคำพูด-' + nm); assert.deepStrictEqual(p.errors, []); await p.context().close(); return { nm, n, bad } };
-  for (const r of await Promise.all([[1, [320, 568, 0]], [2, [375, 553, 0]], [1, [390, 797, 34]], [2, [844, 390, 0]], [1, [820, 1180, 0]], [2, [1194, 834, 0]]].map(q => run(...q)))) { assert(r.n > 30, r.nm + ' ตรวจไม่ครบ ' + r.n); assert.deepStrictEqual(r.bad, [], r.nm) }
-});
+// คาเฟ่ คอนบินิ ห้องเรียน วางกล่องคำพูดฝั่งขวา เคยอยู่ใต้ปุ่มสมุดเควสจนอ่านไม่ออกทุกจอ (เจ้าของอนุมัติให้แก้ 2026-12-31 E1) · น้องตัวโตเคยบังตัวหนังสือบนจอเล็ก กล่องจึงอยู่หน้าน้องและกว้างถึงแถวปุ่ม
+// ตรวจทุกที่ × ทุกประโยคที่หน้าแรกพูดได้ × น้องสามขนาด (ความสนิท 10 64 130) ตอนมีพัสดุรออยู่ · front = จุดที่น้องอยู่หลังตัวหนังสือ ต้องเห็นกล่องไม่ใช่เห็นน้อง
+const sayBox = (list, least) => async (b, base) => {
+  const L = await Promise.all(list.map(async d => { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }], pet: { sp: 1 } }), nm = d.slice(0, 2).join('×');
+    const r = await p.evaluate(() => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null }, hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > .5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > .5, bad = {}, add = (k, say) => { (bad[k] ||= [0, say])[0]++ }; let n = 0, front = 0;
+      const SAY = [...new Set(TR.flatMap(t => Object.values(t.s).flat()).map(l => pfill(l, { n: 128, kanji: '勉強' })))]; for (const at of ['room', ...Object.keys(PLACE_LINES), 'tokyo']) { M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at;
+        const pets = [10, 64, 130].map(bond => { Object.assign(M.pet, { bond, sp: bond === 64 ? 2 : 1 }); render(); return [pstage(bond), B('.scp .pet')] }), S = B('.scn'), on = { สมุดเควส: B('.qbk-btn'), มือถือ: B('.ota-ic'), ตัวอย่างแชท: B('.ota-pv'), พัสดุ: B('.nspop') }, e = document.querySelector('#app .pzb'), big = pets[2][1]; for (const k of ['สมุดเควส', 'มือถือ', 'พัสดุ']) if (!on[k]) add(`${at} ไม่มีปุ่ม${k}`);
+        for (const h of [...SAY, ...(PLACE_LINES[at] || [])]) { n++; e.innerHTML = rb(h); const c = e.getBoundingClientRect(), say = e.textContent.slice(0, 30), g = document.createRange(); g.selectNodeContents(e);
+          for (const [k, a] of Object.entries(on)) if (a && hit(a, c)) add(`${at} อยู่ใต้${k}`, say); if (c.left < S.left || c.right > S.right || c.top < S.top) add(`${at} ล้นฉาก`, say);
+          for (const [st, r] of pets) if (hit({ left: r.left + r.width * .2, right: r.right - r.width * .2, top: r.top + r.height / 2, bottom: r.bottom }, c)) add(`${at} กล่องบังหน้าน้องขนาด ${st}`, say);
+          for (const q of g.getClientRects()) if (hit(q, big)) { front++; const v = document.elementFromPoint((Math.max(q.left, big.left) + Math.min(q.right, big.right)) / 2, (Math.max(q.top, big.top) + Math.min(q.bottom, big.bottom)) / 2); if (!v || !v.closest('.pzb')) add(`${at} น้องบังตัวหนังสือ`, say) } } }
+      M.trip = null; M.place.at = 'konbini'; render(); return { n, front, bad } });
+    await snap(p, 'กล่องคำพูด-' + nm); assert.deepStrictEqual(p.errors, []); await p.context().close(); return { nm, ...r } }));
+  for (const r of L) { assert(r.n > 2500, `${r.nm} ตรวจไม่ครบ ${r.n}`); assert.deepStrictEqual(r.bad, {}, r.nm) } assert(L.reduce((n, r) => n + r.front, 0) >= least, 'ไม่มีจุดที่น้องอยู่หลังตัวหนังสือให้ตรวจ ' + L.map(r => r.front));
+};
+test('กล่องคำพูดของกระต่ายและหมา: อ่านได้ทุกประโยคทุกที่ทุกขนาดตัว ไม่อยู่ใต้ปุ่มหรือพัสดุ ไม่ล้นฉาก น้องไม่บังตัวหนังสือ กล่องไม่บังหน้าน้อง (iPhone แนวตั้งทุกขนาด)', sayBox([[320, 568, 0], [375, 553, 0], [390, 797, 34], [440, 894, 34]], 100));
+test('กล่องคำพูดของกระต่ายและหมา: อ่านได้ทุกประโยคทุกที่ทุกขนาดตัว ไม่อยู่ใต้ปุ่มหรือพัสดุ ไม่ล้นฉาก น้องไม่บังตัวหนังสือ กล่องไม่บังหน้าน้อง (iPhone แนวนอน · iPad · โน้ตบุ๊ก)', sayBox([[844, 390, 0], [932, 430, 0], [820, 1180, 0], [1194, 834, 0], [1280, 640, 0]], 0));
 
 // มาถึงครั้งแรกป้ายชื่อขึ้นเองก่อนฉากได้ความสูงจริง ป้ายต้องตามไปอยู่เหนือของเมื่อจัดฉากเสร็จ · กล่องคำพูดของน้องอยู่บนป้ายชื่อน้องกับยอดเงิน (จอเตี้ยลอยใกล้กัน)
 test('ฉากสูง ป้ายชื่อของในฉาก: มาถึงครั้งแรกป้ายอยู่เหนือของจริงทุกใบ (iPad แนวตั้ง · iPhone จอสูงและจอเตี้ย) · กล่องคำพูดไม่ถูกป้ายชื่อน้องบัง', async (b, base) => {

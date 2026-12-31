@@ -82,7 +82,7 @@ npm run check
 
 **GitHub Actions** (`.github/workflows/test.yml`) รันให้เองทุก push และทุก PR:
 - **ตรวจโค้ด · e2e 1/2 · e2e 2/2 · ขั้นอื่นทั้งหมด**: `npm run check` แบ่งเป็นสามงานขนานกัน (ในเครื่อง: `E2E_PART=1/2 npm run check -- e2e` และ `npm run check -- --not e2e`)
-- **npm run check**: ผ่านเมื่อสามงานข้างบนผ่านครบ ผิดกฎข้อไหนก็แดง
+- **npm run check** (รอบ push ชื่อ `npm run check (push)`): ผ่านเมื่อสามงานข้างบนผ่านครบ ผิดกฎข้อไหนก็แดง · GitHub บังคับชื่อนี้ก่อน merge จึงมีเฉพาะรอบ PR
 - **เพิ่มเลข VERSION แล้ว** (เฉพาะ PR): `VERSION` ใน `sw.js` ต้องมากกว่าของ branch ปลายทาง · รันเองได้ด้วย `node tests/check-version.js origin/main`
 
 ให้ GitHub ห้าม merge เมื่อไม่ผ่าน: Settings → Branches → เพิ่มกฎของ `main` → Require status checks to pass → เลือก "เพิ่มเลข VERSION แล้ว" และ "npm run check"

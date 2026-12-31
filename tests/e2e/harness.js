@@ -194,7 +194,7 @@ const RIG = () => {
     at(sp, place = 'room', o = {}) {
       E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
       // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน) · ล้างทางเดินและงานค้างของแมวหน้าแรก ซึ่งเริ่มเดินเองหลังเปิดหน้า 2.5 วินาที
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null, leg: null, legs: [], by8: false, pv: null, q8: null, hop: null, nx: null, after: null, beg: 0, gA: 0, hideA: 0, sbx: 0 };
+      const start = { mode: 'sit', t: 0, dur: 100, x: 52, fy: 85, dir: 1, target: 52, run: false, nd: 0, hv: null, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null, leg: null, legs: [], by8: false, pv: null, q8: null, hop: null, nx: null, after: null, beg: 0, gA: 0, hideA: 0, sbx: 0 };
       Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
     },
     sim(min) {
@@ -216,7 +216,7 @@ const RIG = () => {
 const rig = async p => p.evaluate(RIG);
 
 // จัดท่าแมวบนหน้าแรกทันที ไม่ว่าก่อนหน้าทำท่าไหนหรือหลับอยู่ (หลังสี่ทุ่มแอปเริ่มจากแมวหลับ) · o = ค่าที่ต่างจากท่านั่ง เช่น { x: 60, mode: 'curl' } · tr tk = เฟรมระหว่างทางของท่าก่อนหน้า
-const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
+const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null, tv: null }, o), o);
 
 const setRec = r => { rec = r; };
 module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, until, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };

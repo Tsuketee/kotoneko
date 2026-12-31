@@ -958,13 +958,13 @@ for (const [hold, who] of HOLDS) test(`กระต่าย: ท่าอุ้
   assert.deepStrictEqual(p.errors, []);
 });
 
-test('ชนิดสัตว์: โต๊ะทดสอบ (RIGT) เริ่มจากท่านั่งเดียวกันเสมอ แม้เครื่องช้าจนแมวหน้าแรกเริ่มเดินหรือทำท่าอื่นไปแล้ว', async (b, base) => {
+test('ชนิดสัตว์: โต๊ะทดสอบ (RIGT) เริ่มจากท่านั่งที่จุดเดียวกันเสมอ แม้เครื่องช้าจนแมวหน้าแรกเริ่มเดินหรือทำท่าอื่นไปแล้ว', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
-  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let walk = 0; E.setRand(9); // T.at ตรึงตัวสุ่มเป็นเลข seed ของแต่ละรอบอีกที
-    for (const sp of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) { T.at(0, 'room', { seed }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); PixelCat.toys(['ball', 'wand', 'tower']); if (seed % 2) E.walk.to(20 + seed, 85); for (let i = 0; i < seed * 7; i++) E.step(50); const was = c.mode + (c.leg ? ' มีทางค้าง' : ''); if (c.leg) walk++;
-      PixelCat.toys([]); T.at(sp); Object.assign(c, { x: 10, dir: 1, target: 24, mode: 'walk', t: 0, dur: 0, then: 'sit' }); for (let i = 0; i < 600 && c.mode === 'walk'; i++) E.step(10); if (c.mode !== 'halt' || Math.abs(c.x - 24) > 1e-6) bad.push(`ชนิด ${sp} หลังแมว ${was} → ${c.mode} ${c.x}`) }
-    T.done(); return { bad: bad.slice(0, 6), walk } });
-  assert(r.walk > 30, 'ต้องมีจังหวะที่แมวกำลังเดินอยู่ ' + r.walk); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
+  const r = await p.evaluate(() => { const E = PixelCat._t, T = window.RIGT, c = E.cat, bad = []; let walk = 0, deep = 0; E.setRand(9); // T.at ตรึงตัวสุ่มเป็นเลข seed ของแต่ละรอบอีกที
+    for (const sp of [0, 1, 2]) for (let seed = 1; seed <= 60; seed++) { T.at(0, 'room', { seed }); E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); PixelCat.toys(['ball', 'wand', 'tower']); if (seed % 2) E.walk.to(20 + seed, 80 + seed % 20); for (let i = 0; i < seed * 7; i++) E.step(50); const was = c.mode + (c.leg ? ' มีทางค้าง' : ''); if (c.leg) walk++; if (c.fy !== 85) deep++;
+      PixelCat.toys([]); T.at(sp); if (c.x !== 52 || c.fy !== 85) bad.push(`ชนิด ${sp} หลังแมว ${was} เริ่มที่ ${c.x},${c.fy}`); Object.assign(c, { x: 10, dir: 1, target: 24, mode: 'walk', t: 0, dur: 0, then: 'sit' }); for (let i = 0; i < 600 && c.mode === 'walk'; i++) E.step(10); if (c.mode !== 'halt' || Math.abs(c.x - 24) > 1e-6) bad.push(`ชนิด ${sp} หลังแมว ${was} → ${c.mode} ${c.x}`) }
+    T.done(); return { bad: bad.slice(0, 6), walk, deep } });
+  assert(r.walk > 30, 'ต้องมีจังหวะที่แมวกำลังเดินอยู่ ' + r.walk); assert(r.deep > 30, 'ต้องมีจังหวะที่แมวอยู่คนละความลึก ' + r.deep); assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(p.errors, []);
 });
 test('ชนิดสัตว์: เล่นจบแล้วสั่งไปที่ใหม่ทันที (ลงจากคอนโดแล้วเดินต่อ) ทำได้แม้ยังไม่ได้วาดภาพระหว่างทาง', async (b, base) => {
   const p = await fresh(b, base); await rig(p);
