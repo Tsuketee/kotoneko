@@ -52,7 +52,7 @@ test('แมวพิกเซล: เปิดกล่องพัสดุต
     for (const when of ['walk', 'boxin', 'box', 'boxout']) { PixelCat.parcel(true); PixelCat.mount(cv, { place: 'room', coat: 'cream' }); Object.assign(c, { mode: 'sit', x: 60, t: 0, dur: 1e9, then: null, str: 0, stay: 0, dy: 0, tr: null, tk: null }); T.goTo(T.BOX.cx, 'box');
       for (let i = 0; i < 4000 && c.mode !== when; i++) { T.step(20); T.catPose() } for (let i = 0; i < 5; i++) { T.step(20); T.catPose() } const ok = c.mode === when; PixelCat.parcel(false); let head = 0; for (let i = 0; i < 900; i++) { T.step(20); T.catPose(); if (c.dy || /^box/.test(c.mode)) head++ } out.push([when, ok, head]) }
     T.setRand(null); return out });
-  for (const [when, ok, head] of r) { assert(ok, `ต้องเปิดกล่องตอน ${when} จริง`); assert(head <= 1, `เปิดกล่องตอน ${when}: ยังโผล่แต่หัวอยู่ ${head * 20} ms`) } assert.deepStrictEqual(p.errors, []);
+  for (const [when, ok, head] of r) { assert(ok, `ต้องเปิดกล่องตอน ${when} จริง`); assert(head <= (when === 'walk' ? 1 : 0), `เปิดกล่องตอน ${when}: ยังโผล่แต่หัวอยู่ ${head * 20} ms`) } assert.deepStrictEqual(p.errors, []);
 });
 
 // ของเล่นในห้อง (v195 · เจ้าของเลือกแบบ ก 2026-11-30 หน้าเทียบ https://claude.ai/artifact/VcWxE7y5qcmitUwbaQgM8N): ลอยตัวเป็นพาราโบลา เวลาลอยตามความสูงจริง (T.airT)
