@@ -11,6 +11,8 @@ const isUi = f => (f.startsWith('js/') && !f.startsWith('js/data/')) || f.starts
 const SHOT = /test-results\/[^\s`'")]+\.png\b/u;
 // ข้อความสุดท้ายต้องบอกว่าอะไรยังไม่ได้ทดสอบ (Definition of Done · corrections-log 2026-11-29 D2)
 const UNTESTED = /ยังไม่ได้ทดสอบ/u;
+// ข้อความสุดท้ายที่ไม่บอกอะไรเจ้าของเลย (ทั้งข้อความมีแค่ประโยคนี้)
+const SILENT = /^[\s*_"']*no response requested[\s.*_"']*$/i;
 const noEdit = prompt => NO_EDIT.test(prompt || '');
 // asked = คำตอบในหน้าต่างคำถาม (AskUserQuestion) หลังข้อความล่าสุดของเจ้าของ (askAnswers)
 const dataAllowed = (prompt, asked = '') => !DATA_NO.test(prompt || '') && (DATA_OK.test(prompt || '') || DATA_OK.test(asked));
@@ -70,4 +72,4 @@ const opensPR = cmd => liveWords(cmd, /\bgh\s+(?:api|pr)\b/).flatMap(words => {
   const method = after(/^(-X|--method)$/)[0] || 'POST', head = after(/^(-[fF]|--(raw-)?field)$/).find(x => x.startsWith('head=')) || '', file = after(/^--input$/)[0] || '';
   return a.some((x, i) => /\/pulls$/.test(x) && !OPT.test(a[i - 1] || '')) && method.toUpperCase() === 'POST' && (head || file) ? [{ head: head.slice(5), file }] : [];
 });
-module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, opensPR, NO_EDIT, DATA_NO, DATA_OK };
+module.exports = { noEdit, dataAllowed, askAnswers, isData, isUi, EVIDENCE, SHOT, UNTESTED, SILENT, opensPR, NO_EDIT, DATA_NO, DATA_OK };
