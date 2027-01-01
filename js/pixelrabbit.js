@@ -75,6 +75,13 @@ PixelCat.species(1, lib => {
     const [lx, ly] = lookOf(o.face || {}), at = dx => { const [x, y] = q(hx + dx + lx, hyI + ly, 2, 4), [u, v] = R(x + 1, y + 2); return [u - hx, v - hy]; };
     const m = FLIP ? -1 : 1; return { wear: { T: (x, y) => { const [u, v] = R(x, y); return [(u - hx) * m, v - hy]; }, sc: 1, eyes: [at(-7), at(5)].map(([u, v]) => [u * m, v]).sort((p, q) => p[0] - q[0]), bow: [6.4, -7.6, .35, 3, 1.05] }, hx, hy, part: part(2, 8, o.cut ? floor(f, o.cut) : f, mat, { name: 'head', contour: o.blend ? (x, y) => x < hx - 6 && y > hy - 5 ? false : line() : line, an: [hx, hy], at: (x, y) => { const [u, v] = R(x, y); return ['head', u - hx, v - hy]; } }), a: a.filter(([x, y, c]) => c !== BLUSH || f(x + .5, y + .5) < 0) };
   }
+  // หัวสามส่วนสี่ (วาดหันขวา): ตา จมูก ปาก และขนรอบปากเลื่อนไปทางที่หันทั้งชุด เห็นแก้มแดงข้างใกล้ข้างเดียว หูเอนไปข้างหลังตามแรงกระโดด (k 0–1) หูใกล้เห็นในหูกว้างกว่าหูไกล
+  function headQ(x0, y0, k = 0, blend) {
+    const hx = Math.round(x0), hy = Math.round(y0), len = 14 - k * 1.6, L = leaf(hx - 4.6, hy - 5.8, -.12 - k * .3 - tw()[0], len), Q = leaf(hx + 4.4, hy - 5.8, .07 - k * .22 + tw()[1], len), sk = S(2, E(hx - .2, hy, 11.4, 9.4), E(hx + .2, hy + 2, 12, 7.2)), mz = (x, y) => sdEll(x, y, hx + 4, hy + 5, 4.4, 2.8);
+    const f = (x, y) => smin(sk(x, y), Math.min(L[0](x, y), Q[0](x, y)), 1.4), mat = (x, y) => sk(x, y) > .4 && Math.min(L[1](x - .3, y), Q[1](x - .4, y) + .1) < 0 ? 'rbInner' : mz(x, y) < 0 ? 'rbMuz' : sk(x, y) > .4 ? 'rbEar' : 'rbHead', a = [], e = lib.IDLE === 'blink' ? 'line' : lib.IDLE === 'blinkH' ? 'down' : 'open', nx = hx + 2, ny = hy + 3;
+    for (const [s, x] of [[-1, hx - 3], [1, hx + 8]]) tag(a, 'e' + s, () => eye[e](a, x, hy)); mouth.w(a, nx, ny); tag(a, 'n', () => put(a, nx, ny, [[1, 0], [2, 0]], NP)); blush(a, hx - 8, hy + 3, 3, 2);
+    const m = FLIP ? -1 : 1; return { wear: { T: (x, y) => [(x - hx) * m, y - hy], sc: 1, eyes: [[-2 * m, 2], [9 * m, 2]].sort((p, q) => p[0] - q[0]), bow: [6.4, -7.6, .35, 3, 1.05] }, hx, hy, part: part(2, 8, f, mat, { name: 'head', turned: 1, contour: blend ? (x, y) => x < hx - 6 && y > hy - 5 ? false : line() : line, an: [hx, hy], at: (x, y) => ['head', x - hx - 3.5, y - hy] }), a };
+  }
   // หัวหันข้าง (ปัดตำแหน่งเช่นกัน ไม่งั้นปลายจมูกมีติ่งบางเฟรม): eb = หูเอนไปหลัง 0–1 · wig = จมูกขยับ · มีแค่ตากับจมูก ไม่มีเส้นปาก
   function headS(x0, y0, o = {}) {
     const hx = Math.round(x0 - .6) + .6, hyI = Math.round(y0), hy = hyI, eb = o.eb || 0, X = Math.round(hx + 3), Y = Math.round(hyI) - 1, a = [], an = -.2 - eb * 1.05, N = leaf(hx - 2.4, hy - 5, an - tw()[1], 15.4, eb * -.12), B = leaf(hx + 1.4, hy - 5.4, an + .2 - tw()[0], 14.6, eb * -.12)[0];
@@ -88,6 +95,7 @@ PixelCat.species(1, lib => {
   // แต่ละท่าคืน wear = { H หัว, N คอ, B ตัว } ตามนิยามจุดยึดใน pixelcat.js · H.bow = [u, v, มุม, z, ขนาด] ในพิกัดหัว · โบว์อยู่หูซ้ายของกระต่ายเสมอ: FLIP = กำลังวาดท่าหันซ้าย โบว์ย้ายไปหูใกล้
   let FLIP = false;
   const cloth = (f, ...cut) => (x, y) => Math.max(f(x, y), ...cut.map(c => c(x, y)));
+  const neckQ = H => ({ a: [H.hx - 6, H.hy + 9.7], b: [H.hx + 10.2, H.hy + 9.4] }); // คอของหัวสามส่วนสี่: ของห้อยอยู่ใต้คาง
   const neckF = H => ({ a: [H.hx - 8.4, H.hy + 9.6], b: [H.hx + 8.4, H.hy + 9.6] }), neckL = H => ({ a: [H.hx + 11, H.hy + 1], b: [H.hx + 16, H.hy + 7.6], short: 1 });
   // หัวกระต่ายกลมกว่าและมีหูยาว: FIT[ของ][หน้าตรง 0 · ข้าง 1] = พิกัดหัวกระต่าย → พิกัดหัวแมว ทีละชิ้นย่อย (ไม่ใส่ = ใช้พิกัดเดิม) · หมวกเป็นใบเล็กวางหน้าหู หมวกไหมพรมมีหูโผล่ขึ้นมา
   const at = (u0, v0, su, sv, cu, cv) => (u, v) => [(u - u0) / su + cu, (v - v0) / sv + cv];
@@ -161,7 +169,7 @@ PixelCat.species(1, lib => {
   function sideBun(o = {}) {
     const q = { ...REST, ...o }, fh = q.far || [[q.heel[0] + q.hf[0], q.heel[1] + q.hf[1]], [q.toe[0] + q.hf[0], q.toe[1] + q.hf[1]]], a = [], [rx, ry] = q.r, [cx, cy] = q.c, hip = q.hip || [rx - 2.4, ry + 2.2], tail = q.tail || [rx - 11.4, ry + 1.4], tup = lib.IDLE === 'flick' ? 1 : 0;
     const hind = ([e, t], k) => S(1.6, C([hip[0], hip[1]], [e[0], e[1] - .4], 5 * k, 2.4), C(e, t, 2, 1.9));
-    const fore = (dx, dy) => S(1.2, C([cx + 1.4, cy + 1.6], [q.fp[0] + dx - .6, q.fp[1] + dy - 1], 3, 2.2), E(q.fp[0] + dx, q.fp[1] + dy, 2.8, 2.1)), br = q.br || 0, H = q.face ? headF(q.h[0], q.h[1], { blend: 1, ...q.face }) : headS(q.h[0], q.h[1] - (br > .5 ? 1 : 0), q);
+    const fore = (dx, dy) => S(1.2, C([cx + 1.4, cy + 1.6], [q.fp[0] + dx - .6, q.fp[1] + dy - 1], 3, 2.2), E(q.fp[0] + dx, q.fp[1] + dy, 2.8, 2.1)), br = q.br || 0, H = q.q3 ? headQ(q.h[0], q.h[1], 0, 1) : q.face ? headF(q.h[0], q.h[1], { blend: 1, ...q.face }) : headS(q.h[0], q.h[1] - (br > .5 ? 1 : 0), q);
     const neck = C([cx - 1, cy - 2], [q.h[0] - 1.4, q.h[1] + 4], 6.4, 5), bib = (x, y) => q.face && q.bib !== false ? sdEll(x, y, H.hx, H.hy + 10.4, 5.4, (q.nt ? 3.2 : 4.4) + tuft(x) * .7) : 9, all = floor(S(2.8, S(3, E(rx, ry - br * .3, 11 + br * .3, 8 + br * .5), E(cx, cy, 7.6, 6.4 + br * .3)), neck, hind([q.heel, q.toe], 1), fore(0, 0), (q.nt ? () => 99 : E(tail[0] + .4, tail[1] - tup, 2.9, 2.7))));
     const sole = C(q.heel, q.toe, 2, 1.9), scut = q.nt ? () => 99 : E(tail[0] - .2, tail[1] + .6 - tup, 3, 2.7), belly = E((rx + cx) / 2 + 2, Math.max(ry, cy) + 7, 6.6, 1.8), paw = (x, y) => Math.hypot(x - q.fp[0], y - q.fp[1]) < 3.3;
     const ln = Math.hypot(cx - rx, cy - ry) || 1, ax = (cx - rx) / ln, ay = (cy - ry) / ln, at = (x, y) => ['side', (x - rx) * ax + (y - ry) * ay, -(x - rx) * ay + (y - ry) * ax];
@@ -169,7 +177,7 @@ PixelCat.species(1, lib => {
     const far = (f, fur, an) => part(-1, 2.6, floor(f), farM(fur), { an, dim: 1, ground: false, cast: false, shade: false });
     if (q.thigh !== false && !q.face) crease(a, at, Math.round(rx), Math.round(ry), [[-4, -2], [-3, -3], [-2, -3], [-1, -3], [0, -3], [1, -2], [2, -1], [3, 0], [3, 1], [4, 2], [4, 3]]);
     a.push(...H.a); if (q.fx) q.fx(a);
-    const nA = q.face ? [H.hx - 8.2, H.hy + 9.2] : [H.hx - 11, H.hy + 3.8], nB = q.face ? [H.hx + 8.2, H.hy + 9.2] : [H.hx - 3, H.hy + 10.8], low = Math.max(ry, cy) + 5.4, w = (u, v) => [rx + u * ax - v * ay, ry + u * ay + v * ax];
+    const nA = q.q3 ? neckQ(H).a : q.face ? [H.hx - 8.2, H.hy + 9.2] : [H.hx - 11, H.hy + 3.8], nB = q.q3 ? neckQ(H).b : q.face ? [H.hx + 8.2, H.hy + 9.2] : [H.hx - 3, H.hy + 10.8], low = Math.max(ry, cy) + 5.4, w = (u, v) => [rx + u * ax - v * ay, ry + u * ay + v * ax];
     const wear = { H: H.wear, N: { a: nA, b: nB }, B: { S: cloth(S(3, E(rx, ry, 11, 8), E(cx, cy, 7.6, 6.4)), (x, y) => at(x, y)[2] - 5.2, (x, y) => -8 - at(x, y)[1]), top: 0, bot: low, cx: cx + 3, view: 'side', pack: q.face ? [Math.min(rx + 1.6, H.hx - 11.4), ry - 6.4, 10, 8] : [rx + 1.6, ry - 7, 10, 8], cape: [w(6, -8.2), w(-1, -8.2), w(-6.4, -6.6), w(-9.8, -2), w(-9.4, 5), w(ln + 1, 5.6), w(ln + 3, 0)] } };
     return { wear, crown: [H.hx, H.hy - 9], mouth: q.face ? [H.hx, H.hy + 6] : [H.hx + 10.6, H.hy + 6], parts: [skin(all, white, at, [cx, cy]), ...(q.face ? [H.part] : H.parts), far(hind(fh, .7), F, fh[1]), far(fore(...q.ff), 'rbArm', [q.fp[0] + q.ff[0], q.fp[1] + q.ff[1]])], decals: a, shadow: [22.5, 44.4, 16 - q.up * .7, 2.4 - q.up * .12], ground: q.up > 1 ? 0 : 44 };
   }
@@ -212,35 +220,52 @@ PixelCat.species(1, lib => {
     const so = q.sole || 0, up = q.up || 0, foot = s => E(24 + s * q.hf[0], q.hf[1], lerp(3.4, 2.5, so), lerp(2.1, 3.1, so)), feet = (x, y) => Math.min(foot(-1)(x, y), foot(1)(x, y)), hip = s => E(24 + s * 7.6, q.b[0] + 2, 5.4, 4.6), bS = S(3, E(24, ...q.b), E(24, q.b[0] - 4.4, 9, 6)), tail = S(.8, E(24, q.t, 3.8, 3.5), E(24, q.t - 1.6, 2.6, 2.4));
     return { wear: { back: 1, H: backWear(24, q.h), B: { S: cloth(bS, (x, y) => q.b[0] - 9.2 - y), top: q.b[0] - 9.8, bot: Math.min(38.4, q.b[0] + 1.6), cx: 60, view: 'side', pack: [24, q.b[0] - 5.8, 13, 9], cape: [[17, -9.2], [31, -9.2], [35.4, 2.8], [12.6, 2.8]].map(([x, y]) => [x, q.b[0] + y]) } }, parts: [skin(S(.6, floor(S(1.4, bS, hip(-1), hip(1)), 43), floor(feet)), two((x, y) => feet(x, y) < .2 && V), (x, y) => ['rear', x - 24, y - q.b[0] + .4], [24, q.b[0]]), backHead(24, q.h, q.ear, -.4), part(1.5, 3.6, tail, 'rbTail', { name: 'tail', an: [24, q.t], ground: false, cast: false, contour: cream })], decals: [], shadow: [24, 44.4, 16 - up, 2.4 - up * .15], ground: up > 1 ? 0 : 44 };
   }
-  // มุมเฉียง (วาดหันขวา): หัวเต็มใบอยู่บน ตัวอยู่ใต้หัว สะโพกโผล่ทางซ้าย ขาทุกข้างแยกกันเห็นชัด · ค่าต่อภาพ: h หัว (แถว) r สะโพก c อก [x, แถว] · n f ขาใกล้กับขาไกล [x, แถว] · t หาง
-  // เฉียงหน้า: n f = เท้าหน้า · k = เท้าหลังข้างใกล้ [ส้น, ปลาย]
-  const SRF = [{ h: 28, r: [16.6, 35], c: [25.4, 36.4], n: [23.4, 41.8], f: [30.4, 40.9], k: [[11.4, 41], [17, 42]], t: [6.4, 34.6] }, { h: 24, r: [16.2, 32.8], c: [25.8, 33], n: [24.6, 38.6], f: [31.4, 37.4], k: [[10, 39.2], [14.8, 42]], t: [6, 31.2] },
-    { h: 23, r: [16, 30.8], c: [26.2, 30.6], n: [26.4, 36.8], f: [32.8, 35.2], k: [[8.8, 37.2], [13, 41.4]], t: [6, 28.6], up: 2 }, { h: 22, r: [16, 28.2], c: [26.2, 28.8], n: [27.4, 36], f: [33.6, 34.2], k: [[9, 34.4], [5.6, 38]], t: [6.4, 24.8], up: 6 },
-    { h: 24, r: [16.2, 28.6], c: [26, 30.4], n: [26.4, 39], f: [33.2, 37.6], k: [[11, 35], [8.6, 38.8]], t: [6.2, 25.6], up: 5 }, { h: 26, r: [16.4, 30.8], c: [25.8, 33.4], n: [25.8, 41.8], f: [32.4, 40.9], k: [[13, 37], [18, 39.6]], t: [6.2, 28.8], up: 1 },
-    { h: 27, r: [16.6, 33.4], c: [25.4, 35], n: [24.4, 41.8], f: [31.2, 40.9], k: [[12, 41], [17.8, 42]], t: [6.4, 32.6] }, { h: 26, r: [16.6, 34.2], c: [25.4, 35.2], n: [23.4, 41.8], f: [30.4, 40.9], k: [[11.6, 41], [17.2, 42]], t: [6.4, 33.8] }];
-  const arm3 = (x, y, sx, sy, z, dim) => { const paw = E(x, y, 2.8, 2.2); return part(z, 2.8, floor(S(1.2, C([sx, sy], [x, y - 1.6], 2.8, 2.3), paw)), (u, v) => paw(u, v) < .4 ? V : 'rbArm', { name: 'fore', an: [x, y], dim, ground: false, cast: false, shade: false }); };
+  // มุมเฉียง (วาดหันขวา): หัวเต็มใบอยู่บน ตัวอยู่ใต้หัว สะโพกโผล่ทางซ้าย · ค่าต่อภาพ: h หัว (แถว) r สะโพก c อก t หาง hip โคนขาหลัง [x, แถว] · k เท้าหลังข้างใกล้ [ส้น, ปลาย] · by ใต้ท้อง (แถว) · เท้าที่แตะพื้นเลื่อนซ้ายขวาในภาพเท่าระยะที่ตัวเลื่อนไป (HOP.walk) เท้าจึงไม่ไถลไปข้างหน้า
+  // เฉียงหน้า: หลักเดียวกับมุมข้าง เท้าหลังยาวข้างใกล้ข้างเดียว (ข้างไกลอยู่หลังตัว) เว้นช่องใต้ท้อง แล้วเท้าหน้าคู่เล็กชิดกันใต้คาง n ใกล้ f ไกล
+  const SRF = [
+    { h: 28, r: [15.6, 33.8], c: [26, 34.8], hip: [13.8, 37.6], k: [[10.2, 41.7], [14.8, 41.9]], n: [26.2, 41.8], f: [31, 41.2], t: [5.4, 33.2], by: 39.9 },
+    { h: 24, r: [15.4, 32], c: [26.6, 31.8], hip: [13.6, 35.2], k: [[8.6, 39], [12.8, 41.8]], n: [28, 38.2], f: [32.8, 37.2], t: [5, 30.4], by: 38 },
+    { h: 23, r: [15.4, 30.2], c: [26.8, 29.8], hip: [13, 33.4], k: [[7.2, 37.4], [10.8, 41.4]], n: [29, 36.2], f: [33.8, 35], t: [5, 28], up: 2, by: 36 },
+    { h: 22, r: [15.4, 27.8], c: [27, 28.4], hip: [12.6, 31.6], k: [[8.8, 35.2], [5.2, 38.2]], n: [29.8, 35.8], f: [34.6, 34.4], t: [5.6, 24.6], up: 6, by: 34 },
+    { h: 24, r: [15.6, 28.4], c: [26.6, 30], hip: [13.2, 32], k: [[10.6, 35.6], [8, 38.8]], n: [29.2, 38.4], f: [34, 37.4], t: [5.4, 25.4], up: 5, by: 34.8 },
+    { h: 26, r: [15.8, 30.4], c: [26.4, 32.8], hip: [14, 34.2], k: [[11.8, 38.4], [16, 40.6]], n: [29.2, 41.8], f: [34, 41.2], t: [5.4, 28.4], up: 1, by: 37 },
+    { h: 27, r: [15.8, 32.4], c: [26, 34], hip: [14, 36.8], k: [[11.2, 41.3], [15.8, 41.9]], n: [27.2, 41.8], f: [32, 41.2], t: [5.4, 31.4], by: 39.6 },
+    { h: 26, r: [15.6, 32.6], c: [26, 33.8], hip: [13.8, 36.6], k: [[10.2, 41.7], [14.8, 41.9]], n: [26.2, 41.8], f: [31, 41.2], t: [5.4, 32], by: 39.4 }];
+  // ขาหน้าข้างใกล้ของเฉียงหลัง: อยู่หน้าตัว โคนแขนกลืนกับตัว เห็นเส้นขอบเฉพาะส่วนที่พ้นตัว
+  const fore3 = (x, y, sx, sy, z, body) => { const paw = E(x, y, 2.7, 2.1); return part(z, 2.8, floor(S(1.2, C([sx, sy], [x, y - 1.6], 3, 2.3), paw)), (u, v) => paw(u, v) < .3 ? V : 'rbArm', { name: 'fore', an: [x, y], ground: false, cast: false, shade: false, contour: (u, v) => body(u, v) > -.9 ? null : v > y - 3.4 && u < x ? line() : false }); };
+  // ขาหลังของมุมเฉียง: โคนขา → ข้อเท้า → เท้า เป็นชิ้นเดียว · foot3 = รูปเท้าหลัง (w = ครึ่งความหนา) sock3 = ส่วนที่เป็นสีขาว
+  const foot3 = ([h, t], w, dx = 0, dy = 0) => C([h[0] + dx, h[1] + dy], [t[0] + dx, t[1] + dy], w, w - .1), leg3 = (hip, k, r, w, dx = 0, dy = 0) => S(1.6, C([hip[0] + dx, hip[1] + dy], [k[0][0] + dx + .5, k[0][1] + dy - .8], r, w + .4), foot3(k, w, dx, dy));
+  const sock3 = ({ k, s, w }, dx = 0, dy = 0) => { const f = foot3(k, w, dx, dy), [ux, uy] = [k[1][0] - k[0][0], k[1][1] - k[0][1]], n = Math.hypot(ux, uy); return s == null ? f : (x, y) => Math.max(f(x, y), -((x - k[1][0] - dx) * ux + (y - k[1][1] - dy) * uy) / n - s); };
   function seBun(q) {
-    const a = [], H = headF(27, q.h, { ...earsOf(SF[q.i].ear), face: { look: [1, 0] } }), [rx, ry] = q.r, [cx, cy] = q.c, up = q.up || 0, sole = C(...q.k, 2, 1.9), scut = E(q.t[0] + 1.2, q.t[1], 2.9, 2.7), bib = (x, y) => sdEll(x, y, 27.4, q.h + 9, 4.4, 2.6 + tuft(x) * .7);
-    const torso = S(3, E(rx, ry, 9.4, 7.6), E(cx, cy, 8, 6.4)), all = floor(S(2, torso, S(1.6, C([rx - 1.6, ry + 2.4], [q.k[0][0], q.k[0][1] - .4], 4.8, 2.4), sole), scut)); a.push(...H.a);
-    return { wear: { H: H.wear, N: neckF(H), B: { S: cloth(torso, (x, y) => ry - 6.4 - y), top: 0, bot: Math.max(ry, cy) + 4.6, cx: 28, view: 'side', pack: [15.4, ry - 6, 10, 8], cape: [[H.hx - 8.4, q.h + 7], [rx - 1, ry - 7.4], [rx - 7.4, ry - 3.6], [rx - 7, ry + 5], [cx + 1, cy + 4.4]] } }, crown: [H.hx, H.hy - 9], mouth: [H.hx, H.hy + 6],
-      parts: [skin(all, two((x, y) => sole(x, y) < .2 ? V : scut(x, y) < 0 ? 'rbTail' : bib(x, y) < 0 && 'rbChest'), (x, y) => ['side', x - rx, y - ry], [cx, cy], 6.4), H.part, arm3(...q.n, cx - 2, cy + 1, 1.5), arm3(...q.f, cx + 4.8, cy + .6, 1.4)], decals: a, shadow: [22.5, 44.4, 15.4 - up * .7, 2.4 - up * .12], ground: up > 1 ? 0 : 44 };
+    const a = [], H = headQ(27, q.h, SF[q.i].ear), [rx, ry] = q.r, [cx, cy] = q.c, up = q.up || 0, w = 2.25, sole = foot3(q.k, w), scut = E(q.t[0] + 1.2, q.t[1], 2.9, 2.7), at = (x, y) => ['side', x - rx, y - ry];
+    const torso = floor(S(3, E(rx, ry, 9.6, 7.8), E(cx, cy, 7.8, 6.6)), q.by), all = floor(S(1.4, torso, E(...q.hip, 6.2, 5.4), leg3(q.hip, q.k, 4.4, w), scut));
+    if ([0, 6, 7].includes(q.i)) crease(a, at, Math.round(q.hip[0]), Math.round(q.hip[1]), [[-4, -1], [-3, -2], [-2, -3], [-1, -3], [0, -3], [1, -3], [2, -2], [3, -1], [3, 0]]); a.push(...H.a);
+    const arm = ([x, y], sx, r, z) => { const paw = E(x, y, r, 2.2); return part(z, 3, floor(S(1.1, C([sx, cy + 1.4], [x - .2, y - 1.6], 2.7, 2.4), paw)), (u, v) => paw(u, v) < .4 ? V : 'rbArm', { name: 'fore', an: [x, y], ground: false, cast: false, shade: false, skipUp: true, contour: (u, v) => torso(u, v) > -.6 ? null : paw(u, v) < .6 && cream() }); };
+    return { wear: { H: H.wear, N: neckQ(H), B: { S: cloth(torso, (x, y) => ry - 6.4 - y, x => x - cx - 6.6), top: 0, bot: Math.max(ry, cy) + 4.6, cx: 28, view: 'side', pack: [15.4, ry - 6, 10, 8], cape: [[H.hx - 8.4, q.h + 7], [rx - 1, ry - 7.4], [rx - 7.4, ry - 3.6], [rx - 7, ry + 5], [cx + 1, cy + 4.4]] } }, crown: [H.hx, H.hy - 9], mouth: [H.hx + 4, H.hy + 6],
+      parts: [skin(all, two((x, y) => sole(x, y) < .2 ? V : scut(x, y) < 0 && 'rbTail'), at, [cx, cy], 6.4), H.part, arm(q.n, cx + .4, 2.9, 1.52), arm(q.f, cx + 4.4, 2.7, 1.5)], decals: a, shadow: [22.5, 44.4, 15.4 - up * .7, 2.4 - up * .12], ground: up > 1 ? 0 : 44 };
   }
-  // เฉียงหลัง: n f = เท้าหลัง (s เห็นฝ่าเท้าตอนถีบ) · p = เท้าหน้าข้างที่เห็น
-  const NRF = [{ h: 27, r: [16.6, 35.4], c: [26.4, 36.4], n: [20.4, 41.9], f: [10.8, 41], p: [31, 41], t: [11.6, 34.8] }, { h: 24, r: [16.4, 33.4], c: [26.6, 33], n: [19.8, 41.4], f: [10.4, 40.4], p: [32, 37.4], t: [11.4, 32.4], s: .5 },
-    { h: 22, r: [16.4, 31.4], c: [26.8, 30.4], n: [18.8, 41], f: [10, 39.6], p: [33, 34], t: [11.4, 30], s: 1, up: 2 }, { h: 21, r: [16.4, 28.6], c: [26.8, 28], n: [17.6, 38], f: [9.6, 36.6], p: [33.6, 31.6], t: [11.4, 26.8], s: 1, up: 6 },
-    { h: 23, r: [16.4, 29.2], c: [26.8, 29.4], n: [18.6, 37.4], f: [10, 36], p: [33, 34.8], t: [11.4, 27.8], s: .5, up: 5 }, { h: 25, r: [16.4, 31.2], c: [26.6, 32.6], n: [19.8, 39.8], f: [10.4, 38.8], p: [32, 40.6], t: [11.4, 30], up: 1 },
-    { h: 26, r: [16.6, 34], c: [26.4, 35], n: [20.4, 41.9], f: [10.8, 41], p: [31.4, 41], t: [11.6, 33.4] }, { h: 25, r: [16.6, 34.8], c: [26.4, 35.4], n: [20.4, 41.9], f: [10.8, 41], p: [31, 41], t: [11.6, 34.2] }];
+  // เฉียงหลัง: เห็นเท้าหลังสองข้าง ข้างไกลใช้รูปเดียวกันเลื่อนไป g (จำนวนเต็ม สองข้างจึงเท่ากันทุกพิกเซล) · w ครึ่งความหนาของเท้า · s เท้าขาวยาวจากปลายขึ้นมากี่ช่อง เหนือขึ้นไปเป็นแข้งสีขน (ไม่ใส่ = ขาวทั้งเท้า) · p เท้าหน้าข้างที่เห็น
+  const NRF = [
+    { h: 27, r: [17, 35], c: [27, 36], hip: [21.4, 37.4], k: [[21, 41.8], [23.6, 41.6]], w: 2.15, g: [-10, -1], p: [32, 41.2], t: [11.8, 33.8], by: 40.4 },
+    { h: 24, r: [17, 32.6], c: [26.8, 32], hip: [20.8, 34.6], k: [[20.2, 38.4], [21.6, 41.5]], w: 2.9, s: 2.8, g: [-10, -1], p: [33.8, 37.6], t: [11.6, 31.4], by: 36 },
+    { h: 22, r: [17, 30.4], c: [26.6, 29.4], hip: [20.8, 32.4], k: [[18.4, 37], [19.6, 40.5]], w: 2.9, s: 2.8, g: [-10, -1], p: [35, 35], t: [11.6, 29.2], up: 2, by: 34.8 },
+    { h: 21, r: [17, 27.6], c: [26.6, 27], hip: [20.4, 30], k: [[17.2, 34.4], [15, 37.5]], w: 2.9, s: 2.8, g: [-10, -1], p: [35.6, 33], t: [11.8, 26], up: 6, by: 32.6 },
+    { h: 22, r: [17, 28.4], c: [27.2, 28.8], hip: [20.8, 31], k: [[18.6, 35.2], [17, 38.5]], w: 2.9, s: 2.8, g: [-10, -1], p: [34.4, 36], t: [11.8, 27], up: 5, by: 33.4 },
+    { h: 24, r: [17, 30.6], c: [27, 32], hip: [21.2, 33.4], k: [[20.4, 37], [22, 39.5]], w: 2.9, s: 2.8, g: [-10, -1], p: [35, 41.2], t: [11.8, 29.4], up: 1, by: 34.9 },
+    { h: 26, r: [17, 33.6], c: [27, 34.8], hip: [21.8, 36.4], k: [[22, 41.7], [24.6, 41.7]], w: 2.15, g: [-10, -1], p: [33, 41.2], t: [11.8, 32.6], by: 39.2 },
+    { h: 25, r: [17, 34.2], c: [27, 35], hip: [21.4, 36.8], k: [[21, 41.8], [23.6, 41.6]], w: 2.15, g: [-10, -1], p: [32, 41.2], t: [11.8, 33.4], by: 39.4 }];
   function neBun(q) {
-    const so = q.s || 0, up = q.up || 0, [rx, ry] = q.r, [cx, cy] = q.c, foot = p => E(p[0], p[1], lerp(3.4, 2.5, so), lerp(2.1, 3, so)), feet = (x, y) => Math.min(foot(q.n)(x, y), foot(q.f)(x, y)), hip = E(q.n[0] - .6, ry + 2.4, 5.4, 4.8), torso = S(3, E(rx, ry - .8, 10.4, 8.2), E(cx, cy, 8, 6.2)), at = (x, y) => ['side', (x - rx) * .9, y - ry], a = [], tail = S(.8, E(q.t[0], q.t[1], 3.6, 3.4), E(q.t[0], q.t[1] - 1.4, 2.6, 2.4)), nape = S(2, E(27, q.h, 11.6, 9), E(27, q.h + 2, 12, 7)), hem = Math.max(ry + 4.8, q.h + 13);
-    if (!so && !up) crease(a, at, Math.round(q.n[0]), Math.round(ry + 3), [[-5, 1], [-5, 0], [-4, -1], [-3, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -1], [3, 0], [3, 1]]);
-    return { wear: { back: 2, H: backWear(27, q.h), B: { S: cloth(torso, (x, y) => -nape(x, y)), top: 0, bot: Math.min(39.4, hem), cx: 60, view: 'side', pack: [20.6, q.h + 9.4, 12, 9], cape: [[14.4, q.h + 4.8], [19.6, q.h + 8.6], [34, q.h + 8.6], [31.6, hem], [9, hem], [8.4, ry - 1.6]] } },
-      parts: [skin(S(.6, floor(S(1.4, torso, hip), 43), floor(feet)), two((x, y) => feet(x, y) < .2 && V), at, [rx, ry], 5.6), { ...backHead(27, q.h, NF[q.i].ear, .5, 1), cast: false }, arm3(...q.p, cx + 3.6, cy + 1, -1, 1), part(1.5, 3.6, tail, 'rbTail', { name: 'tail', an: q.t, ground: false, cast: false, contour: cream })], decals: a, shadow: [22.5, 44.4, 15.4 - up * .8, 2.4 - up * .12], ground: up > 1 ? 0 : 44 };
+    const up = q.up || 0, [rx, ry] = q.r, [cx, cy] = q.c, [gx, gy] = q.g, near = sock3(q), far = sock3(q, gx, gy), at = (x, y) => ['side', (x - rx) * .9, y - ry], a = [], tail = S(.8, E(q.t[0], q.t[1], 3.6, 3.4), E(q.t[0], q.t[1] - 1.4, 2.6, 2.4)), nape = S(2, E(27, q.h, 11.6, 9), E(27, q.h + 2, 12, 7)), hem = Math.max(ry + 4.8, q.h + 13);
+    const torso = floor(S(3, E(rx, ry - .6, 10.6, 8.2), E(cx, cy, 7.8, 6.4)), q.by), thigh = (dx, dy) => E(q.hip[0] + dx, q.hip[1] + dy, 5.8, 4.9), leg = (dx, dy) => floor(S(1.6, thigh(dx, dy), leg3(q.hip, q.k, 4, q.w, dx, dy)));
+    const hind = (z, dx, dy, sole, arc) => part(z, 5, leg(dx, dy), (x, y) => sole(x, y) < 0 ? V : F, { name: 'hind', at, an: [q.k[1][0] + dx, q.k[1][1] + dy], ground: false, cast: false, shade: false, contour: (x, y) => torso(x, y) > -.9 ? null : arc && x > q.hip[0] + 1.6 && y < q.hip[1] + 2.4 ? line() : false });
+    return { wear: { back: 2, H: backWear(27, q.h), B: { S: cloth(torso, (x, y) => -nape(x, y) - 1), top: 0, bot: Math.min(39.4, hem), cx: 60, view: 'side', pack: [20.6, q.h + 8.2, 12, 8], cape: [[14.4, q.h + 4.8], [19.6, q.h + 8.6], [34, q.h + 8.6], [31.6, hem], [9, hem], [8.4, ry - 1.6]] } },
+      parts: [skin(torso, () => F, at, [rx, ry], 5.6), { ...backHead(27, q.h, NF[q.i].ear, .5, 1), cast: false }, hind(.4, 0, 0, near, 1), hind(.3, gx, gy, far), fore3(...q.p, cx + 3, cy, .2, torso), part(1.5, 3.6, tail, 'rbTail', { name: 'tail', an: q.t, ground: false, cast: false, contour: cream })], decals: a, shadow: [22.5, 44.4, 15.4 - up * .8, 2.4 - up * .12], ground: up > 1 ? 0 : 44 };
   }
   [SRF, NRF].forEach(L => L.forEach((q, i) => { q.i = i; }));
 
-  // ภาพคั่นตอนหันระหว่างมุมข้างกับมุมเฉียง: ตัวหันข้างแล้ว หัวยังหันหาคนดู (หน้าเดียวกับ tqR) หรือยังหันออกไป (back) · ไม่มีปุยอก ขาหน้าจึงเห็นแยกเหมือนมุมข้าง
+  // ภาพคั่นตอนหันระหว่างมุมข้างกับมุมเฉียง: ตัวหันข้างแล้ว หัวยังหันหาคนดู (หัวสามส่วนสี่ headQ เหมือนมุมเฉียง) หรือยังหันออกไป (back) · ไม่มีปุยอก ขาหน้าจึงเห็นแยกเหมือนมุมข้าง
   function halfBun(back) {
-    const p = sideBun({ h: [30, 26], face: {}, bib: false }); if (!back) return p;
+    const p = sideBun({ h: [30, 26], face: {}, q3: 1, bib: false }); if (!back) return p;
     return { ...p, wear: { ...p.wear, back: 2, H: backWear(30, 25) }, parts: p.parts.map(q => q.name === 'head' ? backHead(30, 25, 0, 2, 1) : q), decals: [] };
   }
 

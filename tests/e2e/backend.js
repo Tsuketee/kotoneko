@@ -79,8 +79,9 @@ test('หลังบ้าน: สองแท็บ แท็บที่เ�
   for (let i = 0; i < 3; i++) assert.strictEqual(await renew(p), 'ok');
   assert.strictEqual(await renew(q), 'ok', 'แท็บที่ถือ token เก่ากว่าหนึ่งรุ่น'); assert.strictEqual(await renew(p), 'ok');
   // อีกแท็บต่ออายุไประหว่างที่แท็บนี้ถูกพัก (ไม่ได้รับเหตุการณ์ storage): อ่านจากที่เก็บก่อนต่ออายุเอง
-  const n = db.calls.length; await p.evaluate(() => { localStorage.setItem('kn_cloud', JSON.stringify({ ...CS, exp: Date.now() + 36e5 })); CS = { ...CS, rt: 'rt1', at: 'at1', exp: 0 } });
-  assert.strictEqual(await p.evaluate(() => cloudToken().then(() => CS.rt !== 'rt1', e => e.message)), true); assert(!db.calls.slice(n).some(c => c.includes('refresh_token')), 'ไม่ต้องต่ออายุซ้ำ');
+  // นับเฉพาะคำขอของแท็บนี้: อีกแท็บอาจมีคำขอค้างที่ถือ token ก่อนหน้า ซึ่งต่ออายุเองได้ตามปกติ
+  const own = []; p.on('request', r => { if (r.url().includes('grant_type=refresh_token')) own.push(r.url()) }); await p.evaluate(() => { localStorage.setItem('kn_cloud', JSON.stringify({ ...CS, exp: Date.now() + 36e5 })); CS = { ...CS, rt: 'rt1', at: 'at1', exp: 0 } });
+  assert.strictEqual(await p.evaluate(() => cloudToken().then(() => CS.rt !== 'rt1', e => e.message)), true); assert.deepStrictEqual(own, [], 'แท็บนี้ไม่ต้องต่ออายุซ้ำ');
   p.on('dialog', d => d.accept()); await p.evaluate(() => goMe('acct')); await p.locator('button:text-is("ออกจากระบบ")').click(); await p.waitForSelector('#cem');
   await q.waitForFunction(() => !cloudIn(), null, { timeout: 4000 }).catch(() => { throw new Error('อีกแท็บยังอยู่ในระบบ') });
   await q.evaluate(() => cloudSync(true)); assert.strictEqual(await p.evaluate(() => localStorage.getItem('kn_cloud')), '{}', 'อีกแท็บต้องไม่เขียนการเข้าสู่ระบบกลับมา');
