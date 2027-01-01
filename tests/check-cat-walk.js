@@ -1,4 +1,5 @@
-// เทียบการเดินของแมวกับรุ่นบน main ทีละก้าว: จำลองแบบเดียวกันเป๊ะ (เวลา ตัวสุ่ม ที่ยืน) บนแอปสองรุ่น แล้วเทียบ [ท่า, เฟรม, ตำแหน่ง, ทิศ] ทุก 1/60 วินาที
+// เทียบการเดินของแมวกับรุ่นบน main ทีละก้าว: จำลองแบบเดียวกันเป๊ะ (เวลา ตัวสุ่ม ที่ยืน) บนแอปสองรุ่น แล้วเทียบ [ท่า, เฟรม, ตำแหน่ง, ความสูง] ทุก 1/60 วินาที
+// จำลอง: ใช้ชีวิตเอง เดินตามคำสั่งทุกทิศ สั่งหรือลูบระหว่างเดิน ครบทุกที่บนจอแนวตั้ง · ไม่รวม: เดินมาทักตอนเปิดแอป แตะและยกด้วยนิ้ว จอแนวนอน และตัวภาพเอง (ภาพตรวจด้วยลายนิ้วมือใน tests/e2e/cat-soft.js)
 // รัน: node tests/check-cat-walk.js <ref ฐาน>   เช่น  node tests/check-cat-walk.js origin/main   (ขั้น cat-walk ของ npm run check)
 // ต่างกันแม้ภาพเดียว = ไม่ผ่าน · ตั้งใจเปลี่ยน: เพิ่ม MEANT ของ VERSION ในงานนี้ บอกชื่อสถานการณ์และเหตุผล (ต้องเป็นสิ่งที่เจ้าของสั่งหรืออนุมัติ) · ประกาศไว้แต่ไม่ต่าง = ไม่ผ่าน
 // เจ้าของอนุมัติ 2027-01-01 (B3): รอบ v311 แมวเคยออกเดินช้าไป 65 มิลลิวินาทีโดยข้อทดสอบเดิมจับไม่ได้
@@ -62,7 +63,7 @@ async function main(base) {
   try { const [A, B] = await Promise.all([trace(browser, was.url), trace(browser, now.url)]), n = Object.values(B).reduce((s, L) => s + L.length, 0), ver = /VERSION = '(v\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1], r = judge(compare(A, B), MEANT[ver] || {});
     for (const l of r.ok) console.log('  ตั้งใจเปลี่ยน · ' + l);
     if (r.bad.length) { console.error(`✗ แมวไม่เหมือนรุ่นบน ${base}:\n  ${r.bad.join('\n  ')}\n  ถ้าไม่ได้ตั้งใจ ให้แก้โค้ดจนเหมือนเดิม · ถ้าเจ้าของสั่งหรืออนุมัติแล้ว ให้ประกาศใน MEANT[${ver}] ของ tests/check-cat-walk.js พร้อมเหตุผล`); return 1 }
-    console.log(`✓ แมวเหมือนรุ่นบน ${base} ทุกภาพ ${n} ช่วง (${Object.entries(B).map(([k, L]) => `${k} ${L.length}`).join(' · ')})`); return 0 } finally { await browser.close(); was.s.close(); now.s.close() }
+    console.log(`✓ แมวเดินและใช้ชีวิตเหมือนรุ่นบน ${base} ทุกภาพที่จำลอง ${n} ช่วง (${Object.entries(B).map(([k, L]) => `${k} ${L.length}`).join(' · ')})`); return 0 } finally { await browser.close(); was.s.close(); now.s.close() }
 }
 module.exports = { firstDiff, compare, judge };
 if (require.main === module) { const base = process.argv[2]; if (!base) { console.error('ต้องบอก ref ฐาน เช่น node tests/check-cat-walk.js origin/main'); process.exit(2) } main(base).then(code => process.exit(code), e => { console.error('✗ ' + (e.stack || e)); process.exit(1) }) }
