@@ -1,14 +1,15 @@
 // e2e: iPad และ PWA · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
 const { assert, fs, path, ROOT, SEED, test, fresh, newPage, snap } = require('./harness');
 
-// หน้าแรกใหม่ (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC)
 // เวลาของอนิเมชันเปิด/ปิดที่แอปตั้งไว้ ไม่ขึ้นกับความเร็วเครื่อง (B7 2027-01-01 · CI ช้าเคยทำให้ข้อที่จับเวลาจริงล้ม) · ใส่ด้วย addInitScript แล้วเรียกในหน้า:
-// const t = window.__timed(() => กดปุ่ม, () => อนิเมชันยังเล่นอยู่) → t.ms = เวลาของตัวจับเวลาที่ทำให้จบจริง · await t.end() = true เมื่อจบภายใน 3 วินาที · t.anim(el) = จุดจบของอนิเมชันที่ยาวสุดใน el
+// const t = window.__timed(() => กดปุ่ม, () => อนิเมชันยังเล่นอยู่) → t.ms = เวลาของตัวจับเวลาที่ทำให้จบจริง · await t.end() = true เมื่อจบภายใน 3 วินาที · t.anim(el) = จุดจบของอนิเมชันที่ยาวสุดใน el · t.cv = ผืนผ้าใบที่สร้างใหม่ระหว่างกด (งานวาดหนักที่ทำให้กดแล้วค้าง)
 const TIMED = () => { window.__timed = (act, on) => {
-  const t = { ms: null, anim: el => Math.max(...el.getAnimations({ subtree: true }).map(a => a.effect.getComputedTiming().endTime).filter(Number.isFinite)), end: async () => { for (let i = 0; i < 300 && on(); i++) await new Promise(ok => setTimeout(ok, 10)); return !on() } };
+  const t = { ms: null, cv: 0, anim: el => Math.max(...el.getAnimations({ subtree: true }).map(a => a.effect.getComputedTiming().endTime).filter(Number.isFinite)), end: async () => { for (let i = 0; i < 300 && on(); i++) await new Promise(ok => setTimeout(ok, 10)); return !on() } };
+  const mk = document.createElement; document.createElement = function (n, ...a) { if (/^canvas$/i.test(n)) t.cv++; return mk.call(this, n, ...a) };
   const real = window.setTimeout; window.setTimeout = (fn, ms, ...a) => real(() => { const was = on(); fn(...a); if (was && !on()) t.ms = ms }, ms);
-  try { act() } finally { window.setTimeout = real } return t } };
+  try { act() } finally { window.setTimeout = real; delete document.createElement } return t } };
 
+// หน้าแรกใหม่ (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC)
 test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แนวนอนไม่ต้องเลื่อน · ไม่มีคำทักทาย · ยอด Energy/โคบังมุมขวาบน แตะ + บอกวิธีได้ · ภารกิจซ้าย แมวขวา · ไม่มีหลอด Energy · ให้อาหารไม่บอกจำนวน · ตั๋วไปเที่ยวในแผงแมวไม่ทับฉาก · คำแนะนำฉากขึ้นเมื่อแตะ ?', async (b, base) => {
   const seed = { ...SEED, kbl: [['test:seed', 210, 1, 'ทดสอบ']], tips: { konbini: 1, room: 1 }, place: { at: 'konbini', got: ['konbini'] },
     pet: { ...SEED.pet, energy: 8, bond: 64, hg: 100, ht: Date.now(), tip: { carry: 1 }, d: { date: '', rev: 0, neu: 0, dlg: 0, done: {}, cl: {}, r: [] } } };
@@ -781,7 +782,7 @@ test('แผนที่เมืองแบบแผนที่พับ: ก
   // เปิด: หยุดอนิเมชันที่ 0 วิ (ส่วนที่เห็นต้องอยู่ที่ตั๋ว) · 0.3 วิ (กำลังกาง มีฝาพับ) · เล่นต่อจนฝาพับหาย
   const opening = p => p.evaluate(async () => {
     let d = null; const tk = document.querySelector('.scgo').getBoundingClientRect(), t = window.__timed(() => { document.querySelector('.scgo').click(); d = document.querySelector('[data-testid=map-dlg]') }, () => !!d && (!!d.querySelector('.tmf') || !!d.dataset.anim));
-    const out = { as: document.getAnimations().length }; if (!out.as) return out; out.len = t.anim(d);
+    const out = { as: document.getAnimations().length }; if (!out.as) return out; out.len = t.anim(d); out.cv = t.cv;
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 0 });
     const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-d.offsetWidth / 4, -d.offsetHeight / 4));
     out.start = Math.round(Math.hypot(r.left + r.width / 2 - m.e + q.x - tk.left - tk.width / 2, r.top + r.height / 2 - m.f + q.y - tk.top - tk.height / 2));
@@ -797,9 +798,11 @@ test('แผนที่เมืองแบบแผนที่พับ: ก
     as.forEach(a => a.play()); out.ended = await t.end(); out.ms = t.ms; return out }, how);
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
     const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p); await p.waitForTimeout(800); // ผู้ใช้เห็นหน้าห้องก่อนแตะตั๋ว · แผนที่วาดเก็บไว้ล่วงหน้าตอนหน้าว่าง (placeWarm)
+    await p.evaluate(() => new Promise(ok => requestIdleCallback(() => ok()))); // งานวาดล่วงหน้าจองคิวไว้ก่อน จึงเสร็จก่อนคิวนี้
     const op = await opening(p);
     assert(op.as > 0 && op.start < 30, nm + ' เปิดแล้วแผ่นพับเริ่มจากตั๋ว ' + JSON.stringify(op));
     assert.strictEqual(op.flaps, 2, nm + ' ระหว่างกางมีฝาพับขวาและล่าง');
+    assert.strictEqual(op.cv, 0, nm + ' แผนที่ต้องวาดไว้ล่วงหน้าก่อนแตะตั๋ว ไม่งั้นแตะแล้วค้าง (placeWarm ใน js/place.js)');
     assert(op.ended && op.ms > 0 && op.ms <= 800 && op.len <= op.ms, nm + ' กางเสร็จภายใน 0.8 วิ · ' + JSON.stringify([op.ended, op.ms, op.len]));
     const g = await p.evaluate(() => { const T = TownMap, d = document.querySelector('[data-testid=map-dlg]'), w = d.querySelector('.tmw'), c = d.querySelector('.tmc'), o = d.querySelector('canvas.tmo'), cv = d.querySelector('canvas'), cr = c.getBoundingClientRect(), vr = cv.getBoundingClientRect(), dr = d.getBoundingClientRect(), Z = vr.width / T.W;
       const names = PLACES.map(q => q.map && (q.map.n || q.n)).filter(Boolean), rest = d.cloneNode(true); rest.querySelector('.tmc').remove(); rest.querySelectorAll('.tmi').forEach(e => e.remove());
