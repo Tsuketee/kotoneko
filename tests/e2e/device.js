@@ -1,6 +1,14 @@
 // e2e: iPad และ PWA · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
 const { assert, fs, path, ROOT, SEED, test, fresh, newPage, snap } = require('./harness');
 
+// เวลาของอนิเมชันเปิด/ปิดที่แอปตั้งไว้ ไม่ขึ้นกับความเร็วเครื่อง (B7 2027-01-01 · CI ช้าเคยทำให้ข้อที่จับเวลาจริงล้ม) · ใส่ด้วย addInitScript แล้วเรียกในหน้า:
+// const t = window.__timed(() => กดปุ่ม, () => อนิเมชันยังเล่นอยู่) → t.ms = เวลาของตัวจับเวลาที่ทำให้จบจริง · await t.end() = true เมื่อจบภายใน 3 วินาที · t.anim(el) = จุดจบของอนิเมชันที่ยาวสุดใน el · t.cv = ผืนผ้าใบที่สร้างใหม่ระหว่างกด (งานวาดหนักที่ทำให้กดแล้วค้าง)
+const TIMED = () => { window.__timed = (act, on) => {
+  const t = { ms: null, cv: 0, anim: el => Math.max(...el.getAnimations({ subtree: true }).map(a => a.effect.getComputedTiming().endTime).filter(Number.isFinite)), end: async () => { for (let i = 0; i < 300 && on(); i++) await new Promise(ok => setTimeout(ok, 10)); return !on() } };
+  const mk = document.createElement; document.createElement = function (n, ...a) { if (/^canvas$/i.test(n)) t.cv++; return mk.call(this, n, ...a) };
+  const real = window.setTimeout; window.setTimeout = (fn, ms, ...a) => real(() => { const was = on(); fn(...a); if (was && !on()) t.ms = ms }, ms);
+  try { act() } finally { window.setTimeout = real; delete document.createElement } return t } };
+
 // หน้าแรกใหม่ (เจ้าของเลือกแบบ ค รอบสอง 2026-12-09 · หน้าเทียบ https://claude.ai/artifact/AD4MpYe9a45D7mQWUfKYQC)
 test('หน้าแรก: พอดีจอ iPad แนวตั้ง/แนวนอนไม่ต้องเลื่อน · ไม่มีคำทักทาย · ยอด Energy/โคบังมุมขวาบน แตะ + บอกวิธีได้ · ภารกิจซ้าย แมวขวา · ไม่มีหลอด Energy · ให้อาหารไม่บอกจำนวน · ตั๋วไปเที่ยวในแผงแมวไม่ทับฉาก · คำแนะนำฉากขึ้นเมื่อแตะ ?', async (b, base) => {
   const seed = { ...SEED, kbl: [['test:seed', 210, 1, 'ทดสอบ']], tips: { konbini: 1, room: 1 }, place: { at: 'konbini', got: ['konbini'] },
@@ -119,6 +127,45 @@ test('หน้าแรก iPhone กระต่ายและหมา: ผ�
     assert.deepStrictEqual(bad, [], nm); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
+// คาเฟ่ คอนบินิ ห้องเรียน วางกล่องคำพูดฝั่งขวา เคยอยู่ใต้ปุ่มสมุดเควสจนอ่านไม่ออกทุกจอ (เจ้าของอนุมัติให้แก้ 2026-12-31 E1) · น้องตัวโตเคยบังตัวหนังสือบนจอเล็ก กล่องจึงอยู่หน้าน้องและกว้างถึงแถวปุ่ม
+// ตรวจทุกที่ × ทุกประโยคที่หน้าแรกพูดได้ × น้องสามขนาด (ความสนิท 10 64 130) ตอนมีพัสดุรออยู่ · front = จุดที่น้องอยู่หลังตัวหนังสือ ต้องเห็นกล่องไม่ใช่เห็นน้อง · up = น้องเด้งขึ้นสูงสุดกี่ px (keyframes bn) วัดหน้าน้องที่จังหวะนั้น
+const sayBox = (list, least) => async (b, base) => {
+  const L = await Promise.all(list.map(async d => { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }], pet: { sp: 1 } }), nm = d.slice(0, 2).join('×');
+    const r = await p.evaluate(() => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null }, hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > .5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > .5, bad = {}, add = (k, say) => { (bad[k] ||= [0, say])[0]++ }, up = Math.min(...[...document.styleSheets].flatMap(s => [...s.cssRules]).filter(r => r.name === 'bn').flatMap(r => [...r.cssRules]).map(k => new DOMMatrix(k.style.transform).m42)); let n = 0, front = 0;
+      const SAY = [...new Set(TR.flatMap(t => Object.values(t.s).flat()).map(l => pfill(l, { n: 128, kanji: '勉強' })))]; for (const at of ['room', ...Object.keys(PLACE_LINES), 'tokyo']) { M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at;
+        const pets = [10, 64, 130].map(bond => { Object.assign(M.pet, { bond, sp: bond === 64 ? 2 : 1 }); render(); return [pstage(bond), B('.scp .pet')] }), S = B('.scn'), pv = document.querySelector('#app .ota-pv'); if (pv) pv.style.animation = 'none'; const on = { สมุดเควส: B('.qbk-btn'), มือถือ: B('.ota-ic'), ตัวอย่างแชท: B('.ota-pv'), พัสดุ: B('.nspop') }, e = document.querySelector('#app .pzb'), big = pets[2][1]; for (const k of ['สมุดเควส', 'มือถือ', 'พัสดุ']) if (!on[k]) add(`${at} ไม่มีปุ่ม${k}`);
+        for (const h of [...SAY, ...(PLACE_LINES[at] || [])]) { n++; e.innerHTML = rb(h); const c = e.getBoundingClientRect(), say = e.textContent.slice(0, 30), g = document.createRange(); g.selectNodeContents(e);
+          for (const [k, a] of Object.entries(on)) if (a && hit(a, c)) add(`${at} อยู่ใต้${k}`, say); if (c.left < S.left || c.right > S.right || c.top < S.top) add(`${at} ล้นฉาก`, say);
+          for (const [st, r] of pets) if (hit({ left: r.left + r.width * .2, right: r.right - r.width * .2, top: r.top + up + r.height / 2, bottom: r.bottom }, c)) add(`${at} กล่องบังหน้าน้องขนาด ${st}`, say);
+          for (const q of g.getClientRects()) if (q.top < c.top + 2 || q.bottom > c.bottom - 2) add(`${at} ตัวหนังสือหรือคำอ่านชิดขอบกล่อง`, say); else if (hit(q, big)) { front++; const v = document.elementFromPoint((Math.max(q.left, big.left) + Math.min(q.right, big.right)) / 2, (Math.max(q.top, big.top) + Math.min(q.bottom, big.bottom)) / 2); if (!v || !v.closest('.pzb')) add(`${at} น้องบังตัวหนังสือ`, say) } } }
+      M.trip = null; M.place.at = 'konbini'; render(); return { n, front, up, bad } });
+    await snap(p, 'กล่องคำพูด-' + nm); assert.deepStrictEqual(p.errors, []); await p.context().close(); return { nm, ...r } }));
+  for (const r of L) { assert(r.n > 2500, `${r.nm} ตรวจไม่ครบ ${r.n}`); assert(r.up <= -4 && r.up > -30, 'ไม่รู้ว่าน้องเด้งสูงแค่ไหน ' + r.up); assert.deepStrictEqual(r.bad, {}, r.nm) } assert(L.reduce((n, r) => n + r.front, 0) >= least, 'ไม่มีจุดที่น้องอยู่หลังตัวหนังสือให้ตรวจ ' + L.map(r => r.front));
+};
+test('กล่องคำพูดของกระต่ายและหมา: อ่านได้ทุกประโยคทุกที่ทุกขนาดตัว ไม่อยู่ใต้ปุ่มหรือพัสดุ ไม่ล้นฉาก คำอ่านไม่ชิดขอบ น้องไม่บังตัวหนังสือ กล่องไม่บังหน้าน้อง (iPhone แนวตั้งทุกขนาด)', sayBox([[320, 568, 0], [375, 553, 0], [390, 797, 34], [440, 894, 34]], 100));
+test('กล่องคำพูดของกระต่ายและหมา: อ่านได้ทุกประโยคทุกที่ทุกขนาดตัว ไม่อยู่ใต้ปุ่มหรือพัสดุ ไม่ล้นฉาก คำอ่านไม่ชิดขอบ น้องไม่บังตัวหนังสือ กล่องไม่บังหน้าน้อง (iPhone แนวนอน · iPad · โน้ตบุ๊ก)', sayBox([[844, 390, 0], [932, 430, 0], [820, 1180, 0], [1194, 834, 0], [1280, 640, 0]], 0));
+
+// ป้ายข้อความใหม่ขึ้นข้างไอคอนมือถือ 8 วินาที · iPhone จอใหญ่ตะแคง ฉากของกระต่ายและหมากว้างแค่ 320 px ป้ายเคยทับหน้าน้องทุกที่ (เจ้าของอนุมัติให้ย้าย 2027-01-01) · ตรวจทุกที่ × น้องสามขนาด ด้วยข้อความยาวจนป้ายกว้างสุด · วัดที่ตำแหน่งหยุดนิ่ง (ตอนเลื่อนเข้าป้ายเล็กกว่าจริง 10%) · notch = ระยะรอยบากกล้องซ้ายขวา
+const newsLabel = (list, least) => async (b, base) => {
+  await Promise.all(list.map(async ([w, h, side, notch = 0]) => { const p = await iphone(b, base, [w, h, 0], 15, { ord: [{ id: 'A1', eta: 1, items: [] }], pet: { sp: 1 } }), nm = `${w}×${h}${notch ? ' รอยบาก ' + notch : ''}`;
+    if (notch) { await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: notch, bottom: 21, left: notch } }); await p.waitForTimeout(100) }
+    const r = await p.evaluate(notch => { const B = q => { const e = document.querySelector('#app ' + q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null }, hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > .5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > .5, bad = new Set(), wide = [], up = Math.min(...[...document.styleSheets].flatMap(s => [...s.cssRules]).filter(r => r.name === 'bn').flatMap(r => [...r.cssRules]).map(k => new DOMMatrix(k.style.transform).m42)); let n = 0, side = 0;
+      for (const at of ['room', ...Object.keys(PLACE_LINES), 'tokyo']) { M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at;
+        for (const bond of [10, 64, 130]) for (const sp of [1, 2]) { Object.assign(M.pet, { bond, sp }); render(); const e = document.querySelector('#app .ota-pv'); if (!e) continue; n++; e.style.animation = 'none'; e.lastElementChild.lastElementChild.textContent = '今日はいい天気ですね。'.repeat(4); const v = B('.ota-pv'), S = B('.scn'), t = B('.scp .pet'); wide.push(v.width); if (e.lastElementChild.lastElementChild.getBoundingClientRect().right > v.right) bad.add(at + ' ข้อความล้นกรอบป้าย'); if (v.left >= S.right) side++; if (v.left < notch || v.right > innerWidth - notch) bad.add(at + (notch ? ' ป้ายเข้าใต้รอยบากกล้อง' : ' ป้ายหลุดจอ'));
+          for (const [k, c] of Object.entries({ หน้าน้อง: { left: t.left + t.width * .2, right: t.right - t.width * .2, top: t.top + up, bottom: t.top + t.height * .6 }, กล่องคำพูด: B('.pzb'), สมุดเควส: B('.qbk-btn'), มือถือ: B('.ota-ic'), พัสดุ: B('.nspop') })) if (c && hit(v, c)) bad.add(`${at} ป้ายทับ${k}`) } }
+      M.trip = null; M.place.at = 'room'; render(); return { n, side, wide: Math.round(Math.min(...wide)), bad: [...bad] } }, notch);
+    await snap(p, 'ป้ายข้อความใหม่-' + nm); assert.strictEqual(r.n, 60, nm + ' ป้ายต้องขึ้นทุกที่ทุกขนาด'); assert(r.wide >= least, `${nm} ป้ายแคบไป ${r.wide}`); assert.deepStrictEqual(r.bad, [], nm); assert.strictEqual(r.side, side ? 60 : 0, nm + (side ? ' ฉากเล็ก ป้ายต้องอยู่ข้างฉาก' : ' ฉากใหญ่พอ ป้ายอยู่ข้างไอคอนมือถือในฉาก')); assert.deepStrictEqual(p.errors, []); await p.context().close() }));
+};
+test('ป้ายข้อความใหม่ของกระต่ายและหมา: ไม่ทับหน้าน้อง กล่องคำพูด ปุ่ม หรือพัสดุ ทุกที่ทุกขนาดตัว (iPhone จอใหญ่แนวนอน · หน้าต่างเตี้ย)', newsLabel([[926, 428, 1], [932, 380, 1], [956, 440, 1], [1280, 640, 1]], 200));
+test('ป้ายข้อความใหม่ของกระต่ายและหมา: ไม่เข้าใต้รอยบากกล้องของ iPhone จอใหญ่แนวนอน ทุกที่ทุกขนาดตัว', newsLabel([[912, 420, 1, 68], [932, 430, 1, 59], [956, 440, 1, 62]], 200));
+test('ป้ายข้อความใหม่ของกระต่ายและหมา: ไม่ทับหน้าน้อง กล่องคำพูด ปุ่ม หรือพัสดุ ทุกที่ทุกขนาดตัว (iPhone แนวนอน · iPad · โน้ตบุ๊ก)', newsLabel([[844, 390, 0], [820, 1180, 0], [1133, 744, 0], [1440, 900, 0]], 200));
+
+// ข้อความที่ยาวกว่าป้ายต้องจบด้วย … ในกรอบ (เดิมไหลออกนอกกรอบทุกจอ รวม iPad ของแมว)
+test('ป้ายข้อความใหม่ของแมว: อยู่ซ้ายของไอคอนมือถือที่เดิม ข้อความยาวจบในกรอบด้วย … ไม่ล้นออกนอกป้าย (iPad แนวตั้ง แนวนอน · iPhone แนวนอน)', async (b, base) => {
+  for (const [w, h] of [[820, 1180], [1194, 834], [932, 430]]) { const p = await iphone(b, base, [w, h, 0], 15), r = await p.evaluate(() => { const v = document.querySelector('#app .ota-pv'), t = v.lastElementChild.lastElementChild, R = e => e.getBoundingClientRect(); v.style.animation = 'none'; const short = R(v).width; t.textContent = '今日はいい天気ですね。'.repeat(4); return { short, wide: R(v).width, cut: t.scrollWidth > t.clientWidth, out: R(t).right - R(v).right, dots: getComputedStyle(t).textOverflow, left: R(v).right <= R(document.querySelector('#app .ota-ic')).left, screen: R(v).right - innerWidth } });
+    await snap(p, `ป้ายข้อความใหม่-แมว-${w}×${h}`); assert(r.out < 0 && r.screen < 0 && r.left && r.cut && r.dots === 'ellipsis' && r.wide > r.short && r.wide <= 240, `${w}×${h} ${JSON.stringify(r)}`); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
+
 // มาถึงครั้งแรกป้ายชื่อขึ้นเองก่อนฉากได้ความสูงจริง ป้ายต้องตามไปอยู่เหนือของเมื่อจัดฉากเสร็จ · กล่องคำพูดของน้องอยู่บนป้ายชื่อน้องกับยอดเงิน (จอเตี้ยลอยใกล้กัน)
 test('ฉากสูง ป้ายชื่อของในฉาก: มาถึงครั้งแรกป้ายอยู่เหนือของจริงทุกใบ (iPad แนวตั้ง · iPhone จอสูงและจอเตี้ย) · กล่องคำพูดไม่ถูกป้ายชื่อน้องบัง', async (b, base) => {
   for (const d of [[820, 1180, 0], [390, 797, 34], [375, 553, 0]]) for (const at of ['shrine', 'tokyo']) { const nm = d.slice(0, 2).join('×') + ' ' + at, p = await iphone(b, base, d, 15); await p.evaluate(at => { M.tips = {}; if (at === 'tokyo') M.trip = { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 }; else M.place.at = at; render() }, at); await p.waitForTimeout(150); await snap(p, 'ป้ายครั้งแรก-' + nm);
@@ -126,12 +173,14 @@ test('ฉากสูง ป้ายชื่อของในฉาก: ม�
     assert(r.off.length >= 3 && r.off.every(q => q[3]), nm + ' มีป้ายครบ ' + JSON.stringify(r)); for (const [t, off, h, , tall] of r.off) assert(off <= 2 * (h + 3) + 1 && -off <= tall + h + 3, `${nm} ป้าย "${t}" ไม่ได้อยู่เหนือหรือบนของชิ้นนั้น (เหนือยอด ${off} px · ของสูง ${tall} px)`); if (d[1] > 600) assert(r.off.filter(q => Math.abs(q[1]) <= 1).length >= r.off.length / 2, nm + ' ฉากมีที่พอ ป้ายส่วนใหญ่ต้องอยู่ชิดยอดของ ' + JSON.stringify(r.off)); assert(r.bub > r.over, nm + ' กล่องคำพูดอยู่ใต้ป้ายชื่อหรือยอดเงิน ' + JSON.stringify(r)); assert.deepStrictEqual(p.errors, []); await p.context().close() }
 });
 
-test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ ทั้ง iPad แนวนอน แนวตั้ง และ iPhone ทุกขนาด', async (b, base) => {
-  const bad = []; for (const d of [[1133, 744, 0], [1194, 834, 0], [820, 1180, 0], [390, 797, 34], [390, 664, 0], [375, 553, 0], [320, 568, 0]]) { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] });
+const parcelTips = list => async (b, base) => {
+  const bad = []; for (const d of list) { const p = await iphone(b, base, d, 15, { ord: [{ id: 'A1', eta: 1, items: [] }] });
     for (const at of ['konbini', 'station', 'market', 'shrine', 'onsen', 'tokyo']) { await p.evaluate(at => { M.tips = {}; M.trip = at === 'tokyo' ? { to: 'tokyo', d: dstr(new Date()), got: [], n: 1 } : null; if (at !== 'tokyo') M.place.at = at; render() }, at); await p.waitForTimeout(120);
       const r = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), box = document.querySelector('#app .nspop'), L = [...document.querySelectorAll('#app .sclab, #app .sctip')], tip = document.querySelector('#app .sctip'), q = tip && R(tip); return { box: !!box, n: L.length, tip: !!q && q.left >= 0 && q.right <= innerWidth && q.height < 60, hit: box ? L.filter(e => { const a = R(e), c = R(box); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1 }).map(e => e.textContent) : [] } }); if (!r.box || r.n < 4 || !r.tip || r.hit.length) bad.push([d.slice(0, 2).join('×'), at, r]); if (at === 'shrine') await snap(p, 'พัสดุกับข้อความแนะนำ-' + d.slice(0, 2).join('×')) } assert.deepStrictEqual(p.errors, []); await p.context().close() }
   assert.deepStrictEqual(bad, []);
-});
+};
+test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ (iPad แนวนอนและแนวตั้ง)', parcelTips([[1133, 744, 0], [1194, 834, 0], [820, 1180, 0]]));
+test('ป้ายชื่อของในฉาก: มาถึงครั้งแรกตอนมีพัสดุรออยู่ ป้ายและข้อความแนะนำไม่ทับปุ่มพัสดุ ข้อความอยู่ในจอ (iPhone ทุกขนาด)', parcelTips([[390, 797, 34], [390, 664, 0], [375, 553, 0], [320, 568, 0]]));
 
 // เจ้าของเลือกแบบ ก ตั๋วรถไฟญี่ปุ่น 2026-12-13 (หน้าเทียบ https://claude.ai/artifact/D4EzzoRSBtdjBDnDTRxz9b · ค่าใน docs/PET_PIXEL.md)
 test('ปุ่มไปเที่ยว: ตั๋วรถไฟญี่ปุ่น 乗車券 กระดาษสีอ่อน · "ที่นี่ → ?" บรรทัดเดียว · ต้นขั้วรถไฟ ไปเที่ยว/กลับบ้าน · ทุกขนาดจอและโหมดมืด', async (b, base) => {
@@ -234,7 +283,7 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
   const TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   const monthOf = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return TH[d.getMonth()] + ' ' + (d.getFullYear() + 543) };
   const prep = async p => {
-    await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
+    await p.addInitScript(TIMED); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1'); } }, seed);
     await p.goto(base); await p.getByTestId('pet-canvas').waitFor();
     return p.evaluate(() => { pens(); const n = new Date(); for (let i = 1; i <= 50; i++) { const d = new Date(n); d.setDate(d.getDate() - i); if (i % 3) M.days[dstr(d)] = i % 2 ? M.goal + 3 : 4 } M.days[dstr(n)] = 7; saveM(); goTab('home');
       const y = n.getFullYear(), m = n.getMonth(); let ok = 0; for (let d = 1; d <= 31; d++) { const k = dstr(new Date(y, m, d)); if (new Date(y, m, d).getMonth() === m && (M.days[k] || 0) >= M.goal) ok++ } return ok });
@@ -242,10 +291,9 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     const p = await newPage(b, { viewport: vp }), name = vp.width + '×' + vp.height, ok = await prep(p);
     // อนิเมชัน: หยุดทุกอนิเมชันที่ 0.23 วิ (สมุดปิดค้างกลางจอ) วัดแล้วเล่นต่อ · จบเมื่อ data-anim หายจากสมุด
-    const r = await p.evaluate(() => new Promise(res => {
-      const t0 = performance.now(); document.querySelector('[data-testid=quest-open]').click();
-      const d = document.querySelector('[data-testid=quest-dlg]'), out = { anim: d && d.hasAttribute('data-anim'), lid: !!(d && d.querySelector('.qbk-lid')) };
-      if (!out.anim) return res(out);
+    const r = await p.evaluate(async () => {
+      let d = null; const t = window.__timed(() => { document.querySelector('[data-testid=quest-open]').click(); d = document.querySelector('[data-testid=quest-dlg]') }, () => !!d && d.hasAttribute('data-anim')), out = { anim: d && d.hasAttribute('data-anim'), lid: !!(d && d.querySelector('.qbk-lid')) };
+      if (!out.anim) return out; out.len = t.anim(d);
       const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 230 });
       const lb = d.querySelector('.qbk-lid').getBoundingClientRect(), pb = d.querySelector('.qbk-pg').getBoundingClientRect();
       out.closed = { lid: lb.x + lb.width / 2 - innerWidth / 2, w: lb.width / pb.width };
@@ -253,13 +301,13 @@ test('สมุดเควสกาง 2 หน้า: ปกหนังตร
       out.cover = { paw: !!(em && em.querySelector('svg')), cat: !!lid.querySelector('canvas'), dx: eb ? eb.x + eb.width / 2 - (lb.x + lb.width / 2) : null, round: eb ? Math.abs(eb.width - eb.height) : null, big: eb ? eb.width / lb.width : 0, px: eb ? Math.round(eb.width) : 0,
         corners: lid.querySelectorAll('.qbk-cn').length, text: lid.innerText.replace(/\s+/g, ' ').trim() };
       as.forEach(a => a.play());
-      const iv = setInterval(() => { if (!d.hasAttribute('data-anim')) { clearInterval(iv); out.ms = performance.now() - t0; out.lidAfter = !!d.querySelector('.qbk-lid'); res(out) } }, 10);
-    }));
+      out.ended = await t.end(); out.ms = t.ms; out.lidAfter = !!d.querySelector('.qbk-lid'); return out;
+    });
     assert(r.anim && r.lid, name + ' กดแล้วเห็นปกหนัง (qbk-lid) และสมุดกำลังเล่นอนิเมชัน (data-anim) ' + JSON.stringify(r));
     assert(Math.abs(r.closed.lid) < 12 && Math.abs(r.closed.w - 1) < .05, name + ' ตอนปิด สมุดขนาดหน้าเดียวอยู่กลางจอ ' + JSON.stringify(r.closed));
     assert(r.cover.paw && !r.cover.cat && Math.abs(r.cover.dx) < 2 && r.cover.round < 2 && r.cover.big > .3 && r.cover.big < .48 && r.cover.px >= 150 && r.cover.px <= 182, name + ' ปกมีตราอุ้งมือแมวสีทองในเหรียญกลมกลางปก กว้างไม่เกิน 44% ของปกและไม่เกิน 180px (เจ้าของขอให้เล็กลงจาก 58% สูงสุด 230px) ' + JSON.stringify(r.cover));
     assert(r.cover.corners === 4 && r.cover.text === 'สมุดเควส KOTONEKO', name + ' ปกมีมุมทอง 4 มุม ป้ายชื่อสมุดเควส และ KOTONEKO ' + JSON.stringify(r.cover));
-    assert(r.ms >= 400 && r.ms <= 900 && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + Math.round(r.ms) + ' ms');
+    assert(r.ended && r.ms >= 400 && r.ms <= 800 && r.len <= r.ms && !r.lidAfter, name + ' พลิกเปิดเสร็จภายใน 0.8 วิ (เร็วกว่าต้นแบบ 1.06 วิ) แล้วปกหายไป · ' + JSON.stringify([r.ended, r.ms, r.len, r.lidAfter]));
     const dlg = p.getByTestId('quest-dlg'), lp = dlg.getByTestId('quest-log'), pg = dlg.locator('.qbk-pg');
     const [lb, pb, db] = [await lp.boundingBox(), await pg.boundingBox(), await dlg.boundingBox()];
     assert(await lp.isVisible() && Math.abs(lb.x + lb.width - pb.x) < 2 && Math.abs(lb.y - pb.y) < 2 && Math.abs(lb.width - pb.width) < 4, name + ' กางสองหน้าเท่ากัน ซ้ายบันทึก ขวาภารกิจ ' + JSON.stringify([lb, pb]));
@@ -624,7 +672,7 @@ test('ปัดเปลี่ยนแท็บลื่น: หน้าเก
         const w = document.querySelector('.sw-old'), old = w && w.firstElementChild, anims = document.getAnimations().filter(a => a.effect && (a.effect.target === w || a.effect.target === app));
         anims.forEach(a => { a.pause(); a.currentTime = 170; });
         const mid = boxes(app), during = old ? boxes(old) : [], sh = document.scrollingElement.scrollHeight;
-        anims.forEach(a => a.finish()); await new Promise(f => setTimeout(f, 30));
+        const done = Promise.all(anims.map(a => new Promise(f => a.addEventListener('finish', f)))); anims.forEach(a => a.finish()); await done; // เบราว์เซอร์แจ้งว่าจบตอนวาดเฟรมถัดไป เครื่องช้าเฟรมนั้นมาช้ากว่าเวลาที่กะไว้ได้
         return { before, during, anims: anims.length, mid, sh, ih: innerHeight, after: boxes(app), left: document.querySelectorAll('.sw-old').length };
       }, [dir, boxes.toString()]);
       const what = `${nm} ${TABS[i]} → ${TABS[j]}`;
@@ -696,9 +744,8 @@ test('พื้นหลังทุกหน้า: ผนังลายจุ
 });
 
 // เจ้าของสั่ง 2026-12-16: "ทำอนิเมชั่นปิดสมุดเควสตอนกดปิดหน้าต่างเควสด้วยดีกว่า" (กลับด้านของตอนเปิด v254) · 2026-12-17: "ตอนปิดแล้วเอากลับไปทางไอคอนสมุดเควสดีกว่า" · "ทำตอนปิดให้เร็วกว่านี้หน่อย"
-test('สมุดเควสปิด: กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ · ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ', async (b, base) => {
-  const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
-  const prep = async p => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+const questPrep = async (p, base) => { await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } }); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+const questShut = vp => async (b, base) => {
   const open = async p => { await p.getByTestId('quest-open').click(); await p.locator('[data-testid=quest-dlg]:not([data-anim])').waitFor() };
   // ปิดแล้ววัด: ทันทีหลังกด · หยุดทุกอนิเมชันที่ 0.24 วิ (ปกพลิกปิดแล้ว) วัดสมุดปิด · 0.42 วิ (ใกล้จบ) วัดว่าอยู่ที่ไอคอน · เล่นต่อจนภาพหาย
   // ms = เวลาที่แอปตั้งไว้ให้ภาพหาย (ตัวจับเวลาที่เอาภาพออกจริง) · anim = จุดจบของอนิเมชันที่ยาวสุดในภาพ · ไม่ขึ้นกับความเร็วเครื่อง
@@ -720,26 +767,28 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
     as.forEach(a => { a.currentTime = 240 }); as.forEach(a => a.play());
     let n = 0; const iv = setInterval(() => { out.gone = !w.isConnected; if (out.gone || ++n > 300) { clearInterval(iv); out.ms = timers[0]; res(out) } }, 10);
   }), how);
-  for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
-    const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await prep(p);
-    for (const how of ['x', 'bg', 'esc']) {
-      await open(p);
-      const r = await shut(p, how), n2 = nm + ' ' + how;
-      assert(r.real === 0 && r.fly, n2 + ' สมุดจริงหายทันที เหลือภาพกำลังปิด ' + JSON.stringify(r));
-      assert(r.hidden === 'true' && r.pe === 'none' && r.tids === 0 && r.lid, n2 + ' ภาพปิดกดทะลุ ไม่มี testid ซ้ำ มีปก ' + JSON.stringify(r));
-      assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
-      if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
-      assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
-      assert(r.gone, n2 + ' ภาพกำลังปิดต้องหายไปจริง'); assert(r.ms >= 300 && r.ms <= 500 && r.anim <= r.ms, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) และอนิเมชันจบก่อนภาพหาย · ' + r.ms + ' ms อนิเมชัน ' + r.anim + ' ms');
-    }
+  const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height; await questPrep(p, base);
+  for (const how of ['x', 'bg', 'esc']) {
     await open(p);
-    await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
-    await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
-    await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
-    assert.deepStrictEqual(p.errors, []);
-    await p.context().close();
+    const r = await shut(p, how), n2 = nm + ' ' + how;
+    assert(r.real === 0 && r.fly, n2 + ' สมุดจริงหายทันที เหลือภาพกำลังปิด ' + JSON.stringify(r));
+    assert(r.hidden === 'true' && r.pe === 'none' && r.tids === 0 && r.lid, n2 + ' ภาพปิดกดทะลุ ไม่มี testid ซ้ำ มีปก ' + JSON.stringify(r));
+    assert(r.reopen, n2 + ' ระหว่างภาพกำลังปิดเปิดสมุดใหม่ได้');
+    if (vp.width >= 720) assert(Math.abs(r.closed.x) < 12 && Math.abs(r.closed.w - 1) < .05, n2 + ' ปกพลิกกลับแล้วสมุดปิดอยู่กลางจอ ' + JSON.stringify(r.closed));
+    assert(r.icon.d < 40 && r.icon.w < r.icon.iw * 3, n2 + ' ตอนจบสมุดย่อกลับไปที่ไอคอนสมุดเควส ' + JSON.stringify(r.icon));
+    assert(r.gone, n2 + ' ภาพกำลังปิดต้องหายไปจริง'); assert(r.ms >= 300 && r.ms <= 500 && r.anim <= r.ms, n2 + ' ปิดเสร็จภายใน 0.5 วิ (เจ้าของขอเร็วขึ้นจาก 0.64) และอนิเมชันจบก่อนภาพหาย · ' + r.ms + ' ms อนิเมชัน ' + r.anim + ' ms');
   }
-  const q = await newPage(b, { reduce: true }); await prep(q);
+  await open(p);
+  await p.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); document.getAnimations().forEach(a => { a.pause(); a.currentTime = 130 }) });
+  await snap(p, `${vp.width}x${vp.height}-closing`, { animations: true });
+  await p.evaluate(() => document.getAnimations().forEach(a => a.play())); await p.waitForFunction(() => !document.querySelector('.qbk-cls'));
+  assert.deepStrictEqual(p.errors, []);
+};
+test('สมุดเควสปิด (iPad แนวตั้ง): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 820, height: 1180 }));
+test('สมุดเควสปิด (iPad แนวนอน): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 1180, height: 820 }));
+test('สมุดเควสปิด (iPhone): กดริบบิ้น แตะพื้นหลัง หรือ Esc แล้วสมุดจริงหายทันที (เปิดใหม่/กดอย่างอื่นได้เลย) แต่เห็นภาพปกพลิกกลับปิด สมุดเลื่อนกลางจอแล้วย่อกลับเข้าไอคอนสมุดเควส เสร็จภายใน 0.5 วิ', questShut({ width: 390, height: 844 }));
+test('สมุดเควสปิด (ปิดอนิเมชันในระบบ): ปิดทันทีไม่มีภาพ', async (b, base) => {
+  const q = await newPage(b, { reduce: true }); await questPrep(q, base);
   await q.getByTestId('quest-open').click(); await q.getByTestId('quest-dlg').waitFor();
   const r = await q.evaluate(() => { document.querySelector('[data-testid=quest-close]').click(); return [document.querySelectorAll('[data-testid=quest-dlg]').length, document.querySelectorAll('.qbk-cls').length] });
   assert.deepStrictEqual(r, [0, 0], 'ลดการเคลื่อนไหว = ปิดทันทีไม่มีภาพ');
@@ -749,32 +798,33 @@ test('สมุดเควสปิด: กดริบบิ้น แตะ�
 // เจ้าของเลือกแบบ ค "แผนที่พับ" 2026-12-17 (หน้าเทียบ https://claude.ai/artifact/Qb1euAeymp9bp2GAnAVXK6) แล้วสั่ง: "เอาชื่อสถานที่ออก ขยายขนาดแผนที่ให้เต็มหน้าต่างเลย สามารถวาดเพิ่มได้ แต่ยังคงให้สามารถเลื่อนฉากบนแผนที่ได้อยู่"
 test('แผนที่เมืองแบบแผนที่พับ: กรอบหนังมุมทอง หัว "แผนที่เมือง" อ่านง่าย ริบบิ้นปิด ไม่มีแถบรายชื่อ · แผนที่เต็มหน้าต่าง (iPad แนวตั้ง แนวนอน iPhone) ใหญ่กว่าเดิม · ชานเมืองวาดต่อสองข้าง ถนนรางรถไฟวิ่งถึงขอบ · เลื่อนได้ทั้งแนวตั้งแนวนอน · เปิดกางจากตั๋วไม่เกิน 0.8 วิ ปิดพับลอยกลับเข้าตั๋วไม่เกิน 0.5 วิ · ลดการเคลื่อนไหว = ไม่มีอนิเมชัน', async (b, base) => {
   const seed = { ...SEED, tips: { room: 1 }, pet: { ...SEED.pet, tip: { carry: 1 } } };
-  const prep = async p => { await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
+  const prep = async p => { await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); await p.addInitScript(TIMED); await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed); await p.goto(base); await p.getByTestId('pet-canvas').waitFor() };
   const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
   // เปิด: หยุดอนิเมชันที่ 0 วิ (ส่วนที่เห็นต้องอยู่ที่ตั๋ว) · 0.3 วิ (กำลังกาง มีฝาพับ) · เล่นต่อจนฝาพับหาย
-  const opening = p => p.evaluate(() => new Promise(res => {
-    const t0 = performance.now(), tk = document.querySelector('.scgo').getBoundingClientRect(); document.querySelector('.scgo').click();
-    const d = document.querySelector('[data-testid=map-dlg]'), out = { as: document.getAnimations().length }; if (!out.as) return res(out);
+  const opening = p => p.evaluate(async () => {
+    let d = null; const tk = document.querySelector('.scgo').getBoundingClientRect(), t = window.__timed(() => { document.querySelector('.scgo').click(); d = document.querySelector('[data-testid=map-dlg]') }, () => !!d && (!!d.querySelector('.tmf') || !!d.dataset.anim));
+    const out = { as: document.getAnimations().length }; if (!out.as) return out; out.len = t.anim(d); out.cv = t.cv;
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 0 });
     const r = d.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(d).transform), q = m.transformPoint(new DOMPoint(-d.offsetWidth / 4, -d.offsetHeight / 4));
     out.start = Math.round(Math.hypot(r.left + r.width / 2 - m.e + q.x - tk.left - tk.width / 2, r.top + r.height / 2 - m.f + q.y - tk.top - tk.height / 2));
     as.forEach(a => { a.currentTime = 300 }); out.flaps = d.querySelectorAll('.tmf').length;
-    as.forEach(a => a.play()); const iv = setInterval(() => { if (!d.querySelector('.tmf') && !d.dataset.anim) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }));
-  const closing = (p, how) => p.evaluate(how => new Promise(res => {
-    const t0 = performance.now(), d = document.querySelector('[data-testid=map-dlg]'), cov = d.closest('.cov');
-    if (how === 'x') d.querySelector('[data-testid=map-close]').click(); else cov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    const w = document.querySelector('.tmg'), out = { real: document.querySelectorAll('[data-testid=map-dlg]').length, fly: !!w }; if (!w) return res(out);
+    as.forEach(a => a.play()); out.ended = await t.end(); out.ms = t.ms; return out });
+  const closing = (p, how) => p.evaluate(async how => {
+    const d = document.querySelector('[data-testid=map-dlg]'), cov = d.closest('.cov'), t = window.__timed(() => { if (how === 'x') d.querySelector('[data-testid=map-close]').click(); else cov.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, () => !!document.querySelector('.tmg'));
+    const w = document.querySelector('.tmg'), out = { real: document.querySelectorAll('[data-testid=map-dlg]').length, fly: !!w }; if (!w) return out; out.len = t.anim(w);
     out.hidden = w.getAttribute('aria-hidden'); out.pe = getComputedStyle(w).pointerEvents; out.tids = w.querySelectorAll('[data-testid],[data-p],[data-s]').length + (w.inert ? 0 : 1);
     const as = document.getAnimations(); as.forEach(a => { a.pause(); a.currentTime = 420 });
     const c = w.querySelector('.cdl'), m = new DOMMatrix(getComputedStyle(c).transform), tk = document.querySelector('.scgo').getBoundingClientRect(), W = c.offsetWidth, H = c.offsetHeight;
     const q = m.transformPoint(new DOMPoint(-W / 4, -H / 4)), cx = c.offsetLeft + W / 2 + q.x, cy = c.offsetTop + H / 2 + q.y; out.end = Math.round(Math.hypot(cx - tk.left - tk.width / 2, cy - tk.top - tk.height / 2)); out.endW = Math.round(m.a * W / 2);
-    as.forEach(a => a.play()); const iv = setInterval(() => { if (!document.querySelector('.tmg')) { clearInterval(iv); out.ms = performance.now() - t0; res(out) } }, 10) }), how);
+    as.forEach(a => a.play()); out.ended = await t.end(); out.ms = t.ms; return out }, how);
   for (const vp of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 390, height: 844 }]) {
     const p = await newPage(b, { viewport: vp }), nm = vp.width + '×' + vp.height, ipad = vp.width >= 800; await prep(p); await p.waitForTimeout(800); // ผู้ใช้เห็นหน้าห้องก่อนแตะตั๋ว · แผนที่วาดเก็บไว้ล่วงหน้าตอนหน้าว่าง (placeWarm)
+    await p.evaluate(() => new Promise(ok => requestIdleCallback(() => ok()))); // งานวาดล่วงหน้าจองคิวไว้ก่อน จึงเสร็จก่อนคิวนี้
     const op = await opening(p);
     assert(op.as > 0 && op.start < 30, nm + ' เปิดแล้วแผ่นพับเริ่มจากตั๋ว ' + JSON.stringify(op));
     assert.strictEqual(op.flaps, 2, nm + ' ระหว่างกางมีฝาพับขวาและล่าง');
-    assert(op.ms <= 820, nm + ' กางเสร็จภายใน 0.8 วิ · ' + Math.round(op.ms) + ' ms');
+    assert.strictEqual(op.cv, 0, nm + ' แผนที่ต้องวาดไว้ล่วงหน้าก่อนแตะตั๋ว ไม่งั้นแตะแล้วค้าง (placeWarm ใน js/place.js)');
+    assert(op.ended && op.ms > 0 && op.ms <= 800 && op.len <= op.ms, nm + ' กางเสร็จภายใน 0.8 วิ · ' + JSON.stringify([op.ended, op.ms, op.len]));
     const g = await p.evaluate(() => { const T = TownMap, d = document.querySelector('[data-testid=map-dlg]'), w = d.querySelector('.tmw'), c = d.querySelector('.tmc'), o = d.querySelector('canvas.tmo'), cv = d.querySelector('canvas'), cr = c.getBoundingClientRect(), vr = cv.getBoundingClientRect(), dr = d.getBoundingClientRect(), Z = vr.width / T.W;
       const names = PLACES.map(q => q.map && (q.map.n || q.n)).filter(Boolean), rest = d.cloneNode(true); rest.querySelector('.tmc').remove(); rest.querySelectorAll('.tmi').forEach(e => e.remove());
       const x = o.getContext('2d'), col = (cx, y0, y1) => { const s = new Set(), D = x.getImageData(cx, y0, 1, y1 - y0).data; for (let i = 0; i < D.length; i += 4) s.add(D[i] + ',' + D[i + 1] + ',' + D[i + 2]); return s };
@@ -803,7 +853,7 @@ test('แผนที่เมืองแบบแผนที่พับ: ก
       const r = await closing(p, how), n2 = nm + ' ' + how;
       assert(r.real === 0 && r.fly && r.hidden === 'true' && r.pe === 'none' && r.tids === 0, n2 + ' แผนที่จริงหายทันที ภาพกำลังพับกดทะลุ ไม่มี testid ซ้ำ ' + JSON.stringify(r));
       assert(r.end < 40, n2 + ' ตอนจบแผ่นพับลอยไปที่ตั๋ว ' + JSON.stringify(r));
-      assert(r.ms >= 300 && r.ms <= 520, n2 + ' พับปิดเสร็จภายใน 0.5 วิ · ' + Math.round(r.ms) + ' ms');
+      assert(r.ended && r.ms >= 300 && r.ms <= 500 && r.len <= r.ms, n2 + ' พับปิดเสร็จภายใน 0.5 วิ · ' + JSON.stringify([r.ended, r.ms, r.len]));
     }
     assert.deepStrictEqual(p.errors, []);
     await p.context().close();
@@ -1020,9 +1070,9 @@ test('หน้าแรกฉากสูง: iPad แนวตั้งฉา�
     const s = sc.getBoundingClientRect(), r = cv.getBoundingClientRect(), bot = Math.max(...[...document.querySelector('.hhome').children].map(e => e.getBoundingClientRect().bottom)), g = x.getContext('2d'), top = Math.round((r.top - s.top) / r.height * 90), H = x.height;
     const D = g.getImageData(0, 0, 160, H).data, rows = (y0, y1) => { let n = 0, t = 0; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { t++; if (D[(y * 160 + i) * 4 + 3] > 0) n++ } return n / t };
     const m = cv.getContext('2d').getImageData(0, 0, 160, 90).data, same = (ya, y0, y1) => { const P = []; for (let y = y0; y < y1; y++) for (let i = 0; i < 160; i++) { const c = (y * 160 + i) * 4; P.push([m[c], m[c + 1], m[c + 2]]) } let n = 0; for (let i = 0; i < 160; i++) { const a = (ya * 160 + i) * 4; if (P.some(q => Math.abs(D[a] - q[0]) + Math.abs(D[a + 1] - q[1]) + Math.abs(D[a + 2] - q[2]) < 24)) n++ } return n / 160 }; // แถวขอบผืนต่อใช้สีที่มีอยู่ใน 4 แถวขอบฉาก (พื้นลายตารางสลับช่องตรงรอยต่อได้)
-    let lum = 0; for (let i = 0; i < top * 160 * 4; i += 4) lum += D[i] + D[i + 1] + D[i + 2];
+    const LR = Math.min(top, 20); let lum = 0; for (let i = (top - LR) * 640; i < top * 640; i += 4) lum += D[i] + D[i + 1] + D[i + 2]; // 20 แถวที่ติดฉาก: กลางวันกับกลางคืนสูงไม่เท่ากัน (30 กับ 25 แถว) จึงวัดพื้นที่เดียวกัน
     return { ext: true, gap: Math.round(nav - bot), scroll: document.documentElement.scrollHeight - innerHeight, w: Math.round(r.width) === Math.round(s.width), ratio: +(r.width / r.height).toFixed(2), boxRatio: +(s.width / s.height).toFixed(3), xr: +(160 / H).toFixed(3),
-      top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0, 4), seamB: same(top + 90, 86, 90), lum: Math.round(lum / Math.max(1, top * 160 * 3)) } });
+      top, bot: H - 90 - top, filled: +Math.min(rows(0, top), rows(top + 90, H)).toFixed(2), seamT: same(top - 1, 0, 4), seamB: same(top + 90, 86, 90), lum: Math.round(lum / Math.max(1, LR * 480)) } });
   const bubble = p => p.evaluate(() => { const bb = document.querySelector('.hhome .scn .scb.pl'), cv = document.querySelector('#petcv'); if (!bb) return 'none'; const a = bb.getBoundingClientRect(), r = cv.getBoundingClientRect(); return a.bottom <= r.bottom + 2 && a.top >= r.top - 2 });
   const p = await newPage(b, { viewport: { width: 820, height: 1180 } }); await p.clock.setFixedTime(new Date('2026-05-12T12:00:00')); // กลางวัน (ฉากใช้ชุดสีตามเวลาจริง ไม่ตรึงจะได้ชุดสีกลางคืนตอนรันดึก)
   await p.addInitScript(s => { if (!localStorage.getItem('kn_meta')) { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') } }, seed);

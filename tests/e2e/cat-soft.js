@@ -4,7 +4,8 @@ const sha = (s, n = 10) => require('crypto').createHash('sha256').update(s).dige
 const diff = (a, c) => [...new Set([...Object.keys(a), ...Object.keys(c)])].filter(k => a[k] !== c[k]).map(k => `${k} ${c[k]}`);
 // ภาพรวมเป็นข้อความต่อรายการ: jobs = [[ชื่อรายการ, [[ท่า, เฟรม, โหมด, ลาย, ของตกแต่ง], …]], …] → { ชื่อ: ลายนิ้วมือ }
 const prints = async (p, jobs, n) => Object.fromEntries(Object.entries(await p.evaluate(jobs => { const out = {}; for (const [id, L] of jobs) out[id] = L.map(([k, f, tm, c, a]) => PixelCat.frame(k, f, tm, c, a || 'none', 0).map(r => r.map(v => v || '-').join()).join('/')).join('#'); return out; }, jobs)).map(([k, s]) => [k, sha(s, n)]));
-const durs = p => p.evaluate(() => Object.fromEntries(Object.entries(PixelCat._t.DUR).map(([k, d]) => [k, d.length])));
+const W8 = /^(walk|stand)(S|N|SR|SL|NR|NL)$/, allDurs = p => p.evaluate(() => Object.fromEntries(Object.entries(PixelCat._t.DUR).map(([k, d]) => [k, d.length]))); // W8 = ท่าเดิน 8 ทิศ (v310) อนุมัติแยกรอบ ลายนิ้วมืออยู่ใน SOFT8
+const durs = async p => Object.fromEntries(Object.entries(await allDurs(p)).filter(([k]) => !W8.test(k)));
 const range = n => [...Array(n).keys()], ends = n => [...new Set([0, n >> 1])], CATS = ['orange', 'silver', 'white', 'black', 'tuxedo', 'siamese', 'calico', 'korat'];
 
 // ---------- ภาพที่เจ้าของอนุมัติ ----------
@@ -13,6 +14,10 @@ const SOFT = { sit: 'ad5d5e68fc', think: '92f49c0d0d', read: '04c1608a64', happy
 const SOFT_COAT = { orange: '0072f2a2fb', silver: 'f532920494', white: 'db023f655b', black: 'b216d0affd', tuxedo: '45fbc26b4c', siamese: 'cd230b8094', calico: '6da22beb9a', korat: 'c5c26358ac' };
 const SOFT_ACC = { bow: '51d4c765', straw: 'cf13de82', knit: '212ace7c', sakura: '2addb5dc', momiji: '6e218619', kitsune: '65d808e4', hachimaki: '3c21fce8', megane: '0d51744c', hanakan: 'b9154f78', scarf: 'd2ed6bf8', 'oma-gaku': '270a6b6f', 'oma-ken': '5e1d821c', 'oma-kotsu': '42a34b90', 'oma-en': '3308a150', suzu: '1b8f6c4b', yodare: 'dfc4cf8c', bowtie: '0db0f456', muffler: 'a2f417b4', tenugui: '35965c1a', tag: 'c6e45944', hanten: '69710db7', yukata: '666a613e', rain: 'f168ebce', happi: '34dd9c45', randoseru: '8fca8931', mant: '86ecc1b3' };
 const SOFT_HOLD = { cream: 'c11b108400', orange: '64db0b7657', silver: '3a456458ab', white: '5fc5f525fd', black: '8ee58f3536', tuxedo: '05492654cf', siamese: '82fc126220', calico: 'afea85e3c8', korat: 'a5edee85c4' };
+// ท่าเดิน 8 ทิศ (v310): SOFT8 ทุกเฟรมสองโหมดของลายครีม · SOFT8_COAT อีก 8 ลาย (สว่างทุกเฟรม มืดเฟรมแรกกับกลาง) · SOFT8_ACC ของตกแต่ง 26 ชิ้น (เฟรมแรกกับกลาง) · มุมเฉียงเท่ากับหน้าที่เจ้าของดู 2026-12-30 · เดินขึ้นและลงแก้หางตามที่เจ้าของสั่งวันเดียวกัน
+const SOFT8 = { standN: 'b2e36818b9', standNL: '1333ccb27f', standNR: 'ac8a674a48', standS: 'a25857c0c9', standSL: '866914207e', standSR: 'b4783b0c4f', walkN: 'd1869f79a6', walkNL: '33ffcc937d', walkNR: 'dd236c1b81', walkS: 'd67d88e61a', walkSL: 'f78b02847c', walkSR: 'f63624aeb4' };
+const SOFT8_COAT = { orange: '5384bbd46a', silver: 'ad02653588', white: 'f82d332220', black: 'a53760bbf1', tuxedo: 'c7faa39319', siamese: '30cb6898cd', calico: '1e8ec6dc81', korat: 'fa19f79f18' };
+const SOFT8_ACC = { scarf: '49ac88ec', bow: '847f79d9', 'oma-gaku': '204af5d1', 'oma-ken': 'df633107', 'oma-kotsu': 'fe4ac4da', 'oma-en': '37c19cc8', straw: '04b55aae', knit: '72cb2b05', sakura: '089de6f6', momiji: '569dd9c6', kitsune: 'e61b0b2a', hachimaki: '87686554', megane: 'd56e8714', hanakan: 'eb8866aa', suzu: '80d73cbc', yodare: 'f6ce7a04', bowtie: '5d65b352', muffler: '5d1dae67', tenugui: 'f0b59391', tag: '6dfdf638', hanten: '63cb443a', yukata: 'bec5ed65', rain: '79012fe8', happi: 'db818a12', randoseru: 'ed550bc4', mant: '25410530' };
 const PARTS = { 'ท่านั่งและลูกเล่น': k => !/[RL]$/.test(k) && !/^(curl|ball|loaf|gomen|bask|belly|flop|lie|up)/.test(k), 'ท่านอน ล้มตัว ลุก': k => /^(curl|ball|loaf|gomen|bask|belly|flop|lie|up)/.test(k), 'ท่าหันข้าง': k => /[RL]$/.test(k) && !/^(lie|up)/.test(k) };
 for (const [who, is] of Object.entries(PARTS)) test(`แมวรุ่นนุ่ม: ภาพ${who}ทุกเฟรมสองโหมดตรงกับที่เจ้าของอนุมัติทุกพิกเซล (บอกชื่อท่าที่เปลี่ยน)`, async (b, base) => {
   const p = await fresh(b, base), D = await durs(p), ks = Object.keys(D).filter(is);
@@ -32,6 +37,14 @@ for (const [slots, count, label] of [[['head'], 9, 'หัว'], [['neck'], 11, 
   const p = await fresh(b, base), D = await durs(p), items = await p.evaluate(slots => KBI.filter(i => i.t === 'acc' && slots.includes(i.s)).map(i => i.k), slots); assert.strictEqual(items.length, count, items.join(' '));
   const now = await prints(p, items.map(a => [a, Object.keys(D).sort().flatMap(k => ends(D[k]).map(f => [k, f, 'light', 'cream', a]))]), 8), was = Object.fromEntries(items.map(a => [a, SOFT_ACC[a]]));
   assert.deepStrictEqual(diff(was, now), [], 'ของตกแต่งที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน SOFT_ACC: ' + diff(was, now).join(' · '));
+  assert.deepStrictEqual(p.errors, []);
+});
+const LOCK8 = { 'ทุกเฟรมสองโหมดของลายครีม': ['SOFT8', SOFT8, 10, (ks, D) => ks.map(k => [k, ['light', 'dark'].flatMap(tm => range(D[k]).map(f => [k, f, tm, 'cream']))])],
+  'ทุกเฟรมของอีก 8 ลาย': ['SOFT8_COAT', SOFT8_COAT, 10, (ks, D) => CATS.map(c => [c, ks.filter(k => !/L$/.test(k)).flatMap(k => [...range(D[k]).map(f => [k, f, 'light', c]), ...ends(D[k]).map(f => [k, f, 'dark', c])])])],
+  'ของตกแต่ง 26 ชิ้น': ['SOFT8_ACC', SOFT8_ACC, 8, (ks, D, acc) => acc.map(a => [a, ks.flatMap(k => ends(D[k]).map(f => [k, f, 'light', 'cream', a]))])] };
+for (const [what, [nm, was, n, jobs]] of Object.entries(LOCK8)) test(`แมวรุ่นนุ่ม: ภาพเดิน 8 ทิศ ${what} ตรงกับที่เจ้าของอนุมัติทุกพิกเซล`, async (b, base) => {
+  const p = await fresh(b, base), D = await allDurs(p), ks = Object.keys(D).filter(k => W8.test(k)).sort(), acc = await p.evaluate(() => KBI.filter(i => i.t === 'acc').map(i => i.k)); assert.strictEqual(ks.length, 12, ks.join(' ')); assert.strictEqual(acc.length, 26);
+  const now = await prints(p, jobs(ks, D, acc), n); assert.deepStrictEqual(diff(was, now), [], `ภาพเดิน 8 ทิศที่อนุมัติแล้วเปลี่ยน ส่งภาพให้เจ้าของดูก่อนแก้ค่าใน ${nm}: ` + diff(was, now).join(' · '));
   assert.deepStrictEqual(p.errors, []);
 });
 test('แมวรุ่นนุ่ม: ภาพท่าอุ้มและลงพื้นตรงกับที่เจ้าของอนุมัติทุกพิกเซล ครบ 9 ลาย', async (b, base) => {

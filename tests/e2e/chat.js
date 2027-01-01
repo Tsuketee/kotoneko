@@ -218,6 +218,19 @@ test('แชท: แมวเดินมานั่งข้างมือถ
   }));
 });
 
+// ผู้ตรวจเจอ 2026-12-30: เปิดมือถือตอนน้องกำลังวิ่ง น้องวาร์ป 98 ช่องแล้วเดินกลับมา · เปิดตอนอยู่บนคอนโด น้องเดินลอยกลางอากาศ
+test('แชท: เปิดมือถือตอนน้องกำลังวิ่ง เดินขึ้น เล่น ดม หลับ ปีน กระโดดลง หรืออยู่บนคอนโด น้องเดินมานั่งบนพื้นข้างมือถือ ไม่วาร์ป ไม่ลอย', async (b, base) => {
+  const p = await open(b, base, PORT, META(chat()), DAY + 'T15:00:00', false); await p.getByTestId('ota-open').click(); await p.waitForTimeout(200);
+  const r = await p.evaluate(() => { const T = PixelCat._t, c = T.cat, x0 = otaSpot(), bad = {}, n = {}; clearInterval(OTA.iv); window.requestAnimationFrame = () => 0; T.setJit(false); T.setNow(+new Date('2026-12-24T15:00:00')); T.setRand(4); T.setBox(false); PixelCat.toys(['ball', 'wand', 'tower']); PixelCat.decor(['daruma']); PixelCat.show();
+    const z = T.walk.zone(), step = () => { T.step(16.7); T.catPose() }, until = f => { for (let i = 0; i < 4000 && !f(); i++) step(); return f() }, up = () => { T.toyGo('tower'); return until(() => c.on && c.mode !== 'play') };
+    const START = { วิ่ง: () => { const q = T.walk.pick(z.xl, z.xr, z.y0, z.y1, 40, true); T.goTo(q.x, 'sit', true, q.y); return until(() => c.mode === 'run') }, เดินขึ้น: () => { c.fy = z.y1 - 8; T.goTo(100, 'sit', false, z.y0 + 6); return until(() => c.mode === 'walk') }, เล่นลูกบอล: () => { T.toyGo('ball'); return until(() => c.mode === 'play') }, ดม: () => { c.sd = 1; T.goTo(90, 'sniff'); return until(() => c.mode === 'sniff') }, หลับ: () => { T.setMode('curl', 1e9); return true },
+      ปีน: () => { T.toyGo('tower'); return until(() => !c.on && c.mode === 'play' && c.ey > 5) }, กระโดดลง: () => up() && (T.goTo(90, 'sit'), until(() => c.mode === 'play' && !c.on && c.ey > 5)), บนคอนโด: up };
+    for (const [nm, go] of Object.entries(START)) for (const more of [0, 4, 9, 17, 30, 55]) { const tag = nm + ' ' + more; Object.assign(c, { x: 96, fy: 85, dir: 1, mode: 'sit', t: 0, dur: 1e9, then: null, pend: null, pose: null, tk: null, tr: null, tv: null, legs: [], leg: null, on: null, ey: 0, str: 0, cool: 0, tol: 0, stay: 0, bs: 0, sq: null, run: false }); T.catPose(); if (!go()) { bad['เริ่มไม่ได้ ' + nm] = tag; continue } for (let i = 0; i < more; i++) step(); n[nm] = (n[nm] || 0) + 1;
+      let x = c.x, y = c.fy, h = c.ey, i = 0; const there = () => c.mode === 'sit' && Math.abs(c.x - x0) <= 2 && !c.tr; for (; i < 2700 && !there(); i++) { if (i % 42 === 0) otaStay(); step(); const d = Math.hypot(c.x - x, c.fy - y); if (d > 6 && c.mode !== 'play') bad['วาร์ป ' + nm] ||= `${tag}: ${Math.round(d)} ช่อง (${c.mode})`; if (Math.abs(c.ey - h) > 8) bad['ร่วงลงพื้นในภาพเดียว ' + nm] ||= tag; x = c.x; y = c.fy; h = c.ey } if (!there() || c.on || c.ey || Math.round(c.fy) !== 85) bad['ไม่ได้นั่งข้างมือถือ ' + nm] ||= `${tag}: ${JSON.stringify([c.mode, Math.round(c.x), x0, c.fy, c.on, c.ey])}` }
+    T.setRand(null); return { bad, n } });
+  assert(Object.keys(r.n).length === 8 && Object.values(r.n).every(v => v === 6), JSON.stringify(r)); assert.deepStrictEqual(r.bad, {}); assert.deepStrictEqual(p.errors, []);
+});
+
 test('แชท: ไอคอนมือถือไม่ทับสมุดเควส ปุ่ม ? ปุ่มพัสดุ ป้ายไฟ แถบบน และกดถึงจริง · หน้าแรกยังพอดีจอ (iPad ตั้ง/นอน mini 9.7" โทรศัพท์)', async (b, base) => {
   const M0 = META({ ...chat(), ord: [{ id: 'N1', it: { jerky: 1 }, sh: 'std', at: Date.parse(DAY + 'T10:00:00'), eta: Date.parse(DAY + 'T18:00:00') }] });
   await Promise.all([PORT, LAND, MINI, { width: 1024, height: 768 }, PHONE].map(async vp => {

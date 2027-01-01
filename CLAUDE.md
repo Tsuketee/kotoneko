@@ -17,7 +17,7 @@
 | test เฉพาะข้อ | `node tests/e2e.js <คำในชื่อข้อ>` หรือ `node tests/flows.js <คำในชื่อข้อ>` |
 | ภาพแมวพิกเซล | `node tests/pet-grid.js <โฟลเดอร์ผลลัพธ์>` |
 | ตรวจข้อมูล | `npm run validate:data` (คันจิ คำศัพท์ บทสนทนา ตาม schema ใน `tools/data-schema.js` · รายงานเต็ม `test-results/validate-data.md`) |
-| ตรวจทั้งหมด | `npm run check` (type → lint → schema → data → determinism → featuremap → version → test-count → unit → hooks → e2e → flows · ทุก push/PR บน CI ต้องผ่าน) |
+| ตรวจทั้งหมด | `npm run check` (type → lint → schema → data → determinism → featuremap → version → test-count → unit → hooks → cat-walk → night → e2e → flows · ทุก push/PR บน CI ต้องผ่าน) |
 | lint / type check | `npm run lint` · `npm run typecheck` (type ตรวจเฉพาะ `.ts` · แผนย้ายไป TypeScript ใน `docs/TYPESCRIPT_PLAN.md`) |
 
 ## Definition of Done

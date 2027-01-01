@@ -16,7 +16,7 @@ const server = http.createServer((q, r) => {
 // ประโยคที่มีช่องตัวแปร {n} {kanji} → regex ไว้เทียบกับข้อความที่เติมค่าแล้ว
 const tplRe = l => new RegExp('^' + l.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{n\}/g, '\\d+').replace(/\{kanji\}/g, '\\S+') + '$');
 const tests = [];
-const test = (name, fn) => tests.push([name, fn]);
+const test = (name, fn) => tests.push([name, fn, (new Error().stack.split('\n')[2].match(/([^/\\]+\.js):(\d+):\d+\)?$/) || []).slice(1)]); // ช่องที่สาม = [ไฟล์, บรรทัดที่เรียก] ให้ tests/check-night.js รู้ว่าข้อนี้อยู่ตรงไหน
 const SEED = { goal: 20, days: {}, pet: { name: 'ทดสอบ', sp: 0, energy: 0, bond: 0, d: null, trait: 0, min: 10, lv: 'N5', goal: 'x' } };
 
 async function fresh(browser, base, { seed = true, viewport, hasTouch = false } = {}) {
@@ -44,7 +44,7 @@ const rich = n => ({ kbl: [['test:seed', n, 1, 'ทดสอบ']] }); // ใส
 
 // เซิร์ฟเวอร์จำลองใช้ร่วมกันหลายเครื่อง (หลาย browser context) เพื่อทดสอบการซิงก์ข้ามเครื่อง
 function mockCloud() {
-  const db = { row: null, calls: [], n: 0, live: {}, ent: [], others: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0 };
+  const db = { row: null, calls: [], n: 0, live: {}, ent: [], others: [], src: {}, rr: [], packs: {}, admin: false, uploads: 0, price: null, checkouts: [], codes: 0, now: () => Date.now() }; // now = นาฬิกาของเซิร์ฟเวอร์ · หน้าที่ตรึงวันที่ (tools/buyer-walk.js) ตั้งให้ตรงกับหน้า
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, prefer', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' };
   const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   // db.live = การเข้าสู่ระบบแต่ละครั้ง (หนึ่ง session ต่อเครื่อง) ตามกติกาของ Supabase Auth: refresh token ใช้ได้ครั้งเดียว ตัวก่อนหน้าหนึ่งรุ่นได้ตัวปัจจุบันกลับไป
@@ -99,10 +99,10 @@ function mockCloud() {
       if (m === 'GET') return json(route, 200, db.rr.filter(r => db.admin || r.user_id === 'u1'));
       if (m === 'POST') {
         const e = db.src[body.level];
-        if (!db.ent.includes(body.level) || !e || e.source !== 'stripe' || Date.now() - Date.parse(e.created_at) > 7 * 864e5) return json(route, 403, { code: '42501', message: 'new row violates row-level security policy' });
+        if (!db.ent.includes(body.level) || !e || e.source !== 'stripe' || db.now() - Date.parse(e.created_at) > 7 * 864e5) return json(route, 403, { code: '42501', message: 'new row violates row-level security policy' });
         if (db.rr.some(r => r.user_id === 'u1' && r.level === body.level && r.status === 'pending')) return json(route, 409, { code: '23505', message: 'duplicate key' });
         if (Object.keys(body).some(k => !['level', 'reason', 'detail'].includes(k))) return json(route, 403, { message: 'permission denied' });
-        db.rr.unshift({ id: db.rr.length + 1, user_id: 'u1', email: 'a@b.co', status: 'pending', created_at: new Date().toISOString(), ...body });
+        db.rr.unshift({ id: db.rr.length + 1, user_id: 'u1', email: 'a@b.co', status: 'pending', created_at: new Date(db.now()).toISOString(), ...body });
         return route.fulfill({ status: 201, headers: cors });
       }
     }
@@ -118,11 +118,11 @@ function mockCloud() {
     if (u.pathname === '/rest/v1/progress') {
       if (!sidOf(q)) return json(route, 401, { message: 'JWT expired' });
       if (m === 'GET') return json(route, 200, db.row ? [db.row] : []);
-      if (m === 'POST') { if (db.row) return json(route, 409, { message: 'duplicate key' }); db.row = { ...body, updated_at: new Date().toISOString() }; return json(route, 201, [db.row]); }
+      if (m === 'POST') { if (db.row) return json(route, 409, { message: 'duplicate key' }); db.row = { ...body, updated_at: new Date(db.now()).toISOString() }; return json(route, 201, [db.row]); }
       if (m === 'PATCH') {
         const rev = +u.searchParams.get('rev').replace('eq.', '');
         if (!db.row || db.row.rev !== rev) return json(route, 200, []);
-        db.row = { ...db.row, ...body, updated_at: new Date().toISOString() }; return db.loseReply ? route.abort() : json(route, 200, [db.row]);
+        db.row = { ...db.row, ...body, updated_at: new Date(db.now()).toISOString() }; return db.loseReply ? route.abort() : json(route, 200, [db.row]);
       }
     }
     return json(route, 404, { message: 'not mocked' });
@@ -193,8 +193,8 @@ const RIG = () => {
   window.RIGT = {
     at(sp, place = 'room', o = {}) {
       E.setJit(false); E.setNow(new Date('2026-04-22T12:00:00').getTime()); E.setTod('day'); E.setPart('day'); E.setRand(o.seed ?? 5);
-      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน)
-      const start = { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null };
+      // ท่าเริ่มเดียวกันทั้งก่อนและหลัง mount (mount วาดหนึ่งครั้ง ใช้ตัวสุ่มตามท่าปัจจุบัน) · ล้างทางเดินและงานค้างของแมวหน้าแรก ซึ่งเริ่มเดินเองหลังเปิดหน้า 2.5 วินาที
+      const start = { mode: 'sit', t: 0, dur: 100, x: 52, fy: 85, dir: 1, target: 52, run: false, nd: 0, hv: null, then: null, tol: 0, cool: 0, pend: null, str: 0, stay: 0, on: null, ey: 0, tr: null, tk: undefined, tv: null, leg: null, legs: [], by8: false, pv: null, q8: null, hop: null, nx: null, after: null, beg: 0, gA: 0, hideA: 0, sbx: 0 };
       Object.assign(E.cat, start, { ev: null }); PixelCat.mount(cv, { sp, place, bubble: bub, label: 'ทดสอบ', stage: 2, ...o }); Object.assign(E.cat, start);
     },
     sim(min) {
@@ -215,8 +215,18 @@ const RIG = () => {
 };
 const rig = async p => p.evaluate(RIG);
 
+// ทุกข้อที่จำลองพฤติกรรมสัตว์เริ่มตอนน้องกำลังเดินเฉียงอยู่กลางทาง (เจ้าของอนุมัติ 2027-01-01 B4): บนหน้าจริงน้องลุกไปเดินเองหลังเปิดหน้าราว 2.5 วินาที เครื่องช้าเจอ เครื่องเร็วไม่เจอ ข้อที่ล้างสถานะไม่ครบจึงล้มตามจังหวะเครื่อง
+// จุดเริ่มคือ setJit(false) ที่ขั้น determinism บังคับให้ทุกข้อจำลองเรียกก่อนจัดท่า · ใส่ให้ทุกหน้าที่เปิดในชุด e2e (tests/e2e.js) · test "ข้อจำลองพฤติกรรม"
+const MIDWALK = () => addEventListener('DOMContentLoaded', () => {
+  if (typeof PixelCat === 'undefined' || !PixelCat._t) return; const T = PixelCat._t, c = T.cat, jit = T.setJit; let done = false; // ครั้งแรกของแต่ละคำสั่ง evaluate เท่านั้น
+  T.setJit = v => { const r = jit(v); if (v !== false || done) return r; done = true; setTimeout(() => { done = false }); if (!document.querySelector('#petcv') || c.mode === 'walk' && c.leg) return r;
+    Object.assign(c, { mode: 'sit', t: 0, dur: 1e9, then: null, pend: null, pose: null, leg: null, legs: [], on: null, ey: 0, tr: null, tk: null, tv: null }); const x = Math.round(c.x), y = Math.round(c.fy), to = [16, 12, 8, 6].flatMap(n => [[n, n], [-n, n], [-n, -n], [n, -n]]).find(([u, v]) => T.walk.free(x + u, y + v) && T.walk.path8(x, y, x + u, y + v)?.length === 1) || [20, 0]; T.walk.to(x + to[0], y + to[1]);
+    for (let i = 0; i < 300 && !(c.mode === 'walk' && c.u >= 3); i++) { T.step(20); T.catPose() } return r };
+});
+const midWalk = browser => { const open = browser.newContext.bind(browser); browser.newContext = async o => { const x = await open(o); await x.addInitScript(MIDWALK); return x } };
+
 // จัดท่าแมวบนหน้าแรกทันที ไม่ว่าก่อนหน้าทำท่าไหนหรือหลับอยู่ (หลังสี่ทุ่มแอปเริ่มจากแมวหลับ) · o = ค่าที่ต่างจากท่านั่ง เช่น { x: 60, mode: 'curl' } · tr tk = เฟรมระหว่างทางของท่าก่อนหน้า
-const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null }, o), o);
+const poseCat = (p, o = {}) => p.evaluate(o => Object.assign(PixelCat._t.cat, { mode: 'sit', x: 52, fy: 85, leg: null, legs: [], ey: 0, t: 0, dur: 1e9, then: null, pend: null, pose: null, tol: 0, cool: 0, lv: 0, on: null, tr: null, tk: null, tv: null }, o), o);
 
 const setRec = r => { rec = r; };
-module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, until, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, server, tests, setRec };
+module.exports = { assert, fs, path, ROOT, MIME, SEED, tplRe, test, fresh, newPage, kmeta, rich, snap, mockCloud, until, cloudPage, login, cloudMove, FAKE_PACK, FAKE_PACK_N3, travel, home, quest, learnHub, levels, rig, poseCat, midWalk, server, tests, setRec };

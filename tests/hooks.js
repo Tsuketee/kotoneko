@@ -89,6 +89,15 @@ test('tools/check.js ที่รันแค่บางขั้นไม่�
   spawnSync('node', [path.join(ROOT, 'tools/check.js'), 'unit'], { cwd: tmp, encoding: 'utf8' });
   assert(!fs.existsSync(path.join(tmp, STAMP)));
 });
+const PASS = path.join(tmp, '..', path.basename(tmp) + '-bin'); fs.mkdirSync(PASS); for (const c of ['node', 'npx', 'npm']) fs.writeFileSync(path.join(PASS, c), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+const checkFast = (args, cwd, env) => spawnSync(process.execPath, [path.join(ROOT, 'tools/check.js'), ...args], { cwd, encoding: 'utf8', timeout: 20000, env: { ...process.env, PATH: PASS + ':' + process.env.PATH, ...env } }); // ทุกขั้นผ่านทันที ไม่รันของจริงซ้อนกัน
+test('tools/check.js รันครบทุกขั้นบันทึก check-stamp.json · E2E_PART=1/2 (e2e ครึ่งเดียว) ผ่านทุกขั้นก็ไม่บันทึก และบอกเหตุผล', () => {
+  for (const [part, full] of [['', true], ['1/1', true], ['1/2', false]]) {
+    fs.rmSync(path.join(tmp, STAMP), { force: true }); const r = checkFast([], tmp, { E2E_PART: part });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /ผ่านทั้งหมด \d\d ขั้น/); assert.strictEqual(fs.existsSync(path.join(tmp, STAMP)), full, 'E2E_PART=' + part); assert.strictEqual(/ไม่บันทึกว่าตรวจครบ/.test(r.stdout), !full);
+  }
+  fs.rmSync(path.join(tmp, STAMP), { force: true });
+});
 
 // ---------- ขอบเขตงาน · ข้อมูล · แนบหลักฐาน (prompt-start.js → approval-gate.js / stop-check.js) ----------
 const { TURN } = require('../tools/fingerprint.js');
@@ -456,10 +465,10 @@ test('bump: main ใช้เลขเดียวกันไปแล้ว �
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(far, 'o.git')]); execFileSync('git', ['clone', '-q', path.join(far, 'o.git'), d], { stdio: 'pipe' });
   g('config', 'user.name', 't'); g('config', 'user.email', 't@t'); g('checkout', '-qB', 'main'); W('sw.js', sw(10)); W('js/a.js', 'a\n'); W('index.html', 'x\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\n'); W('docs/HANDOFF.md', 'หัว\n1\n2\n3\n4\n'); save('ฐาน'); g('push', '-q', 'origin', 'main');
   const start = (from, name) => { g('checkout', '-qf', '-B', name, from); }, base0 = g('rev-parse', 'HEAD');
-  g('checkout', '-qb', 'งาน'); W('sw.js', sw(11)); W('js/a.js', 'a\nงานนี้\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\nฟีเจอร์ของงานนี้ (v11)\n'); save('งานนี้');
+  g('checkout', '-qb', 'งาน'); W('sw.js', sw(11)); W('js/a.js', 'a\nงานนี้\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\nฟีเจอร์ของงานนี้ (v11)\n'); W('tests/check-cat-walk.js', 'const MEANT = { v11: { เดิน: 1 } };\n'); save('งานนี้');
   g('checkout', '-q', 'main'); W('sw.js', sw(11)); W('index.html', 'y\n'); W('FEATURE_MAP.md', 'งานอื่น (v11)\nก\nข\nค\nง\nจ\nฉ\n'); save('งานอื่น'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
   W('js/a.js', 'ค้าง\n'); assert.strictEqual(bump().status, 2, 'มีไฟล์ค้าง'); g('checkout', '--', 'js/a.js');
-  const r = bump(); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(R('sw.js'), /'v12'/); assert.match(R('FEATURE_MAP.md'), /^งานอื่น \(v11\)[\s\S]*ฟีเจอร์ของงานนี้ \(v12\)\n$/); assert.match(r.stdout, /v11 → v12/); save('รวม'); g('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); assert.match(bump().stdout, /ไม่ต้องเปลี่ยน/);
+  const r = bump(); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(R('sw.js'), /'v12'/); assert.match(R('FEATURE_MAP.md'), /^งานอื่น \(v11\)[\s\S]*ฟีเจอร์ของงานนี้ \(v12\)\n$/); assert.match(r.stdout, /v11 → v12/); assert.match(R('tests/check-cat-walk.js'), /^const MEANT = \{ v12: /, 'สิ่งที่ประกาศว่าตั้งใจเปลี่ยนต้องตามเลขรุ่น'); save('รวม'); g('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); assert.match(bump().stdout, /ไม่ต้องเปลี่ยน/);
   g('checkout', '-q', 'main'); W('sw.js', sw(12)); W('js/a.js', 'a\nคนอื่น\n'); save('ชน'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
   const c = bump(); assert.strictEqual(c.status, 1, c.stdout + c.stderr); assert.match(c.stdout, /js\/a\.js/); assert.doesNotMatch(R('sw.js'), /<<<<|>>>>/); W('js/a.js', 'a\nคนอื่น\nงานนี้\n'); g('add', 'js/a.js'); const c2 = bump(); assert.strictEqual(c2.status, 0, c2.stdout + c2.stderr); assert.match(R('sw.js'), /'v13'/); assert.match(R('FEATURE_MAP.md'), /งานนี้ \(v13\)/); save('รวมสอง');
   g('checkout', '-qb', 'เอกสาร', 'origin/main'); W('docs/x.md', 'x\n'); save('เอกสาร'); g('checkout', '-q', 'main'); W('sw.js', sw(14)); W('index.html', 'z\n'); save('ไป'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'เอกสาร'); assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v14'/);
@@ -595,8 +604,9 @@ test('ประโยครอตรวจ: ร่างเหลือแม้
   for (const l of [`{ ${J}, n: 1 }`, `{ ${J} }, { ask: [{ ${J2}, n: 1 }] }`, `{ ${J} }, { ask: [{ ${J}, re: { ${J2}, n: 1 } }] }`]) { const r = rv(l); assert.strictEqual(r.status, 1, l); assert.match(r.stderr, /1 ประโยค/); assert.match(r.stderr, /yui1/); assert.match(r.stderr, /chat-review\.md/); assert(!/::error/.test(r.stdout + r.stderr)) }
   const r = rv(`{ ${J}, n: 1 }, { ${J2}, n: 1 }`, { GITHUB_ACTIONS: 'true' }); assert.strictEqual(r.status, 1); assert.match(r.stderr, /今日、ひま？[\s\S]*うん、ひま。/); assert.match(r.stdout, /^::error title=[^\n]*2 ประโยค/m);
 });
+const ciJobs = () => Object.fromEntries(fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8').split(/^jobs:\n/m)[1].split(/^ {2}(?=\w+:\n)/m).filter(Boolean).map(b => [b.slice(0, b.indexOf(':')), b]));
 test('ประโยครอตรวจ: PR รัน check-review และ job ที่ GitHub บังคับก่อน merge (เพิ่มเลข VERSION แล้ว) ไม่ผ่านตามไปด้วย', () => {
-  const jobs = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8').split(/^jobs:\n/m)[1].split(/^ {2}(?=\w+:\n)/m).filter(Boolean).map(b => [b.slice(0, b.indexOf(':')), b]));
+  const jobs = ciJobs();
   assert.match(jobs.review, /if: github\.event_name == 'pull_request'/); assert.match(jobs.review, /run: node tests\/check-review\.js\n/);
   assert.match(jobs.version, /name: เพิ่มเลข VERSION แล้ว\n/); assert.match(jobs.version, /needs: review\n/); assert.match(jobs.version, /if: \$\{\{ !cancelled\(\) && github\.event_name == 'pull_request' \}\}/); assert.match(jobs.version, /needs\.review\.result/);
 });
@@ -633,14 +643,50 @@ test('แพ็กเกจใน CI: เก็บ .deb ในโฟลเดอ
   assert.deepStrictEqual(calls.map(l => l.split(' · ')[0]), ['dpkg --configure -a', 'playwright install-deps chromium', 'apt-get install -y --no-install-recommends fonts-noto-cjk']); for (const l of calls) assert(l.includes(`Dir::Cache::archives "${debs}/"`), l);
   assert.strictEqual(run('2', AZ + UB), UB); assert.strictEqual(run('3', UB), UB); assert.strictEqual(run('2', AZ), AZ);
 });
-test('ลองใหม่เมื่อค้าง: ทุกขั้นใน CI ที่ลง Chromium หรือแพ็กเกจของเครื่องใช้ tools/retry.sh · .deb แคชข้ามรอบ · ค้างทุกรอบทุกขั้นก็ยังเหลือเวลาให้ npm run check อย่างน้อย 15 นาที', () => {
-  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8'), job = +y.match(/name: npm run check\n[\s\S]*?timeout-minutes: (\d+)/)[1];
+test('ลองใหม่เมื่อค้าง: ทุกขั้นใน CI ที่ลง Chromium หรือแพ็กเกจของเครื่องใช้ tools/retry.sh · .deb แคชข้ามรอบ · ค้างทุกรอบทุกขั้นก็ยังเหลือเวลาให้ชุดทดสอบของงานนั้นอย่างน้อย 20 นาที', () => {
+  const y = ciJobs().part, job = +y.match(/timeout-minutes: (\d+)/)[1]; // e2e ครึ่งชุดใช้ราว 12 นาทีบนเครื่องช้าของ GitHub (2026-12-30 ทั้งชุด 24 นาที)
   const runs = y.split('\n').filter(l => /^\s+(- )?run: .*(playwright|apt-get|ci-packages)/.test(l)), max = runs.map(l => { const m = l.match(/tools\/retry\.sh (\d+) (\d+) /); assert(m, 'ไม่ได้ใช้ tools/retry.sh: ' + l.trim()); assert(+m[2] >= 2, 'ต้องลองอย่างน้อย 2 รอบ: ' + l.trim()); return (+m[1] + 20) * m[2] });
   assert.strictEqual(runs.length, 2, runs.join('\n')); assert.match(runs[0], /run: sudo .*tools\/retry\.sh \d+ \d+ bash tools\/ci-packages\.sh/); assert.match(runs[1], /playwright install chromium/);
   const cache = y.indexOf('uses: actions/cache@'); assert(cache > 0 && cache < y.indexOf(runs[0]), 'ต้องดึงแคชก่อนลงแพ็กเกจ'); assert.match(y.slice(cache), /^[^\n]*\n\s+with:\n\s+path: \/tmp\/kn-apt\/\*\.deb\n\s+key: .*hashFiles\('package-lock\.json', 'tools\/ci-packages\.sh'\)/); assert.match(fs.readFileSync(path.join(ROOT, 'tools/ci-packages.sh'), 'utf8'), /KN_APT:-\/tmp\/kn-apt\}/);
-  const sum = max.reduce((a, b) => a + b, 0); assert(job * 60 - sum >= 15 * 60, `ขั้นติดตั้งกินได้ถึง ${sum} วินาที จาก ${job} นาที`);
+  const sum = max.reduce((a, b) => a + b, 0); assert(job * 60 - sum >= 20 * 60, `ขั้นติดตั้งกินได้ถึง ${sum} วินาที จาก ${job} นาที`);
+});
+// แบ่งงานตรวจบน GitHub ให้รันขนานกัน (B2 เจ้าของอนุมัติ 2026-12-31 · เดิมงานเดียว 28 นาที จากเพดาน 30) · ชื่อ "npm run check" คือชื่อที่ ruleset ของ main บังคับ
+test('CI แบ่งงาน: งานย่อยรวมกันรันครบทุกขั้นของ npm run check และ e2e ครบทุกส่วน ขั้นที่เพิ่มใหม่ถูกรันเอง · งานชื่อ "npm run check" มีงานเดียวเฉพาะรอบ PR รอทุกงานย่อย และแดงเมื่องานย่อยล้ม ถูกยกเลิก หรือไม่ได้รัน · ไม่มีขั้นไหนล้มแล้วยังเขียว', () => {
+  const { part, check } = ciJobs(), M = [...part.matchAll(/- \{ name: '[^']+', run: '([^']+)', part: '([^']+)' \}/g)].map(m => [m[1].split(' '), m[2]]), STEPS = [...fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8').matchAll(/^ {2}\['([\w-]+)', '/gm)].map(m => m[1]);
+  assert(STEPS.length >= 12 && STEPS.includes('e2e'), STEPS.join()); const seen = {}; for (const [a, p] of M) for (const s of STEPS) if (a[0] === '--not' ? !a.slice(1).includes(s) : a.includes(s)) (seen[s] ||= []).push(p);
+  for (const s of STEPS) { const L = seen[s] || []; if (s !== 'e2e') { assert.deepStrictEqual(L, ['1/1'], `ขั้น ${s} ต้องรันครั้งเดียว`); continue } const P = +(L[0] || '0/0').split('/')[1]; assert(P > 0, 'e2e ไม่ถูกรัน'); assert.deepStrictEqual([...L].sort(), [...Array(P)].map((_, i) => `${i + 1}/${P}`), 'e2e ต้องครบทุกส่วน') }
+  assert(M.some(([a]) => a[0] === '--not'), 'ต้องมีงานที่รันทุกขั้นที่เหลือ ขั้นใหม่จะได้ไม่ตกหล่น'); assert.match(part, /^ {6}- run: npm run check -- \$\{\{ matrix\.run \}\}$/m); assert.doesNotMatch(fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8').replace(/^\s*#.*$/gm, ''), /continue-on-error|\|\| *true|^[ -]*shell:/m, 'ขั้นที่ล้มต้องทำให้งานแดง'); assert.doesNotMatch(part, /^ {4}if:/m, 'งานย่อยต้องรันทั้งรอบ push และรอบ PR'); assert.doesNotMatch(part.split(/^ {6}- /m).find(s => s.startsWith('run: npm run check')), /^ *if:/m, 'ขั้นตรวจต้องรันเสมอ ขั้นที่ถูกข้ามนับว่าผ่าน'); assert.strictEqual(check.match(/^[ -]*if:/gm).length, 1, 'งานสรุปมีเงื่อนไขเดียวคือรันเสมอ'); assert.match(part, /E2E_PART: \$\{\{ matrix\.part \}\}\n/); assert.match(part, /fail-fast: false/);
+  const nm = "${{ github.event_name == 'pull_request' && 'npm run check' || 'npm run check (push)' }}"; assert(check.includes(`\n    name: ${nm}\n    needs: part\n    if: always()\n`), 'ชื่อที่ ruleset บังคับต้องมีเฉพาะรอบ PR และงานต้องรันเสมอ'); assert.strictEqual(Object.values(ciJobs()).filter(b => /^ {4}name: .*npm run check/m.test(b)).length, 1); assert.match(check, /RESULT: \$\{\{ needs\.part\.result \}\}/);
+  const sh = check.match(/^ {8}run: (.+)$/m)[1]; for (const [r, code] of [['success', 0], ['failure', 1], ['cancelled', 1], ['skipped', 1], ['', 1]]) assert.strictEqual(spawnSync('bash', ['-e', '-c', sh], { env: { ...process.env, RESULT: r } }).status, code, `งานย่อย "${r}"`);
+});
+test('tools/check.js --not: รันทุกขั้นยกเว้นที่บอก ไม่บันทึกว่าตรวจครบ · ไม่บอกชื่อขั้นหรือชื่อผิด = exit 2 · E2E_PART ผิดรูปแบบ = exit 2 ไม่รันข้อไหนเงียบๆ', () => {
+  const S = [...fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8').matchAll(/^ {2}\['([\w-]+)', '/gm)].map(m => m[1]), run = (...a) => checkFast(a, tmp), kept = fs.existsSync(path.join(tmp, STAMP)) ? fs.readFileSync(path.join(tmp, STAMP)) : null; fs.rmSync(path.join(tmp, STAMP), { force: true });
+  const r = run('--not', ...S.filter(s => s !== 'schema')); assert(!fs.existsSync(path.join(tmp, STAMP)), 'รันไม่ครบทุกขั้นต้องไม่บันทึกว่าตรวจครบ'); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.deepStrictEqual([...r.stdout.matchAll(/^━━━ ([\w-]+): /gm)].map(m => m[1]), ['schema']); assert.strictEqual(run('--not').status, 2); assert.strictEqual(run('--not', 'e2').status, 2); if (kept) fs.writeFileSync(path.join(tmp, STAMP), kept);
+  for (const p of ['3/2', '0/2', 'x', '1']) { const e = spawnSync('node', [path.join(ROOT, 'tests/e2e.js'), 'ไม่มีข้อชื่อนี้'], { cwd: ROOT, encoding: 'utf8', timeout: 20000, env: { ...process.env, E2E_PART: p } }); assert.strictEqual(e.status, 2, p + e.stdout); assert.match(e.stderr, /E2E_PART/) }
 });
 fs.rmSync(rtDir, { recursive: true, force: true });
+
+// ---------- ขั้น cat-walk และ night (เจ้าของอนุมัติ 2027-01-01 B3 B5) ----------
+test('ขั้น cat-walk: เทียบสองรุ่นทีละภาพ บอกว่าช้าหรือเร็วไปกี่ ms · ต่างโดยไม่ประกาศ = ไม่ผ่าน · ประกาศแล้วผ่านเฉพาะสถานการณ์นั้น · ประกาศไว้แต่ไม่ต่าง = ไม่ผ่าน', () => {
+  const { firstDiff, compare, judge } = require('./check-cat-walk.js'), A = ['0|sit 0', '15|standR 0', '20|walkR 1'];
+  assert.strictEqual(firstDiff(A, [...A]), null); assert.deepStrictEqual(firstDiff(A, ['0|sit 0', '19|standR 0', '24|walkR 1']), { at: 250, was: 'standR 0', now: 'standR 0', late: 67 }); assert.strictEqual(firstDiff(A, ['0|sit 0', '12|standR 0']).late, -50);
+  assert.deepStrictEqual(firstDiff(A, A.slice(0, 2)), { at: 333, was: 'walkR 1', now: 'จบแล้ว', late: null }); assert.strictEqual(firstDiff(A, ['0|sit 0', '15|standL 0']).late, null);
+  const d = compare({ เดิน: [['ห้อง', A], ['สวน', A]], ลูบ: [['ห้อง', A]], เล่น: [['ห้อง', A]] }, { เดิน: [['ห้อง', A], ['สวน', ['0|sit 0', '19|standR 0', '24|walkR 1']]], ลูบ: [['ห้อง', A.slice(0, 1)]], เล่น: [['ห้อง', A]] });
+  assert.deepStrictEqual(Object.keys(d), ['เดิน', 'ลูบ']); assert.deepStrictEqual(d.เดิน, ['สวน ที่ 250 ms: standR 0 ช้าไป 67 ms']); assert.deepStrictEqual(Object.keys(compare({ เดิน: [['ห้อง', A]] }, {})), ['เดิน'], 'สถานการณ์ที่หายไปนับว่าต่าง');
+  assert.strictEqual(judge(d, {}).bad.length, 2); const one = judge(d, { ลูบ: 'เจ้าของสั่ง' }); assert.strictEqual(one.bad.length, 1); assert.match(one.bad[0], /^เดิน: ต่าง 1 ช่วง/); assert.deepStrictEqual(one.ok, ['ลูบ: เจ้าของสั่ง (ต่าง 1 ช่วง)']);
+  assert.match(judge({}, { ลูบ: 'เจ้าของสั่ง' }).bad[0], /^ลูบ: ประกาศใน MEANT ว่าเปลี่ยน แต่เหมือน main/); assert.deepStrictEqual(judge({}, {}), { bad: [], ok: [] });
+});
+test('ขั้น night: เลือกข้อที่เพิ่มหรือแก้ รวมข้อที่ใช้ตัวช่วยที่เปลี่ยนในไฟล์เดียวกันหรือไฟล์ตัวช่วย · แก้แค่ comment หรือรายชื่อ require ไม่นับ · เขตเวลาทำให้หน้าเป็นบ่ายโมงและสี่ทุ่มเสมอ', () => {
+  const { changedLines, zoneAt } = require('./check-night.js'), A = ["const { test } = require('./harness');", "const { Y } = require('./kit');", 'const X = 1;', 'const f = () => X;', "test('ก', () => f());", "test('ข', () => 0);", "for (const k of [1, 2]) test('ค' + k, () => Y);"], now = (...e) => { const L = [...A]; for (const [i, t] of e) L[i - 1] = t; return changedLines(A.join('\n'), L.join('\n')).map(q => q[0]).sort() };
+  assert.deepStrictEqual(now(), []); assert.deepStrictEqual(now([6, "test('ข', () => 1);"]), [6]); assert.deepStrictEqual(now([3, 'const X = 2;']), [3, 4, 5], 'ค่าที่เปลี่ยนลามไปถึงข้อที่ใช้ผ่านตัวช่วยอีกชั้น'); assert.deepStrictEqual(now([1, "const { test, snap } = require('./harness');"]), []); assert.deepStrictEqual(now([6, "/* คำอธิบาย */ test('ข', () => 0);"]), []);
+  assert.deepStrictEqual(changedLines(A.join('\n'), A.join('\n'), new Set(['kit'])).map(q => q[0]).sort(), [2, 7], 'ไฟล์ตัวช่วยเปลี่ยน ข้อที่ใช้ต้องถูกเลือก'); assert.strictEqual(changedLines(null, A.join('\n')).filter(q => q[0] > 2).length, 5, 'ไฟล์ใหม่นับทุกข้อ');
+  for (let u = 0; u < 24; u++) for (const h of [13, 22]) { const z = zoneAt(h, u), at = +new Date(Date.UTC(2026, 11, 23, u, 30)).toLocaleString('en-GB', { timeZone: z, hour: '2-digit', hour12: false }); assert.strictEqual(at, h, `${u} UTC ${z}`) }
+});
+test('tests/e2e.js: --list บอกชื่อ ไฟล์ และบรรทัดของทุกข้อ · E2E_LIST ที่มีชื่อไม่ตรงกับข้อไหน = exit 2 ไม่เงียบหาย', () => {
+  const e2e = (args, env) => spawnSync('node', [path.join(ROOT, 'tests/e2e.js'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 20000, maxBuffer: 1 << 26, env: { ...process.env, ...env } }), file = path.join(tmp, 'list.json'); assert.strictEqual(e2e(['--list', file]).status, 0); const L = JSON.parse(fs.readFileSync(file, 'utf8')); assert(L.length > 600, L.length);
+  for (const [n, f, line] of L) assert(fs.existsSync(path.join(ROOT, 'tests/e2e', f)) && line > 0, n); const src = {}; for (const [n, f, line] of L) assert.match((src[f] ||= fs.readFileSync(path.join(ROOT, 'tests/e2e', f), 'utf8').split('\n'))[line - 1], /\btest\(/, `${n} ไม่ได้อยู่ที่ ${f}:${line}`);
+  fs.writeFileSync(file, JSON.stringify(['ไม่มีข้อชื่อนี้'])); const r = e2e([], { E2E_LIST: file }); assert.strictEqual(r.status, 2, r.stdout); assert.match(r.stderr, /E2E_LIST .*ไม่มีข้อชื่อนี้/); fs.rmSync(file);
+});
 
 // ---------- tests/check-feature-map.js: ตัวเลขเกม (อาหาร โคบัง ราคา) ใน FEATURE_MAP.md ต้องตรงกับ KB KBI FOOD FMAX KBN_BAG ในโค้ด ----------
 const fmDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-fm-'));
@@ -987,6 +1033,11 @@ test('วันหยุดใกล้หมด: เหลือข้อมู
     const f = fs.readdirSync(out); for (const k of ['web-about', 'start-6', 'buy-6-ask', 'buy-9-paid', 'n4-learn', 'refund-2-sent']) assert(f.includes(`phone-light-${k}.png`), k + ' ใน ' + f); assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /เดินไม่จบหรือมี error\n- ไม่มี/);
     assert.strictEqual(run(out, '--view=tv').status, 2);
   });
+  // 2026-12-30 ข้อข้างบนล้มทุก branch ตั้งแต่ 14:00 UTC: เซิร์ฟเวอร์จำลองนับช่วงขอคืนเงิน 7 วันด้วยเวลาจริง แต่หน้าทดสอบตรึงวันที่ไว้ (B1 เจ้าของอนุมัติ 2026-12-31)
+  test('buyer-walk: รันอีก 60 วันข้างหน้าก็ยังเดินถึงขอคืนเงินครบ (เลื่อนนาฬิกาของเครื่องมือและเซิร์ฟเวอร์จำลอง)', () => {
+    const out = path.join(bd, 'later'), f = path.join(bd, 'later.js'); fs.mkdirSync(bd, { recursive: true }); fs.writeFileSync(f, 'const D = Date, K = 60 * 864e5; global.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + K) } static now() { return D.now() + K } };\n');
+    const r = spawnSync('node', ['--require', f, path.join(ROOT, 'tools/buyer-walk.js'), out, '--view=phone', '--theme=light', '--part=buy'], { encoding: 'utf8', timeout: 60000 }); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert(fs.existsSync(path.join(out, 'phone-light-refund-2-sent.png')), 'ต้องถึงขั้นขอคืนเงิน');
+  });
   test('buyer-walk: ใส่ของผิดสามอย่าง (การ์ด N4 แตะแล้วไม่ไปไหน · ราคาจาง · error ใน setTimeout) → exit 1 บอกขั้นที่ติด ข้ามขั้นซื้อที่เหลือ และรายงานครบทั้งสามอย่าง', () => {
     const out = path.join(bd, 'bad'), r = run(out, '--view=phone', '--theme=light', '--part=buy', '--root=' + copy()); assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /ขั้น "การ์ด N4 → หน้าเข้าสู่ระบบ" เดินไม่จบ/); assert(!/ขั้น "ขอคืนเงิน"/.test(r.stdout), 'ข้ามขั้นที่เหลือ'); assert.match(r.stdout, /JavaScript error: ลองพัง/);
@@ -1024,10 +1075,14 @@ test('determinism: ข้อที่จัดท่าแมวแล้วป�
 // e2e แบ่งกลุ่มรันพร้อมกัน (tests/shard.js · เจ้าของอนุมัติ 2026-12-23 B1): ผลรวมต้องไม่หลุดข้อที่ล้มหรือข้อที่หายไป
 {
   const sd = path.join(tmp, 'shard'), suite = path.join(sd, 'suite.js'), lib = path.join(ROOT, 'tests', 'shard.js'); fs.mkdirSync(sd, { recursive: true });
-  const go = (body, n = 3, total = 7) => { fs.writeFileSync(suite, `const fs=require('fs'),{mine}=require(${JSON.stringify(lib)});const all=[...Array(${total})].map((_,i)=>({id:String(i+1),name:'ข้อ '+(i+1),ok:true})),me=mine(all,process.env.SHARD),part=${JSON.stringify(sd)}+'/out/part-'+process.env.SHARD.split('/')[0]+'.json';${body}`);
-    return JSON.parse(spawnSync(process.execPath, ['-e', `require(${JSON.stringify(lib)}).runShards(${JSON.stringify(suite)},${n},${total},${JSON.stringify(sd + '/out')}).then(r=>console.log('\\n@@'+JSON.stringify(r)))`], { encoding: 'utf8' }).stdout.split('@@').pop()); };
+  const go = (body, n = 3, total = 7, part = '1/1', mine = total) => { fs.writeFileSync(suite, `const fs=require('fs'),{mine}=require(${JSON.stringify(lib)});const all=[...Array(${total})].map((_,i)=>({id:String(i+1),name:'ข้อ '+(i+1),ok:true})),me=mine(all,process.env.SHARD),part=${JSON.stringify(sd)}+'/out/part-'+process.env.SHARD.split('/')[0]+'.json';${body}`);
+    return JSON.parse(spawnSync(process.execPath, ['-e', `require(${JSON.stringify(lib)}).runShards(${JSON.stringify(suite)},${n},${mine},${JSON.stringify(sd + '/out')},'${part}').then(r=>console.log('\\n@@'+JSON.stringify(r)))`], { encoding: 'utf8' }).stdout.split('@@').pop()); };
   test('e2e แบ่งกลุ่ม: ทุกข้อถูกรันครั้งเดียว เรียงตามเลขข้อ · ผ่านหมด = ผ่าน', () => {
     const r = go('fs.writeFileSync(part,JSON.stringify(me))'); assert.deepStrictEqual(r.rows.map(x => x.id), ['1', '2', '3', '4', '5', '6', '7']); assert.strictEqual(r.ok, true);
+  });
+  test('e2e แบ่งสองเครื่อง (E2E_PART): สองส่วนรวมกันครบทุกข้อ ไม่ซ้ำ · ข้อที่หายไปในส่วนใดส่วนหนึ่ง → ส่วนนั้นไม่ผ่าน', () => {
+    const w = 'fs.writeFileSync(part,JSON.stringify(me))', a = go(w, 3, 7, '1/2', 4), b = go(w, 3, 7, '2/2', 3); assert.deepStrictEqual([a.rows.map(x => x.id), b.rows.map(x => x.id), a.ok, b.ok], [['1', '3', '5', '7'], ['2', '4', '6'], true, true]);
+    const c = go('fs.writeFileSync(part,JSON.stringify(me.slice(1)))', 1, 7, '2/2', 3); assert.strictEqual(c.ok, false); assert.strictEqual(c.bad, 1);
   });
   test('e2e แบ่งกลุ่ม: ข้อเดียวในกลุ่มใดกลุ่มหนึ่งล้ม → ทั้งชุดไม่ผ่าน', () => {
     const r = go("me.forEach(x=>{if(x.id==='5')x.ok=false});fs.writeFileSync(part,JSON.stringify(me));process.exit(me.some(x=>!x.ok)?1:0)"); assert.strictEqual(r.ok, false); assert.strictEqual(r.bad, 1);
@@ -1060,5 +1115,5 @@ test('e2e ล้มแล้วบอกค่าจริง: log มีค่�
 });
 
 fs.rmSync(fmDir, { recursive: true, force: true });
-fs.rmSync(GITCFG, { force: true }); fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
+fs.rmSync(GITCFG, { force: true }); fs.rmSync(PASS, { recursive: true, force: true }); fs.rmSync(tmp, { recursive: true, force: true }); // ลบท้ายไฟล์: test ทุกข้อใช้ tmp ได้ไม่ว่าอยู่ตรงไหน (C7 2026-12-01)
 console.log(`\nผ่านทั้งหมด ${n} ข้อ`);

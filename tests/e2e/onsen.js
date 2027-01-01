@@ -5,8 +5,8 @@
 const { assert, test, SEED, snap, newPage, kmeta, rich } = require('./harness');
 
 const DAY = 864e5, NOW = new Date('2026-12-01T10:00:00').getTime();
-async function open(b, base, { pet = {}, meta = {}, at = 'onsen', got = ['onsen'], dirt = 80, tips = { onsen: 1 } } = {}) {
-  const p = await newPage(b, { clock: NOW });
+async function open(b, base, { pet = {}, meta = {}, at = 'onsen', got = ['onsen'], dirt = 80, tips = { onsen: 1 }, reduce } = {}) {
+  const p = await newPage(b, { clock: NOW, reduce });
   const cl = dirt == null ? undefined : NOW - dirt / 100 * 3 * DAY;
   await p.addInitScript(([seed, pet, meta, at, got, cl, tips]) => {
     if (localStorage.getItem('kn_meta')) return;
@@ -162,6 +162,11 @@ test('ออนเซ็น: ตู้นมขวด นมอุ่นๆ 12 E
 });
 
 // บ่อแช่เท้า (v205 เจ้าของเลือก 2026-12-04 "เดินไปนั่ง ไม่มีหน้าต่าง"): แมวเดินไปนั่งมุมขวาของบ่อ หันหน้าเข้าบ่อ ぽかぽか แล้วหมอบอุ่นๆ ข้างบ่อ · บรรทัดใต้ฉากบอกฟรี ไม่ช่วยทำความสะอาด
+test('ออนเซ็น: ปิดอนิเมชันในระบบแล้วแตะบ่อแช่เท้า น้องไม่เดินและไม่ค้าง ขึ้นฟอง ぽかぽか ให้อาหารต่อได้เลย', async (b, base) => {
+  const p = await open(b, base, { meta: rich(50), reduce: true }), st = () => p.evaluate(() => { const T = PixelCat._t, u = document.querySelector('.scb'); return { mode: T.cat.mode, x: T.cat.x, k: T.catPose()[0], say: u.classList.contains('on') ? u.textContent : '' } });
+  await tap(p, 'foot'); const z = await st(); assert.deepStrictEqual([z.mode, z.x], ['sit', 0], 'ปิดอนิเมชันแล้วไม่ออกเดิน (tap วางน้องไว้ที่ x 0 ก่อนแตะ) ' + JSON.stringify(z)); assert(z.say.includes('ぽかぽか'), 'ฟองคำพูด ' + JSON.stringify(z));
+  await p.evaluate(() => PixelCat.cue('eat', 1800)); assert.strictEqual((await st()).k, 'eat', 'ให้อาหารหลังแตะบ่อต้องขึ้นท่ากินทันที'); assert.deepStrictEqual(p.errors, []);
+});
 test('ออนเซ็น: แตะบ่อแช่เท้า แมวเดินไปนั่งมุมขวาของบ่อ หันหน้าเข้าบ่อ ぽかぽか แล้วหมอบอุ่นๆ ข้างบ่อ · ไม่มีหน้าต่าง · บรรทัดใต้ฉากบอกฟรี ไม่ช่วยทำความสะอาด ไม่เสียโคบัง', async (b, base) => {
   const p = await open(b, base, { meta: rich(50) });
   const c0 = await clean(p), k0 = await bal(p);

@@ -1,26 +1,26 @@
 // e2e: แมวพิกเซล (ตัวสุ่ม แตะแมว ฉาก ตื่น/นอน ของในฉาก ยืดขา) · รันผ่าน node tests/e2e.js [คำในชื่อข้อ]
 const { assert, tplRe, test, fresh, poseCat } = require('./harness');
 
-test('แมวพิกเซล: setRand(seed) ตรึงตัวสุ่ม · เปิดหน้าใหม่แล้วจำลองด้วย seed เดิมได้ท่าเรียงเหมือนเดิมทุกครั้ง (แม้รอนานไม่เท่ากัน) · seed ต่างกันได้ต่างกัน · setRand(null) คืนตัวสุ่มจริง', async (b, base) => {
-  const sim = async (seed, wait) => {
+test('แมวพิกเซล: setRand(seed) ตรึงตัวสุ่ม · เปิดหน้าใหม่แล้วจำลองด้วย seed เดิมได้ท่าเรียงเหมือนเดิมทุกครั้ง (แม้รอนานไม่เท่ากัน หรือน้องกำลังเดินไปทางไหนอยู่ตอนเริ่ม) · seed ต่างกันได้ต่างกัน · setRand(null) คืนตัวสุ่มจริง', async (b, base) => {
+  const sim = async (seed, wait, go) => { // go = ภาพล่าสุดของหน้าจริงตอนเริ่มจำลอง: 'sit' นั่งอยู่ · [x, y] กำลังเดินไปจุดนั้น (2026-12-31 CI ล้มเพราะจังหวะนี้) · สองแบบนี้เริ่มจากนั่งเสมอ เพราะสี่ทุ่มถึงตีห้าน้องหลับอยู่ตอนเปิดหน้า · ไม่ใส่ = ตามที่หน้าทำอยู่
     const p = await fresh(b, base);
     await p.waitForTimeout(wait);
-    const r = await p.evaluate(seed => {
-      const T = PixelCat._t, { cat } = T, native = Math.random;
+    const r = await p.evaluate(([seed, go]) => {
+      const T = PixelCat._t, { cat } = T, native = Math.random; if (go) { Object.assign(cat, { mode: 'sit', t: 0, dur: 1e9, leg: null, legs: [], tr: null, tk: null, tv: null }); T.catPose() } if (go && go !== 'sit') { T.goTo(go[0], 'sit', false, go[1]); for (let i = 0; i < 100 && !(cat.mode === 'walk' && i > 30); i++) { T.step(20); T.catPose() } if (!/^walk/.test(cat.tv[0])) throw new Error('ภาพล่าสุดของหน้าจริงต้องเป็นท่าเดิน: ' + cat.tv) }
       T.setJit(false); T.setNow(new Date('2026-11-22T12:00:00').getTime()); T.setBox(false); T.setFam(99, 0); T.setPart('day'); T.setRand(seed);
-      Object.assign(cat, { mode: 'sit', t: 0, dur: 100, x: 52, dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0 });
+      Object.assign(cat, { mode: 'sit', t: 0, dur: 100, x: 52, fy: 85, leg: null, legs: [], dir: 1, target: 52, then: null, tol: 0, cool: 0, pend: null, str: 0 });
       const seq = []; for (let i = 0; i < 12000; i++) { T.step(50); if (seq[seq.length - 1] !== cat.mode) seq.push(cat.mode); }
       const draws = (T.setRand(3), [Math.random(), Math.random()]), again = (T.setRand(3), [Math.random(), Math.random()]);
       T.setRand(null);
       return { seq: seq.join(' '), n: seq.length, draws, again, restored: Math.random === native };
-    }, seed);
+    }, [seed, go]);
     assert.deepStrictEqual(p.errors, []);
     await p.close();
     return r;
   };
-  const a = await sim(7, 300), a2 = await sim(7, 1200), c = await sim(8, 300);
+  const [a, a2, a3, a4, c] = await Promise.all([sim(7, 300, 'sit'), sim(7, 1200), sim(7, 300, [90, 99]), sim(7, 300, [20, 80]), sim(8, 300)]);
   assert(a.n > 20, 'จำลอง 10 นาทีต้องเปลี่ยนท่าหลายครั้ง ' + a.n);
-  assert.strictEqual(a2.seq, a.seq, 'seed เดิมต้องได้ท่าเรียงเหมือนเดิม');
+  assert.strictEqual(a2.seq, a.seq, 'seed เดิมต้องได้ท่าเรียงเหมือนเดิม'); for (const q of [a3, a4]) assert.strictEqual(q.seq, a.seq, 'เริ่มจำลองตอนน้องเดินอยู่ ต้องได้ท่าเรียงเหมือนเดิม');
   assert.notStrictEqual(c.seq, a.seq, 'seed ต่างกันต้องได้ผลต่างกัน');
   assert.deepStrictEqual(a.again, a.draws); assert(a.draws.every(x => x >= 0 && x < 1) && a.draws[0] !== a.draws[1]);
   assert(a.restored, 'setRand(null) ต้องคืน Math.random เดิม');

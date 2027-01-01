@@ -41,7 +41,7 @@ const PAGES = [['home', () => goTab('home')], ['quest', () => qbOpen()], ['map',
   ['konbini', spot, 'konbini'], ['shrine', spot, 'shrine'], ['onsen', spot, 'onsen'], ['station', spot, 'station'], ['market', spot, 'market']];
 
 async function walk(b, base, vn, th) {
-  const [width, height] = VIEW[vn], tag = `${vn}-${th}`, bad = [], rows = [], db = mockCloud(); let n = 0; db.packs.n4 = FAKE_PACK; db.price = { amount: 24900, currency: 'thb' };
+  const [width, height] = VIEW[vn], tag = `${vn}-${th}`, bad = [], rows = [], db = mockCloud(), t0 = Date.now(); let n = 0; db.now = () => Date.parse(AT) + Date.now() - t0; db.packs.n4 = FAKE_PACK; db.price = { amount: 24900, currency: 'thb' };
   const open = async seed => { const c = await b.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce', locale: 'th-TH' }), p = await c.newPage(); p.on('pageerror', e => bad.push(`JavaScript error: ${e.message}`)); await db.attach(p);
     await c.route('https://checkout.stripe.com/**', r => r.fulfill({ contentType: 'text/html', body: 'stripe' })); await p.addInitScript(startAt, Date.parse(AT));
     await p.addInitScript(([s, th]) => { localStorage.setItem('kn_theme', th); localStorage.setItem('kn_bgm_ask', '1'); if (s && !localStorage.getItem('kn_meta')) localStorage.setItem('kn_meta', JSON.stringify(s)) }, [seed, th]); return p };

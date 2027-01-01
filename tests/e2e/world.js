@@ -92,6 +92,16 @@ test('ฉากผืนเดียว room: สัตว์เดินไป�
   assert(r[0] < r[1] - 4 && r[1] < r[2] - 4, 'จุดอาบแดดต้องเลื่อนตามเวลาของฉาก ' + r); assert.deepStrictEqual(p.errors, []);
 });
 
+// 2026-12-30 CI ของ main ล้มตอน 09:02:00 ตรง: เข็มนาฬิกาในห้องวาดจากนาฬิกาของเครื่อง ภาพสองใบที่ถ่ายคร่อมนาทีจึงไม่เท่ากัน
+test('ฉากผืนเดียว: ตรึงเวลาของฉากแล้วภาพไม่ขึ้นกับนาฬิกาของเครื่อง (นาทีเปลี่ยนระหว่างถ่ายสองภาพ ภาพเท่าเดิมทุกพิกเซล) ครบ 10 ที่ · เข็มนาฬิกาในห้อง ห้องเรียน สถานี ตลาดเช้า ชี้เวลาของฉาก', async (b, base) => {
+  const p = await fresh(b, base); await rig(p); const out = {};
+  const shot = (pl, real, scene) => p.clock.setFixedTime(new Date('2026-12-23T' + real)).then(() => p.evaluate(([pl, scene]) => { const T = PixelCat._t, cv = document.querySelector('div[style*="z-index: 99"] canvas'); window.RIGT.at(0, pl); T.setPlaying(false); T.setBox(false); T.setNow(+new Date('2026-12-23T' + scene)); T.cat.x = 300; PixelCat.mount(cv, { sp: 0, place: pl, label: 'ทดสอบ', stage: 2 });
+    return Array.from(new Uint32Array(cv.getContext('2d').getImageData(0, 0, 160, 90).data.buffer)) }, [pl, scene]));
+  for (const pl of Object.keys(WORLD)) { const a = await shot(pl, '10:59:58', '10:10:00'), z = await shot(pl, '16:47:02', '10:10:00'), c = await shot(pl, '16:47:02', '10:25:00'), n = q => q.reduce((s, v, i) => s + (v !== a[i]), 0); out[pl] = [n(z), n(c)] }
+  await p.evaluate(() => { PixelCat._t.setPlaying(true); window.RIGT.done() });
+  assert.deepStrictEqual(Object.entries(out).filter(([, q]) => q[0]), [], 'ตรึงเวลาแล้วภาพยังเปลี่ยนตามนาฬิกาของเครื่อง'); for (const pl of ['room', 'classroom', 'station', 'market']) assert(out[pl][1] > 1 && out[pl][1] < 40, `${pl} เข็มนาฬิกาต้องชี้เวลาของฉาก ` + JSON.stringify(out)); assert.deepStrictEqual(p.errors, []);
+});
+
 // เจ้าของ 2026-12-28 "ขอปรับปรุงปลาคราฟในบ่อหน่อย": ของเดิมตัวหนาแค่ 1–2 ช่อง ครีบเหมือนขา อ่านไม่ออกว่าเป็นปลา
 test('ฉากผืนเดียว garden: ปลาคาร์ป 7 พันธุ์ว่ายวนโดยไม่ทับกัน ไม่มุดใต้หินขอบบ่อ ไม่กระโดด · กรอบแนวตั้งเห็นอย่างน้อย 2 ตัวเสมอ · หนาวว่ายช้าลง', async (b, base) => {
   const p = await fresh(b, base);
