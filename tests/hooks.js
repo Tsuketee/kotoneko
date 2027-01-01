@@ -452,10 +452,10 @@ test('bump: main ใช้เลขเดียวกันไปแล้ว �
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', path.join(far, 'o.git')]); execFileSync('git', ['clone', '-q', path.join(far, 'o.git'), d], { stdio: 'pipe' });
   g('config', 'user.name', 't'); g('config', 'user.email', 't@t'); g('checkout', '-qB', 'main'); W('sw.js', sw(10)); W('js/a.js', 'a\n'); W('index.html', 'x\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\n'); W('docs/HANDOFF.md', 'หัว\n1\n2\n3\n4\n'); save('ฐาน'); g('push', '-q', 'origin', 'main');
   const start = (from, name) => { g('checkout', '-qf', '-B', name, from); }, base0 = g('rev-parse', 'HEAD');
-  g('checkout', '-qb', 'งาน'); W('sw.js', sw(11)); W('js/a.js', 'a\nงานนี้\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\nฟีเจอร์ของงานนี้ (v11)\n'); save('งานนี้');
+  g('checkout', '-qb', 'งาน'); W('sw.js', sw(11)); W('js/a.js', 'a\nงานนี้\n'); W('FEATURE_MAP.md', 'ก\nข\nค\nง\nจ\nฉ\nฟีเจอร์ของงานนี้ (v11)\n'); W('tests/check-cat-walk.js', 'const MEANT = { v11: { เดิน: 1 } };\n'); save('งานนี้');
   g('checkout', '-q', 'main'); W('sw.js', sw(11)); W('index.html', 'y\n'); W('FEATURE_MAP.md', 'งานอื่น (v11)\nก\nข\nค\nง\nจ\nฉ\n'); save('งานอื่น'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
   W('js/a.js', 'ค้าง\n'); assert.strictEqual(bump().status, 2, 'มีไฟล์ค้าง'); g('checkout', '--', 'js/a.js');
-  const r = bump(); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(R('sw.js'), /'v12'/); assert.match(R('FEATURE_MAP.md'), /^งานอื่น \(v11\)[\s\S]*ฟีเจอร์ของงานนี้ \(v12\)\n$/); assert.match(r.stdout, /v11 → v12/); save('รวม'); g('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); assert.match(bump().stdout, /ไม่ต้องเปลี่ยน/);
+  const r = bump(); assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.match(R('sw.js'), /'v12'/); assert.match(R('FEATURE_MAP.md'), /^งานอื่น \(v11\)[\s\S]*ฟีเจอร์ของงานนี้ \(v12\)\n$/); assert.match(r.stdout, /v11 → v12/); assert.match(R('tests/check-cat-walk.js'), /^const MEANT = \{ v12: /, 'สิ่งที่ประกาศว่าตั้งใจเปลี่ยนต้องตามเลขรุ่น'); save('รวม'); g('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); assert.match(bump().stdout, /ไม่ต้องเปลี่ยน/);
   g('checkout', '-q', 'main'); W('sw.js', sw(12)); W('js/a.js', 'a\nคนอื่น\n'); save('ชน'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'งาน');
   const c = bump(); assert.strictEqual(c.status, 1, c.stdout + c.stderr); assert.match(c.stdout, /js\/a\.js/); assert.doesNotMatch(R('sw.js'), /<<<<|>>>>/); W('js/a.js', 'a\nคนอื่น\nงานนี้\n'); g('add', 'js/a.js'); const c2 = bump(); assert.strictEqual(c2.status, 0, c2.stdout + c2.stderr); assert.match(R('sw.js'), /'v13'/); assert.match(R('FEATURE_MAP.md'), /งานนี้ \(v13\)/); save('รวมสอง');
   g('checkout', '-qb', 'เอกสาร', 'origin/main'); W('docs/x.md', 'x\n'); save('เอกสาร'); g('checkout', '-q', 'main'); W('sw.js', sw(14)); W('index.html', 'z\n'); save('ไป'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'เอกสาร'); assert.strictEqual(bump().status, 0); assert.match(R('sw.js'), /'v14'/);
@@ -652,6 +652,28 @@ test('tools/check.js --not: รันทุกขั้นยกเว้นท�
   for (const p of ['3/2', '0/2', 'x', '1']) { const e = spawnSync('node', [path.join(ROOT, 'tests/e2e.js'), 'ไม่มีข้อชื่อนี้'], { cwd: ROOT, encoding: 'utf8', timeout: 20000, env: { ...process.env, E2E_PART: p } }); assert.strictEqual(e.status, 2, p + e.stdout); assert.match(e.stderr, /E2E_PART/) }
 });
 fs.rmSync(rtDir, { recursive: true, force: true });
+
+// ---------- ขั้น cat-walk และ night (เจ้าของอนุมัติ 2027-01-01 B3 B5) ----------
+test('ขั้น cat-walk: เทียบสองรุ่นทีละภาพ บอกว่าช้าหรือเร็วไปกี่ ms · ต่างโดยไม่ประกาศ = ไม่ผ่าน · ประกาศแล้วผ่านเฉพาะสถานการณ์นั้น · ประกาศไว้แต่ไม่ต่าง = ไม่ผ่าน', () => {
+  const { firstDiff, compare, judge } = require('./check-cat-walk.js'), A = ['0|sit 0', '15|standR 0', '20|walkR 1'];
+  assert.strictEqual(firstDiff(A, [...A]), null); assert.deepStrictEqual(firstDiff(A, ['0|sit 0', '19|standR 0', '24|walkR 1']), { at: 250, was: 'standR 0', now: 'standR 0', late: 67 }); assert.strictEqual(firstDiff(A, ['0|sit 0', '12|standR 0']).late, -50);
+  assert.deepStrictEqual(firstDiff(A, A.slice(0, 2)), { at: 333, was: 'walkR 1', now: 'จบแล้ว', late: null }); assert.strictEqual(firstDiff(A, ['0|sit 0', '15|standL 0']).late, null);
+  const d = compare({ เดิน: [['ห้อง', A], ['สวน', A]], ลูบ: [['ห้อง', A]], เล่น: [['ห้อง', A]] }, { เดิน: [['ห้อง', A], ['สวน', ['0|sit 0', '19|standR 0', '24|walkR 1']]], ลูบ: [['ห้อง', A.slice(0, 1)]], เล่น: [['ห้อง', A]] });
+  assert.deepStrictEqual(Object.keys(d), ['เดิน', 'ลูบ']); assert.deepStrictEqual(d.เดิน, ['สวน ที่ 250 ms: standR 0 ช้าไป 67 ms']); assert.deepStrictEqual(Object.keys(compare({ เดิน: [['ห้อง', A]] }, {})), ['เดิน'], 'สถานการณ์ที่หายไปนับว่าต่าง');
+  assert.strictEqual(judge(d, {}).bad.length, 2); const one = judge(d, { ลูบ: 'เจ้าของสั่ง' }); assert.strictEqual(one.bad.length, 1); assert.match(one.bad[0], /^เดิน: ต่าง 1 ช่วง/); assert.deepStrictEqual(one.ok, ['ลูบ: เจ้าของสั่ง (ต่าง 1 ช่วง)']);
+  assert.match(judge({}, { ลูบ: 'เจ้าของสั่ง' }).bad[0], /^ลูบ: ประกาศใน MEANT ว่าเปลี่ยน แต่เหมือน main/); assert.deepStrictEqual(judge({}, {}), { bad: [], ok: [] });
+});
+test('ขั้น night: เลือกข้อที่เพิ่มหรือแก้ รวมข้อที่ใช้ตัวช่วยที่เปลี่ยนในไฟล์เดียวกันหรือไฟล์ตัวช่วย · แก้แค่ comment หรือรายชื่อ require ไม่นับ · เขตเวลาทำให้หน้าเป็นบ่ายโมงและสี่ทุ่มเสมอ', () => {
+  const { changedLines, zoneAt } = require('./check-night.js'), A = ["const { test } = require('./harness');", "const { Y } = require('./kit');", 'const X = 1;', 'const f = () => X;', "test('ก', () => f());", "test('ข', () => 0);", "for (const k of [1, 2]) test('ค' + k, () => Y);"], now = (...e) => { const L = [...A]; for (const [i, t] of e) L[i - 1] = t; return changedLines(A.join('\n'), L.join('\n')).map(q => q[0]).sort() };
+  assert.deepStrictEqual(now(), []); assert.deepStrictEqual(now([6, "test('ข', () => 1);"]), [6]); assert.deepStrictEqual(now([3, 'const X = 2;']), [3, 4, 5], 'ค่าที่เปลี่ยนลามไปถึงข้อที่ใช้ผ่านตัวช่วยอีกชั้น'); assert.deepStrictEqual(now([1, "const { test, snap } = require('./harness');"]), []); assert.deepStrictEqual(now([6, "/* คำอธิบาย */ test('ข', () => 0);"]), []);
+  assert.deepStrictEqual(changedLines(A.join('\n'), A.join('\n'), new Set(['kit'])).map(q => q[0]).sort(), [2, 7], 'ไฟล์ตัวช่วยเปลี่ยน ข้อที่ใช้ต้องถูกเลือก'); assert.strictEqual(changedLines(null, A.join('\n')).filter(q => q[0] > 2).length, 5, 'ไฟล์ใหม่นับทุกข้อ');
+  for (let u = 0; u < 24; u++) for (const h of [13, 22]) { const z = zoneAt(h, u), at = +new Date(Date.UTC(2026, 11, 23, u, 30)).toLocaleString('en-GB', { timeZone: z, hour: '2-digit', hour12: false }); assert.strictEqual(at, h, `${u} UTC ${z}`) }
+});
+test('tests/e2e.js: --list บอกชื่อ ไฟล์ และบรรทัดของทุกข้อ · E2E_LIST ที่มีชื่อไม่ตรงกับข้อไหน = exit 2 ไม่เงียบหาย', () => {
+  const e2e = (args, env) => spawnSync('node', [path.join(ROOT, 'tests/e2e.js'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 20000, maxBuffer: 1 << 26, env: { ...process.env, ...env } }), file = path.join(tmp, 'list.json'); assert.strictEqual(e2e(['--list', file]).status, 0); const L = JSON.parse(fs.readFileSync(file, 'utf8')); assert(L.length > 600, L.length);
+  for (const [n, f, line] of L) assert(fs.existsSync(path.join(ROOT, 'tests/e2e', f)) && line > 0, n); const src = {}; for (const [n, f, line] of L) assert.match((src[f] ||= fs.readFileSync(path.join(ROOT, 'tests/e2e', f), 'utf8').split('\n'))[line - 1], /\btest\(/, `${n} ไม่ได้อยู่ที่ ${f}:${line}`);
+  fs.writeFileSync(file, JSON.stringify(['ไม่มีข้อชื่อนี้'])); const r = e2e([], { E2E_LIST: file }); assert.strictEqual(r.status, 2, r.stdout); assert.match(r.stderr, /E2E_LIST .*ไม่มีข้อชื่อนี้/); fs.rmSync(file);
+});
 
 // ---------- tests/check-feature-map.js: ตัวเลขเกม (อาหาร โคบัง ราคา) ใน FEATURE_MAP.md ต้องตรงกับ KB KBI FOOD FMAX KBN_BAG ในโค้ด ----------
 const fmDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kn-fm-'));

@@ -1,11 +1,11 @@
 // รวม origin/main เข้า branch นี้ แล้วขึ้นเลขรุ่นให้ครบทุกที่ในครั้งเดียว: node tools/bump.js
-// VERSION ใน sw.js = ของ main + 1 (ไฟล์ที่ผู้ใช้โหลดไม่ต่างจาก main = ใช้เลขของ main) · เลขรุ่นเดิมของงานนี้ใน FEATURE_MAP.md และ docs/HANDOFF.md เปลี่ยนตาม เลขของงานอื่นไม่แตะ
+// VERSION ใน sw.js = ของ main + 1 (ไฟล์ที่ผู้ใช้โหลดไม่ต่างจาก main = ใช้เลขของ main) · เลขรุ่นเดิมของงานนี้ใน FEATURE_MAP.md docs/HANDOFF.md และ MEANT ของ tests/check-cat-walk.js เปลี่ยนตาม เลขของงานอื่นไม่แตะ
 // ไม่ commit ให้: ดู git diff --cached แล้ว commit เอง จากนั้นรัน npm run check ใหม่
 // exit 0 = พร้อม commit หรือไม่ต้องเปลี่ยน · 1 = มีไฟล์ชนที่ต้องแก้เอง (แก้ git add แล้วรันคำสั่งนี้ต่อ) · 2 = ทำไม่ได้
 const fs = require('fs'), { spawnSync } = require('child_process');
 const run = (...a) => spawnSync('git', ['-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 64 << 20 }), git = (...a) => { const r = run(...a); return r.status === 0 ? r.stdout : null; }, stop = m => { console.error(m); process.exit(2); };
 const top = (git('rev-parse', '--show-toplevel') || stop('ไม่ได้อยู่ใน repo')).trim(); process.chdir(top);
-const DOCS = ['FEATURE_MAP.md', 'docs/HANDOFF.md'], LINE = /^const VERSION = 'v(\d+)'.*$/m, ver = t => { const m = LINE.exec(t || ''); return m ? +m[1] : stop('หา VERSION ใน sw.js ไม่เจอ'); };
+const DOCS = ['FEATURE_MAP.md', 'docs/HANDOFF.md', 'tests/check-cat-walk.js'], LINE = /^const VERSION = 'v(\d+)'.*$/m, ver = t => { const m = LINE.exec(t || ''); return m ? +m[1] : stop('หา VERSION ใน sw.js ไม่เจอ'); };
 const merging = () => git('rev-parse', '-q', '--verify', 'MERGE_HEAD') !== null, unmerged = () => (git('diff', '--name-only', '--diff-filter=U') || '').split('\n').filter(Boolean);
 if (!merging()) {
   if ((git('status', '--porcelain') || '').trim()) stop('มีไฟล์ที่ยังไม่ commit ให้ commit ก่อน');
