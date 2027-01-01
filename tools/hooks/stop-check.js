@@ -9,11 +9,12 @@
 //  8. แก้ docs/HANDOFF.md ใน session นี้แต่ไม่ได้แก้ docs/corrections-log.md (ท้าย session ต้องสรุปเรื่องที่ต้องบอกซ้ำ · skill session-wrapup)
 //  9. turn นี้เปิด PR (gate-rules.js opensPR) แต่ข้อความสุดท้ายไม่ได้เสนอรายการรออนุมัติ ("อนุมัติข้อไหน" หรือ "ไม่มีรายการใหม่ให้อนุมัติ" พร้อมครบ 4 หัวข้อ) และไม่ได้แก้ docs/corrections-log.md ตามรายการที่เสนอไว้หลัง PR ก่อนหน้า · ยกเว้น PR ที่ต่างจาก origin/main แค่ไฟล์ .md
 //     corrections-log "ก่อนจบ session" 6 ครั้ง: hook ข้อ 8 ทำงานตอนแก้ HANDOFF ซึ่งเกิดก่อนงานจบ เจ้าของต้องพิมพ์ขอสรุปเองหลังเปิด PR (2026-12-08)
+// 10. ข้อความสุดท้ายมีแค่ "No response requested." (gate-rules.js SILENT) → ต้องรายงานผลหรือทำต่อ (2026-12-18 · 2026-12-27 งานเบื้องหลังจบแล้วเจ้าของไม่ได้ผล)
 // ถ้าถูกบล็อกไปแล้วรอบหนึ่ง (stop_hook_active) จะปล่อยให้จบ แต่แจ้งเจ้าของทาง systemMessage แทน (กันวนไม่รู้จบ)
 // ทดสอบ: node tests/hooks.js
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { fingerprint, readJSON, STAMP, BASE, TURN, noteHashes } = require('../fingerprint.js');
-const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED, opensPR } = require('./gate-rules.js');
+const { noEdit, dataAllowed, askAnswers, isUi, EVIDENCE, SHOT, UNTESTED, SILENT, opensPR } = require('./gate-rules.js');
 const ROOT = process.env.CLAUDE_PROJECT_DIR || path.join(__dirname, '..', '..');
 
 const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; } };
@@ -110,6 +111,9 @@ if (base && base.notes) {
 
 if (input.transcript_path && !LISTED.test(String(input.last_assistant_message || '')) && !NOTHING_NEW(String(input.last_assistant_message || '')) && prWithoutWrapup(input.transcript_path))
   problems.push('turn นี้เปิด PR แล้ว แต่ยังไม่ได้สรุปท้าย session · ใช้ skill /session-wrapup (สรุป corrections-log → เสนอกฎอัตโนมัติ → เสนอแก้ SKILL → เสนอลบบรรทัด CLAUDE.md) แล้วแสดงเป็นรายการให้เจ้าของอนุมัติ · ไม่มีเรื่องใหม่: เขียน "ไม่มีรายการใหม่ให้อนุมัติ" (ไม่ใส่เครื่องหมายคำพูด) พร้อมบอกผลครบทั้ง 4 หัวข้อ');
+
+if (SILENT.test(String(input.last_assistant_message || '')))
+  problems.push('ข้อความสุดท้ายมีแค่ "No response requested." เจ้าของไม่เห็นผลของงานที่เพิ่งจบ · รายงานผลจริงเป็นภาษาไทย (งานเบื้องหลังผ่านหรือไม่ผ่าน และทำอะไรต่อ) หรือทำงานที่ค้างต่อเลย');
 
 if (!problems.length) process.exit(0);
 if (input.stop_hook_active) {

@@ -58,8 +58,9 @@ function overwrites(words, cwd) {
   if (sub === 'restore' && (!has('--staged', '-S') || has('--worktree', '-W'))) return 'restore เอาไฟล์จาก commit มาทับไฟล์ในเครื่อง';
   if (sub === 'clean' && args.some(a => a === '--force' || /^-[a-z]*f/.test(a))) return 'clean -f ลบไฟล์ที่ยังไม่ได้ add';
   if (sub === 'stash') {
-    const s2 = args.find(a => !a.startsWith('-'));
-    if ((!s2 || s2 === 'push' || s2 === 'save') && dirty(dir)) return 'stash ย้ายไฟล์ที่ยังไม่ commit ออกจากเครื่อง (ถ้ารันคำสั่ง git อื่นต่อ ไฟล์จะถูกแทนด้วยรุ่นเก่า)';
+    // คำแรกเป็นตัวเลือกหรือ -- = push แบบย่อ (git stash -q -- a.js) ที่เหลือเป็นชื่อไฟล์ ไม่ใช่คำสั่งย่อย
+    const s2 = args[0] || '';
+    if ((!s2 || s2.startsWith('-') || s2 === 'push' || s2 === 'save') && dirty(dir)) return 'stash ย้ายไฟล์ที่ยังไม่ commit ออกจากเครื่อง (ถ้ารันคำสั่ง git อื่นต่อ ไฟล์จะถูกแทนด้วยรุ่นเก่า)';
   }
   return '';
 }
