@@ -1,10 +1,10 @@
-// npm run check: รันทุกการตรวจตามลำดับ type → lint → schema → data → determinism → featuremap → version → test-count → unit → hooks → e2e → flows แล้วสรุปเป็นตาราง
+// npm run check: รันทุกการตรวจตามลำดับ type → lint → schema → data → determinism → featuremap → version → test-count → unit → hooks → cat-walk → night → e2e → flows แล้วสรุปเป็นตาราง
 // รันครบทุกขั้นแม้ขั้นก่อนหน้าไม่ผ่าน จะได้เห็นปัญหาทั้งหมดในรอบเดียว · มีขั้นไหนไม่ผ่าน → exit 1 (CI แดง)
 // รันเฉพาะบางขั้น: node tools/check.js lint unit · ทุกขั้นยกเว้น: node tools/check.js --not e2e
 // รันครบทุกขั้นแล้วบันทึกลายนิ้วมือของโค้ดที่ตรวจและผลไว้ใน test-results/check-stamp.json ให้ hook Stop (tools/hooks/stop-check.js) เทียบ
 const { spawnSync } = require('child_process');
 const { fingerprint, writeJSON, STAMP } = require('./fingerprint.js');
-const BASE = process.env.CHECK_BASE || 'origin/main'; // ฐานที่ขั้น version และ test-count เทียบด้วย
+const BASE = process.env.CHECK_BASE || 'origin/main'; // ฐานที่ขั้น version test-count cat-walk และ night เทียบด้วย
 const STEPS = [
   ['type', 'npx', ['tsc', '-p', 'tsconfig.json']],
   ['lint', 'npx', ['eslint', '.']],
@@ -16,6 +16,8 @@ const STEPS = [
   ['test-count', 'node', ['tests/check-test-count.js', BASE]],
   ['unit', 'node', ['tests/payment.mjs']],
   ['hooks', 'node', ['tests/hooks.js']],
+  ['cat-walk', 'node', ['tests/check-cat-walk.js', BASE]],
+  ['night', 'node', ['tests/check-night.js', BASE]],
   ['e2e', 'node', ['tests/e2e.js']],
   ['flows', 'node', ['tests/flows.js']],
 ];

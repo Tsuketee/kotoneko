@@ -1327,10 +1327,11 @@ softOf(SPS[0]);
 const nodeOf=k=>SX().nav.NODE[k]||'F',anc=n=>{const r=[n],{TREE}=SX().nav;while(TREE[n])r.push(n=TREE[n].par);return r}; // anc = จุดนี้ไล่กลับไปถึง F
 const isTurn=k=>/^(turn|settle)/.test(k),sideAt=(k,f)=>{if(k==='ut')return f<3?'R':'L';const a=SX().nav.AT[k+':'+f];return a&&isTurn(k)?a[2]>1?a[0]:'F':anc(a?a[0]:nodeOf(k)).find(n=>n==='R'||n==='L')||'F'}; // ภาพนี้ยืนหันข้างไหน (F = หันหน้า)
 // เฟรมจากภาพที่เห็นอยู่ (ท่า k เฟรม f) ไปถึงจุด to: ค้างกลางทางอยู่ก็เล่นต่อหรือย้อนจากเฟรมนั้น · ขึ้นไปหาจุดร่วม แล้วลงไปจุดหมาย · R กับ L กลับตัวโดยไม่ต้องนั่ง (ut)
-// ออกจากภาพเดินเฉียงของชนิดที่มีภาพคั่น (ถูกแตะ วิ่ง ดมของ): เฉียงหน้ากับภาพคั่นหน้า = ต่อจากภาพหันตัวที่หัวอยู่ใกล้กัน · เฉียงหลัง = ผ่านภาพคั่นหลังก่อน
-const near8=(k,D=k.slice(-1),d=DIR8[k])=>d==null||ring8().length<9?null:d===1||d===3?[D,1,(SX().up8||UP8)[d]-1]:d===.5||d===3.5?[D,1,2]:null,back8=k=>ring8().length>8&&(DIR8[k]===5||DIR8[k]===7);
-function route(k,f,to){const{TREE,AT,UT}=SX().nav,lv=SX().leave,step=DIR8[k]!=null,out=step&&lv?lv(k,f,to):[],goal=anc(to),a=AT[k+':'+f]||near8(k);let n=nodeOf(k),last;if(back8(k))out.push(['standB'+k.slice(-1),0,55]);if(n==='-'||to==='-')return out;
- if(k==='ut'){const L=goal.includes('L')||!goal.includes('R')&&f>2;out.push(...(L?UT.slice(f+1):rev(UT.slice(0,f))));n=L?'L':'R'}
+// ออกจากภาพเดิน (ถูกแตะ วิ่ง ดมของ): เฉียงหน้าของชนิดที่มีภาพคั่น = ต่อจากภาพหันตัวที่หัวอยู่ใกล้กัน · หันหลังหรือเฉียงหลัง (away) = ยืนหมุนทีละทิศจนหันข้างก่อน (turnBack) แล้วไปต่อจากข้างนั้น · ข้างที่หมุนไป = ข้างของจุดหมาย ไม่มีก็ข้างที่ใกล้
+const near8=(k,D=k.slice(-1),d=DIR8[k])=>d==null||ring8().length<9?null:d===1||d===3?[D,1,(SX().up8||UP8)[d]-1]:d===.5||d===3.5?[D,1,2]:null,away=k=>DIR8[k]>4,turnBack=(d,goal)=>goal.includes('R')?0:goal.includes('L')?4:d===6?cat.dir>0?0:4:d>6?0:4;
+function route(k,f,to){const{TREE,AT,UT}=SX().nav,lv=SX().leave,step=DIR8[k]!=null,out=step&&lv?lv(k,f,to):[],goal=anc(to),a=AT[k+':'+f]||near8(k);let n=nodeOf(k),last;if(n==='-'||to==='-')return out;
+ if(away(k)){const d=DIR8[k],e=turnBack(d,goal);out.push(...stand8(spin(d,e)).map(q=>[...q,55]));n=e?'L':'R'}
+ else if(k==='ut'){const L=goal.includes('L')||!goal.includes('R')&&f>2;out.push(...(L?UT.slice(f+1):rev(UT.slice(0,f))));n=L?'L':'R'}
  else if(a){const[x,dn,i]=a,E=TREE[x],go=goal.includes(x);out.push(...(go?dn?E.dn.slice(i+1):rev(E.up.slice(0,i)):dn?rev(E.dn.slice(0,i)):E.up.slice(i+1)));n=go?x:E.par;last=x}
  else if(lv&&!step)out.push(...lv(k,f,to));
  while(!goal.includes(n)){const o=n==='R'?'L':n==='L'?'R':null;if(o&&goal.includes(o)){if(last)out.push(...TREE[last].end);out.push(...(n==='R'?UT:rev(UT)));n=o;if(to!==n)out.push(['stand'+n,0,55]);continue}
@@ -1338,14 +1339,14 @@ function route(k,f,to){const{TREE,AT,UT}=SX().nav,lv=SX().leave,step=DIR8[k]!=nu
  const dn=rev(goal.slice(0,goal.indexOf(n))).flatMap(x=>TREE[x].dn);if(last&&TREE[last].par===n)out.push(...TREE[last].end);return out.concat(dn)}
 const QUICK={pet:1,shy:1,notice:1,annoy:1,sblink:1}; // ถูกแตะ: ไปถึงท่าใหม่ให้ไว
 // เตรียมเฟรมระหว่างทางจากภาพล่าสุด [k, f] ไปท่าใหม่ b · โหมดหันตัวเป็นเฟรมระหว่างทางอยู่แล้ว จึงเลื่อนเวลาให้ต่อจากมุมที่ค้างอยู่ · ท่าใหม่เป็นท่าเชื่อมเอง (ทิ้งตัว) = ไปแค่จุดที่ท่านั้นเริ่ม · ลอยอยู่กลางอากาศ (pk) ไม่มีเฟรมคั่น
-function trTo([k,f],b){const m=cat.mode,D=cat.dir>0?'R':'L',{TREE,AT}=SX().nav,U=SX().prog||{},at=sideAt(k,f);let q;if(is8()&&DIR8[k]!=null&&DIR8[b[0]]!=null&&(m==='walk'||on8())||m==='play'&&cat.sq&&cat.sq[cat.sqI].pk!=null||on8()&&(m==='turnIn'||m==='rise'&&isTurn(k)))return null;
+function trTo([k,f],b){const m=cat.mode,D=cat.dir>0?'R':'L',{TREE,AT}=SX().nav,U=SX().prog||{},at=sideAt(k,f),far=away(k);let q;if(is8()&&DIR8[k]!=null&&DIR8[b[0]]!=null&&(m==='walk'||on8())||m==='play'&&cat.sq&&cat.sq[cat.sqI].pk!=null||on8()&&(m==='turnIn'||m==='rise'&&isTurn(k)))return null;
  if(m==='turnOut'||m==='turnIn'){const a=AT[k+':'+f],out=m==='turnOut';
   if(a&&a[0]===D&&isTurn(k)){const n=on8()?cat.q8.L.filter(v=>isTurn(v[0])).length:4;if(a[2]>n){q=rev(TREE[D].dn.slice(n,a[2]));cat.t=cat.dur}else cat.t=on8()?Math.min(cat.dur,T8*a[2]):cat.dur*(out?a[2]:3-a[2])/4}
-  else if(out?at!=='F'&&!on8():at!==D){q=route(k,f,out?D:'F');cat.t=cat.dur}
+  else if(out?(at!=='F'||far)&&!on8():at!==D){q=route(k,f,out?D:'F');cat.t=cat.dur}
   else{q=route(k,f,out?'F':D);if(out&&on8()&&q.length&&ring8().length>8)cat.t=0}} // กลับมาหันหน้าก่อน · ชนิดที่มีภาพคั่น (หัวไกลกันกว่าแมว) เล่นภาพหันตัวของทิศใหม่ตั้งแต่ภาพแรก แม้เฟรมที่สั่งช้า
  else{const t=AT[b.join(':')];q=route(k,f,!t?nodeOf(b[0]):t[1]&&!cat.rv?TREE[t[0]].par:t[0])}
  if(!q||!q.length)return null;
- if(QUICK[m]||m==='turnOut'&&cat.run||m==='wake'&&cat.dur<1200)q=q.filter(([k,f],i)=>!i||q[i-1][0]!==k||!U[k]||U[k][f]!==U[k][q[i-1][1]]).map(([k,f])=>[k,f,45]); // เร็ว: ข้ามเฟรมที่ค้างนิ่ง
+ if(QUICK[m]||m==='turnOut'&&cat.run||m==='wake'&&cat.dur<1200)q=q.filter(([k,f],i)=>!i||q[i-1][0]!==k||!U[k]||U[k][f]!==U[k][q[i-1][1]]).map(([k,f],_,L)=>[k,f,far?Math.min(45,440/L.length):45]); // เร็ว: ข้ามเฟรมที่ค้างนิ่ง · เดินหันหลังอยู่ (far) มีภาพหมุนมากกว่าทางอื่น รวมแล้วไม่เกิน 440 ms
  return{q,t:0,d:q.reduce((s,v)=>s+v[2],0)}}
 const trAt=({q,t})=>{let i=0;while(i<q.length-1&&t>=q[i][2])t-=q[i++][2];return[q[i][0],q[i][1]]};
 // ภาพที่เห็นตอนนี้ [ท่า, เฟรม] · tk ท่าที่อยู่หรือกำลังไป · tv ภาพล่าสุด · tr เฟรมระหว่างทางที่กำลังเล่น · trTo เลื่อน cat.t ได้ จึงอ่านท่าอีกครั้ง

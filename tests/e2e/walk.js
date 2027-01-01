@@ -1,6 +1,6 @@
 // e2e: เดินหน้า–หลังในฉาก และของในฉากแนวนอนเท่ากับแนวตั้ง (เจ้าของเลือกแบบ ก "ถอยกล้อง" 2026-12-25 · docs/split/ui.md)
 // โค้ด: js/petwalk.js (เขตเดิน หาทาง) · js/pixelcat.js (paintWorld วาดทั้งกรอบ) · js/world-<ที่>.js (ของพื้นหน้า items) · hWide ใน js/place.js
-const { assert, SEED, test, newPage, snap } = require('./harness');
+const { assert, SEED, test, newPage, rig, snap } = require('./harness');
 const TALL = { width: 834, height: 1194 }, WIDE = { width: 1194, height: 834 }, G = ['garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market'], ALL = ['room', ...G, 'tokyo'];
 async function open(b, base, viewport, { reduce = false, at = '2026-12-23T10:00:00' } = {}) {
   const p = await newPage(b, { viewport, reduce }); await p.clock.setFixedTime(new Date(at));
@@ -247,20 +247,30 @@ test('เดิน 8 ทิศ (ชิบะ): เปลี่ยนที่ห
 test('เดิน 8 ทิศ (กระต่าย): เปลี่ยนที่หมายกลางทาง ลงพื้นก่อนแล้วเลี้ยวต่อ · ยืดตัวเสร็จหมุนไปทิศที่จะเดิน · เดินมาทักหางตั้งตอนเดินข้างแบบเดิม · ถึงของแล้วหันข้างดม ถูแก้มเลย ไม่ว่าเดินมาทางไหน · สั่งตอนดมอยู่ ลุกแล้วหมุนจากข้างนั้นไปเลย ไม่หันหน้ามาก่อน', retarget8(...MOVE[2]));
 const touch8 = (who, sp, hop) => async (b, base) => {
   const p = await open(b, base, TALL); await go(p, 'garden', sp); await p.evaluate(KIT, D8);
-  const r = await p.evaluate(([D, sp, hop]) => { const T = PixelCat._t, K = window.K8, c = T.cat, X = T.speciesOf(sp), { X: x0, Y: y0 } = K.room(12), at = {}, jump = {}, air = []; let n = 0, high = 0; T.setJit(false); T.setNow(+new Date('2026-12-23T10:00:00')); T.setRand(3);
+  const r = await p.evaluate(([D, sp, hop]) => { const T = PixelCat._t, K = window.K8, c = T.cat, X = T.speciesOf(sp), { X: x0, Y: y0 } = K.room(12), at = {}, jump = {}, flip = {}, slow = {}, front = {}, air = []; let n = 0, high = 0; T.setJit(false); T.setNow(+new Date('2026-12-23T10:00:00')); T.setRand(3);
     // กลางหัวจากเนื้อใน (วัดแบบเดียวกับ RIGT.mid ใน harness)
     const head = (k, f) => { const id = k + ' ' + f; if (id in at) return at[id]; T.frame(k, f, 'light', X.coat, 'none', null, sp); const q = X.poses[k](f).parts.find(q => /^head/.test(q.name)); let a = 99, z = -1, t = 99, b = -1; if (q) for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (q.sdf(x + .5, y + .5) < -2) { a = Math.min(a, x); z = Math.max(z, x); t = Math.min(t, y); b = Math.max(b, y) } return at[id] = q ? [(a + z + 1) / 2, (t + b + 1) / 2] : null };
     const DO = { pet: () => T.setMode('pet', 900), shy: () => T.setMode('shy', 900), eat: () => { c.pose = 'eat'; T.setMode('pose', 900) }, run: (x, y) => T.goTo(x + 30, 'sit', true, y), runBack: (x, y) => T.goTo(x - 30, 'sit', true, y) }, HOP = /^(run|brk|walk)/;
+    // ทิศที่เห็น: ยืน เดิน หันตัว ตาม K8.face · วิ่งกับเบรก = ข้างนั้น · ท่านั่งที่สั่ง = หันหน้า · กลับตัวผ่านด้านหน้า (ut) ไม่นับ
+    const face = (k, f) => K.face(k, f) ?? (/^(run|brk)/.test(k) ? k.endsWith('R') ? 0 : 4 : /^(pet|sh|et|eat)/.test(k) ? 2 : null), apart = (a, b) => a == null || b == null ? 0 : Math.min((a - b + 8) % 8, (b - a + 8) % 8);
     for (let d = 0; d < 8; d++) for (const to in DO) for (const u of [2, 5, 9]) { K.put(x0, y0); T.catPose(); T.goTo(x0 + D[d][0] * 12, 'sit', false, y0 + D[d][1] * 12); for (let i = 0; i < 400 && !(c.mode === 'walk' && c.u >= u); i++) { T.step(1000 / 60); T.catPose() }
       let [k, f] = T.catPose(), last = { k, f, h: head(k, f), x: Math.round(c.x), y: Math.round(c.fy) }; const up = hop && f > 0 && f < 5, L = []; if (up) high++; DO[to](last.x, last.y); n++;
-      for (let i = 0; i < 40; i++) { T.step(1000 / 60); [k, f] = T.catPose(); if (k !== last.k || f !== last.f) L.push(k + ' ' + f); const now = { k, f, h: head(k, f), x: Math.round(c.x), y: Math.round(c.fy) }; if (k !== last.k && now.h && last.h && !(HOP.test(k) && HOP.test(last.k))) { const m = Math.hypot(now.x + now.h[0] - last.x - last.h[0], now.y + now.h[1] - last.y - last.h[1]); if (m > 4.2) jump[`${last.k} ${last.f} → ${k} ${f} (${to})`] = +m.toFixed(1) } last = now }
-      if (up && !/^walk\w+ [56]$/.test(L[0])) air.push(`ทิศ ${d} ${to}: ${L.slice(0, 3).join(' · ')}`) }
-    T.setRand(null); return { n, high, jump, air } }, [D8, sp, hop]);
-  assert.strictEqual(r.n, 120); assert.deepStrictEqual(r.jump, {}, 'หัวกระโดด (ช่อง)'); assert.deepStrictEqual(r.air, [], 'กำลังลอยอยู่ต้องลงพื้นก่อน'); if (hop) assert(r.high > 40, 'ต้องลองตอนลอยจริง ' + r.high); assert.deepStrictEqual(p.errors, []);
+      let met = null; for (let i = 0; i < 40; i++) { T.step(1000 / 60); [k, f] = T.catPose(); if (k !== last.k || f !== last.f) L.push(k + ' ' + f); if (met == null && k === to) met = Math.round((i + 1) * 1000 / 60); const turn = apart(face(k, f), face(last.k, last.f)); if (turn > 1) flip[`${last.k} ${last.f} → ${k} ${f} (${to})`] = turn * 45; const now = { k, f, h: head(k, f), x: Math.round(c.x), y: Math.round(c.fy) }; if (k !== last.k && now.h && last.h && !(HOP.test(k) && HOP.test(last.k))) { const m = Math.hypot(now.x + now.h[0] - last.x - last.h[0], now.y + now.h[1] - last.y - last.h[1]); if (m > 4.2) jump[`${last.k} ${last.f} → ${k} ${f} (${to})`] = +m.toFixed(1) } last = now }
+      if (up && !/^walk\w+ [56]$/.test(L[0])) air.push(`ทิศ ${d} ${to}: ${L.slice(0, 3).join(' · ')}`); if (d > 4 && /^run/.test(to)) { const k = L.slice(0, L.findIndex(q => /^run/.test(q))).find(q => face(...q.split(' ')) === 2 || /^ut /.test(q)); if (k) front[`ทิศ ${d} ${to}`] = k } if ((to === 'pet' || to === 'shy') && !(met <= 500)) slow[`ทิศ ${d} ${to} ก้าวที่ ${u}`] = met }
+    T.setRand(null); return { n, high, jump, flip, slow, front, air } }, [D8, sp, hop]);
+  assert.strictEqual(r.n, 120); assert.deepStrictEqual(r.jump, {}, 'หัวกระโดด (ช่อง)'); assert.deepStrictEqual(r.flip, {}, 'หันเกิน 45 องศาในภาพเดียว (เจ้าของ 2027-01-01: เดินหันหลังอยู่ต้องค่อยๆ หันกลับ)'); assert.deepStrictEqual(r.slow, {}, 'ถูกลูบแล้วต้องตอบภายในครึ่งวินาที (ms)'); assert.deepStrictEqual(r.front, {}, 'เดินหันหลังอยู่แล้วสั่งวิ่ง ต้องหมุนไปข้างที่จะวิ่งเลย ไม่หันหน้ามาก่อน'); assert.deepStrictEqual(r.air, [], 'กำลังลอยอยู่ต้องลงพื้นก่อน'); if (hop) assert(r.high > 40, 'ต้องลองตอนลอยจริง ' + r.high); assert.deepStrictEqual(p.errors, []);
 };
-test('เดิน 8 ทิศ (แมว): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหนมีเฟรมระหว่างทาง หัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[0]));
-test('เดิน 8 ทิศ (ชิบะ): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหนมีเฟรมระหว่างทาง หัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[1]));
-test('เดิน 8 ทิศ (กระต่าย): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหน ลงพื้นก่อน แล้วมีเฟรมระหว่างทาง หัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[2]));
+test('เดิน 8 ทิศ (แมว): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหนมีเฟรมระหว่างทาง หันไม่เกิน 45 องศาและหัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[0]));
+test('เดิน 8 ทิศ (ชิบะ): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหนมีเฟรมระหว่างทาง หันไม่เกิน 45 องศาและหัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[1]));
+test('เดิน 8 ทิศ (กระต่าย): ถูกแตะ กินข้าว หรือสั่งวิ่งระหว่างเดินทิศไหน ลงพื้นก่อน แล้วมีเฟรมระหว่างทาง หันไม่เกิน 45 องศาและหัวขยับไม่เกิน 4 ช่องต่อภาพ', touch8(...MOVE[2]));
+
+// เจ้าของอนุมัติ 2027-01-01 (B4): ข้อจำลองเคยล้มเฉพาะเครื่องช้า เพราะน้องเดินออกไปก่อนข้อจัดท่า · MIDWALK ใน harness.js ทำให้ทุกข้อเจอสถานการณ์นั้นทุกครั้ง
+test('ข้อจำลองพฤติกรรม: setJit(false) ครั้งแรกของแต่ละคำสั่งทำให้น้องกำลังเดินเฉียงอยู่กลางทาง ทุกชนิด ทั้งกลางวันและตอนน้องหลับ · เรียกซ้ำในคำสั่งเดียวกันไม่รบกวนท่าที่จัดไว้ · RIGT.at ล้างทางเดินครบ', async (b, base) => {
+  for (const [at, sp] of [['2026-12-23T10:00:00', 0], ['2026-12-23T10:00:00', 1], ['2026-12-23T10:00:00', 2], ['2026-12-23T23:30:00', 0]]) { const p = await open(b, base, TALL, { at }); await go(p, 'garden', sp);
+    const look = () => p.evaluate(() => { const T = PixelCat._t, c = T.cat, on = () => [c.mode, !!c.leg && c.leg.x1 !== c.leg.x0 && c.leg.y1 !== c.leg.y0, c.u >= 3, /^walk[SN][RL]$/.test(T.catPose()[0])]; T.setJit(false); const first = on(); Object.assign(c, { mode: 'sit', leg: null, legs: [], t: 0, dur: 1e9, tr: null, tk: null, tv: null }); T.setJit(false); return { first, again: [c.mode, c.leg] } });
+    for (const n of [1, 2]) { assert.deepStrictEqual(await look(), { first: ['walk', true, true, true], again: ['sit', null] }, `ชนิด ${sp} ${at} ครั้งที่ ${n}`); await p.waitForTimeout(50) }
+    await rig(p); assert.deepStrictEqual(await p.evaluate(sp => { const c = PixelCat._t.cat; window.RIGT.at(sp); const r = [c.mode, c.x, c.fy, c.leg, c.legs.length, c.then, c.by8]; window.RIGT.done(); return r }, sp), ['sit', 52, 85, null, 0, null, false]); assert.deepStrictEqual(p.errors, []); await p.context().close() }
+});
 
 // กรอบฉากที่หน้าแรกส่งให้ตัวควบคุมในแต่ละขนาดจอ (PixelCat.ext) ไว้เปลี่ยนเขตเดินกลางภาพได้ทันทีแบบเดียวกับตอนหมุนจอ
 const frameOf = async (b, base, vp) => { const p = await open(b, base, vp, { reduce: true }), a = await p.evaluate(() => { let a = null; const f = PixelCat.ext; PixelCat.ext = (...q) => { a = q[0] ? q.slice(1) : null; return f(...q) }; render(); PixelCat.ext = f; return a }); await p.context().close(); return a };

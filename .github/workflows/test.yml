@@ -2,7 +2,7 @@
 # - part: npm run check แบ่งเป็นสามงานขนานกัน (เจ้าของอนุมัติ 2026-12-31 B2 · เดิมงานเดียว 28 นาที): e2e ครึ่งแรก · e2e ครึ่งหลัง (E2E_PART) · ขั้นอื่นทั้งหมด (--not e2e ขั้นที่เพิ่มใหม่จึงถูกรันเอง)
 # - check: งานชื่อ "npm run check" ที่ ruleset ของ main บังคับก่อน merge · ผ่านเมื่องานย่อยของ part ผ่านครบเท่านั้น
 #          ชื่อนี้มีเฉพาะรอบ PR (รอบ push ชื่อ "npm run check (push)") GitHub สร้างงานนี้หลัง part จบ ถ้ารอบ push จบก่อนด้วยชื่อเดียวกัน จะ merge ได้ทั้งที่รอบ PR ยังไม่จบ
-#          npm run check = type (tsc strict) → lint (ESLint) → schema (tests/data-schema.js) → data (npm run validate:data ข้อมูลคันจิ คำศัพท์ บทสนทนา ตาม schema) → determinism (tests/check-determinism.js) → featuremap (tests/check-feature-map.js) → version (tests/check-version.js) → test-count (tests/check-test-count.js) ทั้งสองขั้นเทียบกับ main หรือ branch ปลายทางของ PR → unit (tests/payment.mjs) → hooks (tests/hooks.js) → e2e (tests/e2e.js) → flows (tests/flows.js)
+#          npm run check = type (tsc strict) → lint (ESLint) → schema (tests/data-schema.js) → data (npm run validate:data ข้อมูลคันจิ คำศัพท์ บทสนทนา ตาม schema) → determinism (tests/check-determinism.js) → featuremap (tests/check-feature-map.js) → version (tests/check-version.js) → test-count (tests/check-test-count.js) ทั้งสองขั้นเทียบกับ main หรือ branch ปลายทางของ PR → unit (tests/payment.mjs) → hooks (tests/hooks.js) → cat-walk (tests/check-cat-walk.js แมวเหมือนรุ่นบน main ทุกภาพ) → night (tests/check-night.js ข้อที่เพิ่มหรือแก้ผ่านทั้งกลางวันและกลางดึก) → e2e (tests/e2e.js) → flows (tests/flows.js)
 #          ผิดกฎข้อไหน ขั้นนั้นไม่ผ่าน งานย่อยนั้นและ check แดง · ภาพหน้าจอและ console log อัปโหลดเป็น artifact "test-results-<ลำดับงาน>"
 # - version (เฉพาะ PR): VERSION ใน sw.js ต้องมากกว่าของ branch ปลายทาง (tests/check-version.js)
 #          เป็น job ที่ ruleset ของ main บังคับก่อน merge จึงไม่ผ่านตาม job review ด้วย
@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 22 # tests/payment.mjs ต้องใช้ Node 22.18 ขึ้นไป (อ่านไฟล์ .ts เอง)
           cache: npm
-      - name: ดึง branch ฐานของขั้น version และ test-count
+      - name: ดึง branch ฐานของขั้น version test-count cat-walk และ night
         env:
           BASE: ${{ github.base_ref || 'main' }}
         run: git fetch --no-tags --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
