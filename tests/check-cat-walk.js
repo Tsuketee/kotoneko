@@ -5,7 +5,7 @@
 // เจ้าของอนุมัติ 2027-01-01 (B3): รอบ v311 แมวเคยออกเดินช้าไป 65 มิลลิวินาทีโดยข้อทดสอบเดิมจับไม่ได้
 const fs = require('fs'), path = require('path'), http = require('http'), { execFileSync } = require('child_process');
 const AWAY = 'ลูบ ให้อาหาร หรือสั่งวิ่งตอนเดินหันหลัง';
-const MEANT = { v313: { [AWAY]: 'ค่อยๆ หมุนกลับทีละทิศ เดิมพลิกหน้าในภาพเดียว (เจ้าของอนุมัติ E2 2027-01-01)' } };
+const MEANT = {}; // ตัวอย่าง: { v313: { [AWAY]: 'ค่อยๆ หมุนกลับทีละทิศ (เจ้าของอนุมัติ E2 2027-01-01)' } }
 const PLACES = ['room', 'garden', 'cafe', 'station', 'konbini', 'classroom', 'shrine', 'onsen', 'market', 'tokyo'], FPS = 60, LIFE = 10, PAGES = 3;
 
 // จุดแรกที่สองรุ่นต่างกันในแต่ละช่วง · trace = ['ลำดับเฟรม|สถานะ', ...] เก็บเฉพาะตอนสถานะเปลี่ยน · late = ภาพเดียวกันแต่มาช้าหรือเร็วไปกี่ ms
