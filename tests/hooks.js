@@ -368,6 +368,13 @@ test('ก่อนรัน git stash -- <ไฟล์> (ไม่มีคำ�
   for (const c of ['git stash -- a.js', 'git stash -q -- a.js', 'git stash -u -- a.js b.js', 'git stash -m x', 'git stash -m "งาน" -- a.js', 'git stash push -- a.js']) { assert(askedWhy(bash(c, gDirty)), c); assert.strictEqual(bash(c, gClean), null, 'ไม่มีไฟล์ค้าง: ' + c); }
   for (const c of ['git stash apply', 'git stash drop stash@{0}', 'git stash branch x', 'git stash show -p -- a.js']) assert.strictEqual(bash(c, gDirty), null, c);
 });
+// 2027-01-01 reviewer ของ PR #116: git stash > /dev/null ผ่านไปโดยไม่ถาม เพราะเครื่องหมายส่งผลลัพธ์ถูกอ่านเป็นคำสั่งย่อย (เจ้าของอนุมัติ 2027-01-02)
+test('ก่อนรัน git ที่ต่อท้ายด้วยการส่งผลลัพธ์ (> 2>&1 &> >> 2>/dev/null ติดกันหรือเว้นวรรค): git stash มีไฟล์ค้าง และ reset --hard → ขออนุญาต · stash list/pop และไฟล์ปลายทางที่มีอยู่แล้ว → ไม่ถาม', () => {
+  fs.writeFileSync(path.join(gDirty, 'a.js'), '2\n');
+  for (const c of ['git stash > /dev/null', 'git stash 2>&1', 'git stash >/dev/null 2>&1', 'git stash>/dev/null', 'git stash &> /dev/null', 'git stash&>/dev/null', 'git stash 2>/dev/null', 'git stash >> log.txt', 'git stash >| log.txt', 'git stash 2>&1 | tail -1', 'git stash < /dev/null', '2>/dev/null git stash', 'git 2>/dev/null stash', 'git stash 2>&1 -- a.js']) { assert(askedWhy(bash(c, gDirty)), c); assert.strictEqual(bash(c, gClean), null, 'ไม่มีไฟล์ค้าง: ' + c); }
+  for (const c of ['git reset --hard>/dev/null', 'git reset --hard 2>&1', 'git checkout .>/dev/null', 'git status >/dev/null 2>&1 && git reset --hard']) assert(askedWhy(bash(c)), c);
+  for (const c of ['git stash list 2>&1', 'git stash list>/dev/null', 'git stash show -p > x.patch', 'git stash pop 2>&1 | tail -3', 'git checkout main > a.js', 'git log --oneline 2>&1', 'echo "git stash > /dev/null"']) assert.strictEqual(bash(c, gDirty), null, c);
+});
 test('คำสั่งที่ไม่ทับไฟล์ในเครื่อง (status diff log add commit push fetch checkout <branch> checkout -b reset --soft restore --staged clean -n) และข้อความในเครื่องหมายคำพูด → ไม่ถาม', () => {
   for (const c of ['git status', 'git diff --stat', 'git log --oneline -3', 'git add -A && git commit -qm "ย้อน git checkout -- . ไม่ได้"', 'git push -u origin x', 'git fetch -q origin main', 'git checkout main', 'git checkout -b new', 'git switch main', 'git reset --soft HEAD~1', 'git reset HEAD a.js', 'git restore --staged a.js', 'git clean -n', 'npm run check', 'echo "git reset --hard"', "grep -n 'git stash' docs/x.md"]) assert.strictEqual(bash(c, gDirty), null, c);
 });
@@ -959,6 +966,15 @@ test('schema.sql ใน Postgres จริง: dup_purchases ให้ผู้�
     const h = shots('extscene', { a: ['pscn.js'] }, [['1-snow', 'prScn()']], tall); assert.notStrictEqual(h.r.status, 0, h.r.stdout); assert.match(h.r.stderr, /ภาพเรียบเกินไป[\s\S]*\.scext/);
     fs.writeFileSync(path.join(pd, 'pnone.js'), 'function prNone(){}');
     const k = shots('extreal', { a: ['pnone.js'] }, [['1-home', "if(!document.querySelector('canvas.scext'))throw new Error('ฉากไม่สูง')"]], tall); assert.strictEqual(k.r.status, 0, k.r.stdout + k.r.stderr);
+  });
+  // จอแนวนอน ฉากอยู่ใน .scwide > canvas (js/place.js hWide) · 2027-01-01 reviewer ของ PR #116: ฉาก 2 สีแบบเดียวกันไม่ผ่านบนจอแนวตั้งแต่ผ่านบน iPad แนวนอน (เจ้าของอนุมัติ 2027-01-02)
+  test('proto-shots: ต้นแบบวาดฉากบน iPad แนวนอน (.scwide) จนเรียบ → ไม่ผ่าน "ภาพเรียบเกินไป" · ฉากแนวนอนเดิมของแอปผ่าน', () => {
+    const wide = { viewport: { width: 1180, height: 820 }, ref: ['room'] };
+    fs.writeFileSync(path.join(pd, 'pwide.js'), "Object.assign(PixelWorld.scenes.garden,{back:c=>{c.fillStyle='#eef4fb';c.fillRect(-400,-400,1200,1200);c.fillStyle='#cfdcec';c.fillRect(-400,-10,1200,6)},items:null,fg:null,glow:null,front:()=>{}});function prWide(){M.place={at:'garden',got:['garden']};goTab('home')}");
+    const h = shots('wideflat', { a: ['pwide.js'] }, [['1-snow', 'prWide()']], wide);
+    assert.notStrictEqual(h.r.status, 0, h.r.stdout); assert.match(h.r.stderr, /ภาพเรียบเกินไป[\s\S]*a-1-snow[\s\S]*\.scwide>canvas[\s\S]*มี 2 สี/);
+    fs.writeFileSync(path.join(pd, 'pwnone.js'), 'function prNone(){}');
+    const k = shots('widereal', { a: ['pwnone.js'] }, [['1-home', "if(!document.querySelector('.scwide>canvas'))throw new Error('ฉากไม่ใช่แนวนอน')"]], wide); assert.strictEqual(k.r.status, 0, k.r.stdout + k.r.stderr);
   });
   // ต้นแบบที่วาดภาพเองต้องอ้างอิงฉากจริงของแอป (corrections-log "ความสวยและอารมณ์ของที่นั้น" ครบ 6 ครั้ง · เจ้าของ 2026-12-26 "ขอทันสมัยขึ้นมาอีกหน่อยให้เข้ากับสถานที่ฉากที่เราทำ" · B1)
   test('proto-shots: ต้นแบบที่วาดภาพเองแต่ spec ไม่บอกฉากอ้างอิง ref → ไม่ผ่าน บอกชื่อไฟล์ ไม่ถ่ายภาพ · ชื่อฉากที่ไม่มีในแอปไม่ผ่าน · บอกแล้วได้ภาพฉากจริงและภาพวางคู่ทุกภาพ · ต้นแบบที่ไม่วาดภาพไม่ต้องบอก', () => {
