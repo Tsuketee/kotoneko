@@ -6,14 +6,14 @@ function chash(o) { let x = o; if (o && o[MK] && o[MK].pet && 'lastTs' in o[MK].
 const hasPet = d => !!(d && d[MK] && d[MK].pet && d[MK].pet.name);
 function sumOf(d) {
   let lr = 0; for (const k in DS) lr += Object.values((d && d[DS[k].key]) || {}).filter(v => v && v.b >= MASTERY).length;
-  const days = (d && d[MK] && d[MK].days) || {}, tot = Object.values(days).reduce((a, b) => a + (+b || 0), 0), last = Object.keys(days).sort().pop();
+  const days = (d && d[MK] && d[MK].days) || {}, tot = Object.values(days).reduce((a, b) => a + (+b || 0), 0), last = Object.keys(days).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort().pop();
   return { lr, tot, last, pet: hasPet(d) ? d[MK].pet.name : '' };
 }
 // full=true: ซิงก์ครบ (ดึงของใหม่จากคลาวด์ได้ ซึ่งต้องโหลดหน้าใหม่) ใช้ตอนเปิดแอป กลับเข้าแอป และกดซิงก์เอง
 // full=false: ส่งขึ้นอย่างเดียว ใช้ระหว่างเรียนและตอนสลับออกจากแอป ไม่รบกวนหน้าจอ
 let cloudBusyFull = false;
 function cloudSync(full = true, opt = {}) {
-  if (!cloudOn() || !cloudIn() || !navigator.onLine) return Promise.resolve('skip');
+  if (!cloudOn() || !cloudIn() || !navigator.onLine || swapOld()) return Promise.resolve('skip');
   if (cloudBusy) return full && !cloudBusyFull ? cloudBusy.then(() => cloudSync(true, opt)) : cloudBusy; // ขอซิงก์ครบระหว่างส่งขึ้นอย่างเดียว: ต่อคิว
   cloudBusyFull = full;
   cloudBusy = cloudRun(full, opt).catch(e => { if (opt.loud) toast('ซิงก์ไม่สำเร็จ: ' + esc(e.message)); return 'error' }).finally(() => { cloudBusy = null; if (tab === 'me' && !document.querySelector('.cov') && !opt.quiet) render() });
@@ -55,27 +55,31 @@ async function cloudRun(full, opt) {
     try { res(pick === 'cloud' ? pull(row) : await push(local, lh, row.rev, opt)) } catch (e) { toast('ซิงก์ไม่สำเร็จ: ' + esc(e.message)); res('error') }
   }));
 }
-function done(rev, hash) { CS.rev = rev; CS.hash = hash; CS.last = Date.now(); csave(); if (rev) writeJSON(OWK, { uid: CS.uid, email: CS.email, hash }) }
+function done(rev, hash) { CS.rev = rev; CS.hash = hash; CS.last = Date.now(); csave(); if (rev && CS.uid) writeJSON(OWK, { uid: CS.uid, email: CS.email, hash }) }
 // ความคืบหน้าในเครื่องเป็นของบัญชีไหน และหน้าตาตอนซิงก์ล่าสุด · อยู่ต่อหลังออกจากระบบ · ลบบัญชีแล้วลืม (ไม่มีบนคลาวด์ให้ดึงกลับ)
 const OWK = 'kn_own', KPK = 'kn_keep';
 const cloudOwn = () => readJSON(OWK, null) || {};
-// ความคืบหน้าที่พักไว้ในเครื่อง (ตอนเลือกเริ่มใหม่ หรือสลับกลับไปใช้อันเดิม): [{ t, own, data }] ใหม่สุดอยู่ท้าย · ไม่ซิงก์ ไม่ส่งออก
+// ความคืบหน้าที่พักไว้ในเครื่อง (เลือกเริ่มใหม่ สลับกลับไปใช้อันเดิม หรือดึงของบัญชีอื่นมาแทน): [{ t, own, data }] ใหม่สุดอยู่ท้าย · ไม่ซิงก์ ไม่ส่งออก
+// บัญชีเดียวกันเก็บรุ่นที่ซิงก์ครบแล้วไว้รุ่นเดียว รุ่นที่มีของยังไม่ขึ้นคลาวด์เก็บไว้ทุกรุ่น
 const keeps = () => readJSON(KPK, []);
+function keepPlus(L) {
+  const data = snapshot(), h = chash(data), own = cloudOwn(); if (!hasPet(data)) return null;
+  return [...L.filter(k => { const x = chash(k.data); return x !== h && !(own.uid && k.own.uid === own.uid && k.own.hash === x) }), { t: Date.now(), own, data }];
+}
 function keepAdd() {
-  const data = snapshot(), h = chash(data); if (!hasPet(data)) return;
-  if (!writeJSON(KPK, [...keeps().filter(k => chash(k.data) !== h), { t: Date.now(), own: cloudOwn(), data }])) throw new Error('พื้นที่ในเครื่องไม่พอ ยังไม่ได้เปลี่ยนอะไรค่ะ');
+  const L = keepPlus(keeps()); if (L && !writeJSON(KPK, L)) throw new Error('พื้นที่ในเครื่องไม่พอ ยังไม่ได้เปลี่ยนอะไรค่ะ');
 }
 function cloudFresh() {
-  keepAdd(); writeProg({}, true); writeStr(OWK, null); done(null, chash(snapshot())); location.reload(); return 'pulled';
+  keepAdd(); swapProg(() => { writeProg({}, true); writeStr(OWK, null); done(null, chash(snapshot())) }); return 'pulled';
 }
-// กลับไปใช้อันที่พักไว้: ออกจากบัญชีที่เข้าอยู่ก่อน ของเดิมจึงไม่ทับบัญชีนั้น · อันที่ใช้อยู่ถูกพักแทน
+// กลับไปใช้อันที่พักไว้: ออกจากบัญชีที่เข้าอยู่ก่อนเขียน ของเดิมจึงไม่ทับบัญชีนั้น · อันที่ใช้อยู่ถูกพักแทนในที่เดิม · เขียนไม่ครบ = คืนทุกอย่าง
 async function keepUse(t) {
   const k = keeps().find(x => x.t === t); if (!k) return;
-  const name = hasPet(snapshot()) ? 'ความคืบหน้าตอนนี้จะพักไว้ในเครื่องแทน' : ''; if (!confirm(`กลับไปใช้ความคืบหน้าของ${sumOf(k.data).pet}ไหมคะ? ${name}${cloudIn() ? ' และออกจากบัญชี ' + CS.email : ''}`)) return;
-  if (cloudIn()) await cloudSync(false, { quiet: true });
-  try { keepAdd() } catch (e) { return toast(esc(e.message)) }
-  if (!writeProg(k.data, true)) return toast('พื้นที่ในเครื่องไม่พอ นำกลับมาไม่ครบ ลองอีกครั้งนะคะ');
-  writeJSON(OWK, k.own); writeJSON(KPK, keeps().filter(x => x.t !== t)); if (cloudIn()) { const at = CS.at; cloudForget(); void cloudBye(at) } location.reload();
+  const say = [`กลับไปใช้ความคืบหน้าของ${sumOf(k.data).pet}ไหมคะ?`]; if (hasPet(snapshot())) say.push('ความคืบหน้าตอนนี้จะพักไว้ในเครื่องแทน'); if (cloudIn()) say.push(`แอปจะออกจากบัญชี ${CS.email} ให้`);
+  if (!confirm(say.join('\n'))) return;
+  if (cloudIn()) { toast('กำลังเปลี่ยนให้ค่ะ'); await cloudSync(false, { quiet: true }); const at = CS.at; cloudForget(); void cloudBye(at) }
+  const cur = snapshot(), was = keeps(), rest = was.filter(x => x.t !== t);
+  if (!swapProg(() => (writeJSON(KPK, keepPlus(rest) || rest) && writeProg(k.data, true) && writeJSON(OWK, k.own)) || (writeProg(cur, true), writeJSON(KPK, was), false))) { toast('พื้นที่ในเครื่องไม่พอ นำกลับมาไม่ได้ ความคืบหน้าตอนนี้ยังอยู่ครบค่ะ'); render() }
 }
 function keepDel(t) { if (confirm('ลบความคืบหน้าที่พักไว้นี้ถาวร? กู้คืนไม่ได้')) { writeJSON(KPK, keeps().filter(x => x.t !== t)); render() } }
 const keepHtml = () => keeps().length ? `<h2>ความคืบหน้าที่พักไว้ในเครื่องนี้</h2>${keeps().map(k => { const s = sumOf(k.data); return `<div class="card" data-testid="keep-row" style="min-height:0;text-align:left;padding:14px;margin-top:10px"><b>${esc(s.pet)}</b><div class="st">${k.own.email ? esc(k.own.email) + ' · ' : ''}จำได้แม่น ${s.lr} ข้อ · ตอบไปทั้งหมด ${s.tot} ข้อ · เรียนล่าสุด ${s.last || '-'}</div><div class="btns" style="margin-top:10px"><button onclick="keepUse(${k.t})">นำกลับมา</button><button class="sec" onclick="keepDel(${k.t})">ลบ</button></div></div>` }).reverse().join('')}` : '';
@@ -87,10 +91,9 @@ async function push(local, lh, rev, opt) {
   done(r[0].rev, lh); return 'pushed';
 }
 function pull(row) {
-  if (!writeProg(row.data || {}, true)) throw new Error('พื้นที่ในเครื่องไม่พอ ดึงข้อมูลจากคลาวด์ไม่สำเร็จ');
-  done(row.rev, chash(snapshot()));
-  writeStr('kn_pulled', '1', true);
-  location.reload();
+  if (!CS.hash && cloudOwn().uid !== CS.uid) keepAdd(); // ของบัญชีอื่นหรือของที่ไม่เคยมีบัญชี: พักไว้ก่อนเสมอ บัญชีนั้นอาจถูกลบจากเครื่องอื่นไปแล้ว
+  const cur = snapshot();
+  if (!swapProg(() => { if (!writeProg(row.data || {}, true)) { writeProg(cur, true); return false } done(row.rev, chash(snapshot())); writeStr('kn_pulled', '1', true) })) throw new Error('พื้นที่ในเครื่องไม่พอ ดึงข้อมูลจากคลาวด์ไม่สำเร็จ');
   return 'pulled';
 }
 const cloudBox = (t, s, extra) => `<div class="cbx"><b>${t}</b><div>จำได้แม่น ${s.lr} ข้อ</div><div>ตอบไปทั้งหมด ${s.tot} ข้อ</div><div class="st">${extra}</div></div>`;

@@ -211,6 +211,7 @@ async function cloudStart() {
   if (readStr('kn_pulled', true)) { writeStr('kn_pulled', null, true); toast('ดึงความคืบหน้าล่าสุดจากคลาวด์แล้วค่ะ') }
   if (!cloudOn()) return;
   addEventListener('storage', e => { // เข้า ออก หรือต่ออายุจากอีกแท็บ: ทุกแท็บใช้สถานะเดียวกัน
+    if (e.key === SWK) return void swapOld(); // อีกแท็บเปลี่ยนความคืบหน้าทั้งก้อน
     if (e.key !== CK && e.key !== null) return;
     const s = readJSON(CK, {}), was = cloudIn(); if (was && s.uid === CS.uid) return cloudAdopt(s);
     CS = s; delete CS.rev; delete CS.hash;

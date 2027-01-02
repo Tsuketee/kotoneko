@@ -145,8 +145,7 @@ test('ซิงก์: สลับไปบัญชีที่มีควา
 });
 const fresh2 = async (p, db) => { db.row = null; db.who = 'u2'; await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor(); await Promise.all([p.waitForNavigation(), p.locator('[data-testid="cloud-move"] button[data-p="new"]').click()]); await p.waitForSelector('.pzb'); await idle(p) };
 test('ซิงก์: สองแท็บ เลือกเริ่มใหม่ในแท็บหนึ่ง อีกแท็บที่ยังถือของเดิมบันทึกกลับไม่ได้ และโหลดใหม่เอง · ของบัญชีเดิมไม่ขึ้นบัญชีใหม่', async (b, base) => {
-  const { db, p } = await ownThenOut(b, base), n = POSTS(db), o = await p.context().newPage(); await o.goto(base); await o.waitForFunction(() => typeof PS !== 'undefined' && M.pet);
-  await o.evaluate(() => addEventListener('storage', e => e.stopImmediatePropagation(), true)); // แท็บที่ถูกพักไว้ ไม่ได้รับสัญญาณ
+  const { db, p } = await ownThenOut(b, base), n = POSTS(db), o = await p.context().newPage(); await o.addInitScript(() => addEventListener('storage', e => e.stopImmediatePropagation(), true)); await o.goto(base); await o.waitForFunction(() => typeof PS !== 'undefined' && M.pet); // แท็บที่ถูกพักไว้ ไม่ได้รับสัญญาณ
   await fresh2(p, db); await Promise.all([o.waitForNavigation({ timeout: 6000 }), o.evaluate(() => { M.goal = 31; saveM() }).catch(() => {})]); await o.waitForSelector('.pzb');
   assert.strictEqual(await p.evaluate(() => hasPet(snapshot())), false, 'ของเดิมกลับมา'); await p.evaluate(() => cloudSync(true, { quiet: true })); assert.strictEqual(POSTS(db), n); assert.strictEqual(db.row, null);
   const o2 = await p.context().newPage(); await o2.goto(base); await o2.waitForSelector('.pzb'); await p.evaluate(() => { window.confirm = () => true }); await Promise.all([o2.waitForNavigation({ timeout: 8000 }), p.waitForNavigation(), p.getByTestId('keep-back').click()]); await o2.getByTestId('pet-canvas').waitFor();

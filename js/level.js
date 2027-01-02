@@ -12,8 +12,15 @@ let LV = 'n5';
 const stOf = ss => ss ? sessionStorage : localStorage;
 function readStr(k, ss) { try { return stOf(ss).getItem(k) } catch { return null } }
 function readJSON(k, fb, ss) { try { const v = stOf(ss).getItem(k); return v ? JSON.parse(v) : fb } catch { return fb } }
+// ความคืบหน้าทั้งก้อนเปลี่ยนเป็นของอีกบัญชีหรือดึงจากคลาวด์ผ่าน swapProg ทางเดียว: หน้าที่โหลดไว้ก่อนนั้น (แท็บอื่น หรือหน้านี้ระหว่างรอโหลดใหม่) ยังถือของเก่าในหน่วยความจำ
+// เขียนความคืบหน้าไม่ได้และโหลดใหม่เอง ไม่ต้องพึ่งสัญญาณระหว่างแท็บ · f คืน false = ไม่ได้เปลี่ยน ใช้หน้าเดิมต่อ · test e2e.js "ซิงก์: สองแท็บ"
+const SWK = 'kn_swap';
+let swapId = readStr(SWK), swapLoad = false;
+function swapOld() { if (swapId === readStr(SWK)) return false; if (!swapLoad) { swapLoad = true; location.reload() } return true }
+function swapProg(f) { const id = Date.now() + '.' + Math.random(); writeStr(SWK, id); swapId = readStr(SWK); if (f() === false) return false; swapId = undefined; swapOld(); return true }
 let storeWarned = false;
 function writeStr(k, v, ss) {
+  if (!ss && typeof PK !== 'undefined' && PK.includes(k) && swapOld()) return false;
   try { if (v == null) stOf(ss).removeItem(k); else stOf(ss).setItem(k, v); return true }
   catch (e) {
     console.warn('เขียนที่เก็บข้อมูลไม่ได้', k, e);

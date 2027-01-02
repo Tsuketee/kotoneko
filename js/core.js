@@ -109,10 +109,12 @@ function scrOn(f){if(SCR_F.push(f)>1)return;for(const e of['resize','orientation
  for(const q of['(orientation:portrait)','(min-width:700px)','(min-width:900px)','(min-height:600px)'])matchMedia(q).addEventListener('change',scrRun);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scrRun);
  if(typeof ResizeObserver==='function'){const b=document.createElement('div');b.id='scrbox';b.setAttribute('aria-hidden','true');document.body.appendChild(b);new ResizeObserver(scrRun).observe(b)}}
 // แป้นพิมพ์ iPad หุบแล้ว Safari (แอปหน้าจอโฮม) ค้างตำแหน่งที่ดันหน้าขึ้น ทั้งหน้ารวมแถบล่างลอยสูง (เจ้าของส่งภาพ 2027-01-02) · เลื่อนจริง 1 จุดแล้วกลับที่เดิม ให้ Safari คิดตำแหน่งใหม่
-// แป้นพิมพ์เปิด = มีช่องกรอกโฟกัสอยู่และจอที่เห็นเตี้ยลงเกิน KB_GAP (แถบของแป้นพิมพ์จริงก็นับ) ระหว่างนั้นไม่ยุ่ง · ยังค้างหลังลอง KB_TRY ครั้ง = บอกผู้ใช้พร้อมค่าที่วัดได้ · test e2e.js "แป้นพิมพ์ iPad"
+// แป้นพิมพ์เปิด = มีช่องกรอกโฟกัสอยู่ จอที่เห็นเตี้ยลงเกิน KB_GAP (แถบของแป้นพิมพ์จริงก็นับ) และหน้าถูกดันไม่เกินส่วนที่เตี้ยลง ระหว่างนั้นไม่ยุ่ง · ดันเกินนั้น = ค้างแน่
+// ยังค้างหลังลอง KB_TRY ครั้ง = บอกผู้ใช้พร้อมค่าที่วัดได้ · test e2e.js "แป้นพิมพ์ iPad"
 const KB_GAP=30,KB_TRY=5;let kbT=0,kbN=0,kbWas=false;
-const kbOpen=()=>{const a=document.activeElement,v=visualViewport;return!!a&&a.matches('input,textarea')&&document.documentElement.clientHeight-v.height>KB_GAP};
-const kbOff=()=>{const r=document.documentElement;return Math.max(visualViewport.offsetTop,scrollY-Math.max(0,r.scrollHeight-r.clientHeight))};
+const kbBar=()=>{const a=document.activeElement,g=document.documentElement.clientHeight-visualViewport.height;return a&&a.matches('input,textarea')&&g>KB_GAP?g:0};
+const kbOpen=()=>{const g=kbBar();return g>0&&visualViewport.offsetTop<=g+1};
+const kbOff=()=>{const r=document.documentElement;return Math.max(visualViewport.offsetTop-kbBar(),scrollY-Math.max(0,r.scrollHeight-r.clientHeight))};
 function kbSoon(ms=150){if(kbOpen()){kbWas=true;kbN=0}clearTimeout(kbT);kbT=setTimeout(kbFix,ms)}
 function kbFix(){if(visualViewport.scale>1.01)return;if(kbOpen()||!kbWas)return;
  if(kbN&&kbOff()<1){kbWas=false;kbN=0;return}if(kbN>=KB_TRY){const v=visualViewport;kbWas=false;kbN=0;return toast(`หน้าจอเลื่อนค้าง ปิดแล้วเปิดแอปใหม่นะคะ (${[kbOff(),v.height,innerHeight].map(Math.round).join('·')})`)}
