@@ -1157,3 +1157,19 @@ test('ของตามฤดูในฉาก: อีกากลับรั
   for (const [pl, [dusk, day, still]] of Object.entries(r)) assert(dusk[0] > 20 && dusk[1] === 0 && day[0] === 0 && still[0] === 0, pl + ' อีกาเฉพาะพลบค่ำ ' + JSON.stringify(r));
   assert.deepStrictEqual(p.errors, []);
 });
+
+// เจ้าของส่งภาพ iPad 2027-01-02 "ยังเจอบั๊คหน้าจอเลื่อนค้างอยู่": แป้นพิมพ์หุบแล้วแต่ทั้งหน้ารวมแถบล่างค้างสูงขึ้น 179 จุด ช่องรหัสยังมีโฟกัส (ข้อบกพร่องของ Safari ในแอปหน้าจอโฮม)
+// Chromium ไม่มีแป้นพิมพ์ iPad: จำลอง visualViewport ที่ค้าง offsetTop จนกว่าหน้าจะเลื่อนจริง ตามที่ผู้พัฒนารายอื่นรายงาน · ยืนยันบนเครื่องจริงแทนข้อนี้ไม่ได้
+const KEYB = () => { const v = new EventTarget(), full = () => document.documentElement.clientHeight; Object.assign(v, { kb: 0, off: 0, scale: 1, jam: false, width: 0, offsetLeft: 0 });
+  Object.defineProperties(v, { height: { get: () => full() - v.kb }, offsetTop: { get: () => v.off } }); Object.defineProperty(window, 'visualViewport', { value: v, configurable: true });
+  addEventListener('scroll', () => { if (!v.jam && !v.kb) v.off = 0 }); window.__kb = (kb, off) => { v.kb = kb; v.off = off; v.dispatchEvent(new Event('resize')) } };
+test('แป้นพิมพ์ iPad หุบแล้วหน้าจอกลับที่เดิม: ช่องยังโฟกัสหรือถูกลบไปแล้วก็กลับ · หน้าที่เลื่อนอยู่ไม่กระโดด · กำลังพิมพ์ สลับช่อง หรือใช้แป้นพิมพ์จริง ไม่ยุ่ง · แก้ไม่ได้บอกผู้ใช้', async (b, base) => {
+  const p = await newPage(b, { viewport: { width: 1180, height: 820 } }); await p.addInitScript(KEYB); await p.addInitScript(s => { localStorage.setItem('kn_meta', JSON.stringify(s)); localStorage.setItem('kn_bgm_ask', '1') }, SEED); await p.goto(base);
+  const code = () => p.evaluate(() => { goMe('acct'); CU = { ...CU, step: 'code', email: 'a@b.co' }; render(); if (!document.getElementById('ccd')) document.getElementById('app').innerHTML = '<input id="ccd">'; document.getElementById('ccd').focus() }), off = () => p.evaluate(() => visualViewport.offsetTop);
+  await code(); await p.evaluate(() => __kb(420, 179)); await p.waitForTimeout(900); assert.strictEqual(await off(), 179, 'แป้นพิมพ์ยังเปิด ห้ามยุ่ง'); await p.evaluate(() => __kb(55, 179)); await p.waitForTimeout(900); assert.strictEqual(await off(), 179, 'แป้นพิมพ์จริงมีแถบเครื่องมือ กำลังพิมพ์อยู่ ห้ามยุ่ง');
+  await p.evaluate(() => __kb(0, 179)); await p.waitForFunction(() => visualViewport.offsetTop === 0, null, { timeout: 2500 }); assert.deepStrictEqual(await p.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight, document.documentElement.getAttribute('style') || '', document.activeElement.id]), [0, 0, '', 'ccd'], 'หน้าไม่ยาวขึ้น ไม่มีสไตล์ค้าง โฟกัสไม่หลุด');
+  await code(); await p.evaluate(() => { __kb(420, 179); document.getElementById('ccd').remove(); __kb(50, 179); visualViewport.kb = 0 }); await p.waitForFunction(() => visualViewport.offsetTop === 0, null, { timeout: 2500 });
+  await p.evaluate(() => { document.getElementById('app').innerHTML = '<input id="i1"><input id="i2"><div style="height:3000px"></div>'; document.getElementById('i1').focus({ preventScroll: true }); scrollTo(0, 300); __kb(420, 90) }); await p.waitForTimeout(100);
+  await p.evaluate(() => document.getElementById('i2').focus({ preventScroll: true })); await p.waitForTimeout(900); assert.strictEqual(await off(), 90, 'สลับช่องระหว่างพิมพ์'); await p.evaluate(() => { document.activeElement.blur(); __kb(0, 90) }); await p.waitForFunction(() => visualViewport.offsetTop === 0, null, { timeout: 2500 }); await p.waitForTimeout(300); assert.strictEqual(await p.evaluate(() => scrollY), 300, 'หน้าที่เลื่อนอยู่ต้องอยู่ที่เดิม');
+  await p.evaluate(() => { visualViewport.jam = true; document.getElementById('i1').focus({ preventScroll: true }); __kb(420, 90); document.activeElement.blur(); __kb(0, 90) }); await p.waitForSelector('.toast:has-text("หน้าจอเลื่อนค้าง")', { timeout: 6000 }); assert.deepStrictEqual(p.errors, []); await p.context().close();
+});

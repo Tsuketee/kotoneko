@@ -104,6 +104,50 @@ test('ซิงก์: ตอบไม่ย้ายจากหน้าต่
   assert.strictEqual(await p.locator('button:text-is("ออกจากระบบ")').count(), 0, 'หน้าบัญชียังแสดงว่าเข้าสู่ระบบอยู่'); await login(p, '123456', false); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
 });
 
+// ---------- สลับบัญชีในเครื่องเดียวกัน (เจ้าของ 2027-01-02 "เมื่อย้าย gmail แล้วยังคงความคืบหน้าเดิมอยู่") ----------
+const progress = p => p.evaluate(() => JSON.stringify(snapshot()));
+const idle = p => p.waitForFunction(() => typeof PS !== 'undefined' && !cloudBusy && !CU.busy);
+const signOut = async p => { await p.evaluate(() => { window.confirm = () => true; return cloudLogout() }); await p.waitForFunction(() => !cloudIn()); await p.evaluate(() => goMe('acct')) };
+const ownThenOut = async (b, base) => { const db = mockCloud(), p = await cloudPage(b, base, db); await learn(p); await p.evaluate(() => goMe('acct')); await login(p); await idle(p); await signOut(p); return { db, p, was: await progress(p), first: db.row } };
+const newPet = async (p, name) => { await p.locator('.ch button').first().click(); await p.getByTestId('onboard-name').fill(name); await p.locator('button:text-is("ต่อไป")').click(); await p.locator('button:text-is("ข้ามไปก่อน")').click(); for (let i = 0; i < 3; i++) await p.locator('.ch button').first().click(); await p.getByTestId('pet-canvas').waitFor() };
+test('ซิงก์: เข้าบัญชีใหม่แล้วเลือกเริ่มใหม่ → ตั้งค่าครั้งแรก ไม่มีของบัญชีเดิมติดไป · ของเดิมพักไว้ในเครื่อง นำกลับมาได้จากหน้าสำรองข้อมูล โดยไม่ทับบัญชีใหม่', async (b, base) => {
+  const { db, p, was } = await ownThenOut(b, base), n = POSTS(db); db.row = null; db.who = 'u2';
+  await login(p, '123456', false); const d = p.getByTestId('cloud-move'); await d.waitFor(); await snap(p, 'fresh-ask-820');
+  assert.deepStrictEqual(await d.locator('button').evaluateAll(a => a.map(x => x.dataset.p)), ['new', 'yes', 'no'], 'ของบัญชีอื่น: เริ่มใหม่เป็นปุ่มแรก');
+  await Promise.all([p.waitForNavigation(), d.locator('button[data-p="new"]').click()]); await p.waitForSelector('.pzb'); await idle(p);
+  assert.deepStrictEqual(await p.evaluate(() => [cloudIn(), CS.uid, Object.keys(snapshot()).filter(k => k !== 'kn_meta').length, hasPet(snapshot())]), [true, 'u2', 0, false]); assert.strictEqual(POSTS(db), n, 'ยังไม่ส่งอะไรขึ้นบัญชีใหม่');
+  await snap(p, 'fresh-start-820'); await newPet(p, 'โมจิ'); await p.evaluate(() => cloudSync(true, { quiet: true }));
+  assert.strictEqual(db.row.user_id, 'u2'); assert.strictEqual(db.row.data.kn_meta.pet.name, 'โมจิ'); assert(!db.row.data.kv1 && !(db.row.data.kn_meta.days || {})['2026-12-20'], 'ของบัญชีเดิมต้องไม่ติดไป');
+  await p.reload(); await idle(p); await p.evaluate(() => goMe('backup')); const k = p.getByTestId('keep-row'); assert.strictEqual(await k.count(), 1); assert((await k.innerText()).includes(SEED.pet.name)); await snap(p, 'keep-820');
+  await p.evaluate(() => { window.confirm = () => true }); await Promise.all([p.waitForNavigation(), k.locator('button:text-is("นำกลับมา")').click()]); await idle(p);
+  const strip = t => { const o = JSON.parse(t); delete o.kn_meta.pet.lastTs; return o }; assert.deepStrictEqual(strip(await progress(p)).kv1, strip(was).kv1); assert.deepStrictEqual(strip(await progress(p)).kn_meta.days, strip(was).kn_meta.days);
+  assert.strictEqual(await p.evaluate(() => cloudIn()), false, 'ออกจากบัญชีใหม่ก่อน ของเดิมจึงไม่ทับ'); assert.strictEqual(db.row.data.kn_meta.pet.name, 'โมจิ'); assert.deepStrictEqual(p.errors.filter(e => !/404/.test(e)), []);
+});
+test('ซิงก์: กดเริ่มใหม่ผิด กลับไปใช้ของเดิมได้จากหน้าตั้งค่าครั้งแรก · พักของเดิมไม่สำเร็จ (พื้นที่เต็ม) ต้องไม่ล้าง', async (b, base) => {
+  const { db, p, was } = await ownThenOut(b, base), n = POSTS(db); db.row = null; db.who = 'u2';
+  await p.evaluate(() => { const f = Storage.prototype.setItem; window.__f = f; Storage.prototype.setItem = function (k, v) { if (k === 'kn_keep') throw new DOMException('full', 'QuotaExceededError'); return f.call(this, k, v) } });
+  await login(p, '123456', false); await p.locator(`[data-testid="cloud-move"] button[data-p="new"]`).click(); await p.waitForSelector('.toast:has-text("พื้นที่ในเครื่องไม่พอ")'); await idle(p); assert.strictEqual(await progress(p), was); await p.evaluate(() => { Storage.prototype.setItem = window.__f });
+  void p.evaluate(() => { void cloudSync(true) }); await p.getByTestId('cloud-move').waitFor(); await Promise.all([p.waitForNavigation(), p.locator(`[data-testid="cloud-move"] button[data-p="new"]`).click()]); await p.waitForSelector('.pzb'); await idle(p);
+  await p.evaluate(() => { window.confirm = () => true }); await Promise.all([p.waitForNavigation(), p.getByTestId('keep-back').click()]); await p.getByTestId('pet-canvas').waitFor(); await idle(p);
+  assert.deepStrictEqual(await p.evaluate(() => [cloudIn(), hasPet(snapshot()), readJSON('kn_keep', []).length]), [false, true, 0]); assert.strictEqual(JSON.parse(await progress(p)).kv1.a.b, 9); assert.strictEqual(POSTS(db), n);
+});
+test('ซิงก์: สลับไปบัญชีที่มีความคืบหน้าอยู่แล้ว ได้ของบัญชีนั้นทันทีโดยไม่ถาม ของบัญชีเดิมอยู่บนคลาวด์ครบ · เรียนเพิ่มหลังออกจากระบบ หรือลบบัญชีเดิมแล้ว ยังถามก่อนทับ', async (b, base) => {
+  const two = { user_id: 'u2', rev: 7, updated_at: new Date().toISOString(), data: { kn_meta: { ...SEED, pet: { ...SEED.pet, name: 'โมจิ' } }, kv1: { z: { b: 2, w: 0, d: 1 } } } };
+  const { db, p } = await ownThenOut(b, base); db.row = two; db.who = 'u2'; await Promise.all([p.waitForNavigation({ timeout: 8000 }), login(p, '123456', false)]); await idle(p);
+  assert.deepStrictEqual(await p.evaluate(() => [M.pet.name, Object.keys(readJSON('kv1', {})).join()]), ['โมจิ', 'z']); assert.strictEqual(db.row.data.kv1.z.b, 2);
+  for (const how of ['เรียนเพิ่ม', 'ลบบัญชี']) {
+    const q = await ownThenOut(b, base);
+    if (how === 'เรียนเพิ่ม') await q.p.evaluate(() => localStorage.setItem('kv1', JSON.stringify({ a: { b: 10, w: 0, d: 1 } })));
+    else { q.db.row = q.first; await login(q.p, '123456', false); await idle(q.p); await q.p.evaluate(() => { cloudDelAsk() }); await q.p.locator('.cov button[data-p="yes"]').click(); await q.p.waitForFunction(() => !cloudIn()); await q.p.evaluate(() => goMe('acct')) }
+    q.db.row = two; q.db.who = 'u2'; await login(q.p, '123456', false); await q.p.waitForSelector('.cov:has-text("ไม่ตรงกัน")', { timeout: 8000 }); assert.strictEqual(await q.p.evaluate(() => M.pet.name), SEED.pet.name, how);
+  }
+});
+test('ซิงก์: เข้าด้วย Google แล้วเลือกเริ่มใหม่ ชื่อจากบัญชีไม่พาความคืบหน้าเดิมกลับมา', async (b, base) => {
+  const db = mockCloud(); db.google = true; const p = await cloudPage(b, base, db); await learn(p); await p.evaluate(() => { void cloudOAuth('google') }); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
+  assert.deepStrictEqual(await p.locator('[data-testid="cloud-move"] button').evaluateAll(a => a.map(x => x.dataset.p)), ['yes', 'new', 'no'], 'ของที่ไม่เคยมีบัญชี: ย้ายเป็นปุ่มแรก');
+  await Promise.all([p.waitForNavigation(), p.locator('[data-testid="cloud-move"] button[data-p="new"]').click()]); await p.waitForSelector('.pzb'); await idle(p); assert.strictEqual(await p.evaluate(() => hasPet(snapshot())), false); assert.strictEqual(POSTS(db), 0);
+});
+
 test('ซิงก์: สองเครื่องแก้พร้อมกัน ถามให้เลือก ทั้ง "ใช้ของเครื่องนี้" และ "ใช้ของคลาวด์"', async (b, base) => {
   const db = mockCloud(), p = await cloudPage(b, base, db);
   await p.evaluate(() => goMe('acct')); await login(p);
