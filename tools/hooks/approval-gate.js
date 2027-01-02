@@ -21,17 +21,20 @@ const readInput = () => { try { return JSON.parse(fs.readFileSync(0, 'utf8') || 
 const input = readInput(), ti = input.tool_input || {};
 const ask = why => { process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: why } })); process.exit(0); };
 
-// แยกคำสั่งเป็นช่วงตาม && || ; | และขึ้นบรรทัด แล้วแยกคำ (ไม่แยกในเครื่องหมายคำพูด)
+// แยกคำสั่งเป็นช่วงตาม && || ; | และขึ้นบรรทัด แล้วแยกคำ (ไม่แยกในเครื่องหมายคำพูด) · การส่งผลลัพธ์ (> 2>&1 &> < <<) และปลายทางไม่นับเป็นคำของคำสั่ง
+const REDIR = /&?(?:<<<|<<-?|<>|[<>]&|>>|>\||[<>])(?!\()/y;
 function segments(cmd) {
   const out = [];
-  let words = [], w = '', q = '', has = false;
-  const word = () => { if (has) words.push(w); w = ''; has = false; };
-  const seg = () => { word(); if (words.length) out.push(words); words = []; };
+  let words = [], w = '', q = '', has = false, target = false;
+  const word = () => { if (has && target) target = false; else if (has) words.push(w); w = ''; has = false; };
+  const seg = () => { word(); target = false; if (words.length) out.push(words); words = []; };
   for (let i = 0; i < cmd.length; i++) {
     const c = cmd[i];
     if (q) { if (c === q) q = ''; else w += c; continue; }
     if (c === '"' || c === "'") { q = c; has = true; continue; }
     if (c === '\\' && i + 1 < cmd.length) { w += cmd[++i]; has = true; continue; }
+    REDIR.lastIndex = i; const r = REDIR.exec(cmd);
+    if (r) { if (/^\d+$/.test(w)) { w = ''; has = false; } word(); target = true; i += r[0].length - 1; continue; }
     if (c === ';' || c === '\n' || c === '|' || c === '&') { seg(); continue; }
     if (/\s/.test(c)) { word(); continue; }
     w += c; has = true;
