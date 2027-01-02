@@ -108,7 +108,8 @@ test('ซิงก์: ตอบไม่ย้ายจากหน้าต่
 const progress = p => p.evaluate(() => JSON.stringify(snapshot()));
 const idle = p => p.waitForFunction(() => typeof PS !== 'undefined' && !cloudBusy && !CU.busy);
 const signOut = async p => { await p.evaluate(() => { window.confirm = () => true; return cloudLogout() }); await p.waitForFunction(() => !cloudIn()); await p.evaluate(() => goMe('acct')) };
-const ownThenOut = async (b, base) => { const db = mockCloud(), p = await cloudPage(b, base, db); await learn(p); await p.evaluate(() => goMe('acct')); await login(p); await idle(p); await signOut(p); return { db, p, was: await progress(p), first: db.row } };
+const seeded = async (b, base, db) => { const p = await cloudPage(b, base, db, { seed: false }); await p.evaluate(m => localStorage.setItem('kn_meta', JSON.stringify(m)), SEED); await p.reload(); return p }; // ใส่ข้อมูลครั้งเดียว ไม่ใส่กลับทุกครั้งที่โหลดหน้า
+const ownThenOut = async (b, base) => { const db = mockCloud(), p = await seeded(b, base, db); await learn(p); await p.evaluate(() => goMe('acct')); await login(p); await idle(p); await signOut(p); return { db, p, was: await progress(p), first: db.row } };
 const newPet = async (p, name) => { await p.locator('.ch button').first().click(); await p.getByTestId('onboard-name').fill(name); await p.locator('button:text-is("ต่อไป")').click(); await p.locator('button:text-is("ข้ามไปก่อน")').click(); for (let i = 0; i < 3; i++) await p.locator('.ch button').first().click(); await p.getByTestId('pet-canvas').waitFor() };
 test('ซิงก์: เข้าบัญชีใหม่แล้วเลือกเริ่มใหม่ → ตั้งค่าครั้งแรก ไม่มีของบัญชีเดิมติดไป · ของเดิมพักไว้ในเครื่อง นำกลับมาได้จากหน้าสำรองข้อมูล โดยไม่ทับบัญชีใหม่', async (b, base) => {
   const { db, p, was } = await ownThenOut(b, base), n = POSTS(db); db.row = null; db.who = 'u2';
@@ -143,7 +144,7 @@ test('ซิงก์: สลับไปบัญชีที่มีควา
   }
 });
 test('ซิงก์: เข้าด้วย Google แล้วเลือกเริ่มใหม่ ชื่อจากบัญชีไม่พาความคืบหน้าเดิมกลับมา', async (b, base) => {
-  const db = mockCloud(); db.google = true; const p = await cloudPage(b, base, db); await learn(p); await p.evaluate(() => { void cloudOAuth('google') }); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
+  const db = mockCloud(); db.google = true; const p = await seeded(b, base, db); await learn(p); await p.evaluate(() => { void cloudOAuth('google') }); await p.getByTestId('cloud-move').waitFor({ timeout: 8000 });
   assert.deepStrictEqual(await p.locator('[data-testid="cloud-move"] button').evaluateAll(a => a.map(x => x.dataset.p)), ['yes', 'new', 'no'], 'ของที่ไม่เคยมีบัญชี: ย้ายเป็นปุ่มแรก');
   await Promise.all([p.waitForNavigation(), p.locator('[data-testid="cloud-move"] button[data-p="new"]').click()]); await p.waitForSelector('.pzb'); await idle(p); assert.strictEqual(await p.evaluate(() => hasPet(snapshot())), false); assert.strictEqual(POSTS(db), 0);
 });

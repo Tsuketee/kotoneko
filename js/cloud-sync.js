@@ -22,7 +22,8 @@ function cloudSync(full = true, opt = {}) {
 async function cloudRun(full, opt) {
   await cloudToken();
   const local = snapshot(), lh = chash(local);
-  let dirty = CS.hash ? lh !== CS.hash : hasPet(local); // เครื่องที่ยังไม่เคยซิงก์: มีข้อมูลก็ถือว่ามีของใหม่
+  // เครื่องที่ยังไม่เคยซิงก์กับบัญชีนี้: มีข้อมูลก็ถือว่ามีของใหม่ เว้นแต่ตรงกับที่อยู่บนคลาวด์ของบัญชีล่าสุดแล้ว (สลับบัญชี ไม่มีอะไรหาย)
+  let dirty = CS.hash ? lh !== CS.hash : hasPet(local) && cloudOwn().hash !== lh;
   if (!full && !dirty) return 'clean';
   const rows = await sb('/rest/v1/progress?select=data,rev,updated_at&user_id=eq.' + CS.uid);
   const row = rows && rows[0];
@@ -31,8 +32,9 @@ async function cloudRun(full, opt) {
     // เครื่องนี้ไม่เคยซิงก์กับบัญชีนี้: ความคืบหน้าอาจเป็นของคนอื่นที่ใช้เครื่องเดียวกัน ถามก่อน (CS.move = ตอบว่าย้ายแล้ว)
     if (!CS.hash && !CS.move) {
       if (!full) return 'later';
-      const uid = CS.uid, yes = await cloudMoveAsk(local); if (CS.uid !== uid) return 'skip';
-      if (!yes) return cloudDecline();
+      const uid = CS.uid, pick = await cloudMoveAsk(local); if (CS.uid !== uid) return 'skip';
+      if (pick === 'no') return cloudDecline();
+      if (pick === 'new') return cloudFresh();
       CS.move = true; csave(); return cloudRun(full, opt);
     }
     CS.sent = lh; csave();
@@ -53,7 +55,31 @@ async function cloudRun(full, opt) {
     try { res(pick === 'cloud' ? pull(row) : await push(local, lh, row.rev, opt)) } catch (e) { toast('ซิงก์ไม่สำเร็จ: ' + esc(e.message)); res('error') }
   }));
 }
-function done(rev, hash) { CS.rev = rev; CS.hash = hash; CS.last = Date.now(); csave() }
+function done(rev, hash) { CS.rev = rev; CS.hash = hash; CS.last = Date.now(); csave(); if (rev) writeJSON(OWK, { uid: CS.uid, email: CS.email, hash }) }
+// ความคืบหน้าในเครื่องเป็นของบัญชีไหน และหน้าตาตอนซิงก์ล่าสุด · อยู่ต่อหลังออกจากระบบ · ลบบัญชีแล้วลืม (ไม่มีบนคลาวด์ให้ดึงกลับ)
+const OWK = 'kn_own', KPK = 'kn_keep';
+const cloudOwn = () => readJSON(OWK, null) || {};
+// ความคืบหน้าที่พักไว้ในเครื่อง (ตอนเลือกเริ่มใหม่ หรือสลับกลับไปใช้อันเดิม): [{ t, own, data }] ใหม่สุดอยู่ท้าย · ไม่ซิงก์ ไม่ส่งออก
+const keeps = () => readJSON(KPK, []);
+function keepAdd() {
+  const data = snapshot(), h = chash(data); if (!hasPet(data)) return;
+  if (!writeJSON(KPK, [...keeps().filter(k => chash(k.data) !== h), { t: Date.now(), own: cloudOwn(), data }])) throw new Error('พื้นที่ในเครื่องไม่พอ ยังไม่ได้เปลี่ยนอะไรค่ะ');
+}
+function cloudFresh() {
+  keepAdd(); writeProg({}, true); writeStr(OWK, null); done(null, chash(snapshot())); location.reload(); return 'pulled';
+}
+// กลับไปใช้อันที่พักไว้: ออกจากบัญชีที่เข้าอยู่ก่อน ของเดิมจึงไม่ทับบัญชีนั้น · อันที่ใช้อยู่ถูกพักแทน
+async function keepUse(t) {
+  const k = keeps().find(x => x.t === t); if (!k) return;
+  const name = hasPet(snapshot()) ? 'ความคืบหน้าตอนนี้จะพักไว้ในเครื่องแทน' : ''; if (!confirm(`กลับไปใช้ความคืบหน้าของ${sumOf(k.data).pet}ไหมคะ? ${name}${cloudIn() ? ' และออกจากบัญชี ' + CS.email : ''}`)) return;
+  if (cloudIn()) await cloudSync(false, { quiet: true });
+  try { keepAdd() } catch (e) { return toast(esc(e.message)) }
+  if (!writeProg(k.data, true)) return toast('พื้นที่ในเครื่องไม่พอ นำกลับมาไม่ครบ ลองอีกครั้งนะคะ');
+  writeJSON(OWK, k.own); writeJSON(KPK, keeps().filter(x => x.t !== t)); if (cloudIn()) { const at = CS.at; cloudForget(); void cloudBye(at) } location.reload();
+}
+function keepDel(t) { if (confirm('ลบความคืบหน้าที่พักไว้นี้ถาวร? กู้คืนไม่ได้')) { writeJSON(KPK, keeps().filter(x => x.t !== t)); render() } }
+const keepHtml = () => keeps().length ? `<h2>ความคืบหน้าที่พักไว้ในเครื่องนี้</h2>${keeps().map(k => { const s = sumOf(k.data); return `<div class="card" data-testid="keep-row" style="min-height:0;text-align:left;padding:14px;margin-top:10px"><b>${esc(s.pet)}</b><div class="st">${k.own.email ? esc(k.own.email) + ' · ' : ''}จำได้แม่น ${s.lr} ข้อ · ตอบไปทั้งหมด ${s.tot} ข้อ · เรียนล่าสุด ${s.last || '-'}</div><div class="btns" style="margin-top:10px"><button onclick="keepUse(${k.t})">นำกลับมา</button><button class="sec" onclick="keepDel(${k.t})">ลบ</button></div></div>` }).reverse().join('')}` : '';
+const keepBack = () => { const k = keeps().pop(); return k ? `<button class="lk" data-testid="keep-back" onclick="keepUse(${k.t})">‹ กลับไปใช้ความคืบหน้าของ${esc(sumOf(k.data).pet)}</button>` : '' };
 async function push(local, lh, rev, opt) {
   CS.sent = lh; csave();
   const r = await sb('/rest/v1/progress?user_id=eq.' + CS.uid + '&rev=eq.' + rev, { method: 'PATCH', body: { data: local, rev: rev + 1 }, prefer: 'return=representation', keepalive: opt.keepalive });
@@ -68,12 +94,12 @@ function pull(row) {
   return 'pulled';
 }
 const cloudBox = (t, s, extra) => `<div class="cbx"><b>${t}</b><div>จำได้แม่น ${s.lr} ข้อ</div><div>ตอบไปทั้งหมด ${s.tot} ข้อ</div><div class="st">${extra}</div></div>`;
-// บัญชียังว่างแต่เครื่องมีความคืบหน้า: true = ย้ายมาบัญชีนี้ · false = ไม่ย้าย
+// บัญชียังว่างแต่เครื่องมีความคืบหน้า: yes = ย้ายมาบัญชีนี้ · new = พักของเดิมไว้แล้วเริ่มใหม่ · no = ยังไม่เข้าบัญชีนี้ · ปุ่มแรก: ของบัญชีอื่น = เริ่มใหม่ ไม่เคยมีบัญชี = ย้าย
 function cloudMoveAsk(local) {
-  const s = sumOf(local);
+  const s = sumOf(local), own = cloudOwn(), other = !!own.uid && own.uid !== CS.uid, B = { yes: 'ย้ายมาบัญชีนี้', new: 'เริ่มใหม่ในบัญชีนี้', no: 'ยังไม่เข้าบัญชีนี้' };
   return new Promise(res => {
-    const o = openDlg(`<h2 style="margin-top:0">ย้ายความคืบหน้ามาบัญชีนี้ไหมคะ</h2><div class="st" style="line-height:1.7">บัญชี <b>${esc(CS.email)}</b> ยังไม่มีความคืบหน้า แต่เครื่องนี้มีอยู่แล้ว</div><div class="cbs">${cloudBox('เครื่องนี้ · ' + esc(s.pet), s, 'เรียนล่าสุด ' + (s.last || '-'))}</div><div class="st" style="line-height:1.7;margin-top:8px">ถ้าเป็นความคืบหน้าของคนอื่น เลือก "ไม่ย้าย" แอปจะออกจากบัญชีนี้ให้ และความคืบหน้ายังอยู่ในเครื่องครบ</div><div class="btns"><button data-p="yes">ย้ายมาบัญชีนี้</button><button data-p="no" class="g">ไม่ย้าย</button></div>`, { tid: 'cloud-move', label: 'ย้ายความคืบหน้ามาบัญชีนี้ไหม', close: false, stack: true });
-    o.querySelectorAll('button').forEach(x => x.onclick = () => { o.remove(); res(x.dataset.p === 'yes') });
+    const o = openDlg(`<h2 style="margin-top:0">ย้ายความคืบหน้ามาบัญชีนี้ไหมคะ</h2><div class="st" style="line-height:1.7">บัญชี <b>${esc(CS.email)}</b> ยังไม่มีความคืบหน้า แต่เครื่องนี้มี${other ? 'ของบัญชี <b>' + esc(own.email) + '</b> ' : ''}อยู่แล้ว</div><div class="cbs">${cloudBox('เครื่องนี้ · ' + esc(s.pet), s, 'เรียนล่าสุด ' + (s.last || '-'))}</div><div class="st" style="line-height:1.7;margin-top:8px"><b>เริ่มใหม่</b> = ของเดิมพักไว้ในเครื่อง นำกลับมาได้ที่ โปรไฟล์ › สำรองข้อมูล<br><b>ยังไม่เข้า</b> = ออกจากบัญชีนี้ ความคืบหน้าในเครื่องอยู่ครบ</div><div class="btns" style="flex-direction:column">${(other ? ['new', 'yes', 'no'] : ['yes', 'new', 'no']).map((k, i) => `<button data-p="${k}"${i ? ' class="sec"' : ''}>${B[k]}</button>`).join('')}</div>`, { tid: 'cloud-move', label: 'ย้ายความคืบหน้ามาบัญชีนี้ไหม', close: false, stack: true });
+    o.querySelectorAll('button').forEach(x => x.onclick = () => { o.remove(); res(x.dataset.p) });
   });
 }
 function cloudDecline() {

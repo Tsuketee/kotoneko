@@ -50,6 +50,7 @@ async function cloudOAuthBack() {
     toast('เข้าสู่ระบบแล้วค่ะ'); render();
     const r = await cloudSync(true, { loud: true });
     if (r === 'empty' && cloudOb) { cloudOb = false; toast('ยังไม่มีข้อมูลบนคลาวด์ เริ่มตั้งค่าใหม่ได้เลยค่ะ') }
+    if (r === 'pulled') return true; // กำลังโหลดหน้าใหม่: M ในหน่วยความจำเป็นของเดิม ห้ามบันทึกทับ
     const um = (j.user && j.user.user_metadata) || {}, nm = cleanName(um.full_name || um.name, 20);
     if (cloudIn() && nm && !(M.me && M.me.name)) { M.me = { ...(M.me || {}), name: nm }; saveM(); render() }
     cloudVerified();
@@ -159,7 +160,7 @@ async function cloudDelete(o) {
     if (cloudBusy) await cloudBusy.catch(() => {}); // รอซิงก์ที่ค้างอยู่ให้จบก่อน
     await cloudToken();
     await sb('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} });
-    const at = CS.at; cloudForget(); await cloudBye(at);
+    const at = CS.at; if (cloudOwn().uid === CS.uid) writeStr(OWK, null); cloudForget(); await cloudBye(at);
     o.remove(); CU = { step: 'email', email: '', busy: false, err: '' };
     toast('ลบบัญชีแล้วค่ะ'); render();
   } catch (e) {
@@ -203,7 +204,7 @@ function cloudHtml() {
 function cloudObHtml() {
   return `<h1>เข้าสู่ระบบ</h1><div class="st">ดึงความคืบหน้าและเพื่อนสัตว์เลี้ยงจากเครื่องเดิมมาใช้ต่อ</div><div class="card" style="min-height:0;text-align:left;padding:14px;margin-top:14px">${cloudIn() ? '<div class="st">กำลังดึงข้อมูล…</div>' : cloudFormHtml()}</div><button class="lk" onclick="cloudOb=false;CU.err='';render()">‹ กลับไปตั้งค่าใหม่</button>`;
 }
-const cloudObLink = () => cloudOn() ? `<button class="lk" onclick="cloudOb=true;render()">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</button>` : '';
+const cloudObLink = () => !cloudOn() ? '' : cloudIn() ? `<div class="st" style="margin-top:14px">เริ่มใหม่ในบัญชี <b>${esc(CS.email)}</b></div>${keepBack() || '<button class="lk" onclick="cloudLogout()">ออกจากบัญชีนี้</button>'}` : keepBack() + `<button class="lk" onclick="cloudOb=true;render()">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</button>`;
 
 // ---------- เริ่มทำงาน ----------
 async function cloudStart() {
