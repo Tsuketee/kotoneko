@@ -205,7 +205,7 @@ test('เอกสารกฎหมาย: ข้อกำหนดข้อ 2 
   const s2 = await sec(2), s3 = await sec(3), all = x => paid.every(n => x.includes(n));
   assert(s2.some(x => x.includes('เว็บแอป') && x.includes('N5') && all(x)), 'ข้อ 2 ต้องบอกว่าแอปมีระดับไหนบ้าง รวม ' + paid.join(' '));
   assert(s2.some(x => x.includes('เนื้อหาเสียเงิน') && x.includes('ข้อ 4') && all(x)), 'ข้อ 2 ต้องบอกว่าระดับไหนเสียเงิน: ' + paid.join(' '));
-  assert(s3.some(x => /(?<!ไม่)ต้องมีบัญชีเพื่อซื้อ/.test(x) && all(x)), 'ข้อ 3 ต้องบอกว่าการซื้อ ' + paid.join(' ') + ' ต้องมีบัญชี');
+  assert(s3.some(x => /(?<!ไม่|ไม่จำเป็น)ต้องมีบัญชีเพื่อซื้อ/.test(x) && all(x)), 'ข้อ 3 ต้องบอกว่าการซื้อ ' + paid.join(' ') + ' ต้องมีบัญชี');
   assert(!s3.some(x => /ซิงก์.*เท่านั้น/.test(x)), 'ข้อ 3 ห้ามบอกว่าบัญชีมีไว้ซิงก์เท่านั้น');
   await p.evaluate(() => [...document.querySelectorAll('main.doc h2')].find(x => x.textContent.startsWith('2. ')).scrollIntoView()); await snap(p, 'terms-2-3');
 });
